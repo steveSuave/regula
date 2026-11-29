@@ -2,6 +2,8 @@
 // translation follow their points into space, and a point can be glued
 // to a line that has no value in any sheet.
 
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/objects/area_measurement.dart';
@@ -63,17 +65,25 @@ void main() {
       expect(p.polygonVertices, const [Vec2(0, 0), Vec2(4, 0), Vec2(0, 3)]);
     });
 
-    test('its area is not read while it has no plane, and returns', () {
+    // Milestone 3 left this undefined; milestone 4 reads it in space
+    // (DECISIONS §"Area and volume").
+    test('its area is read in space while it has no plane, and in the '
+        'sheet again when it has', () {
       final p = Polygon(id: 'p', vertices: [a, b, d]);
       final area = AreaMeasurement(id: 'm', subject: p);
       c
         ..add(p)
         ..add(area);
       expect(area.value, 6);
+      expect(area.anchor, isNotNull);
+      // (0,0,0), (4,0,0), (0,3,5): base 4, height √34.
       c.setFreePointHeight('d', 5);
-      expect(area.isDefined, isFalse);
+      expect(area.isDefined, isTrue);
+      expect(area.anchor, isNull);
+      expect(area.value, closeTo(2 * math.sqrt(34), 1e-12));
       c.setFreePointHeight('d', 0);
       expect(area.value, 6);
+      expect(area.spaceAnchor, isNull);
     });
 
     test('vertices in two planes give a space loop', () {

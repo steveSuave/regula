@@ -18,6 +18,7 @@ import 'package:regula/domain/construction/objects/diameter_circle.dart';
 import 'package:regula/domain/construction/objects/dihedral_angle.dart';
 import 'package:regula/domain/construction/objects/distance_measurement.dart';
 import 'package:regula/domain/construction/objects/expression_text.dart';
+import 'package:regula/domain/construction/objects/face_area_measurement.dart';
 import 'package:regula/domain/construction/objects/face_plane.dart';
 import 'package:regula/domain/construction/objects/five_point_conic.dart';
 import 'package:regula/domain/construction/objects/fixed_angle_line.dart';
@@ -74,6 +75,7 @@ import 'package:regula/domain/construction/objects/three_point_plane.dart';
 import 'package:regula/domain/construction/objects/translated_point.dart';
 import 'package:regula/domain/construction/objects/two_line_bisector_line.dart';
 import 'package:regula/domain/construction/objects/vertex_angle.dart';
+import 'package:regula/domain/construction/objects/volume_measurement.dart';
 import 'package:regula/domain/math/rational.dart';
 import 'package:regula/domain/math/vec2.dart';
 
@@ -657,12 +659,19 @@ Construction buildSpaceMeasures() {
 /// of space (intent 004, milestone 4): the length of a slant edge, the
 /// height as the distance from the apex to the base, the distance from
 /// a base corner to the face across from it, and the distance between
-/// two skew edges. A superset, so that the first builder keeps the
-/// picture its golden and its fixture were taken of.
+/// two skew edges; then its volume, the area of a face and of its base,
+/// and the area of the triangle OAC on a diagonal, which is a polygon
+/// over points of space. A superset, so that the first builder keeps
+/// the picture its golden and its fixture were taken of.
 Construction buildSpaceQuantities() {
   final construction = buildSpaceMeasures();
   T get<T extends GeoObject>(String id) => construction.byId(id)! as T;
   const shown = ObjectAttributes(labelDx: 8, labelDy: -8);
+  final diagonal = Polygon(
+    id: 'oacTriangle',
+    vertices: [get<GeoPoint>('o'), get<GeoPoint>('a'), get<GeoPoint>('c')],
+    attributes: const ObjectAttributes(fillAlpha: 0.25),
+  );
   for (final object in <GeoObject>[
     DistanceMeasurement(
       id: 'slant',
@@ -688,6 +697,25 @@ Construction buildSpaceQuantities() {
       line2: get<GeoLine>('sbc'),
       attributes: shown,
     ),
+    VolumeMeasurement(
+      id: 'volume',
+      solid: get<GeoSolid>('pyramid'),
+      attributes: shown,
+    ),
+    FaceAreaMeasurement(
+      id: 'faceArea',
+      solid: get<GeoSolid>('pyramid'),
+      face: 3,
+      attributes: shown,
+    ),
+    FaceAreaMeasurement(
+      id: 'baseArea',
+      solid: get<GeoSolid>('pyramid'),
+      face: 0,
+      attributes: shown,
+    ),
+    diagonal,
+    AreaMeasurement(id: 'diagonalArea', subject: diagonal, attributes: shown),
   ]) {
     construction.add(object);
   }

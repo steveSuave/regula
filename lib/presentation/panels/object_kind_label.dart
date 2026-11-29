@@ -11,6 +11,7 @@ import '../../domain/construction/objects/compass_circle.dart';
 import '../../domain/construction/objects/diameter_circle.dart';
 import '../../domain/construction/objects/dihedral_angle.dart';
 import '../../domain/construction/objects/distance_measurement.dart';
+import '../../domain/construction/objects/face_area_measurement.dart';
 import '../../domain/construction/objects/five_point_conic.dart';
 import '../../domain/construction/objects/fixed_angle_line.dart';
 import '../../domain/construction/objects/focal_conic.dart';
@@ -53,6 +54,7 @@ import '../../domain/construction/objects/space_line_angle.dart';
 import '../../domain/construction/objects/stated_radius_circle.dart';
 import '../../domain/construction/objects/tangent_line.dart';
 import '../../domain/construction/objects/two_line_bisector_line.dart';
+import '../../domain/construction/objects/volume_measurement.dart';
 import '../../domain/math/rational.dart';
 
 /// The user-facing name of an object's construction kind, for the
@@ -131,6 +133,8 @@ String objectKindLabel(GeoObject object) => switch (object) {
   PointPlaneDistanceMeasurement() => 'Distance to a plane',
   LineDistanceMeasurement() => 'Distance between lines',
   AreaMeasurement() => 'Area',
+  FaceAreaMeasurement() => 'Area of a face',
+  VolumeMeasurement() => 'Volume',
   LengthMeasurement() => 'Length',
   SlopeMeasurement() => 'Slope',
   GeoMeasurement() => 'Measurement',

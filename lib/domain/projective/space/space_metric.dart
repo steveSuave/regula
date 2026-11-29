@@ -138,3 +138,27 @@ double? linePlaneAngle(Line3 l, Plane3 p) {
 }
 
 bool _finite(Vec3 p) => p.x.isFinite && p.y.isFinite && p.z.isFinite;
+
+/// The vector area of a closed loop of points of space: half the sum of
+/// the cross products of consecutive vertices, taken from the first
+/// vertex so that a loop far from the origin loses no digits.
+///
+/// For a planar loop it is the loop's area times its unit normal, the
+/// normal on the side the loop runs counter-clockwise from; its
+/// magnitude is the area, and the shoelace sum is this in a plane's own
+/// coordinates. For a loop that is not planar it is still a vector:
+/// the magnitude is the area of the loop's shadow on the plane square
+/// to it, which is the largest shadow the loop casts, and it goes
+/// continuously to the area as the loop flattens. Nothing here asks
+/// whether the loop is planar. Zero for fewer than three vertices.
+Vec3 vectorArea(List<Vec3> loop) {
+  var sum = Vec3.zero;
+  if (loop.length < 3) {
+    return sum;
+  }
+  final from = loop.first;
+  for (var i = 1; i + 1 < loop.length; i++) {
+    sum += (loop[i] - from).cross(loop[i + 1] - from);
+  }
+  return sum * 0.5;
+}

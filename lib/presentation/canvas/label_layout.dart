@@ -2,6 +2,7 @@ import 'package:flutter/rendering.dart';
 
 import '../../domain/construction/geo_object.dart';
 import '../../domain/construction/objects/area_measurement.dart';
+import '../../domain/construction/objects/face_area_measurement.dart';
 import '../../domain/construction/objects/segment.dart';
 import 'canvas_viewport.dart';
 import 'label_anchor.dart';
@@ -49,7 +50,8 @@ String? labelText(GeoObject object) {
       measure,
       decimals: decimals,
     ),
-    AreaMeasurement(:final value?) => formatArea(value, decimals: decimals),
+    AreaMeasurement(:final value?) ||
+    FaceAreaMeasurement(:final value?) => formatArea(value, decimals: decimals),
     GeoMeasurement(:final value?) => formatLength(value, decimals: decimals),
     _ => null,
   };
