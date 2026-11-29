@@ -1,6 +1,6 @@
 # Plan: stereometry milestone 4 — measurements
 
-Written 2026-11-29 from [spec](spec.md) · Status: approved 2026-11-29, in progress · Branch: `intent-004-stereometry`
+Written 2026-11-29 from [spec](spec.md) · Status: done 2026-11-29 · Branch: `intent-004-stereometry`
 
 Three stages. Each ends green on the full gate, with a look, and merges to `main`.
 
@@ -133,4 +133,23 @@ Three stages. Each ends green on the full gate, with a look, and merges to `main
   - **Not seen in a browser**: a distance between nearly parallel lines and its witness leaving the screen; the refusal on a curve of another plane and its chip; a point glued by the Distance tool to an edge of space; a distance to a plane's patch (faces only); the tool in the Space menu on the phone (it was chosen by its chord). Those rest on the unit and widget tests.
   - A value at the middle of a cube lands on the solid's own name, and two values there overlap. Each can be dragged.
 - **Stage B closed 2026-11-29.** Final gate: analyze clean; 4182 with goldens, none moved; browser 19; `flutter build web --wasm` built. `git diff main --stat -- test/fixtures test/v1_oracle` is empty.
+
+- **Stage B shipped**: merged and pushed to `main` (`0ce9ff30`). Stage A's CI, Benchmarks and Deploy runs were green by then.
+- **Steps 15 to 18, area and volume** (stage C). Tests: 7 more in `space_metric_test.dart` (one `glados`), 18 in `test/domain/construction/objects/space_area_volume_test.dart`, 13 in `test/domain/tools/area_volume_tool_space_test.dart`, 5 widget tests (group "an area and a volume of space", mouse and touch), 1 toolbar test; one new golden, `space_quantities_light`. Full run 4227 with goldens (39 files: the 37 that predate the milestone unchanged, two new); browser 19. Departures and notes:
+  - **One milestone 3 test was rewritten**: `space_carriers_test.dart` held "its area is not read while it has no plane". That is the behaviour decision 3 replaces, and the test now holds the area in space (2√34 for its triangle) and the return to the sheet.
+  - **A new volume's text starts under its anchor.** A volume hangs from the middle of its solid, which is where the solid's own name hangs, and with the default offset the two were printed on top of one another. Found in the look; `VolumeTool.belowTheName`.
+  - **No fixture file for stage C.** The pyramid's volume and three areas are held by closed forms in `space_area_volume_test.dart`, through a drag, on `buildSpaceQuantities`; `cube_section.rgl` is read, unchanged, to hold a section's area in space equal to its area in its plane.
+  - `AreaTool` had no state to protect: it became `ToolScope.space` by saying so.
+  - Shortcut: `X O` volume. Area keeps `⇧ D`.
+
+- **Stage C look.** The release wasm build on 127.0.0.1 in a separate headless Chrome over the DevTools protocol, read from screenshots. The Chrome extension was not used.
+  - Seen at 1280 wide, mouse: a cube by its shortcut; `X O` and a tap on it print 4096000.00, the side cubed, under the solid's name; the Area tool from the Measure menu and a tap in the lid and in a side face print 25600.00 at the middle of each; an orbit carries the three.
+  - Seen at 400×800, touch: Fit frames the cube; a touch tap in a third face prints its area.
+  - **Not seen in a browser**: the area of a polygon over lifted points; a polygon drawn on a face winning the tap; the Volume tool by touch (it was tapped with the mouse) and in the Space menu; a pyramid's volume; a value following a drag. Those rest on the unit and widget tests.
+  - Three seven-digit values on a small cube run into one another. Each can be dragged; there is no declutter between measurements, as there is none in the plane.
+- **Stage C and milestone 4 closed 2026-11-29.** Final gate: analyze clean; 4227 with goldens; browser 19; `flutter build web --wasm` built. `git diff main --stat -- test/fixtures test/v1_oracle` is empty.
+
+**Both acceptance fixtures of the intent are now met**: the pyramid's three angles (`pyramid_angles.rgl`, this milestone) and the cube's section, side count and area (`cube_section.rgl`, milestone 3).
+
+**Carried to milestone 5** (spheres, cones, cylinders): each new solid brings its own `volume`; a marker arc and any curve behind a face is still drawn whole (hidden curves and silhouettes, from milestone 3); the branch rule for line ∩ sphere. **Not built, though a textbook asks**: the distance from a point to a line of space, between parallel planes, and between a line and a parallel plane; a solid's total and lateral surface area. **Still open**: a section in more than one loop; a dihedral marker's place when two planes' patches are far from their common line; a hint when a tool's tap takes a hidden corner for the face in front of it; the rubber band in the space view; a size control for a plane's patch; a hint when a Section-tool tap finds nothing; `MutableRoots` and heights; a declutter between values that share a place.
 

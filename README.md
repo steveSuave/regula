@@ -110,13 +110,21 @@ Document and workspace:
 - **Hidden edges** — in the 3D view, whatever straight line passes behind a face
   of a solid is drawn dashed there, as in a textbook; hide the solid for the
   wireframe
+- **Measurements in space** — the Angle tool takes three points anywhere, two
+  lines (skew included), a line and a plane, or two planes or faces for a
+  dihedral angle, and marks each in its own plane; the Distance tool measures
+  between any two points and from a point to a plane or a face; Distance
+  between lines gives the common perpendicular of two lines; the Area tool
+  reads a polygon wherever its corners are, or a face of a solid on a tap
+  inside it; Volume reads a solid. A distance through the air is drawn as a
+  thin line, and every reading follows a drag
 - **Light/dark theme**
 
 Also built in, as an experimental feature that is off by default: a JGEX-style
 deductive-database theorem prover whose proofs replay step by step on the figure.
 Open it from the geometry menu (the globe): **Experimental → Prover**, which
-shows its panel. Stereometry is in progress (angles, distances and volumes in
-space come next, then spheres, cones and cylinders); see `intent/README.md`.
+shows its panel. Stereometry is in progress (spheres, cones and cylinders come
+next); see `intent/README.md`.
 
 ## Non-goals
 
