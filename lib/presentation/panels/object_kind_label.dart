@@ -21,6 +21,7 @@ import '../../domain/construction/objects/inscribed_circle.dart';
 import '../../domain/construction/objects/intersection_point.dart';
 import '../../domain/construction/objects/length_measurement.dart';
 import '../../domain/construction/objects/line_angle.dart';
+import '../../domain/construction/objects/line_distance_measurement.dart';
 import '../../domain/construction/objects/line_plane_angle.dart';
 import '../../domain/construction/objects/line_plane_intersection_point.dart';
 import '../../domain/construction/objects/midpoint.dart';
@@ -32,6 +33,7 @@ import '../../domain/construction/objects/perpendicular_line.dart';
 import '../../domain/construction/objects/perpendicular_to_plane_line.dart';
 import '../../domain/construction/objects/plane_intersection_line.dart';
 import '../../domain/construction/objects/point_on_object.dart';
+import '../../domain/construction/objects/point_plane_distance_measurement.dart';
 import '../../domain/construction/objects/polar_line.dart';
 import '../../domain/construction/objects/prism.dart';
 import '../../domain/construction/objects/projection_point.dart';
@@ -126,6 +128,8 @@ String objectKindLabel(GeoObject object) => switch (object) {
   GeoAngle() => 'Angle',
   GeoPolygon() => 'Polygon',
   DistanceMeasurement() => 'Distance',
+  PointPlaneDistanceMeasurement() => 'Distance to a plane',
+  LineDistanceMeasurement() => 'Distance between lines',
   AreaMeasurement() => 'Area',
   LengthMeasurement() => 'Length',
   SlopeMeasurement() => 'Slope',

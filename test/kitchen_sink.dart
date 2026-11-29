@@ -31,6 +31,7 @@ import 'package:regula/domain/construction/objects/inscribed_circle.dart';
 import 'package:regula/domain/construction/objects/intersection_point.dart';
 import 'package:regula/domain/construction/objects/length_measurement.dart';
 import 'package:regula/domain/construction/objects/line_angle.dart';
+import 'package:regula/domain/construction/objects/line_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/line_plane_angle.dart';
 import 'package:regula/domain/construction/objects/line_plane_intersection_point.dart';
 import 'package:regula/domain/construction/objects/line_point_plane.dart';
@@ -47,6 +48,7 @@ import 'package:regula/domain/construction/objects/perpendicular_plane.dart';
 import 'package:regula/domain/construction/objects/perpendicular_to_plane_line.dart';
 import 'package:regula/domain/construction/objects/plane_intersection_line.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
+import 'package:regula/domain/construction/objects/point_plane_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/polar_line.dart';
 import 'package:regula/domain/construction/objects/polygon.dart';
 import 'package:regula/domain/construction/objects/prism.dart';
@@ -651,6 +653,47 @@ Construction buildSpaceMeasures() {
   return construction;
 }
 
+/// [buildSpaceMeasures] and, on the same pyramid, the other quantities
+/// of space (intent 004, milestone 4): the length of a slant edge, the
+/// height as the distance from the apex to the base, the distance from
+/// a base corner to the face across from it, and the distance between
+/// two skew edges. A superset, so that the first builder keeps the
+/// picture its golden and its fixture were taken of.
+Construction buildSpaceQuantities() {
+  final construction = buildSpaceMeasures();
+  T get<T extends GeoObject>(String id) => construction.byId(id)! as T;
+  const shown = ObjectAttributes(labelDx: 8, labelDy: -8);
+  for (final object in <GeoObject>[
+    DistanceMeasurement(
+      id: 'slant',
+      point1: get<GeoPoint>('o'),
+      point2: get<GeoPoint>('b'),
+      attributes: shown,
+    ),
+    PointPlaneDistanceMeasurement(
+      id: 'height',
+      point: get<GeoPoint>('o'),
+      plane: get<GeoPlane>('fbase'),
+      attributes: shown,
+    ),
+    PointPlaneDistanceMeasurement(
+      id: 'toFace',
+      point: get<GeoPoint>('a'),
+      plane: get<GeoPlane>('fobc'),
+      attributes: shown,
+    ),
+    LineDistanceMeasurement(
+      id: 'skewGap',
+      line1: get<GeoLine>('soa'),
+      line2: get<GeoLine>('sbc'),
+      attributes: shown,
+    ),
+  ]) {
+    construction.add(object);
+  }
+  return construction;
+}
+
 /// The current geometry of [object], by kind — what a round-trip must
 /// reproduce exactly (same parent doubles → same recompute output).
 Object? geometryOf(GeoObject object) => switch (object) {
@@ -665,7 +708,12 @@ Object? geometryOf(GeoObject object) => switch (object) {
   // An angle of space has no chart marker; its value is its arms.
   GeoAngle(:final angle) => angle ?? object.spaceAngle,
   GeoPolygon(:final polygonVertices) => polygonVertices,
-  GeoMeasurement(:final value, :final anchor) => (value, anchor),
+  // A measurement of space hangs from a point of space.
+  GeoMeasurement(:final value, :final anchor) => (
+    value,
+    anchor ?? object.spaceAnchor,
+    object.witness,
+  ),
   GeoLocus(:final samples) => samples,
   GeoText(:final renderedText, :final anchor) => (renderedText, anchor),
 };

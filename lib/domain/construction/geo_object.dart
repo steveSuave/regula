@@ -541,8 +541,26 @@ abstract class GeoMeasurement extends GeoObject {
   /// World position the measurement's text hangs from.
   Vec2? get anchor;
 
+  /// Where the text hangs **in space**, for a measurement with no sheet
+  /// to hang it in (intent 004, milestone 4): a distance between points
+  /// that left their plane, and the measurements of space proper. Null
+  /// for a measurement that has [anchor], which is every measurement of
+  /// a planar document.
+  Vec3? get spaceAnchor => null;
+
+  /// The segment of space this is the length of, when nothing drawn
+  /// is: from a point to its foot on a plane, between the feet of two
+  /// lines' common perpendicular. The painter draws it thin, so a
+  /// distance through the air shows what it measures. It is chrome, not
+  /// an object: nothing can be glued to it or built on it. Null for
+  /// every measurement along something that is drawn.
+  (Vec3, Vec3)? get witness => null;
+
+  /// Defined when there is a value and a place to print it, in the
+  /// sheet or in space. The first arm is the planar question.
   @override
-  bool get isDefined => value != null && anchor != null;
+  bool get isDefined =>
+      value != null && (anchor != null || spaceAnchor != null);
 }
 
 /// A text: user content displayed as canvas text at a fixed world

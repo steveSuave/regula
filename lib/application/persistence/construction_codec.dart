@@ -32,6 +32,7 @@ import '../../domain/construction/objects/inscribed_circle.dart';
 import '../../domain/construction/objects/intersection_point.dart';
 import '../../domain/construction/objects/length_measurement.dart';
 import '../../domain/construction/objects/line_angle.dart';
+import '../../domain/construction/objects/line_distance_measurement.dart';
 import '../../domain/construction/objects/line_plane_angle.dart';
 import '../../domain/construction/objects/line_plane_intersection_point.dart';
 import '../../domain/construction/objects/line_point_plane.dart';
@@ -48,6 +49,7 @@ import '../../domain/construction/objects/perpendicular_plane.dart';
 import '../../domain/construction/objects/perpendicular_to_plane_line.dart';
 import '../../domain/construction/objects/plane_intersection_line.dart';
 import '../../domain/construction/objects/point_on_object.dart';
+import '../../domain/construction/objects/point_plane_distance_measurement.dart';
 import '../../domain/construction/objects/polar_line.dart';
 import '../../domain/construction/objects/polygon.dart';
 import '../../domain/construction/objects/prism.dart';
@@ -516,6 +518,9 @@ bool _needsNoSheet(GeoObject object) =>
     // Milestone 4: an angle at a vertex is read from three points
     // wherever they are, and the angles of space have no sheet.
     object is VertexAngle ||
+    object is DistanceMeasurement ||
+    object is PointPlaneDistanceMeasurement ||
+    object is LineDistanceMeasurement ||
     object is SpaceLineAngle ||
     object is LinePlaneAngle ||
     object is DihedralAngle;
@@ -543,6 +548,8 @@ const Set<String> _spaceTypes = {
   'SpaceLineAngle',
   'LinePlaneAngle',
   'DihedralAngle',
+  'PointPlaneDistanceMeasurement',
+  'LineDistanceMeasurement',
 };
 
 /// Whether an encoded [document] holds anything a planar reader would
@@ -698,6 +705,11 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
     FacePlane(:final face) => ('FacePlane', {'face': face}),
     Prism() => ('Prism', const {}),
     DistanceMeasurement() => ('DistanceMeasurement', const {}),
+    PointPlaneDistanceMeasurement() => (
+      'PointPlaneDistanceMeasurement',
+      const {},
+    ),
+    LineDistanceMeasurement() => ('LineDistanceMeasurement', const {}),
     // Parents carry the expression references; decode re-binds them by
     // zipping the content's referenceNames (unique, first-occurrence
     // order — the TextTemplate contract) with the parents list.
@@ -1264,6 +1276,18 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
       arm1: point(0),
       vertex: point(1),
       arm2: point(2),
+      attributes: attributes,
+    ),
+    'PointPlaneDistanceMeasurement' => PointPlaneDistanceMeasurement(
+      id: id,
+      point: point(0),
+      plane: plane(1),
+      attributes: attributes,
+    ),
+    'LineDistanceMeasurement' => LineDistanceMeasurement(
+      id: id,
+      line1: line(0),
+      line2: line(1),
       attributes: attributes,
     ),
     'SpaceLineAngle' => SpaceLineAngle(

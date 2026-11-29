@@ -31,6 +31,8 @@ bool drawnInSpace(GeoObject object) => switch (object) {
   // An angle of space (intent 004, milestone 4): its marker is in the
   // plane of its two arms, which is no sheet.
   GeoAngle() => object.angle == null,
+  // And a measurement of space: its text hangs from a point of space.
+  GeoMeasurement() => object.anchor == null,
   GeoPlane() || GeoSolid() => true,
   _ => false,
 };
@@ -47,6 +49,7 @@ Vec3? spaceLabelAnchor(GeoObject object) => switch (object) {
     spaceVertices.reduce((sum, vertex) => sum + vertex) /
         spaceVertices.length.toDouble(),
   GeoAngle() => object.spaceAngle?.vertex,
+  GeoMeasurement() => object.spaceAnchor,
   GeoPlane() => object.labelAnchor,
   GeoSolid(:final spaceVertices?) =>
     spaceVertices.reduce((sum, vertex) => sum + vertex) /
@@ -464,6 +467,17 @@ void _spaceInk(
             stroke(marker[i - 1], marker[i]);
           }
         }
+      }
+    case GeoMeasurement():
+      // Text at a point of space and, for a distance through the air,
+      // the witness it is the length of (intent 004, milestone 4).
+      final at = object.spaceAnchor;
+      if (at != null) {
+        ink.anchor = viewport.spaceToScreen(at);
+        ink.dotDepth = viewport.depthOf(at);
+      }
+      if (object.witness case (final from, final to)) {
+        stroke(from, to);
       }
     case GeoPolygon(:final spaceVertices?):
       // A loop over points of space (intent 004, milestone 3): its
