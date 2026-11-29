@@ -1108,6 +1108,25 @@ void main() {
     );
   });
 
+  // Intent 004, milestone 4: the angles of space, on the intent's
+  // pyramid. Each marker lies in the plane of its arms, so it is
+  // foreshortened with the figure, and reads its value past its rim.
+  testWidgets('measures of space, oblique camera — light', (tester) async {
+    final construction = buildSpaceMeasures();
+    await expectSceneGolden(
+      tester,
+      construction: construction,
+      theme: AppTheme.light(),
+      golden: 'space_measures_light',
+      viewport: fittedViewport(
+        construction.objects,
+        canvasSize,
+        rotation: -math.pi / 6,
+        tilt: math.pi / 3,
+      ),
+    );
+  });
+
   testWidgets('circles scene, camera below the plane — light', (tester) async {
     final construction = circlesScene();
     await expectSceneGolden(
