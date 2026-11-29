@@ -1,0 +1,96 @@
+# Plan: stereometry milestone 4 — measurements
+
+Written 2026-11-29 from [spec](spec.md) · Status: awaiting approval · Branch: `intent-004-stereometry`
+
+Three stages. Each ends green on the full gate, with a look, and merges to `main`.
+
+- **Stage A — angles.** The kernel's measures, angles as drawables of space, the four readings, the Angle tool, and the intent's pyramid fixture.
+- **Stage B — distances.** Measurements anchored in space, the witness line, the three readings, the Distance tool and Distance between lines.
+- **Stage C — area and volume.** Loops and faces, `GeoSolid.volume`, the Area and Volume tools, and the milestone closed.
+
+## Files that change
+
+| File | Change | Stage |
+|---|---|---|
+| `lib/domain/projective/space/space_metric.dart` | `angleBetween`, `lineLineAngle`, `linePlaneAngle`, `dihedralArms` (A); `commonPerpendicular` (B); `vectorArea` (C) | A, B, C |
+| `lib/domain/math/space_angle_geometry.dart` | new: vertex and two unit arms | A |
+| `lib/domain/construction/geo_object.dart` | `GeoAngle.spaceAngle` and widened `isDefined` (A); `GeoMeasurement.spaceAnchor`, `witness` (B); `GeoSolid.volume` (C) | A, B, C |
+| `objects/vertex_angle.dart` | the space arm | A |
+| `objects/space_line_angle.dart`, `line_plane_angle.dart`, `dihedral_angle.dart` | new | A |
+| `objects/face_plane.dart` | the anchor is the face's centroid | A |
+| `objects/distance_measurement.dart` | the space arm | B |
+| `objects/point_plane_distance_measurement.dart`, `line_distance_measurement.dart` | new | B |
+| `objects/area_measurement.dart` | a loop of space | C |
+| `objects/face_area_measurement.dart`, `volume_measurement.dart` | new | C |
+| `objects/pyramid.dart`, `prism.dart` | `volume` | C |
+| `lib/domain/tools/tool.dart` | `ToolInput.faceUnder`, `spacePointOn` | A |
+| `lib/domain/tools/face_plane_lookup.dart` | new: the plane of a face, existing, pending or made | A |
+| `lib/domain/tools/angle_tool.dart`, `two_line_or_three_point_tool.dart` | space scope; the plane mode; creating rungs kept to the active sheet | A |
+| `lib/domain/tools/distance_tool.dart`, `two_point_tool.dart` | space scope; a point then a plane | B |
+| `lib/domain/tools/line_distance_tool.dart` | new | B |
+| `lib/domain/tools/area_tool.dart`, `volume_tool.dart` | faces; new | C |
+| `lib/application/providers/tool_provider.dart` (+ `.g.dart`) | the two new tools; the pending face plane handed to the lookup | A, B, C |
+| `lib/presentation/canvas/screen_figure.dart` | ink for a space angle (A), a space measurement and its witness (B) | A, B |
+| `lib/presentation/canvas/geometry_painter.dart` | the marker of space (A); the witness (B) | A, B |
+| `lib/presentation/canvas/geometry_canvas.dart` | the two readings on `ToolInput` | A |
+| `space_hit_tester.dart`, `canvas_hit_tester.dart`, `label_anchor.dart`, `label_layout.dart`, `fit_viewport.dart` | guards on `angle!` / `anchor!`; space anchors | A, B |
+| `toolbar.dart`, shortcuts, `object_kind_label.dart`, `object_tree_panel.dart`, `attributes_inspector.dart` | the new kinds and tools | A, B, C |
+| `lib/application/persistence/construction_codec.dart` | the seven new types; the shared-sheet check admits `VertexAngle`, `DistanceMeasurement`, `AreaMeasurement` | A, B, C |
+| `docs/DECISIONS.md` | §"Angles of space" (A); §"Distances and their witnesses" (B); §"Area and volume" (C) | A, B, C |
+| `test/space_fixtures/pyramid_angles.rgl` | new: the intent's first fixture | A |
+| `test/space_fixtures/cube_section.rgl` | unchanged; read by new tests | C |
+| `README.md` | the measurements | C |
+
+## Order of work
+
+**Stage A**
+
+1. **Baseline** on the branch at `main`: analyze, VM with goldens, browser. Counts recorded here; a saved 2D document with an angle, a distance and an area kept for byte comparison; the recording-canvas calls of that document kept for step 6.
+2. **The kernel's angles.** Tests in `space_metric_test.dart`: each function against hand values (the cube's body diagonal with an edge, a face and a diagonal plane; the regular tetrahedron's arccos(1/3)); exact degeneracies answer null; `glados`: `lineLineAngle` is symmetric and unchanged by a rigid motion, `linePlaneAngle` + the angle to the normal is π/2, the two dihedral readings of one pair of planes sum to π.
+3. **`GeoAngle.spaceAngle` and `VertexAngle` in space.** Tests: on a shared sheet `angle` and `measure` are bitwise what they were and `spaceAngle` is null; with the vertex lifted `angle` is null, `spaceAngle` is real, the measure is the angle between the rays; back at height 0 the planar reading returns; a planar degeneracy (an arm on the vertex) stays undefined; three points on three sheets.
+4. **`SpaceLineAngle`, `LinePlaneAngle`, `DihedralAngle`.** Tests per kind: the measure on a cube and a tetrahedron; the vertex and arms (the skew marker sits on the first line at the common perpendicular's foot, and at the crossing when the lines meet); undefined at exact parallels and back; a perpendicular line reads π/2 with an arm in the plane; the four sign pairs of a dihedral give θ, π − θ, π − θ, θ; a dihedral between a `FacePlane` and a `ThreePointPlane`.
+5. **The Angle tool in space.** `ToolInput.faceUnder` and `spacePointOn`; `facePlaneFor`. Tests on the existing pattern: three points with one lifted is one command and a `VertexAngle`; two base-sheet lines still give the `LineAngle` they gave, to the object's stored fields; two skew edges give a `SpaceLineAngle`; a line and a patch, a line and a face, in both orders; two faces of a cube that share an edge give 90° and two faces of the fixture's pyramid give the obtuse wedge; two patches tapped on chosen sides give the tapped wedge; a face's plane is one macro with the angle and one undo removes both; a second angle on that face reuses the plane, and so does one made while the face is active and its plane pending; a tap on empty canvas still places a free point in the active plane; no creating rung fires on an object off the active sheet; the same angle twice is refused.
+6. **Ink, painter, hit test, labels.** Tests: the marker's screen points are `spaceToScreen` of the arc in the arms' plane; a right angle draws four sides; a tap on the marker selects the angle and its label shows the value; the planar document of step 1 produces the recording-canvas calls it produced; no golden moves; one new golden, a pyramid with the three angles at Oblique. Every `angle!` site audited, with a test that a document holding a space angle paints and hit-tests in the plan view.
+7. **The acceptance fixture.** `pyramid_angles.rgl`: a square base by rotations, the apex a `ProportionalRaisedPoint` over the midpoint of a diagonal at 1/√2 of the side, the pyramid, and the three angles. Tests: 45°, arctan √2 and arccos(−1/3) to 1e-9 degrees; the same after a session-level drag of each free base point (the memory note: engine tests miss the command path); round-trip at version 4, byte for byte.
+8. **Codec, DECISIONS, toolbar and labels; browser gate, look, merge.**
+
+**Stage B**
+
+9. **`commonPerpendicular`.** Tests: two skew edges of a cube (the edge length, feet at the corners); meeting lines give 0 with both feet at the crossing; exact parallels give the gap; `glados`: the witness is perpendicular to both directions, the distance is symmetric and rigid-invariant, and no pair of sampled points of the two lines is closer.
+10. **`GeoMeasurement.spaceAnchor`, `witness`, and `DistanceMeasurement` in space.** Tests: on a shared sheet the value and anchor are bitwise what they were; with an end lifted the value is the space distance and the anchor the space midpoint; two points on two sheets; back at height 0.
+11. **`PointPlaneDistanceMeasurement` and `LineDistanceMeasurement`.** Tests: values on a cube; the witness ends at the foot; a point in the plane reads 0 and stays defined; two lines a hair from parallel read the real distance and exact parallels the gap.
+12. **The tools.** Distance: two points as today, to the stored fields; a point then a patch; a point then a face; the active plane's patch is ground and takes a new point; a first tap on a circle still measures its length. `LineDistanceTool`: two taps, one command, the same pair twice refused, a tap on anything else ignored. Widget tests at phone size with touch.
+13. **Ink and painter for a space measurement.** Tests: the text anchor is `spaceToScreen` of the space anchor; the witness is one thin segment and is dashed behind a face; a label dragged while its measurement is planar stays within a few pixels of where it was when an end is lifted; Fit ignores a witness. Every `anchor!` site audited.
+14. **Codec, DECISIONS, toolbar; browser gate, look, merge.**
+
+**Stage C**
+
+15. **`vectorArea`; `AreaMeasurement` on a loop of space; `FaceAreaMeasurement`.** Tests: a planar polygon's area is bitwise what it was; a lifted triangle against Heron; a loop on a tilted plane's sheet agrees with the shoelace sum in that plane to 1e-12; each face of a cube; `cube_section.rgl`'s two sections read the same areas through `vectorArea` of their space vertices as through their sheet.
+16. **`GeoSolid.volume` and `VolumeMeasurement`.** Tests: a cube a³, a regular tetrahedron a³/(6√2), the fixture's pyramid a³/(3√2); an oblique prism equals the right one on the same base and height; a non-convex base; a base drawn in either sense; null while a base corner is lifted and back at 0; unchanged by a drag that only moves the solid.
+17. **The Area and Volume tools.** Tests: a tap on a planar polygon is what it was; on a polygon of space; inside a cube's face with no polygon there gives that face; a polygon drawn on a face wins over the face; Volume on one tap; each one command and one undo. Widget tests with touch.
+18. **Codec, DECISIONS, README; browser gate, looks, close and ship.** Progress here, the status row, merge, push, `gh run list`, the deployed build.
+
+**Looks, each stage.** Check `tabs_context_mcp` and ask before using Chrome; otherwise the headless release build with mouse and touch, at 1280 wide and at 400×800. Pick shifted tools from the menu (the DevTools key helper does not deliver Shift with a letter). Say plainly what was not seen.
+
+## Risks
+
+- **A last bit moves in 2D.** `VertexAngle`, `DistanceMeasurement`, `AreaMeasurement`, the Angle, Distance and Area tools and the painter's angle path are all on the 2D path. Each takes the old branch first. A golden diff, a changed save byte or a changed recording-canvas call is a stop.
+- **Three tools change scope.** As `ToolScope.space` they are handed objects the point ladder was never shown. If keeping the creating rungs to the active sheet cannot be done in `TwoPointTool` and `TwoLineOrThreePointTool` without touching the tools that share them, the space paths become thin wrappers around the unchanged planar tools, and the departure is recorded here.
+- **A null where the presentation layer unwraps.** A space angle or measurement reaching `angle!` or `anchor!` is a crash, most likely in the plan view of a document with space content, where the world-space tester still runs. Steps 6 and 13 audit every site and test that view.
+- **The pending face plane's identity** again: a measurement on an active face whose plane is not yet in the construction must take the pending instance, not make a second. Step 5 tests it.
+- **The dihedral's sides from two taps** need the point of each plane under the pointer, and a patch seen nearly edge-on gives none (`pickFloor`). Then the tool takes the plane with the side its anchor is on.
+- **Marker radius in space.** A marker in a plane seen nearly edge-on is a sliver. Accepted for the first version; the label still reads.
+- **Label offsets across the planar and space anchors** (step 13). If the stored offset cannot serve both, a measurement keeps one offset per anchor kind, in session state only.
+- **Stage size.** If stage A runs long, the dihedral between two bare planes by taps ships in stage B; the dihedral between faces, which the fixture needs, does not move.
+
+## Proof
+
+- Each step's tests green; the CI gate green at each stage end.
+- Goldens unchanged from step 1 apart from the new one; the saved 2D document byte-identical to step 1's.
+- `git diff main --stat -- test/fixtures test/v1_oracle` empty at every merge.
+- The acceptance fixture of step 7, which is the intent's first fixture; with milestone 3's cube section, both are then met.
+- The three stage looks, on wide and phone, and the deployed build.
+
+## Progress and gotchas
+
+- Nothing built yet. The spec and this plan were drafted 2026-11-29 and wait for approval.
