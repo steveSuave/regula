@@ -24,6 +24,7 @@ import 'package:regula/domain/construction/space_incidence.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/tools/plane_scope.dart';
+import 'package:regula/domain/tools/point_tool.dart';
 import 'package:regula/domain/tools/regular_solid_tool.dart';
 import 'package:regula/domain/tools/three_point_tool.dart';
 import 'package:regula/domain/tools/tool.dart';
@@ -226,6 +227,69 @@ void main() {
       expect(circle.circle!.radius, closeTo(2 * 1.4142135623730951, 1e-9));
       whole.undo(c);
       expect(c.objects, hasLength(before));
+    });
+
+    test('a tap inside the active face places a point in it: the solid '
+        'under the tap is ground, and the face\'s plane comes with the '
+        'point', () {
+      final lid = FacePlane(id: 'lid', solid: cube, face: 1);
+      final scope = PlaneScope();
+      final tool = PointTool(newId: newId);
+      final before = c.objects.length;
+      final seen = scope.adapt(
+        ToolInput(const Vec2(1, 2), hit: cube, objects: c.objects, plane: lid),
+        tool,
+        newId,
+      );
+      expect(seen.refusal, isNull);
+      expect(seen.input!.hits, isEmpty);
+      final committed = tool.onInput(seen.input!) as ToolCommitted;
+      final whole = scope.commit(committed.command) as MacroCommand;
+      expect(
+        [
+          for (final command in whole.commands)
+            (command as AddObjectCommand).object.runtimeType,
+        ],
+        [FacePlane, FreePoint],
+      );
+      whole.apply(c);
+      final placed = c.objects.whereType<FreePoint>().last;
+      expect(placed.plane, same(lid));
+      expect(placed.spacePosition, const Vec3(1, 2, 4));
+      whole.undo(c);
+      expect(c.objects, hasLength(before));
+    });
+
+    test('with the base plane active, a tap through a solid lands on the '
+        'base plane, and a corner under the tap is still the corner', () {
+      final scope = PlaneScope();
+      final tool = PointTool(newId: newId);
+      final through = scope.adapt(
+        ToolInput(const Vec2(9, 9), hit: cube, objects: c.objects),
+        tool,
+        newId,
+      );
+      expect(through.refusal, isNull);
+      final placed =
+          ((tool.onInput(through.input!) as ToolCommitted).command
+                      as AddObjectCommand)
+                  .object
+              as FreePoint;
+      expect(placed.plane, isNull);
+      expect(placed.position, const Vec2(9, 9));
+      // A lifted corner over the solid is refused as it always was: it
+      // is what was tapped, and it is not in the base plane.
+      final lifted = scope.adapt(
+        ToolInput(
+          Vec2.zero,
+          hit: corners[4],
+          extraHits: [cube],
+          objects: c.objects,
+        ),
+        circleTool(),
+        newId,
+      );
+      expect(lifted.refusal, ScopeRefusal.notInPlane);
     });
 
     test('a second construction in that face reuses the plane and the '

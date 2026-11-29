@@ -3849,6 +3849,53 @@ void main() {
         expect(active(), same(plane));
       });
 
+      for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+        testWidgets('the Point tool places a point inside the active face, '
+            'in the face\'s plane, and is not refused ($kind)', (tester) async {
+          final origin = await pumpWithCube(tester);
+          await tester.tapAt(origin + inFace(1), kind: kind);
+          await tester.pump();
+          final plane = active()!;
+          final before = construction().objects.length;
+          container
+              .read(toolProvider.notifier)
+              .activate(PointTool(newId: newObjectId));
+          await tester.pump();
+          // Inside the lid, off its middle, clear of every edge.
+          final lid = cube.faceVertices(1)!;
+          final at = camera().spaceToScreen(
+            lid[0] * 0.4 + lid[1] * 0.25 + lid[2] * 0.2 + lid[3] * 0.15,
+          );
+          await tester.tapAt(origin + at, kind: kind);
+          await tester.pump();
+          expect(container.read(toolProvider.notifier).lastRefusal, isNull);
+          // The face's plane and the point.
+          expect(construction().objects, hasLength(before + 2));
+          final placed = construction().objects.whereType<FreePoint>().last;
+          expect(placed.plane, same(plane));
+          // In the lid: at the lid's height.
+          expect(placed.spacePosition!.z, closeTo(lid[0].z, 1e-9));
+          expect(tester.takeException(), isNull);
+        });
+      }
+
+      testWidgets('with the base plane active, the Point tool\'s tap through '
+          'a solid lands on the base plane', (tester) async {
+        final origin = await pumpWithCube(tester);
+        final before = construction().objects.length;
+        container
+            .read(toolProvider.notifier)
+            .activate(PointTool(newId: newObjectId));
+        await tester.pump();
+        await tester.tapAt(origin + inFace(1));
+        await tester.pump();
+        expect(container.read(toolProvider.notifier).lastRefusal, isNull);
+        expect(construction().objects, hasLength(before + 1));
+        final placed = construction().objects.whereType<FreePoint>().last;
+        expect(placed.plane, isNull);
+        expect(placed.isLifted, isFalse);
+      });
+
       testWidgets('a corner of another face is refused in the active face', (
         tester,
       ) async {
