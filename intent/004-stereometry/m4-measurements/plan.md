@@ -116,3 +116,21 @@ Three stages. Each ends green on the full gate, with a look, and merges to `main
   - A value near the edge of the canvas is cut off after Fit, which frames points and not labels, as it always has.
 - **Stage A closed 2026-11-29.** Final gate: analyze clean; 4128 with goldens (one new, the 37 that predate the milestone unchanged); browser 19; `flutter build web --wasm` built. `git diff main --stat -- test/fixtures test/v1_oracle` is empty.
 
+- **Stage A shipped**: merged and pushed to `main` (`446b6846`).
+- **Steps 9 to 14, distances** (stage B). Tests: 17 in `test/domain/construction/objects/space_distances_test.dart`, 20 in `test/domain/tools/distance_tool_space_test.dart`, 10 in `test/presentation/canvas/space_distances_view_test.dart`, 6 widget tests (group "a distance of space", mouse and touch), 1 toolbar test, the quantities added to the codec's round-trip sweep. Full run 4182 with goldens, none moved; browser 19. Departures and notes:
+  - **`TwoPointTool` is untouched.** `DistanceTool` overrides `onInput` in front of it, as the Angle tool does: the plane as a second tap, and the hits the ladder may see.
+  - **A tap on a curve of another plane is refused with the scope's own reason**, not passed over. The first version dropped the curve and let the tap fall through to a free point on the plane behind it, which is the quiet landing the scope exists to prevent.
+  - **The witness is drawn by the space pass that draws every space object's ink**, at one pixel, and is split behind faces by the same code as an edge: `_isStraightInk` takes a measurement that has one. Nothing new in the painter but the width.
+  - **Label offsets needed nothing.** They are screen pixels from wherever the text's base is, so a measurement that goes from a planar anchor to a space one keeps its text beside the same midpoint. The risk is closed without the session-state fallback.
+  - **Fit needed nothing**: it reads `anchor` by pattern and passes over a measurement with none, so a far witness frames nothing.
+  - **`buildSpaceQuantities`** is a sixth builder over `buildSpaceMeasures`, so the angles' fixture and golden keep their picture. No fixture file and no golden for the distances: the pyramid's four readings are held by closed forms in `space_distances_test.dart`, through a drag.
+  - Shortcut: `X D` distance between lines.
+  - Gotcha: seen with tilt alone, every edge of a cube that runs away from the viewer lies along an upright one on screen, and a tap on its middle takes the upright. The skew-edges widget test turns the camera and fits it.
+
+- **Stage B look.** The release wasm build on 127.0.0.1 in a separate headless Chrome over the DevTools protocol, read from screenshots. The Chrome extension was not used.
+  - Seen at 1280 wide, mouse: with the Distance tool, a tap on empty canvas and a tap in a cube's lid give a new point on the base plane and a thin line standing from it up to the lid's plane, reading 160.00, the cube's side; taps on two opposite corners read 277.13 at the middle of the cube, which is the side times √3; a segment drawn along a body diagonal, then `X D` and taps on it and on an edge it does not meet, read 113.14, the side over √2, with the witness a thin dashed line inside the cube from the diagonal to the edge; an orbit carries all three.
+  - Seen at 400×800, touch: Fit frames everything; a touch tap on the point and one in a face read its distance to that face's plane; `X D` and touch taps on two skew edges read 160.00.
+  - **Not seen in a browser**: a distance between nearly parallel lines and its witness leaving the screen; the refusal on a curve of another plane and its chip; a point glued by the Distance tool to an edge of space; a distance to a plane's patch (faces only); the tool in the Space menu on the phone (it was chosen by its chord). Those rest on the unit and widget tests.
+  - A value at the middle of a cube lands on the solid's own name, and two values there overlap. Each can be dragged.
+- **Stage B closed 2026-11-29.** Final gate: analyze clean; 4182 with goldens, none moved; browser 19; `flutter build web --wasm` built. `git diff main --stat -- test/fixtures test/v1_oracle` is empty.
+
