@@ -32,6 +32,7 @@ import 'package:regula/domain/tools/intersection_tool.dart';
 import 'package:regula/domain/tools/isosceles_trapezium_macro_tool.dart';
 import 'package:regula/domain/tools/isosceles_triangle_macro_tool.dart';
 import 'package:regula/domain/tools/kite_macro_tool.dart';
+import 'package:regula/domain/tools/line_distance_tool.dart';
 import 'package:regula/domain/tools/multi_point_tool.dart';
 import 'package:regula/domain/tools/name_points_tool.dart';
 import 'package:regula/domain/tools/parallelogram_macro_tool.dart';
@@ -337,6 +338,30 @@ void main() {
       await tester.tap(find.text('Section'));
       await tester.pumpAndSettle();
       expect(container.read(toolProvider).tool, isA<SectionTool>());
+    });
+
+    testWidgets('Distance between lines: its chord turns the space view on '
+        'with the tool, and it is in the Space menu', (tester) async {
+      await pumpEditor(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyX);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
+      await tester.pump();
+      expect(container.read(toolProvider).tool, isA<LineDistanceTool>());
+      expect(container.read(spaceViewProvider), isTrue);
+      final theme = Theme.of(tester.element(find.byType(AppBar)));
+      expect(
+        iconColor(tester, Icons.layers_outlined),
+        theme.colorScheme.primary,
+      );
+
+      container.read(toolProvider.notifier).deactivate();
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.layers_outlined));
+      await tester.pump(kDoubleTapTimeout);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Distance between lines'));
+      await tester.pumpAndSettle();
+      expect(container.read(toolProvider).tool, isA<LineDistanceTool>());
     });
 
     testWidgets('the Prism shortcut turns the space view on with the tool', (

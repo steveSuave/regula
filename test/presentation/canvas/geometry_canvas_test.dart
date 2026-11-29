@@ -35,10 +35,12 @@ import 'package:regula/domain/construction/objects/focal_conic.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/intersection_point.dart';
 import 'package:regula/domain/construction/objects/line_angle.dart';
+import 'package:regula/domain/construction/objects/line_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/line_plane_angle.dart';
 import 'package:regula/domain/construction/objects/line_through_two_points.dart';
 import 'package:regula/domain/construction/objects/midpoint.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
+import 'package:regula/domain/construction/objects/point_plane_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/prism.dart';
 import 'package:regula/domain/construction/objects/raised_point.dart';
 import 'package:regula/domain/construction/objects/reflected_point.dart';
@@ -54,7 +56,9 @@ import 'package:regula/domain/projective/ck_measure.dart';
 import 'package:regula/domain/projective/conic_shape.dart';
 import 'package:regula/domain/tools/angle_tool.dart';
 import 'package:regula/domain/tools/delete_tool.dart';
+import 'package:regula/domain/tools/distance_tool.dart';
 import 'package:regula/domain/tools/intersection_tool.dart';
+import 'package:regula/domain/tools/line_distance_tool.dart';
 import 'package:regula/domain/tools/plane_tool.dart';
 import 'package:regula/domain/tools/point_tool.dart';
 import 'package:regula/domain/tools/regular_solid_tool.dart';
@@ -66,6 +70,7 @@ import 'package:regula/domain/tools/visibility_tool.dart';
 import 'package:regula/main.dart';
 import 'package:regula/presentation/canvas/active_plane_chip.dart';
 import 'package:regula/presentation/canvas/canvas_viewport.dart';
+import 'package:regula/presentation/canvas/fit_viewport.dart';
 import 'package:regula/presentation/canvas/geometry_canvas.dart';
 import 'package:regula/presentation/canvas/geometry_painter.dart';
 import 'package:regula/presentation/canvas/label_layout.dart';
@@ -4028,6 +4033,136 @@ void main() {
               .whereType<LinePlaneAngle>()
               .single;
           expect(angle.measure, closeTo(math.pi / 2, 1e-9));
+          expect(tester.takeException(), isNull);
+        });
+      }
+    });
+
+    group('a distance of space', () {
+      late Prism cube;
+
+      Construction construction() =>
+          container.read(constructionProvider).construction;
+
+      Future<Offset> pumpWithCube(WidgetTester tester, Tool tool) async {
+        await pumpEditor(tester);
+        final origin = tester.getTopLeft(find.byType(GeometryCanvas));
+        container
+            .read(toolProvider.notifier)
+            .activate(CubeTool(newId: newObjectId));
+        await tester.pump();
+        await tester.tapAt(origin + const Offset(300, 420));
+        await tester.pump();
+        await tester.tapAt(origin + const Offset(460, 420));
+        await tester.pump();
+        await enter(tester, const ViewportState(tilt: 1.0));
+        container.read(toolProvider.notifier).activate(tool);
+        await tester.pump();
+        cube = construction().objects.whereType<Prism>().single;
+        return origin;
+      }
+
+      for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+        testWidgets('a corner and then a face give the distance to the '
+            'face\'s plane, in one undo step ($kind)', (tester) async {
+          final origin = await pumpWithCube(
+            tester,
+            DistanceTool(newId: newObjectId),
+          );
+          final before = construction().objects.length;
+          final v = cube.spaceVertices!;
+          final side = v[0].distanceTo(v[1]);
+          // The base corner nearest the viewer, and the lid over it.
+          final corner = cube
+              .faceVertices(0)!
+              .reduce(
+                (a, b) => camera().depthOf(a) >= camera().depthOf(b) ? a : b,
+              );
+          await tester.tapAt(
+            origin + camera().spaceToScreen(corner),
+            kind: kind,
+          );
+          await tester.pump();
+          final lid = cube.faceVertices(1)!;
+          await tester.tapAt(
+            origin +
+                camera().spaceToScreen(
+                  lid.reduce((sum, p) => sum + p) / lid.length.toDouble(),
+                ),
+            kind: kind,
+          );
+          await tester.pump();
+          final distance = construction().objects
+              .whereType<PointPlaneDistanceMeasurement>()
+              .single;
+          expect(distance.value, closeTo(side, 1e-9));
+          expect((distance.plane as FacePlane).face, 1);
+          // The plane and the measurement, and no stray point.
+          expect(construction().objects, hasLength(before + 2));
+          expect(tester.takeException(), isNull);
+
+          container.read(commandStackProvider.notifier).undo();
+          await tester.pump();
+          expect(construction().objects, hasLength(before));
+        });
+
+        testWidgets('two corners that share no face give the distance '
+            'through the cube ($kind)', (tester) async {
+          final origin = await pumpWithCube(
+            tester,
+            DistanceTool(newId: newObjectId),
+          );
+          final v = cube.spaceVertices!;
+          // A base corner and the corner of the lid across from it.
+          for (final corner in [v[0], v[6]]) {
+            await tester.tapAt(
+              origin + camera().spaceToScreen(corner),
+              kind: kind,
+            );
+            await tester.pump();
+          }
+          final distance = construction().objects
+              .whereType<DistanceMeasurement>()
+              .single;
+          expect(distance.anchor, isNull);
+          expect(
+            distance.value,
+            closeTo(v[0].distanceTo(v[1]) * math.sqrt(3), 1e-9),
+          );
+          expect(tester.takeException(), isNull);
+        });
+
+        testWidgets('two taps on two skew edges give the distance between '
+            'them ($kind)', (tester) async {
+          final origin = await pumpWithCube(
+            tester,
+            LineDistanceTool(newId: newObjectId),
+          );
+          // Turned as well as tilted, and fitted so the turn keeps the
+          // cube on the canvas: seen with tilt alone, every edge that
+          // runs away from the viewer lies along an upright one.
+          await enter(
+            tester,
+            fittedViewport(
+              construction().objects,
+              tester.getSize(find.byType(GeometryCanvas)),
+              rotation: 0.4,
+              tilt: 1.0,
+            )!,
+          );
+          final v = cube.spaceVertices!;
+          // The front edge of the lid and the right edge of the base.
+          for (final (i, j) in [(4, 5), (1, 2)]) {
+            await tester.tapAt(
+              origin + camera().spaceToScreen((v[i] + v[j]) * 0.5),
+              kind: kind,
+            );
+            await tester.pump();
+          }
+          final distance = construction().objects
+              .whereType<LineDistanceMeasurement>()
+              .single;
+          expect(distance.value, closeTo(v[0].distanceTo(v[1]), 1e-9));
           expect(tester.takeException(), isNull);
         });
       }

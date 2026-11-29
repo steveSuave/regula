@@ -186,6 +186,12 @@ bool _inside(List<Offset> polygon, Offset p) {
 /// solid where it is seen.
 const double hiddenDashPeriod = 8;
 
+/// The stroke width, in pixels, of a measurement's witness: the thin
+/// line a distance through the air is the length of (intent 004,
+/// milestone 4). Thinner than any object's stroke, because it is not
+/// one.
+const double witnessStrokeWidth = 1;
+
 /// How much of its opacity a hidden stretch keeps.
 const double hiddenInkAlpha = 0.6;
 

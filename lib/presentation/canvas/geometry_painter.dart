@@ -1122,6 +1122,9 @@ class GeometryPainter extends CustomPainter {
       return;
     }
     final direct = SheetCanvas(canvas.screen, _flat);
+    if (object is GeoMeasurement && pointRadiusExtra == 0) {
+      paint.strokeWidth = witnessStrokeWidth;
+    }
     if (object is GeoAngle) {
       // The wedge, closed, in whichever style [paint] carries: solid for
       // the wedge's readability, like the planar marker.
@@ -1206,8 +1209,12 @@ class GeometryPainter extends CustomPainter {
     _hiddenMargin = hiddenDepthMargin * (near - far) + hiddenDepthFloor;
   }
 
+  /// A measurement of space is straight ink too: its witness, when it
+  /// has one (it has no other stroke).
   static bool _isStraightInk(GeoObject object) =>
-      object is GeoLine || object is GeoPolygon;
+      object is GeoLine ||
+      object is GeoPolygon ||
+      (object is GeoMeasurement && object.witness != null);
 
   /// Draws a straight-edged object's stroke in the stretches no face
   /// hides, as it would have been drawn, and dashed and dimmed in the
@@ -1227,6 +1234,9 @@ class GeometryPainter extends CustomPainter {
   ) {
     final direct = SheetCanvas(canvas.screen, _flat);
     final camera = _camera;
+    if (object is GeoMeasurement) {
+      paint.strokeWidth = witnessStrokeWidth;
+    }
     final ink = screenInkOf(construction.objects, camera, size, object);
     final sheet = camera.forObject(object);
     final behind = Paint()

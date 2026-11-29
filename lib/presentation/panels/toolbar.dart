@@ -48,6 +48,7 @@ import '../../domain/tools/intersection_tool.dart';
 import '../../domain/tools/isosceles_trapezium_macro_tool.dart';
 import '../../domain/tools/isosceles_triangle_macro_tool.dart';
 import '../../domain/tools/kite_macro_tool.dart';
+import '../../domain/tools/line_distance_tool.dart';
 import '../../domain/tools/locus_tool.dart';
 import '../../domain/tools/midpoint_tool.dart';
 import '../../domain/tools/name_points_tool.dart';
@@ -282,7 +283,8 @@ class GeometryToolbar extends ConsumerWidget {
         tool is PointAndPlaneTool ||
         tool is SolidTool ||
         tool is RegularSolidTool ||
-        tool is SectionTool;
+        tool is SectionTool ||
+        tool is LineDistanceTool;
     final measureActive =
         tool is AreaTool ||
         tool is SlopeTool ||
@@ -784,7 +786,7 @@ class GeometryToolbar extends ConsumerWidget {
           active: measureActive,
           items: [
             (
-              'Distance (two points, or tap a circle / arc)',
+              'Distance (two points, a point and a plane, or tap a circle / arc)',
               _pick(() => DistanceTool(newId: newObjectId)),
               AppAction.distanceTool,
             ),
@@ -876,6 +878,12 @@ class GeometryToolbar extends ConsumerWidget {
                 'Section (a plane and a solid)',
                 _pick(() => SectionTool(newId: newObjectId)),
                 AppAction.sectionTool,
+              ),
+              // Measurements that only space has (milestone 4).
+              (
+                'Distance between lines (two lines)',
+                _pick(() => LineDistanceTool(newId: newObjectId)),
+                AppAction.lineDistanceTool,
               ),
             ],
           ),
