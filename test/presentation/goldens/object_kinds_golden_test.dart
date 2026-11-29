@@ -1127,6 +1127,24 @@ void main() {
     );
   });
 
+  // The same pyramid with its distances, areas and volume: text at
+  // points of space, and the thin witness of a distance through the air.
+  testWidgets('quantities of space, oblique camera — light', (tester) async {
+    final construction = buildSpaceQuantities();
+    await expectSceneGolden(
+      tester,
+      construction: construction,
+      theme: AppTheme.light(),
+      golden: 'space_quantities_light',
+      viewport: fittedViewport(
+        construction.objects,
+        canvasSize,
+        rotation: -math.pi / 6,
+        tilt: math.pi / 3,
+      ),
+    );
+  });
+
   testWidgets('circles scene, camera below the plane — light', (tester) async {
     final construction = circlesScene();
     await expectSceneGolden(

@@ -90,6 +90,7 @@ import 'domain/tools/triangle_center_tool.dart';
 import 'domain/tools/triangle_circle_tool.dart';
 import 'domain/tools/two_point_tool.dart';
 import 'domain/tools/visibility_tool.dart';
+import 'domain/tools/volume_tool.dart';
 import 'presentation/canvas/active_plane_chip.dart';
 import 'presentation/canvas/canvas_viewport.dart';
 import 'presentation/canvas/fit_viewport.dart';
@@ -1041,6 +1042,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         _activateSpaceTool(() => SectionTool(newId: newObjectId));
       case AppAction.lineDistanceTool:
         _activateSpaceTool(() => LineDistanceTool(newId: newObjectId));
+      case AppAction.volumeTool:
+        _activateSpaceTool(() => VolumeTool(newId: newObjectId));
       case AppAction.pyramidTool:
         _activateSpaceTool(() => PyramidTool(newId: newObjectId));
       case AppAction.prismTool:

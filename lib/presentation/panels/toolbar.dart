@@ -82,6 +82,7 @@ import '../../domain/tools/trapezium_macro_tool.dart';
 import '../../domain/tools/triangle_center_tool.dart';
 import '../../domain/tools/triangle_circle_tool.dart';
 import '../../domain/tools/two_point_tool.dart';
+import '../../domain/tools/volume_tool.dart';
 import '../shortcuts/shortcut_table.dart';
 import 'conic_icon.dart';
 
@@ -284,7 +285,8 @@ class GeometryToolbar extends ConsumerWidget {
         tool is SolidTool ||
         tool is RegularSolidTool ||
         tool is SectionTool ||
-        tool is LineDistanceTool;
+        tool is LineDistanceTool ||
+        tool is VolumeTool;
     final measureActive =
         tool is AreaTool ||
         tool is SlopeTool ||
@@ -791,7 +793,7 @@ class GeometryToolbar extends ConsumerWidget {
               AppAction.distanceTool,
             ),
             (
-              'Area (tap a polygon, circle, sector or arc)',
+              'Area (tap a polygon, circle, sector, arc or a face)',
               _pick(() => AreaTool(newId: newObjectId)),
               AppAction.areaTool,
             ),
@@ -884,6 +886,11 @@ class GeometryToolbar extends ConsumerWidget {
                 'Distance between lines (two lines)',
                 _pick(() => LineDistanceTool(newId: newObjectId)),
                 AppAction.lineDistanceTool,
+              ),
+              (
+                'Volume (a solid)',
+                _pick(() => VolumeTool(newId: newObjectId)),
+                AppAction.volumeTool,
               ),
             ],
           ),

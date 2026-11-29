@@ -63,6 +63,7 @@ import 'package:regula/domain/tools/transform_object_tool.dart';
 import 'package:regula/domain/tools/trapezium_macro_tool.dart';
 import 'package:regula/domain/tools/triangle_circle_tool.dart';
 import 'package:regula/domain/tools/two_point_tool.dart';
+import 'package:regula/domain/tools/volume_tool.dart';
 import 'package:regula/main.dart';
 import 'package:regula/presentation/panels/conic_icon.dart';
 import 'package:regula/presentation/panels/toolbar.dart';
@@ -362,6 +363,25 @@ void main() {
       await tester.tap(find.text('Distance between lines'));
       await tester.pumpAndSettle();
       expect(container.read(toolProvider).tool, isA<LineDistanceTool>());
+    });
+
+    testWidgets('Volume: its chord turns the space view on with the tool, '
+        'and it is in the Space menu', (tester) async {
+      await pumpEditor(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyX);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyO);
+      await tester.pump();
+      expect(container.read(toolProvider).tool, isA<VolumeTool>());
+      expect(container.read(spaceViewProvider), isTrue);
+
+      container.read(toolProvider.notifier).deactivate();
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.layers_outlined));
+      await tester.pump(kDoubleTapTimeout);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Volume'));
+      await tester.pumpAndSettle();
+      expect(container.read(toolProvider).tool, isA<VolumeTool>());
     });
 
     testWidgets('the Prism shortcut turns the space view on with the tool', (

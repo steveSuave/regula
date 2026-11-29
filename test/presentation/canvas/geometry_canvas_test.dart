@@ -28,6 +28,7 @@ import 'package:regula/domain/construction/objects/circle_center_point.dart';
 import 'package:regula/domain/construction/objects/compass_circle.dart';
 import 'package:regula/domain/construction/objects/dihedral_angle.dart';
 import 'package:regula/domain/construction/objects/distance_measurement.dart';
+import 'package:regula/domain/construction/objects/face_area_measurement.dart';
 import 'package:regula/domain/construction/objects/face_plane.dart';
 import 'package:regula/domain/construction/objects/five_point_conic.dart';
 import 'package:regula/domain/construction/objects/fixed_radius_circle.dart';
@@ -50,11 +51,13 @@ import 'package:regula/domain/construction/objects/segment_ratio_point.dart';
 import 'package:regula/domain/construction/objects/three_point_circle.dart';
 import 'package:regula/domain/construction/objects/three_point_plane.dart';
 import 'package:regula/domain/construction/objects/vertex_angle.dart';
+import 'package:regula/domain/construction/objects/volume_measurement.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/projective/ck_measure.dart';
 import 'package:regula/domain/projective/conic_shape.dart';
 import 'package:regula/domain/tools/angle_tool.dart';
+import 'package:regula/domain/tools/area_tool.dart';
 import 'package:regula/domain/tools/delete_tool.dart';
 import 'package:regula/domain/tools/distance_tool.dart';
 import 'package:regula/domain/tools/intersection_tool.dart';
@@ -67,6 +70,7 @@ import 'package:regula/domain/tools/three_point_tool.dart';
 import 'package:regula/domain/tools/tool.dart';
 import 'package:regula/domain/tools/two_point_tool.dart';
 import 'package:regula/domain/tools/visibility_tool.dart';
+import 'package:regula/domain/tools/volume_tool.dart';
 import 'package:regula/main.dart';
 import 'package:regula/presentation/canvas/active_plane_chip.dart';
 import 'package:regula/presentation/canvas/canvas_viewport.dart';
@@ -4166,6 +4170,107 @@ void main() {
           expect(tester.takeException(), isNull);
         });
       }
+    });
+
+    group('an area and a volume of space', () {
+      late Prism cube;
+
+      Construction construction() =>
+          container.read(constructionProvider).construction;
+
+      Future<Offset> pumpWithCube(WidgetTester tester, Tool tool) async {
+        await pumpEditor(tester);
+        final origin = tester.getTopLeft(find.byType(GeometryCanvas));
+        container
+            .read(toolProvider.notifier)
+            .activate(CubeTool(newId: newObjectId));
+        await tester.pump();
+        await tester.tapAt(origin + const Offset(300, 420));
+        await tester.pump();
+        await tester.tapAt(origin + const Offset(460, 420));
+        await tester.pump();
+        await enter(tester, const ViewportState(tilt: 1.0));
+        container.read(toolProvider.notifier).activate(tool);
+        await tester.pump();
+        cube = construction().objects.whereType<Prism>().single;
+        return origin;
+      }
+
+      Offset inLid() {
+        final lid = cube.faceVertices(1)!;
+        return camera().spaceToScreen(
+          lid.reduce((sum, p) => sum + p) / lid.length.toDouble(),
+        );
+      }
+
+      for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+        testWidgets('a tap in a face with the Area tool gives that face\'s '
+            'area, once ($kind)', (tester) async {
+          final origin = await pumpWithCube(
+            tester,
+            AreaTool(newId: newObjectId),
+          );
+          final before = construction().objects.length;
+          final v = cube.spaceVertices!;
+          final side = v[0].distanceTo(v[1]);
+          await tester.tapAt(origin + inLid(), kind: kind);
+          await tester.pump();
+          final area = construction().objects
+              .whereType<FaceAreaMeasurement>()
+              .single;
+          expect(area.face, 1);
+          expect(area.value, closeTo(side * side, 1e-6));
+          expect(construction().objects, hasLength(before + 1));
+          // The same face again adds nothing.
+          await tester.tapAt(origin + inLid(), kind: kind);
+          await tester.pump();
+          expect(construction().objects, hasLength(before + 1));
+          expect(tester.takeException(), isNull);
+        });
+
+        testWidgets('a tap on a solid with the Volume tool gives its '
+            'volume, in one undo step ($kind)', (tester) async {
+          final origin = await pumpWithCube(
+            tester,
+            VolumeTool(newId: newObjectId),
+          );
+          final before = construction().objects.length;
+          final v = cube.spaceVertices!;
+          final side = v[0].distanceTo(v[1]);
+          await tester.tapAt(origin + inLid(), kind: kind);
+          await tester.pump();
+          final volume = construction().objects
+              .whereType<VolumeMeasurement>()
+              .single;
+          expect(volume.value, closeTo(side * side * side, 1e-4));
+          expect(construction().objects, hasLength(before + 1));
+          expect(tester.takeException(), isNull);
+
+          container.read(commandStackProvider.notifier).undo();
+          await tester.pump();
+          expect(construction().objects, hasLength(before));
+        });
+      }
+
+      testWidgets('with no tool, a tap on a value of space selects its '
+          'measurement', (tester) async {
+        final origin = await pumpWithCube(
+          tester,
+          VolumeTool(newId: newObjectId),
+        );
+        await tester.tapAt(origin + inLid());
+        await tester.pump();
+        container.read(toolProvider.notifier).deactivate();
+        await tester.pump();
+        final volume = construction().objects
+            .whereType<VolumeMeasurement>()
+            .single;
+        final rect = labelScreenRect(volume, camera())!;
+        await tester.tapAt(origin + rect.center);
+        await tester.pump();
+        expect(container.read(selectionProvider), {volume.id});
+        expect(tester.takeException(), isNull);
+      });
     });
 
     group('a solid pulled up from its base', () {

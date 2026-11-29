@@ -75,6 +75,7 @@ enum AppAction {
   regularTetrahedronTool,
   sectionTool,
   lineDistanceTool,
+  volumeTool,
   // Constructions behind the G leader.
   centroidTool,
   orthocenterTool,
@@ -641,7 +642,7 @@ final List<ShortcutBinding> shortcutTable = [
   const ShortcutBinding(
     sequence: [KeyStroke(LogicalKeyboardKey.keyD, shift: true)],
     action: AppAction.areaTool,
-    label: 'Area (tap a polygon, circle, sector or arc)',
+    label: 'Area (tap a polygon, circle, sector, arc or a face)',
     section: ShortcutSection.tools,
     display: '⇧ D',
   ),
@@ -908,6 +909,7 @@ final List<ShortcutBinding> shortcutTable = [
     'Distance between lines (two lines)',
     'X D',
   ),
+  _x(LogicalKeyboardKey.keyO, AppAction.volumeTool, 'Volume (a solid)', 'X O'),
   _x(
     LogicalKeyboardKey.keyT,
     AppAction.regularTetrahedronTool,
