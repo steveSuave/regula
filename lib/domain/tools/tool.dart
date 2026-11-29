@@ -1,6 +1,7 @@
 import '../commands/command.dart';
 import '../construction/geo_object.dart';
 import '../math/vec2.dart';
+import '../math/vec3.dart';
 import '../projective/absolute.dart';
 
 /// One user input delivered to the active tool — a tap (or click) on the
@@ -56,6 +57,8 @@ class ToolInput {
     this.plane,
     this.spaceParameterOn,
     this.viewerSide = 1,
+    this.faceUnder,
+    this.spacePointOn,
   });
 
   final Vec2 position;
@@ -89,6 +92,20 @@ class ToolInput {
   /// building it. +1 outside the space view.
   final double viewerSide;
 
+  /// The face of [solid] under the tap that is nearest the viewer, as
+  /// an index into its `faces`, or null when the tap is over none
+  /// (intent 004, milestone 4). A solid is one object and a hit says
+  /// only that it was tapped; a measurement on a face must know which.
+  /// Null outside the space view.
+  final int? Function(GeoSolid solid)? faceUnder;
+
+  /// The point of [plane] under the tap, in space, or null when the
+  /// plane is undefined or seen too nearly edge-on to pick (intent 004,
+  /// milestone 4). [position] says this for the active plane only; a
+  /// dihedral angle reads which side of their common line each of two
+  /// planes was tapped on. Null outside the space view.
+  final Vec3? Function(GeoPlane plane)? spacePointOn;
+
   /// This input with its hits replaced: what the active plane's scope
   /// hands a tool once it has decided which hits the tool may see.
   ToolInput withHits(List<GeoObject> hits) => ToolInput(
@@ -104,6 +121,8 @@ class ToolInput {
     plane: plane,
     spaceParameterOn: spaceParameterOn,
     viewerSide: viewerSide,
+    faceUnder: faceUnder,
+    spacePointOn: spacePointOn,
   );
 
   /// Every in-threshold candidate, best first: [hit] (when non-null)

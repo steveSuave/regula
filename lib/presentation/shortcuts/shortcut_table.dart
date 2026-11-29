@@ -584,7 +584,7 @@ final List<ShortcutBinding> shortcutTable = [
   const ShortcutBinding(
     sequence: [KeyStroke(LogicalKeyboardKey.keyA)],
     action: AppAction.angleTool,
-    label: 'Angle (arm/vertex/arm, or two lines)',
+    label: 'Angle (arm/vertex/arm, or two of lines and planes)',
     section: ShortcutSection.tools,
     display: 'A',
   ),

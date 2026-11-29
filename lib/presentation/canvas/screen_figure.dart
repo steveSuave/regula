@@ -28,6 +28,9 @@ bool drawnInSpace(GeoObject object) => switch (object) {
   GeoPoint() => object.position == null,
   GeoLine() => object.line == null,
   GeoPolygon() => object.polygonVertices == null,
+  // An angle of space (intent 004, milestone 4): its marker is in the
+  // plane of its two arms, which is no sheet.
+  GeoAngle() => object.angle == null,
   GeoPlane() || GeoSolid() => true,
   _ => false,
 };
@@ -43,6 +46,7 @@ Vec3? spaceLabelAnchor(GeoObject object) => switch (object) {
   GeoPolygon(:final spaceVertices?) =>
     spaceVertices.reduce((sum, vertex) => sum + vertex) /
         spaceVertices.length.toDouble(),
+  GeoAngle() => object.spaceAngle?.vertex,
   GeoPlane() => object.labelAnchor,
   GeoSolid(:final spaceVertices?) =>
     spaceVertices.reduce((sum, vertex) => sum + vertex) /
@@ -92,6 +96,42 @@ double? spaceLineParameterAt(
   final along = pointer - axis.origin;
   return (along.dx * axis.perUnit.dx + along.dy * axis.perUnit.dy) /
       axis.perUnit.distanceSquared;
+}
+
+/// The marker of an angle of space as points of space: the vertex,
+/// then the rim from the first arm to the second (intent 004, milestone
+/// 4). Null when [object] has no space angle.
+///
+/// The marker lies in the plane of the two arms at the object's marker
+/// radius, taken in world units at the camera's scale, so it is
+/// foreshortened with the figure: a right angle seen at a slant is the
+/// parallelogram a textbook draws. A right angle's rim is the square's
+/// three other corners, at 0.7 of the radius like the planar marker's;
+/// any other is an arc in steps of at most 10°.
+List<Vec3>? spaceAngleMarker(CanvasViewport viewport, GeoAngle object) {
+  final angle = object.spaceAngle;
+  if (angle == null) {
+    return null;
+  }
+  final radius = viewport.screenToWorldLength(
+    object.attributes.angleMarkerRadius,
+  );
+  final measure = angle.measure;
+  if ((measure - math.pi / 2).abs() <= defaultEpsilon) {
+    final side = 0.7 * radius;
+    return [
+      angle.vertex,
+      angle.vertex + angle.arm1 * side,
+      angle.vertex + (angle.arm1 + angle.arm2) * side,
+      angle.vertex + angle.arm2 * side,
+    ];
+  }
+  final steps = math.max(2, (measure / (math.pi / 18)).ceil());
+  return [
+    angle.vertex,
+    for (var i = 0; i <= steps; i++)
+      angle.vertex + angle.directionAt(measure * i / steps) * radius,
+  ];
 }
 
 /// The foreshortening below which a line of space is too nearly end-on
@@ -411,6 +451,18 @@ void _spaceInk(
         final reach = reachFrom(on, unit);
         if (reach > 0) {
           stroke(on - unit * reach, on + unit * reach);
+        }
+      }
+    case GeoAngle():
+      // The wedge as the planar marker gives it: spokes, which cover its
+      // interior cheaply, and the rim between their tips.
+      final marker = spaceAngleMarker(viewport, object);
+      if (marker != null) {
+        for (var i = 1; i < marker.length; i++) {
+          stroke(marker[0], marker[i]);
+          if (i > 1) {
+            stroke(marker[i - 1], marker[i]);
+          }
         }
       }
     case GeoPolygon(:final spaceVertices?):

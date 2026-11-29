@@ -49,6 +49,7 @@ void main() {
       ('the post-v1 kinds', buildPostV1Kinds),
       ('the space kinds', buildSpaceKinds),
       ('the solids', buildSolidKinds),
+      ('the measures of space', buildSpaceMeasures),
     ]) {
       test('reproduces every object kind in $name: ids, order, parents, '
           'geometry', () {

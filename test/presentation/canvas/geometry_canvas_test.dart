@@ -26,6 +26,7 @@ import 'package:regula/domain/construction/objects/bifocal_conic.dart';
 import 'package:regula/domain/construction/objects/chart_point.dart';
 import 'package:regula/domain/construction/objects/circle_center_point.dart';
 import 'package:regula/domain/construction/objects/compass_circle.dart';
+import 'package:regula/domain/construction/objects/dihedral_angle.dart';
 import 'package:regula/domain/construction/objects/distance_measurement.dart';
 import 'package:regula/domain/construction/objects/face_plane.dart';
 import 'package:regula/domain/construction/objects/five_point_conic.dart';
@@ -34,6 +35,7 @@ import 'package:regula/domain/construction/objects/focal_conic.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/intersection_point.dart';
 import 'package:regula/domain/construction/objects/line_angle.dart';
+import 'package:regula/domain/construction/objects/line_plane_angle.dart';
 import 'package:regula/domain/construction/objects/line_through_two_points.dart';
 import 'package:regula/domain/construction/objects/midpoint.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
@@ -50,6 +52,7 @@ import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/projective/ck_measure.dart';
 import 'package:regula/domain/projective/conic_shape.dart';
+import 'package:regula/domain/tools/angle_tool.dart';
 import 'package:regula/domain/tools/delete_tool.dart';
 import 'package:regula/domain/tools/intersection_tool.dart';
 import 'package:regula/domain/tools/plane_tool.dart';
@@ -3891,6 +3894,143 @@ void main() {
         expect(active(), isNull);
         expect(container.read(activePlaneProvider.notifier).pending, isNull);
       });
+    });
+
+    group('an angle of space', () {
+      late Prism cube;
+
+      Construction construction() =>
+          container.read(constructionProvider).construction;
+
+      /// A cube built in the plan view, seen from the oblique side, with
+      /// the Angle tool in hand.
+      Future<Offset> pumpWithCubeAndAngleTool(WidgetTester tester) async {
+        await pumpEditor(tester);
+        final origin = tester.getTopLeft(find.byType(GeometryCanvas));
+        container
+            .read(toolProvider.notifier)
+            .activate(CubeTool(newId: newObjectId));
+        await tester.pump();
+        await tester.tapAt(origin + const Offset(300, 420));
+        await tester.pump();
+        await tester.tapAt(origin + const Offset(460, 420));
+        await tester.pump();
+        // Tilt alone: a turned camera turns the figure about the world
+        // origin, and off this canvas.
+        await enter(tester, const ViewportState(tilt: 1.0));
+        container
+            .read(toolProvider.notifier)
+            .activate(AngleTool(newId: newObjectId));
+        await tester.pump();
+        cube = construction().objects.whereType<Prism>().single;
+        return origin;
+      }
+
+      Offset centreOf(List<Vec3> corners) => camera().spaceToScreen(
+        corners.reduce((sum, corner) => sum + corner) /
+            corners.length.toDouble(),
+      );
+
+      /// A face whose own middle is the nearest thing of the cube under
+      /// it, other than [not]: one the viewer can tap.
+      int tappableFace(WidgetTester tester, {int? not}) {
+        final ink = screenInkOf(
+          construction().objects,
+          camera(),
+          tester.getSize(find.byType(GeometryCanvas)),
+          cube,
+        );
+        for (var f = 0; f < cube.faces.length; f++) {
+          if (f != not && ink.faceAt(centreOf(cube.faceVertices(f)!)) == f) {
+            return f;
+          }
+        }
+        fail('no face to tap');
+      }
+
+      for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+        testWidgets('two taps on two faces give their dihedral angle, with '
+            'the faces\' planes, in one undo step ($kind)', (tester) async {
+          final origin = await pumpWithCubeAndAngleTool(tester);
+          final before = construction().objects.length;
+          final first = tappableFace(tester);
+          final second = tappableFace(tester, not: first);
+          await tester.tapAt(
+            origin + centreOf(cube.faceVertices(first)!),
+            kind: kind,
+          );
+          await tester.pump();
+          expect(construction().objects, hasLength(before));
+          await tester.tapAt(
+            origin + centreOf(cube.faceVertices(second)!),
+            kind: kind,
+          );
+          await tester.pump();
+          final angle = construction().objects
+              .whereType<DihedralAngle>()
+              .single;
+          expect(angle.measure, closeTo(math.pi / 2, 1e-9));
+          expect((angle.plane1 as FacePlane).face, first);
+          expect((angle.plane2 as FacePlane).face, second);
+          // A new angle shows its value, like any the tool makes.
+          expect(angle.attributes.showValue, isTrue);
+          expect(construction().objects, hasLength(before + 3));
+          // Nothing became the active plane: the taps were the tool's.
+          expect(container.read(activePlaneProvider), isNull);
+
+          container.read(commandStackProvider.notifier).undo();
+          await tester.pump();
+          expect(construction().objects, hasLength(before));
+        });
+
+        testWidgets('three taps on corners that share no plane give the '
+            'angle between the rays ($kind)', (tester) async {
+          final origin = await pumpWithCubeAndAngleTool(tester);
+          final v = cube.spaceVertices!;
+          // The corner over the first, the first, and the one across the
+          // base from it: an upright edge against a base diagonal.
+          for (final corner in [v[4], v[0], v[2]]) {
+            await tester.tapAt(
+              origin + camera().spaceToScreen(corner),
+              kind: kind,
+            );
+            await tester.pump();
+          }
+          final angle = construction().objects.whereType<VertexAngle>().single;
+          expect(angle.angle, isNull);
+          expect(angle.measure, closeTo(math.pi / 2, 1e-9));
+          expect(tester.takeException(), isNull);
+        });
+
+        testWidgets('an edge and a face give the angle of a line with a '
+            'plane ($kind)', (tester) async {
+          final origin = await pumpWithCubeAndAngleTool(tester);
+          final v = cube.spaceVertices!;
+          final lid = tappableFace(tester);
+          // An edge that leaves the face: one end in it, one not. The
+          // one whose middle is nearest the viewer is not behind a face.
+          final leaving = [
+            for (final (i, j) in cube.edges)
+              if (cube.faces[lid].contains(i) != cube.faces[lid].contains(j))
+                (v[i] + v[j]) * 0.5,
+          ]..sort((a, b) => camera().depthOf(b).compareTo(camera().depthOf(a)));
+          await tester.tapAt(
+            origin + camera().spaceToScreen(leaving.first),
+            kind: kind,
+          );
+          await tester.pump();
+          await tester.tapAt(
+            origin + centreOf(cube.faceVertices(lid)!),
+            kind: kind,
+          );
+          await tester.pump();
+          final angle = construction().objects
+              .whereType<LinePlaneAngle>()
+              .single;
+          expect(angle.measure, closeTo(math.pi / 2, 1e-9));
+          expect(tester.takeException(), isNull);
+        });
+      }
     });
 
     group('a solid pulled up from its base', () {

@@ -639,7 +639,7 @@ class GeometryToolbar extends ConsumerWidget {
           active: anglesActive,
           items: [
             (
-              'Angle (two lines, or arm/vertex/arm)',
+              'Angle (arm/vertex/arm, or two of lines and planes)',
               _pick(() => AngleTool(newId: newObjectId)),
               AppAction.angleTool,
             ),

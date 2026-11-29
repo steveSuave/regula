@@ -8,6 +8,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regula/application/persistence/construction_codec.dart';
+import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/geo_object.dart';
 import 'package:regula/domain/construction/objects/area_measurement.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
@@ -22,6 +23,7 @@ import '../../kitchen_sink.dart';
 
 void main() {
   cubeSectionFixture();
+  pyramidAnglesFixture();
 
   final file = File('test/space_fixtures/pyramid_skeleton.rgl');
   Map<String, dynamic> read() =>
@@ -192,6 +194,135 @@ void cubeSectionFixture() {
       c.setFreePointHeight('b', 0);
       expect((c.byId('corner')! as SectionPolygon).sideCount, 3);
       expect((c.byId('hexagon')! as SectionPolygon).sideCount, 6);
+    });
+  });
+}
+
+/// Intent 004, milestone 4: the intent's first acceptance fixture —
+/// "pyramid OABCD, square base of side a, equilateral lateral faces:
+/// ∠OAC = 45°, base-to-face dihedral = arctan √2 ≈ 54.7356°,
+/// face-to-face dihedral = arccos(−1/3) ≈ 109.4712°, stable under a drag
+/// of a base vertex".
+void pyramidAnglesFixture() {
+  final file = File('test/space_fixtures/pyramid_angles.rgl');
+  Map<String, dynamic> read() =>
+      jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+
+  /// 1e-9 of a degree, in radians: what the readings are held to.
+  const tolerance = 1e-9 * math.pi / 180;
+
+  double measure(Construction construction, String id) =>
+      (construction.byId(id)! as GeoAngle).measure!;
+
+  void expectTheReadings(Construction c) {
+    expect(measure(c, 'oac'), closeTo(math.pi / 4, tolerance));
+    expect(measure(c, 'baseFace'), closeTo(math.atan(math.sqrt2), tolerance));
+    expect(measure(c, 'faceFace'), closeTo(math.acos(-1 / 3), tolerance));
+    // And two more that the figure gives: a slant edge stands at 45° to
+    // the base, and is at 60° to the base side it does not meet.
+    expect(measure(c, 'edgeBase'), closeTo(math.pi / 4, tolerance));
+    expect(measure(c, 'skew'), closeTo(math.pi / 3, tolerance));
+  }
+
+  group('pyramid_angles.rgl', () {
+    test('is a version 4 document, and the encoder says so again', () {
+      final json = read();
+      expect(json['version'], 4);
+      final decoded = decodeDocument(json);
+      final again = encodeDocument(
+        decoded.construction,
+        viewport: decoded.viewport,
+        settings: decoded.settings,
+      );
+      expect(jsonEncode(again), jsonEncode(json));
+      for (final object in decoded.construction.objects) {
+        expect(object.isDefined, isTrue, reason: object.id);
+      }
+    });
+
+    test('is what the builder builds', () {
+      final built = encodeDocument(
+        buildSpaceMeasures(),
+        viewport: decodeDocument(read()).viewport,
+      );
+      expect(jsonEncode(built), jsonEncode(read()));
+    });
+
+    test('is the pyramid it says: every edge the side of the base', () {
+      final c = decodeDocument(read()).construction;
+      final pyramid = c.byId('pyramid')! as GeoSolid;
+      final v = pyramid.spaceVertices!;
+      for (final (i, j) in pyramid.edges) {
+        expect(v[i].distanceTo(v[j]), closeTo(200, 1e-9));
+      }
+    });
+
+    test('reads 45°, arctan √2 and arccos(−1/3)', () {
+      final c = decodeDocument(read()).construction;
+      expectTheReadings(c);
+      expect(measure(c, 'baseFace') * 180 / math.pi, closeTo(54.7356, 5e-5));
+      expect(measure(c, 'faceFace') * 180 / math.pi, closeTo(109.4712, 5e-5));
+    });
+
+    test('the dihedral angles stand on the edges their faces share', () {
+      final c = decodeDocument(read()).construction;
+      final baseFace = (c.byId('baseFace')! as GeoAngle).spaceAngle!;
+      // On AB, at its middle.
+      expect(baseFace.vertex.distanceTo(const Vec3(100, 0, 0)), lessThan(1e-9));
+      final faceFace = (c.byId('faceFace')! as GeoAngle).spaceAngle!;
+      // On OB: in line with O and B.
+      final o = (c.byId('o')! as GeoPoint).spacePosition!;
+      final b = (c.byId('b')! as GeoPoint).spacePosition!;
+      expect(
+        (faceFace.vertex - b).cross(o - b).norm / (o - b).normSquared,
+        lessThan(1e-12),
+      );
+    });
+
+    test('they hold through a session-level drag of each base vertex', () {
+      final c = decodeDocument(read()).construction;
+      for (final (id, path) in [
+        ('b', [const Vec2(220, 60), const Vec2(140, 310)]),
+        ('a', [const Vec2(-40, 25), const Vec2(-170, -90)]),
+      ]) {
+        final point = c.byId(id)! as FreePoint;
+        final session = DragSession.start(c, point, point.position!)!;
+        for (final at in path) {
+          session.update(at);
+          expectTheReadings(c);
+        }
+        session.end()!.apply(c);
+        expectTheReadings(c);
+      }
+      // No longer the pyramid of side 200, and still that pyramid.
+      final pyramid = c.byId('pyramid')! as GeoSolid;
+      final v = pyramid.spaceVertices!;
+      final side = v[0].distanceTo(v[1]);
+      expect(side, isNot(closeTo(200, 1)));
+      for (final (i, j) in pyramid.edges) {
+        expect(v[i].distanceTo(v[j]), closeTo(side, 1e-9));
+      }
+    });
+
+    test('a cancelled drag leaves them as they were', () {
+      final c = decodeDocument(read()).construction;
+      final b = c.byId('b')! as FreePoint;
+      DragSession.start(c, b, b.position!)!
+        ..update(const Vec2(90, 400))
+        ..cancel();
+      expect(b.position, const Vec2(200, 0));
+      expectTheReadings(c);
+    });
+
+    test('lifting a base vertex takes the faces\' angles away, and they '
+        'return with it', () {
+      final c = decodeDocument(read()).construction;
+      c.setFreePointHeight('b', 10);
+      expect(c.byId('pyramid')!.isDefined, isFalse);
+      expect(c.byId('baseFace')!.isDefined, isFalse);
+      expect(c.byId('faceFace')!.isDefined, isFalse);
+      c.setFreePointHeight('b', 0);
+      expectTheReadings(c);
     });
   });
 }
