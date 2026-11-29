@@ -9,6 +9,7 @@ import '../../domain/construction/objects/circle_center.dart';
 import '../../domain/construction/objects/circumcenter.dart';
 import '../../domain/construction/objects/compass_circle.dart';
 import '../../domain/construction/objects/diameter_circle.dart';
+import '../../domain/construction/objects/dihedral_angle.dart';
 import '../../domain/construction/objects/distance_measurement.dart';
 import '../../domain/construction/objects/five_point_conic.dart';
 import '../../domain/construction/objects/fixed_angle_line.dart';
@@ -20,6 +21,7 @@ import '../../domain/construction/objects/inscribed_circle.dart';
 import '../../domain/construction/objects/intersection_point.dart';
 import '../../domain/construction/objects/length_measurement.dart';
 import '../../domain/construction/objects/line_angle.dart';
+import '../../domain/construction/objects/line_plane_angle.dart';
 import '../../domain/construction/objects/line_plane_intersection_point.dart';
 import '../../domain/construction/objects/midpoint.dart';
 import '../../domain/construction/objects/nine_point_circle.dart';
@@ -45,6 +47,7 @@ import '../../domain/construction/objects/sector.dart';
 import '../../domain/construction/objects/segment.dart';
 import '../../domain/construction/objects/segment_ratio_point.dart';
 import '../../domain/construction/objects/slope_measurement.dart';
+import '../../domain/construction/objects/space_line_angle.dart';
 import '../../domain/construction/objects/stated_radius_circle.dart';
 import '../../domain/construction/objects/tangent_line.dart';
 import '../../domain/construction/objects/two_line_bisector_line.dart';
@@ -117,7 +120,9 @@ String objectKindLabel(GeoObject object) => switch (object) {
   FocalConic() => 'Conic',
   BifocalConic(:final difference) => difference ? 'Hyperbola' : 'Ellipse',
   GeoCircle() => 'Circle',
-  LineAngle() => 'Angle between lines',
+  LineAngle() || SpaceLineAngle() => 'Angle between lines',
+  LinePlaneAngle() => 'Angle between a line and a plane',
+  DihedralAngle() => 'Dihedral angle',
   GeoAngle() => 'Angle',
   GeoPolygon() => 'Polygon',
   DistanceMeasurement() => 'Distance',

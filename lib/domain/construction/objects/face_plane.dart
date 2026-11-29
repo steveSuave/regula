@@ -1,3 +1,4 @@
+import '../../math/vec3.dart';
 import '../../projective/absolute.dart';
 import '../../projective/space/plane3.dart';
 import '../../projective/space/plane_frame.dart';
@@ -49,6 +50,19 @@ class FacePlane extends GeoPlane {
 
   @override
   Plane3? get spacePlane => frame?.plane;
+
+  /// The face's centre, not its first corner: where a measurement that
+  /// stands on this plane looks for it (intent 004, milestone 4). The
+  /// plane itself is scaffolding and has no label to hang.
+  @override
+  Vec3? get labelAnchor {
+    final corners = solid.faceVertices(face);
+    if (corners == null) {
+      return null;
+    }
+    return corners.reduce((sum, corner) => sum + corner) /
+        corners.length.toDouble();
+  }
 
   @override
   List<GeoObject> get parents => [solid];

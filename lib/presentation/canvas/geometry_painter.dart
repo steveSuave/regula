@@ -1122,6 +1122,15 @@ class GeometryPainter extends CustomPainter {
       return;
     }
     final direct = SheetCanvas(canvas.screen, _flat);
+    if (object is GeoAngle) {
+      // The wedge, closed, in whichever style [paint] carries: solid for
+      // the wedge's readability, like the planar marker.
+      final wedge = _spaceAngleWedge(object);
+      if (wedge != null) {
+        direct.drawPath(wedge, paint);
+      }
+      return;
+    }
     final ink = screenInkOf(construction.objects, viewport, size, object);
     final dot = ink.dot;
     if (dot != null) {
@@ -1137,6 +1146,22 @@ class GeometryPainter extends CustomPainter {
         _drawTickMarks(direct, from, to, object.attributes.tickMarks, paint);
       }
     }
+  }
+
+  /// The marker of an angle of space as a closed screen path: the
+  /// vertex and its rim (`spaceAngleMarker`), each carried through the
+  /// camera. The stroke pass and the fill pass share it.
+  Path? _spaceAngleWedge(GeoAngle object) {
+    final marker = spaceAngleMarker(viewport.forObject(object), object);
+    if (marker == null) {
+      return null;
+    }
+    final points = [for (final p in marker) viewport.spaceToScreen(p)];
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (final p in points.skip(1)) {
+      path.lineTo(p.dx, p.dy);
+    }
+    return path..close();
   }
 
   /// The faces that hide: every face of every visible solid, as the
@@ -1718,6 +1743,13 @@ class GeometryPainter extends CustomPainter {
   void _drawFill(SheetCanvas canvas, Size size, GeoObject object, Paint fill) {
     if (object is GeoPolygon && drawnInSpace(object)) {
       _fillInSpace(canvas, size, object, fill);
+      return;
+    }
+    if (object is GeoAngle && drawnInSpace(object)) {
+      final wedge = _spaceAngleWedge(object);
+      if (wedge != null) {
+        SheetCanvas(canvas.screen, _flat).drawPath(wedge, fill);
+      }
       return;
     }
     switch (object) {

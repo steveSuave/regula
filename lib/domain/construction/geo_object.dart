@@ -1,6 +1,7 @@
 import '../math/angle_geometry.dart';
 import '../math/circle_eq.dart';
 import '../math/line_eq.dart';
+import '../math/space_angle_geometry.dart';
 import '../math/vec2.dart';
 import '../math/vec3.dart';
 import '../projective/absolute.dart';
@@ -480,10 +481,20 @@ abstract class GeoAngle extends GeoObject {
   /// between the two chords on screen, while the measure is the
   /// Cayley–Klein angle, which is a different number. Under the Euclidean
   /// absolute they coincide exactly and this default is the whole story.
-  double? get measure => angle?.measure;
+  double? get measure => angle?.measure ?? spaceAngle?.measure;
 
+  /// The angle as drawable geometry **of space**: a vertex and two arms
+  /// (intent 004, milestone 4). What an angle with no value in a sheet
+  /// is drawn and read from: a vertex angle whose points left their
+  /// plane, and the angles of space proper — between skew lines, a line
+  /// and a plane, two planes. Null for an angle that has [angle], which
+  /// is every angle of a planar document.
+  SpaceAngleGeometry? get spaceAngle => null;
+
+  /// Defined when there is a marker to draw, in the sheet or in space.
+  /// The first arm is the planar question and short-circuits.
   @override
-  bool get isDefined => angle != null;
+  bool get isDefined => angle != null || spaceAngle != null;
 }
 
 /// A polygon-valued object: a filled region bounded by the closed loop

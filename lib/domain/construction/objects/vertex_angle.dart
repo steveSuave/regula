@@ -1,4 +1,5 @@
 import '../../math/angle_geometry.dart';
+import '../../math/space_angle_geometry.dart';
 import '../../projective/absolute.dart';
 import '../../projective/ck_measure.dart';
 import '../geo_object.dart';
@@ -33,14 +34,35 @@ class VertexAngle extends GeoAngle {
   final GeoPoint arm2;
 
   AngleGeometry? _angle;
+  SpaceAngleGeometry? _space;
   double? _measure;
   bool _euclidean = true;
 
   @override
   AngleGeometry? get angle => _angle;
 
+  /// The angle in space (intent 004, milestone 4), when the three
+  /// points have no common value in a sheet: one of them is lifted, or
+  /// they were built in different planes. It is the angle between the
+  /// two rays, in [0, π] — there is no counter-clockwise without a
+  /// plane, so a planar reading past π is its other side while a point
+  /// is off the sheet, and comes back with the point.
   @override
-  double? get measure => _euclidean ? _angle?.measure : _measure;
+  SpaceAngleGeometry? get spaceAngle => _space;
+
+  @override
+  double? get measure =>
+      _euclidean ? (_angle?.measure ?? _space?.measure) : _measure;
+
+  /// Whether the three points have no common value in the sheet, so
+  /// the angle is read in space. A planar degeneracy (an arm on the
+  /// vertex, a complex parent) is not this: it stays undefined, as it
+  /// always was.
+  bool get _offSheet =>
+      !sheet.exists ||
+      arm1.projPoint == null ||
+      vertex.projPoint == null ||
+      arm2.projPoint == null;
 
   @override
   List<GeoObject> get parents => [arm1, vertex, arm2];
@@ -55,6 +77,16 @@ class VertexAngle extends GeoAngle {
         : AngleGeometry.fromRays(a, v, b);
     _euclidean = absolute.isEuclidean;
     _measure = _ckMeasure(absolute);
+    _space = null;
+    if (_offSheet && absolute.isEuclidean) {
+      final sa = arm1.spacePosition;
+      final sv = vertex.spacePosition;
+      final sb = arm2.spacePosition;
+      if (sa != null && sv != null && sb != null) {
+        _angle = null;
+        _space = SpaceAngleGeometry.fromRays(sa, sv, sb);
+      }
+    }
   }
 
   /// The Cayley-Klein measure of the marked wedge, or null to fall back to

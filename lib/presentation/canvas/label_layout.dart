@@ -105,6 +105,29 @@ Offset labelBaseTopLeft(
     );
     return center - Offset(textSize.width / 2, textSize.height / 2);
   }
+  // An angle of space reads just past its marker along the bisector,
+  // as the planar one does, with the bisector as the screen sees it
+  // (intent 004, milestone 4). Seen edge-on the bisector has no screen
+  // direction and the value goes above the vertex.
+  if (object case GeoAngle(:final spaceAngle?)) {
+    final vertex = viewport.spaceToScreen(spaceAngle.vertex);
+    final reach = viewport.screenToWorldLength(
+      object.attributes.angleMarkerRadius,
+    );
+    final tip = viewport.spaceToScreen(
+      spaceAngle.vertex + spaceAngle.bisector * reach,
+    );
+    final along = tip - vertex;
+    final direction = along.distance < 1e-9
+        ? const Offset(0, -1)
+        : along / along.distance;
+    final support =
+        0.5 *
+        (textSize.width * direction.dx.abs() +
+            textSize.height * direction.dy.abs());
+    final center = tip + direction * (_angleLabelClearance + support);
+    return center - Offset(textSize.width / 2, textSize.height / 2);
+  }
   // An object with no value in its sheet hangs its label from its
   // space value (intent 004, milestone 2).
   if (drawnInSpace(object)) {

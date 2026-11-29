@@ -15,8 +15,10 @@ import 'package:regula/domain/construction/objects/circle_center_point.dart';
 import 'package:regula/domain/construction/objects/circumcenter.dart';
 import 'package:regula/domain/construction/objects/compass_circle.dart';
 import 'package:regula/domain/construction/objects/diameter_circle.dart';
+import 'package:regula/domain/construction/objects/dihedral_angle.dart';
 import 'package:regula/domain/construction/objects/distance_measurement.dart';
 import 'package:regula/domain/construction/objects/expression_text.dart';
+import 'package:regula/domain/construction/objects/face_plane.dart';
 import 'package:regula/domain/construction/objects/five_point_conic.dart';
 import 'package:regula/domain/construction/objects/fixed_angle_line.dart';
 import 'package:regula/domain/construction/objects/fixed_radius_circle.dart';
@@ -29,6 +31,7 @@ import 'package:regula/domain/construction/objects/inscribed_circle.dart';
 import 'package:regula/domain/construction/objects/intersection_point.dart';
 import 'package:regula/domain/construction/objects/length_measurement.dart';
 import 'package:regula/domain/construction/objects/line_angle.dart';
+import 'package:regula/domain/construction/objects/line_plane_angle.dart';
 import 'package:regula/domain/construction/objects/line_plane_intersection_point.dart';
 import 'package:regula/domain/construction/objects/line_point_plane.dart';
 import 'package:regula/domain/construction/objects/line_through_two_points.dart';
@@ -61,6 +64,7 @@ import 'package:regula/domain/construction/objects/sector.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/objects/segment_ratio_point.dart';
 import 'package:regula/domain/construction/objects/slope_measurement.dart';
+import 'package:regula/domain/construction/objects/space_line_angle.dart';
 import 'package:regula/domain/construction/objects/stated_radius_circle.dart';
 import 'package:regula/domain/construction/objects/tangent_line.dart';
 import 'package:regula/domain/construction/objects/three_point_circle.dart';
@@ -543,6 +547,110 @@ Construction buildSolidKinds() {
   return construction;
 }
 
+/// The measurements of space (intent 004, milestone 4), on the intent's
+/// first acceptance figure: the pyramid OABCD on a square base whose
+/// lateral faces are equilateral.
+///
+/// The base is a square by construction (two quarter turns of the free
+/// corners A and B) and the apex stands over its centre at 1/√2 of a
+/// side, so the figure is that pyramid under every drag of A or B. On
+/// it: ∠OAC, the dihedral angles of the base with a face and of two
+/// faces, the angle of an edge with the base, and the angle between two
+/// skew edges.
+Construction buildSpaceMeasures() {
+  final a = FreePoint(
+    id: 'a',
+    position: const Vec2(0, 0),
+    attributes: const ObjectAttributes(name: 'A'),
+  );
+  final b = FreePoint(
+    id: 'b',
+    position: const Vec2(200, 0),
+    attributes: const ObjectAttributes(name: 'B'),
+  );
+  final c = RotatedPoint(
+    id: 'c',
+    point: a,
+    center: b,
+    angle: -math.pi / 2,
+    attributes: const ObjectAttributes(name: 'C'),
+  );
+  final d = RotatedPoint(
+    id: 'd',
+    point: b,
+    center: a,
+    angle: math.pi / 2,
+    attributes: const ObjectAttributes(name: 'D'),
+  );
+  final centre = Midpoint(
+    id: 'm',
+    point1: a,
+    point2: c,
+    attributes: const ObjectAttributes(visible: false),
+  );
+  final o = ProportionalRaisedPoint(
+    id: 'o',
+    foot: centre,
+    from: a,
+    to: b,
+    factor: math.sqrt1_2,
+    attributes: const ObjectAttributes(name: 'O'),
+  );
+  final base = <GeoPoint>[a, b, c, d];
+  final pyramid = Pyramid(id: 'pyramid', base: base, apex: o);
+  final sides = [
+    for (var i = 0; i < 4; i++)
+      Segment(
+        id: 's${'abcd'[i]}${'abcd'[(i + 1) % 4]}',
+        point1: base[i],
+        point2: base[(i + 1) % 4],
+      ),
+  ];
+  final slants = [
+    for (var i = 0; i < 4; i++)
+      Segment(id: 'so${'abcd'[i]}', point1: o, point2: base[i]),
+  ];
+  final diagonal = Segment(id: 'sac', point1: a, point2: c);
+  final floor = FacePlane(id: 'fbase', solid: pyramid, face: 0);
+  final oab = FacePlane(id: 'foab', solid: pyramid, face: 1);
+  final obc = FacePlane(id: 'fobc', solid: pyramid, face: 2);
+  const shown = ObjectAttributes(showValue: true);
+  final construction = Construction();
+  for (final object in <GeoObject>[
+    a,
+    b,
+    c,
+    d,
+    centre,
+    o,
+    ...sides,
+    ...slants,
+    diagonal,
+    pyramid,
+    floor,
+    oab,
+    obc,
+    VertexAngle(id: 'oac', arm1: o, vertex: a, arm2: c, attributes: shown),
+    DihedralAngle.near(
+      id: 'baseFace',
+      plane1: floor,
+      plane2: oab,
+      attributes: shown,
+    ),
+    DihedralAngle.near(
+      id: 'faceFace',
+      plane1: oab,
+      plane2: obc,
+      attributes: shown,
+    ),
+    LinePlaneAngle(id: 'edgeBase', line: slants[2], plane: floor),
+    SpaceLineAngle(id: 'skew', line1: slants[0], line2: sides[2]),
+  ]) {
+    construction.add(object);
+  }
+  return construction;
+}
+
 /// The current geometry of [object], by kind — what a round-trip must
 /// reproduce exactly (same parent doubles → same recompute output).
 Object? geometryOf(GeoObject object) => switch (object) {
@@ -554,7 +662,8 @@ Object? geometryOf(GeoObject object) => switch (object) {
   // A conic-valued kind has no circle projection; its value is the matrix,
   // so that is what a round-trip must reproduce.
   GeoCircle(:final circle) => circle ?? object.conic,
-  GeoAngle(:final angle) => angle,
+  // An angle of space has no chart marker; its value is its arms.
+  GeoAngle(:final angle) => angle ?? object.spaceAngle,
   GeoPolygon(:final polygonVertices) => polygonVertices,
   GeoMeasurement(:final value, :final anchor) => (value, anchor),
   GeoLocus(:final samples) => samples,

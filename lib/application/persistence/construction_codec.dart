@@ -16,6 +16,7 @@ import '../../domain/construction/objects/circle_center_point.dart';
 import '../../domain/construction/objects/circumcenter.dart';
 import '../../domain/construction/objects/compass_circle.dart';
 import '../../domain/construction/objects/diameter_circle.dart';
+import '../../domain/construction/objects/dihedral_angle.dart';
 import '../../domain/construction/objects/distance_measurement.dart';
 import '../../domain/construction/objects/expression_text.dart';
 import '../../domain/construction/objects/face_plane.dart';
@@ -31,6 +32,7 @@ import '../../domain/construction/objects/inscribed_circle.dart';
 import '../../domain/construction/objects/intersection_point.dart';
 import '../../domain/construction/objects/length_measurement.dart';
 import '../../domain/construction/objects/line_angle.dart';
+import '../../domain/construction/objects/line_plane_angle.dart';
 import '../../domain/construction/objects/line_plane_intersection_point.dart';
 import '../../domain/construction/objects/line_point_plane.dart';
 import '../../domain/construction/objects/line_through_two_points.dart';
@@ -64,6 +66,7 @@ import '../../domain/construction/objects/sector.dart';
 import '../../domain/construction/objects/segment.dart';
 import '../../domain/construction/objects/segment_ratio_point.dart';
 import '../../domain/construction/objects/slope_measurement.dart';
+import '../../domain/construction/objects/space_line_angle.dart';
 import '../../domain/construction/objects/stated_radius_circle.dart';
 import '../../domain/construction/objects/tangent_line.dart';
 import '../../domain/construction/objects/three_point_circle.dart';
@@ -509,7 +512,13 @@ bool _needsNoSheet(GeoObject object) =>
     // point lives on its host line wherever that is.
     object is Polygon ||
     object is TranslatedPoint ||
-    (object is PointOnObject && object.curve is GeoLine);
+    (object is PointOnObject && object.curve is GeoLine) ||
+    // Milestone 4: an angle at a vertex is read from three points
+    // wherever they are, and the angles of space have no sheet.
+    object is VertexAngle ||
+    object is SpaceLineAngle ||
+    object is LinePlaneAngle ||
+    object is DihedralAngle;
 
 /// The object types that exist only in space. A v3 reader refuses an
 /// unknown type outright, so these would be safe at any stamp — but a
@@ -531,6 +540,9 @@ const Set<String> _spaceTypes = {
   'ProportionalRaisedPoint',
   'ChartPoint',
   'ChartLine',
+  'SpaceLineAngle',
+  'LinePlaneAngle',
+  'DihedralAngle',
 };
 
 /// Whether an encoded [document] holds anything a planar reader would
@@ -701,6 +713,14 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
       {'sampleCount': sampleCount, 'center': center, 'halfSpan': halfSpan},
     ),
     VertexAngle() => ('VertexAngle', const {}),
+    // The angles of space (intent 004, milestone 4). Only a dihedral
+    // stores anything: which of the four wedges it is.
+    SpaceLineAngle() => ('SpaceLineAngle', const {}),
+    LinePlaneAngle() => ('LinePlaneAngle', const {}),
+    DihedralAngle(:final side1, :final side2) => (
+      'DihedralAngle',
+      {'side1': side1, 'side2': side2},
+    ),
     // Absent sign params = legacy always-acute mode, so pre-31 saves
     // round-trip byte-identically.
     LineAngle(:final sign1, :final sign2) => (
@@ -1244,6 +1264,26 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
       arm1: point(0),
       vertex: point(1),
       arm2: point(2),
+      attributes: attributes,
+    ),
+    'SpaceLineAngle' => SpaceLineAngle(
+      id: id,
+      line1: line(0),
+      line2: line(1),
+      attributes: attributes,
+    ),
+    'LinePlaneAngle' => LinePlaneAngle(
+      id: id,
+      line: line(0),
+      plane: plane(1),
+      attributes: attributes,
+    ),
+    'DihedralAngle' => DihedralAngle(
+      id: id,
+      plane1: plane(0),
+      plane2: plane(1),
+      side1: _intParam(id, params, 'side1'),
+      side2: _intParam(id, params, 'side2'),
       attributes: attributes,
     ),
     'LineAngle' => LineAngle(
