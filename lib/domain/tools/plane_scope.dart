@@ -31,7 +31,8 @@ typedef ScopedInput = ({ToolInput? input, ScopeRefusal? refusal});
 /// - otherwise: refused. If it was the object the user tapped, the whole
 ///   tap is refused, with the reason, rather than quietly landing on the
 ///   plane behind it. A plane itself is never the object tapped: it is
-///   the ground the tap falls on, and is passed over.
+///   the ground the tap falls on, and is passed over. So is a region of
+///   space — a polygon over lifted points, a solid's faces.
 ///
 /// No tool is changed for this, and none can build across sheets by
 /// accident. A [ToolScope.space] tool is handed everything untouched.
@@ -76,6 +77,16 @@ class PlaneScope {
       // any sheet, which no planar tool can build on and which is seen
       // through. The tap lands on the active plane behind it.
       if (hit is GeoPolygon && hit.polygonVertices == null) {
+        continue;
+      }
+      // And so is a solid: its faces are regions of space, and a tap
+      // inside one lands on the active plane, which is that very face
+      // when the face is what is being worked in. Refusing it made the
+      // inside of every face dead to a planar tool, the active face's
+      // own included (found 2026-11-29: a point could not be placed in
+      // a face). A solid's corners and edges are objects of their own
+      // and are still judged as such.
+      if (hit is GeoSolid) {
         continue;
       }
       // A line with no planar value is its own host for a glued point.
