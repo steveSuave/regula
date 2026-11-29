@@ -1189,6 +1189,17 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
         spaceParameterOn: (line) =>
             spaceLineParameterAt(viewport, line, screen),
         viewerSide: _viewerSide(viewport, active),
+        faceUnder: (solid) => screenInkOf(
+          construction.objects,
+          viewport,
+          context.size ?? Size.zero,
+          solid,
+        ).faceAt(screen),
+        spacePointOn: (plane) {
+          final frame = plane.frame;
+          final on = frame == null ? null : viewport.pickPlane(screen, frame);
+          return on == null ? null : frame!.lift(on);
+        },
       );
       if (tool is DeleteTool) {
         // Deleting cascades, and the cascade warning is a dialog — a
