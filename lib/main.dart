@@ -54,6 +54,7 @@ import 'domain/tools/intersection_tool.dart';
 import 'domain/tools/isosceles_trapezium_macro_tool.dart';
 import 'domain/tools/isosceles_triangle_macro_tool.dart';
 import 'domain/tools/kite_macro_tool.dart';
+import 'domain/tools/line_distance_tool.dart';
 import 'domain/tools/locus_tool.dart';
 import 'domain/tools/midpoint_tool.dart';
 import 'domain/tools/name_points_tool.dart';
@@ -1038,6 +1039,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         _activateSpaceTool(() => PlaneTool(newId: newObjectId));
       case AppAction.sectionTool:
         _activateSpaceTool(() => SectionTool(newId: newObjectId));
+      case AppAction.lineDistanceTool:
+        _activateSpaceTool(() => LineDistanceTool(newId: newObjectId));
       case AppAction.pyramidTool:
         _activateSpaceTool(() => PyramidTool(newId: newObjectId));
       case AppAction.prismTool:
