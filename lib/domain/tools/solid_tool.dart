@@ -104,6 +104,7 @@ abstract class SolidTool
         _base.length >= 3 &&
         (identical(hit, first.point) ||
             (first.isNew &&
+                input.placed &&
                 hit is! GeoPoint &&
                 (first.point.position?.distanceTo(input.position) ??
                         double.infinity) <=
@@ -111,7 +112,10 @@ abstract class SolidTool
       _closed = true;
       return const ToolAccepted();
     }
-    final resolved = resolvePoint(input, newId);
+    final resolved = tryResolvePoint(input, newId);
+    if (resolved == null) {
+      return const ToolIgnored();
+    }
     if (_base.any((v) => identical(v.point, resolved.point))) {
       return const ToolIgnored();
     }

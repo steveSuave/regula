@@ -159,8 +159,9 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
     // active plane's. In another plane a line pair has the one crossing
     // anyway.
     final sameChart =
+        input.placed &&
         curve1.sheet ==
-        (input.plane == null ? Sheet.base : Sheet.of(input.plane!));
+            (input.plane == null ? Sheet.base : Sheet.of(input.plane!));
     final index =
         (sameChart
             ? nearestIntersectionBranch(

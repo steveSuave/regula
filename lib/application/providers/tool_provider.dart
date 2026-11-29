@@ -237,6 +237,16 @@ class ToolNotifier extends _$ToolNotifier {
     if (tool == null) {
       return const ToolIgnored();
     }
+    // A tap that names no point of the active plane, because the plane
+    // is seen edge-on (`ToolInput.placed`): a tool that builds in that
+    // plane can do nothing with it, and says why. A tool of space is
+    // handed it, and may take what is under the pointer.
+    if (!input.placed &&
+        (tool is! ScopedTool || tool.scope == ToolScope.plane)) {
+      _lastRefusal = ScopeRefusal.planeEdgeOn;
+      state = ActiveToolState(tool, state.revision + 1);
+      return const ToolIgnored();
+    }
     // The active plane decides what the tool may see: an object from
     // elsewhere comes in through an adapter if it lies in the plane, and
     // not at all if it does not (`PlaneScope`).
@@ -274,7 +284,12 @@ class ToolNotifier extends _$ToolNotifier {
         _lastRefusal = reason;
         state = ActiveToolState(tool, state.revision + 1);
       case ToolIgnored():
-        if (hadRefusal) {
+        // An unplaced tap the tool could do nothing with wanted a point
+        // of the plane: the same reason, said the same way.
+        if (!input.placed) {
+          _lastRefusal = ScopeRefusal.planeEdgeOn;
+        }
+        if (hadRefusal || !input.placed) {
           state = ActiveToolState(tool, state.revision + 1);
         }
     }

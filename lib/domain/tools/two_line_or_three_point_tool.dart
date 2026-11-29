@@ -99,6 +99,10 @@ abstract class TwoLineOrThreePointTool implements ToolInputPreview {
           return const ToolIgnored();
         }
         _points.add((point: hit, isNew: false));
+      case null when !input.placed:
+        // Nowhere in the active plane to put a new point: see
+        // `ToolInput.placed`.
+        return const ToolIgnored();
       case null:
         _points.add((
           point: FreePoint(

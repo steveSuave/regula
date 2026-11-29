@@ -4320,6 +4320,144 @@ void main() {
       });
     });
 
+    group('a tool where the active plane is seen edge-on', () {
+      late Prism cube;
+
+      Construction construction() =>
+          container.read(constructionProvider).construction;
+
+      /// A cube built in the plan view, then seen from the front, where
+      /// the base plane is a line.
+      Future<Offset> pumpWithCubeFromTheFront(WidgetTester tester) async {
+        await pumpEditor(tester);
+        final origin = tester.getTopLeft(find.byType(GeometryCanvas));
+        container
+            .read(toolProvider.notifier)
+            .activate(CubeTool(newId: newObjectId));
+        await tester.pump();
+        await tester.tapAt(origin + const Offset(300, 420));
+        await tester.pump();
+        await tester.tapAt(origin + const Offset(460, 420));
+        await tester.pump();
+        container.read(toolProvider.notifier).deactivate();
+        cube = construction().objects.whereType<Prism>().single;
+        final fitted = fittedViewport(
+          construction().objects,
+          tester.getSize(find.byType(GeometryCanvas)),
+          tilt: math.pi / 2,
+        )!;
+        await enter(tester, fitted);
+        expect(camera().pickBasePlane(const Offset(400, 300)), isNull);
+        return origin;
+      }
+
+      for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+        testWidgets('a tool of space takes what is under the tap: a volume, '
+            'and a segment between two corners ($kind)', (tester) async {
+          final origin = await pumpWithCubeFromTheFront(tester);
+          final before = construction().objects.length;
+          final v = cube.spaceVertices!;
+          container
+              .read(toolProvider.notifier)
+              .activate(VolumeTool(newId: newObjectId));
+          await tester.pump();
+          await tester.tapAt(
+            origin + camera().spaceToScreen((v[0] + v[6]) * 0.5),
+            kind: kind,
+          );
+          await tester.pump();
+          expect(
+            construction().objects.whereType<VolumeMeasurement>(),
+            hasLength(1),
+          );
+
+          container
+              .read(toolProvider.notifier)
+              .activate(
+                TwoPointTool(
+                  newId: newObjectId,
+                  build: buildSegment,
+                  scope: ToolScope.space,
+                ),
+              );
+          await tester.pump();
+          // The two front corners across the face: bottom left, top
+          // right. Each has a back corner behind it; either will do.
+          for (final corner in [v[0], v[5]]) {
+            await tester.tapAt(
+              origin + camera().spaceToScreen(corner),
+              kind: kind,
+            );
+            await tester.pump();
+          }
+          expect(construction().objects, hasLength(before + 2));
+          final diagonal = construction().objects.whereType<Segment>().last;
+          expect(diagonal.isDefined, isTrue);
+          expect(container.read(toolProvider.notifier).lastRefusal, isNull);
+          expect(tester.takeException(), isNull);
+        });
+      }
+
+      testWidgets('a tap that needed a point of the plane adds nothing and '
+          'says why', (tester) async {
+        final origin = await pumpWithCubeFromTheFront(tester);
+        final before = construction().objects.length;
+        // A tool of space, on empty canvas.
+        container
+            .read(toolProvider.notifier)
+            .activate(
+              TwoPointTool(
+                newId: newObjectId,
+                build: buildSegment,
+                scope: ToolScope.space,
+              ),
+            );
+        await tester.pump();
+        await tester.tapAt(origin + const Offset(40, 40));
+        await tester.pump();
+        expect(construction().objects, hasLength(before));
+        expect(
+          container.read(toolProvider.notifier).lastRefusal,
+          ScopeRefusal.planeEdgeOn,
+        );
+        expect(find.textContaining('seen edge-on'), findsOneWidget);
+        // A tool that builds in the plane, anywhere.
+        container
+            .read(toolProvider.notifier)
+            .activate(
+              TwoPointTool(
+                newId: newObjectId,
+                build: (id, a, b) =>
+                    CircleCenterPoint(id: id, center: a, onCircle: b),
+              ),
+            );
+        await tester.pump();
+        expect(find.textContaining('seen edge-on'), findsNothing);
+        await tester.tapAt(
+          origin + camera().spaceToScreen(cube.spaceVertices![0]),
+        );
+        await tester.pump();
+        expect(construction().objects, hasLength(before));
+        expect(find.textContaining('seen edge-on'), findsOneWidget);
+        // Turned so the plane can be seen, the next tap is taken and the
+        // hint goes.
+        await enter(
+          tester,
+          fittedViewport(
+            construction().objects,
+            tester.getSize(find.byType(GeometryCanvas)),
+            tilt: 1.0,
+          )!,
+        );
+        await tester.tapAt(
+          origin + camera().spaceToScreen(cube.spaceVertices![0]),
+        );
+        await tester.pump();
+        expect(container.read(toolProvider.notifier).lastRefusal, isNull);
+        expect(find.textContaining('seen edge-on'), findsNothing);
+      });
+    });
+
     group('a solid pulled up from its base', () {
       for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
         testWidgets('the Prism tool commits at a default height, steps aside '

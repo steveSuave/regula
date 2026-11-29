@@ -59,6 +59,7 @@ class ToolInput {
     this.viewerSide = 1,
     this.faceUnder,
     this.spacePointOn,
+    this.placed = true,
   });
 
   final Vec2 position;
@@ -106,6 +107,16 @@ class ToolInput {
   /// planes was tapped on. Null outside the space view.
   final Vec3? Function(GeoPlane plane)? spacePointOn;
 
+  /// Whether the tap names a point of the active plane. False when that
+  /// plane is seen so nearly edge-on that a pointer cannot pick a point
+  /// of it (the Front view, for the base plane): [position] is then
+  /// meaningless, and a tool may use only what is under the tap — an
+  /// existing point, a line of space, a plane, a solid — and must make
+  /// nothing from where the tap fell. Such a tap used to be dropped
+  /// before any tool saw it, which left every tool dead in those views,
+  /// the ones that need no point of the plane included.
+  final bool placed;
+
   /// This input with its hits replaced: what the active plane's scope
   /// hands a tool once it has decided which hits the tool may see.
   ToolInput withHits(List<GeoObject> hits) => ToolInput(
@@ -123,6 +134,7 @@ class ToolInput {
     viewerSide: viewerSide,
     faceUnder: faceUnder,
     spacePointOn: spacePointOn,
+    placed: placed,
   );
 
   /// Every in-threshold candidate, best first: [hit] (when non-null)
@@ -165,6 +177,10 @@ class ToolRefused extends ToolResult {
 enum ScopeRefusal {
   /// The tapped object is not in the active plane by construction.
   notInPlane,
+
+  /// The tap needed a point of the active plane, and the plane is seen
+  /// edge-on: there is no such point under a pointer.
+  planeEdgeOn,
 }
 
 /// The input is unusable in the tool's current state (e.g. a point tool

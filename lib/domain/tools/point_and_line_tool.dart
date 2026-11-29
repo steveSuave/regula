@@ -80,7 +80,7 @@ class PointAndLineTool implements ToolInputPreview, ScopedTool {
           GeoText():
         return const ToolIgnored();
       case null:
-        if (_point != null) return const ToolIgnored();
+        if (_point != null || !input.placed) return const ToolIgnored();
         _point = FreePoint(
           id: newId(),
           position: input.position,

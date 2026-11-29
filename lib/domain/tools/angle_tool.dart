@@ -51,6 +51,12 @@ class AngleTool extends TwoLineOrThreePointTool implements ScopedTool {
   /// plane can be taken as its partner.
   GeoLine? _line;
 
+  /// Whether every tap of the pair of lines being taken named a point
+  /// of the active plane. A `LineAngle` reads its wedge from where its
+  /// lines were tapped; with the plane seen edge-on there is no such
+  /// place, and the pair is measured in space instead.
+  bool _linesPlaced = true;
+
   /// The plane held in plane mode, where it was tapped, and whether
   /// this tool made it (a face not yet worked in).
   PlaneTarget? _plane;
@@ -68,6 +74,10 @@ class AngleTool extends TwoLineOrThreePointTool implements ScopedTool {
   @override
   ToolResult onInput(ToolInput input) {
     _active = input.plane;
+    if (_line == null) {
+      _linesPlaced = true;
+    }
+    _linesPlaced = _linesPlaced && input.placed;
     if (_plane != null) {
       return _afterPlane(input);
     }
@@ -207,7 +217,7 @@ class AngleTool extends TwoLineOrThreePointTool implements ScopedTool {
     final active = _active;
     final target = active == null ? Sheet.base : Sheet.of(active);
     bool inSheet(GeoLine line) => line.sheet == target && line.projLine != null;
-    return inSheet(line1) && inSheet(line2);
+    return _linesPlaced && inSheet(line1) && inSheet(line2);
   }
 
   @override

@@ -1153,7 +1153,14 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
     // and in the space view selecting is by what is drawn under the
     // pointer, not by a point of any plane — so a point can be selected,
     // and then lifted, in a view where its plane is a line.
-    if (picked == null && (tool != null || !ref.read(spaceViewProvider))) {
+    //
+    // A tool's tap with no such point is still the tool's
+    // (`ToolInput.placed`): a tool of space takes what is under the
+    // pointer, and a tool that needed the point says why nothing
+    // happened. Dropping the tap here left every tool dead in the Front
+    // and Side views. A text has nowhere to go and is not asked for.
+    if (picked == null &&
+        (tool is TextTool || (tool == null && !ref.read(spaceViewProvider)))) {
       return;
     }
     final world = picked ?? Vec2.zero;
@@ -1189,6 +1196,7 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
         spaceParameterOn: (line) =>
             spaceLineParameterAt(viewport, line, screen),
         viewerSide: _viewerSide(viewport, active),
+        placed: picked != null,
         faceUnder: (solid) => screenInkOf(
           construction.objects,
           viewport,

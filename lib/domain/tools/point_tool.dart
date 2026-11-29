@@ -29,8 +29,8 @@ class PointTool implements ScopedTool {
 
   @override
   ToolResult onInput(ToolInput input) {
-    final resolved = resolvePoint(input, newId);
-    if (!resolved.isNew) {
+    final resolved = tryResolvePoint(input, newId);
+    if (resolved == null || !resolved.isNew) {
       return const ToolIgnored();
     }
     return ToolCommitted(AddObjectCommand(resolved.point));
