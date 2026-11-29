@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:glados/glados.dart';
+import 'package:regula/domain/math/polygon_math.dart';
 import 'package:regula/domain/math/space_angle_geometry.dart';
+import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/projective/space/line3.dart';
 import 'package:regula/domain/projective/space/plane3.dart';
@@ -253,6 +255,95 @@ void main() {
             );
           }
         }
+      },
+    );
+  });
+
+  group('vectorArea', () {
+    test('a unit square in the base plane: its area along the normal it '
+        'runs counter-clockwise from', () {
+      expect(vectorArea([o, x, x + y, y]), z);
+      expect(vectorArea([o, y, x + y, x]), -z);
+    });
+
+    test('a triangle anywhere, against Heron', () {
+      const a = Vec3(1, 2, 3);
+      const b = Vec3(4, -1, 5);
+      const c = Vec3(-2, 0, 7);
+      final ab = a.distanceTo(b);
+      final bc = b.distanceTo(c);
+      final ca = c.distanceTo(a);
+      final s = (ab + bc + ca) / 2;
+      expect(
+        vectorArea([a, b, c]).norm,
+        closeTo(math.sqrt(s * (s - ab) * (s - bc) * (s - ca)), 1e-12),
+      );
+    });
+
+    test('does not depend on where the loop starts or where the origin '
+        'is', () {
+      const loop = [
+        Vec3(0, 0, 0),
+        Vec3(4, 0, 0),
+        Vec3(5, 3, 0),
+        Vec3(2, 5, 0),
+        Vec3(-1, 2, 0),
+      ];
+      final area = vectorArea(loop);
+      final turned = [...loop.skip(2), ...loop.take(2)];
+      expect(vectorArea(turned).closeTo(area, 1e-12), isTrue);
+      const far = Vec3(1e6, -2e6, 3e6);
+      expect(
+        vectorArea([for (final p in loop) p + far]).closeTo(area, 1e-6),
+        isTrue,
+      );
+    });
+
+    test('a non-convex loop has the area it encloses', () {
+      // An L: a 2 × 2 square with a unit square cut from a corner.
+      const l = [
+        Vec3(0, 0, 5),
+        Vec3(2, 0, 5),
+        Vec3(2, 1, 5),
+        Vec3(1, 1, 5),
+        Vec3(1, 2, 5),
+        Vec3(0, 2, 5),
+      ];
+      expect(vectorArea(l).norm, closeTo(3, 1e-12));
+    });
+
+    test('a skew quadrilateral reads its shadow, and goes to the area as '
+        'it flattens', () {
+      List<Vec3> lifted(double h) => [o, x, x + y + z * h, y];
+      // Folded along a diagonal, its two triangles cast the shadow of
+      // the mean plane.
+      final folded = vectorArea(lifted(1)).norm;
+      final triangles =
+          vectorArea([o, x, x + y + z]).norm +
+          vectorArea([o, x + y + z, y]).norm;
+      expect(folded, lessThan(triangles));
+      expect(vectorArea(lifted(1e-9)).norm, closeTo(1, 1e-9));
+      expect(vectorArea(lifted(0)).norm, 1);
+    });
+
+    test('is zero for fewer than three points', () {
+      expect(vectorArea([]), Vec3.zero);
+      expect(vectorArea([o, x]), Vec3.zero);
+    });
+
+    Glados(any.planeFrame).test(
+      'in a plane it is the shoelace sum of the plane\'s own coordinates',
+      (frame) {
+        const flat = [
+          Vec2(0, 0),
+          Vec2(4, 0),
+          Vec2(5, 3),
+          Vec2(2, 5),
+          Vec2(-1, 2),
+        ];
+        final area = vectorArea([for (final p in flat) frame.lift(p)]);
+        expect(area.norm, closeTo(polygonSignedArea(flat).abs(), 1e-7));
+        expect(area.cross(frame.normal).norm, lessThan(1e-7));
       },
     );
   });

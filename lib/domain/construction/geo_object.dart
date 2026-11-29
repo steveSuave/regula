@@ -683,6 +683,14 @@ abstract class GeoSolid extends GeoObject {
     return [for (final i in faces[index]) vertices[i]];
   }
 
+  /// The volume the solid encloses, or null while it is undefined
+  /// (intent 004, milestone 4). Each kind knows its own in closed form,
+  /// which is why no face needs an outward side to be summed over: a
+  /// pyramid is a third of its base times its height, a prism its base
+  /// times its height, whichever way the base was drawn and whether or
+  /// not the solid is right or its base convex.
+  double? get volume;
+
   @override
   Sheet get sheet => Sheet.none;
 

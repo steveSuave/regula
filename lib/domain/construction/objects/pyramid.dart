@@ -1,5 +1,6 @@
 import '../../math/vec3.dart';
 import '../../projective/absolute.dart';
+import '../../projective/space/space_metric.dart';
 import '../geo_object.dart';
 import '../space_incidence.dart';
 
@@ -61,6 +62,23 @@ class Pyramid extends GeoSolid {
 
   @override
   List<Vec3>? get spaceVertices => _vertices;
+
+  /// A third of the base's area times the apex's height over it:
+  /// `|A · (apex − b₀)| / 3`, with `A` the base's vector area. For a
+  /// base of three whose corners are anywhere, that is the tetrahedron
+  /// on the four points.
+  @override
+  double? get volume {
+    final vertices = _vertices;
+    if (vertices == null) {
+      return null;
+    }
+    final n = base.length;
+    return vectorArea(vertices.sublist(0, n))
+            .dot(vertices[n] - vertices[0])
+            .abs() /
+        3;
+  }
 
   @override
   List<GeoObject> get parents => [...base, apex, ?plane];

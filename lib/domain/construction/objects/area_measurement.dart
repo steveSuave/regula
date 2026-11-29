@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import '../../math/polygon_math.dart';
 import '../../math/vec2.dart';
+import '../../math/vec3.dart';
 import '../../projective/absolute.dart';
+import '../../projective/space/space_metric.dart';
 import '../geo_object.dart';
 import 'arc.dart';
 import 'sector.dart';
@@ -47,6 +49,16 @@ class AreaMeasurement extends GeoMeasurement {
 
   double? _value;
   Vec2? _anchor;
+  Vec3? _spaceAnchor;
+
+  /// The mean of the vertices in space (intent 004, milestone 4), for a
+  /// polygon over points of space, which has no value in a sheet. Its
+  /// area is then the magnitude of its vector area: the area of the
+  /// loop when it is planar, as a triangle always is and a face of a
+  /// solid is by construction, and for a loop that is not, the area of
+  /// its shadow on the plane it is most nearly in (see `vectorArea`).
+  @override
+  Vec3? get spaceAnchor => _spaceAnchor;
 
   @override
   double? get value => _value;
@@ -68,11 +80,18 @@ class AreaMeasurement extends GeoMeasurement {
     if (!absolute.isEuclidean) {
       _value = null;
       _anchor = null;
+      _spaceAnchor = null;
       return;
     }
     _value = null;
     _anchor = null;
+    _spaceAnchor = null;
     switch (subject) {
+      case GeoPolygon(polygonVertices: null, :final spaceVertices?):
+        _value = vectorArea(spaceVertices).norm;
+        _spaceAnchor =
+            spaceVertices.reduce((sum, vertex) => sum + vertex) /
+            spaceVertices.length.toDouble();
       case GeoPolygon(:final polygonVertices?):
         _value = polygonSignedArea(polygonVertices).abs();
         _anchor =

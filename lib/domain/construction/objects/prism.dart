@@ -1,5 +1,6 @@
 import '../../math/vec3.dart';
 import '../../projective/absolute.dart';
+import '../../projective/space/space_metric.dart';
 import '../geo_object.dart';
 import 'pyramid.dart';
 
@@ -72,6 +73,21 @@ class Prism extends GeoSolid {
 
   @override
   List<Vec3>? get spaceVertices => _vertices;
+
+  /// The base's area times the height of the far end over it:
+  /// `|A · (top − b₀)|`, with `A` the base's vector area. The same for
+  /// an oblique prism as for the right one of that height.
+  @override
+  double? get volume {
+    final vertices = _vertices;
+    if (vertices == null) {
+      return null;
+    }
+    final n = base.length;
+    return vectorArea(vertices.sublist(0, n))
+        .dot(vertices[n] - vertices[0])
+        .abs();
+  }
 
   @override
   List<GeoObject> get parents => [...base, top, ?plane];

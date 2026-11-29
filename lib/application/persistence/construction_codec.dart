@@ -19,6 +19,7 @@ import '../../domain/construction/objects/diameter_circle.dart';
 import '../../domain/construction/objects/dihedral_angle.dart';
 import '../../domain/construction/objects/distance_measurement.dart';
 import '../../domain/construction/objects/expression_text.dart';
+import '../../domain/construction/objects/face_area_measurement.dart';
 import '../../domain/construction/objects/face_plane.dart';
 import '../../domain/construction/objects/five_point_conic.dart';
 import '../../domain/construction/objects/fixed_angle_line.dart';
@@ -76,6 +77,7 @@ import '../../domain/construction/objects/three_point_plane.dart';
 import '../../domain/construction/objects/translated_point.dart';
 import '../../domain/construction/objects/two_line_bisector_line.dart';
 import '../../domain/construction/objects/vertex_angle.dart';
+import '../../domain/construction/objects/volume_measurement.dart';
 import '../../domain/math/rational.dart';
 import '../../domain/math/vec2.dart';
 import '../../domain/projective/complex.dart';
@@ -521,6 +523,9 @@ bool _needsNoSheet(GeoObject object) =>
     object is DistanceMeasurement ||
     object is PointPlaneDistanceMeasurement ||
     object is LineDistanceMeasurement ||
+    object is AreaMeasurement ||
+    object is FaceAreaMeasurement ||
+    object is VolumeMeasurement ||
     object is SpaceLineAngle ||
     object is LinePlaneAngle ||
     object is DihedralAngle;
@@ -550,6 +555,8 @@ const Set<String> _spaceTypes = {
   'DihedralAngle',
   'PointPlaneDistanceMeasurement',
   'LineDistanceMeasurement',
+  'FaceAreaMeasurement',
+  'VolumeMeasurement',
 };
 
 /// Whether an encoded [document] holds anything a planar reader would
@@ -718,6 +725,8 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
       {'content': content, 'x': anchor.x, 'y': anchor.y},
     ),
     AreaMeasurement() => ('AreaMeasurement', const {}),
+    FaceAreaMeasurement(:final face) => ('FaceAreaMeasurement', {'face': face}),
+    VolumeMeasurement() => ('VolumeMeasurement', const {}),
     LengthMeasurement() => ('LengthMeasurement', const {}),
     SlopeMeasurement() => ('SlopeMeasurement', const {}),
     Locus(:final sampleCount, :final center, :final halfSpan) => (
@@ -1288,6 +1297,17 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
       id: id,
       line1: line(0),
       line2: line(1),
+      attributes: attributes,
+    ),
+    'FaceAreaMeasurement' => FaceAreaMeasurement(
+      id: id,
+      solid: _typedParent<GeoSolid>(id, parents, 0),
+      face: _intParam(id, params, 'face'),
+      attributes: attributes,
+    ),
+    'VolumeMeasurement' => VolumeMeasurement(
+      id: id,
+      solid: _typedParent<GeoSolid>(id, parents, 0),
       attributes: attributes,
     ),
     'SpaceLineAngle' => SpaceLineAngle(
