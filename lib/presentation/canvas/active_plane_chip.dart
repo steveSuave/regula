@@ -140,6 +140,12 @@ class ScopeRefusalHint extends ConsumerWidget {
                         ? 'That is not in the base plane, where this tool is '
                               'working'
                         : 'That is not in the active plane by construction',
+                  ScopeRefusal.planeEdgeOn =>
+                    base
+                        ? 'The base plane is seen edge-on from here: turn the '
+                              'view to place something in it'
+                        : 'The active plane is seen edge-on from here: turn '
+                              'the view to place something in it',
                 },
                 style: theme.textTheme.labelMedium!.copyWith(
                   color: theme.colorScheme.onSecondaryContainer,

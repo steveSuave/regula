@@ -323,7 +323,10 @@ class TransformObjectTool implements ToolInputPreview {
   /// point already collected (as transformee or earlier parameter) is
   /// refused, matching `MultiPointTool`'s distinctness rule.
   ToolResult _collectParam(ToolInput input) {
-    final resolved = resolvePoint(input, newId);
+    final resolved = tryResolvePoint(input, newId);
+    if (resolved == null) {
+      return const ToolIgnored();
+    }
     if (!resolved.isNew &&
         (identical(resolved.point, _point) ||
             _params.any((p) => identical(p.point, resolved.point)))) {

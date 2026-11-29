@@ -39,6 +39,40 @@ typedef ResolvedPoint = ({GeoPoint point, bool isNew});
 /// A `snapThreshold` of 0 (the `ToolInput` default) disables rung 2 and
 /// rung 3's projection check, so inputs built without the extra hit data
 /// degrade to the old behavior (glue to the ranked-best curve, always).
+/// [resolvePoint], or null when the tap names no point of the active
+/// plane (`ToolInput.placed` is false) and nothing under it can stand
+/// in: the answer every tool that collects points asks for.
+///
+/// Such a tap can still take an existing point, and a point of a line
+/// drawn from its space value, which is read off the screen. Every
+/// other rung of the ladder starts from where the tap fell in the plane,
+/// and there is no such place.
+ResolvedPoint? tryResolvePoint(ToolInput input, String Function() newId) {
+  if (input.placed) {
+    return resolvePoint(input, newId);
+  }
+  final hit = input.hit;
+  if (hit is GeoPoint) {
+    return (point: hit, isNew: false);
+  }
+  for (final object in input.hits) {
+    if (object is GeoLine && object.line == null && object.hasSpaceExtent) {
+      final parameter = input.spaceParameterOn?.call(object);
+      if (parameter != null) {
+        return (
+          point: PointOnObject.onSpaceLine(
+            id: newId(),
+            curve: object,
+            parameter: parameter,
+          ),
+          isNew: true,
+        );
+      }
+    }
+  }
+  return null;
+}
+
 ResolvedPoint resolvePoint(ToolInput input, String Function() newId) {
   final hit = input.hit;
   if (hit is GeoPoint) {

@@ -153,7 +153,10 @@ abstract class MultiPointTool implements ToolInputPreview {
     }
     _constructionObjects = List.of(input.objects);
     _absolute = input.absolute;
-    final vertex = resolvePoint(input, newId);
+    final vertex = tryResolvePoint(input, newId);
+    if (vertex == null) {
+      return null;
+    }
     if (!vertex.isNew &&
         _collected.any((v) => identical(v.point, vertex.point))) {
       return null;

@@ -62,7 +62,8 @@ class PolarLineTool implements ToolInputPreview {
       // The circle-slot branch above consumed every circle-flavored tap,
       // so the ladder can only reuse a point, glue to a line, or drop a
       // free point here.
-      final resolved = resolvePoint(input, newId);
+      final resolved = tryResolvePoint(input, newId);
+      if (resolved == null) return const ToolIgnored();
       final circle = _circle;
       if (!resolved.isNew &&
           circle != null &&

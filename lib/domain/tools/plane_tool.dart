@@ -54,6 +54,10 @@ class PlaneTool implements ToolInputPreview, ScopedTool {
         return const ToolIgnored();
       }
       _line = hit;
+    } else if (hit == null && !input.placed) {
+      // Nowhere in the active plane to put a new point: see
+      // `ToolInput.placed`.
+      return const ToolIgnored();
     } else if (hit == null || hit is GeoPoint) {
       final resolved = hit is GeoPoint
           ? (point: hit, isNew: false)
