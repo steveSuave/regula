@@ -1,6 +1,6 @@
 # Plan: stereometry milestone 4 — measurements
 
-Written 2026-11-29 from [spec](spec.md) · Status: awaiting approval · Branch: `intent-004-stereometry`
+Written 2026-11-29 from [spec](spec.md) · Status: approved 2026-11-29, in progress · Branch: `intent-004-stereometry`
 
 Three stages. Each ends green on the full gate, with a look, and merges to `main`.
 
@@ -93,4 +93,15 @@ Three stages. Each ends green on the full gate, with a look, and merges to `main
 
 ## Progress and gotchas
 
-- Nothing built yet. The spec and this plan were drafted 2026-11-29 and wait for approval.
+- **Approved 2026-11-29**, each of the six decisions as drafted.
+- **Step 1, baseline**, on the branch at `main`: analyze clean; VM 4030 with goldens (37 golden files); browser 19. **Not kept as separate artefacts**: the saved 2D document for byte comparison and the recording-canvas calls. What stands in for them is the 37 goldens unmoved, the v1 fixtures' round-trip tests, and the existing Angle tool tests, all green and unedited.
+- **Steps 2 to 8, angles** (stage A, one working pass). Tests: 25 in `test/domain/projective/space/space_metric_test.dart` (three `glados`), 23 in `test/domain/construction/objects/space_angles_test.dart`, 24 in `test/domain/tools/angle_tool_space_test.dart`, 10 in `test/presentation/canvas/space_angles_view_test.dart`, 8 for `pyramid_angles.rgl` in `space_fixture_test.dart`, 6 widget tests (group "an angle of space", mouse and touch), the measures added to the codec's round-trip sweep; one new golden, `space_measures_light`. Full run 4128 with goldens, the 37 that predate the milestone unchanged; browser 19. Departures and notes:
+  - **`commonPerpendicular` came forward from stage B**: the marker of two skew lines stands on its foot. Its tests came with it.
+  - **`plane_target.dart`**, not `face_plane_lookup.dart`: one function answers "which plane does this tap mean", for a patch or a face, and the lookup of a face's plane is the half of it that the plan named.
+  - **`TwoLineOrThreePointTool` is untouched.** `AngleTool` overrides `onInput` in front of it and decides between `LineAngle` and `SpaceLineAngle` in `buildFromLines`. The other tools on that base see nothing new. The risk "three tools change scope" did not bite here: the Angle tool has no creating rung but the free point.
+  - **The active plane is taken by a second tap** (spec: "any other plane"). A first tap on it still places a point; once a line or plane is held the tap could mean nothing else. Without this a dihedral angle with the active plane needed the plane deactivated first.
+  - **The same dihedral in the other order carries opposite signs**, because the common line runs the other way. Found by the test that asks for the same wedge twice.
+  - **Fit does not read a marker's vertex.** A marker stands on the figure's own points and lines; there was nothing for it to add.
+  - **A cube built by its tool is a cube to the last bit, not exactly.** Tests of exact degeneracy (parallel planes, a line in a plane, an exact normal) use hand-placed free points.
+  - Gotcha, again: a figure looked at with a turned camera is turned about the world origin and leaves the test canvas. The widget tests use tilt alone.
+  - The fixture is generated from `buildSpaceMeasures` (a fifth kitchen-sink builder) and a test holds the two equal, so the file cannot drift from the builder.

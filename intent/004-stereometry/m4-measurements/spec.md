@@ -1,6 +1,6 @@
 # Spec: stereometry milestone 4 — measurements
 
-Written 2026-11-29 from [intent](../intent.md) · Status: drafted, awaiting approval with the [plan](plan.md)
+Written 2026-11-29 from [intent](../intent.md) · Status: approved 2026-11-29 with the [plan](plan.md)
 
 Milestone 4 of five. After it a user can read off a stereometry figure what the problem asks for: the angle at a vertex of space, between two lines (skew included), between a line and a plane, and between two planes or two faces; the distance between two points of space, from a point to a plane, and between two lines; the area of a polygon or a face wherever it is; the volume of a solid. Every reading follows a drag. Spheres, cones and cylinders are milestone 5.
 
@@ -158,9 +158,9 @@ Still open, and not this milestone's:
 
 Not in this milestone, though a textbook asks for them: the distance from a point to a line of space, between parallel planes, and between a line and a plane parallel to it; a solid's total and lateral surface area. Each is one more kind on this milestone's pattern, or a sum in a text expression today.
 
-## Decisions to take at approval
+## Decisions taken at approval (2026-11-29)
 
-Each is drafted as recommended.
+The user approved the plan; each stands as drafted.
 
 1. **Angles of space carry no orientation.** A vertex angle reads at most 180°, line–line and line–plane at most 90°, a dihedral the tapped wedge. The alternative, orienting by a sheet's normal while there is one, is continuous at the moment of lifting and jumps in a generic position instead.
 2. **Angle, Distance and Area lose the adapter path.** Today, with a plane active, a line of space that lies in it reaches the Angle tool as an adapter and gets a planar `LineAngle` with a chosen wedge, reflex vertex angles included. After this it is measured in space: the same angle, acute between lines and at most 180° at a vertex. The gain is that these tools never refuse.
