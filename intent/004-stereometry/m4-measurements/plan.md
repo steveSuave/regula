@@ -105,3 +105,14 @@ Three stages. Each ends green on the full gate, with a look, and merges to `main
   - **A cube built by its tool is a cube to the last bit, not exactly.** Tests of exact degeneracy (parallel planes, a line in a plane, an exact normal) use hand-placed free points.
   - Gotcha, again: a figure looked at with a turned camera is turned about the world origin and leaves the test canvas. The widget tests use tilt alone.
   - The fixture is generated from `buildSpaceMeasures` (a fifth kitchen-sink builder) and a test holds the two equal, so the file cannot drift from the builder.
+
+- **Stage A look.** The release wasm build on 127.0.0.1 in a separate headless Chrome over the DevTools protocol, read from screenshots. The Chrome extension was not used.
+  - Seen at 1280 wide, mouse: a cube by its shortcut; the Angle tool by `A`; a tap in the lid and a tap in the front face give a square marker standing on their shared edge at its middle, reading 90.0°; taps on G, A and C give a wedge at A reading 35.3°, which is the body diagonal against a base diagonal; a tap in a side face and a tap on a base edge give the line-and-plane marker at the corner where the edge meets the face, 90.0°; an orbit turns the three markers with the cube, each foreshortened in its own plane.
+  - Seen at 400×800, touch: Fit frames the cube and the markers keep their size on screen while the cube grows; two touch taps in two faces give the dihedral on the edge between them; three touch taps on corners give 60.0° between two face diagonals; a one-finger drag orbits.
+  - **Not seen in a browser**: the angle between two skew lines; a dihedral angle between two planes' patches chosen by where they are tapped; an obtuse dihedral on a pyramid; the fixture file opened; a measurement on a face that is active and not yet worked in. Those rest on the unit and widget tests.
+  - A first touch attempt went nowhere: the second tap fell 14 px from a corner hidden behind a face, took the corner, and a corner is not a plane. Points behind a face are as easy to hit as points in front; that is milestone 2's hit test and was left alone.
+  - A dihedral marker between two upright faces, seen from near level, is a sliver, as the risk list said. Its value still reads.
+  - Two angles at one corner put their values close together. They can be dragged apart, as in the plane.
+  - A value near the edge of the canvas is cut off after Fit, which frames points and not labels, as it always has.
+- **Stage A closed 2026-11-29.** Final gate: analyze clean; 4128 with goldens (one new, the 37 that predate the milestone unchanged); browser 19; `flutter build web --wasm` built. `git diff main --stat -- test/fixtures test/v1_oracle` is empty.
+
