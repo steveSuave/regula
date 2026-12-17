@@ -238,7 +238,6 @@ class GeometryToolbar extends ConsumerWidget {
             !_lineBuilders.contains(tool.build) &&
             !_twoPointCircleBuilders.contains(tool.build));
     final linesActive =
-        tool is PolygonTool ||
         (tool is PointAndLineTool &&
             tool is! FocalConicTool &&
             tool.build != buildProjectionPoint) ||
@@ -265,6 +264,7 @@ class GeometryToolbar extends ConsumerWidget {
     final anglesActive = tool is AngleTool || tool is AngleBySizeTool;
     final transformActive = tool is TransformObjectTool;
     final macrosActive =
+        tool is PolygonTool ||
         tool is SquareMacroTool ||
         tool is ParallelogramMacroTool ||
         tool is TrapeziumMacroTool ||
@@ -519,11 +519,6 @@ class GeometryToolbar extends ConsumerWidget {
               _pick(() => RadicalAxisTool(newId: newObjectId)),
               AppAction.radicalAxisTool,
             ),
-            (
-              'Polygon (tap vertices, tap the first again to close)',
-              _pick(() => PolygonTool(newId: newObjectId)),
-              AppAction.polygonTool,
-            ),
           ],
         ),
         _ToolGroup(
@@ -696,6 +691,11 @@ class GeometryToolbar extends ConsumerWidget {
           active: macrosActive,
           unavailable: euclidean ? const {} : euclideanOnlyMacros,
           items: [
+            (
+              'Polygon (tap vertices, tap the first again to close)',
+              _pick(() => PolygonTool(newId: newObjectId)),
+              AppAction.polygonTool,
+            ),
             (
               'Equilateral triangle (two corners)',
               _pick(() => EquilateralTriangleMacroTool(newId: newObjectId)),

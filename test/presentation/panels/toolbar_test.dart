@@ -500,10 +500,11 @@ void main() {
     expect(find.byTooltip(idleTooltip), findsNothing);
   });
 
-  testWidgets('every quadrilateral macro activates from the Macros flyout '
-      'and highlights the group', (tester) async {
+  testWidgets('every quadrilateral macro and the polygon tool activate from '
+      'the Macros flyout and highlight the group', (tester) async {
     await pumpEditor(tester);
     final rows = {
+      'Polygon': PolygonTool,
       'Rectangle': RectangleMacroTool,
       'Rhombus': RhombusMacroTool,
       'Isosceles trapezium': IsoscelesTrapeziumMacroTool,
@@ -1272,7 +1273,7 @@ void main() {
     );
   });
 
-  testWidgets('perpendicular bisector, tangent and polygon rows activate from '
+  testWidgets('perpendicular bisector and tangent rows activate from '
       'the Lines flyout and highlight Lines, not Points', (tester) async {
     await pumpEditor(tester);
     final theme = Theme.of(tester.element(find.byType(AppBar)));
@@ -1312,10 +1313,6 @@ void main() {
     await pickLinesRow('Tangents from point');
     expect(container.read(toolProvider).tool, isA<TangentTool>());
     expectLinesHighlight('Tangents from point');
-
-    await pickLinesRow('Polygon');
-    expect(container.read(toolProvider).tool, isA<PolygonTool>());
-    expectLinesHighlight('Polygon');
   });
 
   group('name-points dialog (Phase 53)', () {
@@ -1587,17 +1584,23 @@ void main() {
     );
   });
 
-  testWidgets('Lines flyout: Radical axis sits above Polygon (Phase 70)', (
+  testWidgets('Polygon heads the Macros flyout and is gone from Lines', (
     tester,
   ) async {
     await pumpEditor(tester);
 
     await tester.tap(find.byIcon(Icons.timeline));
     await tester.pumpAndSettle();
+    expect(find.text('Radical axis'), findsOneWidget);
+    expect(find.text('Polygon'), findsNothing);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
 
-    final radicalAxisY = tester.getTopLeft(find.text('Radical axis')).dy;
+    await tester.tap(find.byIcon(Icons.crop_square));
+    await tester.pumpAndSettle();
     final polygonY = tester.getTopLeft(find.text('Polygon')).dy;
-    expect(radicalAxisY, lessThan(polygonY));
+    final triangleY = tester.getTopLeft(find.text('Equilateral triangle')).dy;
+    expect(polygonY, lessThan(triangleY));
   });
 
   testWidgets('flyout rows show their shortcut as trailing text', (
