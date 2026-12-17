@@ -1584,7 +1584,7 @@ void main() {
     );
   });
 
-  testWidgets('Polygon heads the Macros flyout and is gone from Lines', (
+  testWidgets('Polygon closes the Macros flyout and is gone from Lines', (
     tester,
   ) async {
     await pumpEditor(tester);
@@ -1598,9 +1598,15 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.crop_square));
     await tester.pumpAndSettle();
+    // The grown menu overflows the test screen; the last rows scroll in.
+    await tester.scrollUntilVisible(
+      find.text('Polygon'),
+      50,
+      scrollable: find.byType(Scrollable).last,
+    );
+    final regularY = tester.getTopLeft(find.text('Regular polygon…')).dy;
     final polygonY = tester.getTopLeft(find.text('Polygon')).dy;
-    final triangleY = tester.getTopLeft(find.text('Equilateral triangle')).dy;
-    expect(polygonY, lessThan(triangleY));
+    expect(regularY, lessThan(polygonY));
   });
 
   testWidgets('flyout rows show their shortcut as trailing text', (

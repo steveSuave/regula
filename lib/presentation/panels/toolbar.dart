@@ -692,11 +692,6 @@ class GeometryToolbar extends ConsumerWidget {
           unavailable: euclidean ? const {} : euclideanOnlyMacros,
           items: [
             (
-              'Polygon (tap vertices, tap the first again to close)',
-              _pick(() => PolygonTool(newId: newObjectId)),
-              AppAction.polygonTool,
-            ),
-            (
               'Equilateral triangle (two corners)',
               _pick(() => EquilateralTriangleMacroTool(newId: newObjectId)),
               AppAction.equilateralTriangleMacroTool,
@@ -779,6 +774,11 @@ class GeometryToolbar extends ConsumerWidget {
                   : 'Regular polygon (centre, then a corner)…',
               regularPolygonPick,
               AppAction.regularPolygonMacroTool,
+            ),
+            (
+              'Polygon (tap vertices, tap the first again to close)',
+              _pick(() => PolygonTool(newId: newObjectId)),
+              AppAction.polygonTool,
             ),
           ],
         ),
