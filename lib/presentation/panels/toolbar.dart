@@ -238,7 +238,6 @@ class GeometryToolbar extends ConsumerWidget {
             !_lineBuilders.contains(tool.build) &&
             !_twoPointCircleBuilders.contains(tool.build));
     final linesActive =
-        tool is PolygonTool ||
         (tool is PointAndLineTool &&
             tool is! FocalConicTool &&
             tool.build != buildProjectionPoint) ||
@@ -265,6 +264,7 @@ class GeometryToolbar extends ConsumerWidget {
     final anglesActive = tool is AngleTool || tool is AngleBySizeTool;
     final transformActive = tool is TransformObjectTool;
     final macrosActive =
+        tool is PolygonTool ||
         tool is SquareMacroTool ||
         tool is ParallelogramMacroTool ||
         tool is TrapeziumMacroTool ||
@@ -518,11 +518,6 @@ class GeometryToolbar extends ConsumerWidget {
               'Radical axis (two circles)',
               _pick(() => RadicalAxisTool(newId: newObjectId)),
               AppAction.radicalAxisTool,
-            ),
-            (
-              'Polygon (tap vertices, tap the first again to close)',
-              _pick(() => PolygonTool(newId: newObjectId)),
-              AppAction.polygonTool,
             ),
           ],
         ),
@@ -779,6 +774,11 @@ class GeometryToolbar extends ConsumerWidget {
                   : 'Regular polygon (centre, then a corner)…',
               regularPolygonPick,
               AppAction.regularPolygonMacroTool,
+            ),
+            (
+              'Polygon (tap vertices, tap the first again to close)',
+              _pick(() => PolygonTool(newId: newObjectId)),
+              AppAction.polygonTool,
             ),
           ],
         ),
