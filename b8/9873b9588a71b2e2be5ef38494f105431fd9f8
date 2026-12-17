@@ -1,0 +1,23 @@
+intent/004-stereometry/m4-measurements/plan.md
+  s_e6d7bb92254161::t_cc7e2842b8e702 159
+lib/presentation/panels/toolbar.dart
+  s_e6d7bb92254161::t_43ce48eafb2f15 267,694-698
+test/presentation/panels/toolbar_test.dart
+  s_e6d7bb92254161::t_d6294350936376 503-504,507,1276,1587,1594-1597,1599-1600,1602-1603
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b89873b9588a71b2e2be5ef38494f105431fd9f8",
+  "prompts": {},
+  "sessions": {
+    "s_e6d7bb92254161": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_e6d7bb92254161",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
