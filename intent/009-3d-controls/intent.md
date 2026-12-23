@@ -1,6 +1,6 @@
 # Intent: the 3D controls are where you look for them
 
-Author: SLevantis, drafted with Claude · Status: accepted 2026-12-23, with all four items in
+Author: SLevantis, drafted with Claude · Status: done 2026-12-23, accepted the same day with all four items in
 
 ## Problem
 

@@ -1,6 +1,6 @@
 # Spec: the 3D controls are where you look for them
 
-Written 2026-12-23 from [intent](intent.md) · Status: approved 2026-12-23
+Written 2026-12-23 from [intent](intent.md) · Status: done with the plan, 2026-12-23
 
 ## Requirements
 

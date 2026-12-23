@@ -1,6 +1,6 @@
 # Plan: the 3D controls are where you look for them
 
-Written 2026-12-23 from [spec](spec.md) · Status: approved 2026-12-23, in progress · Branch: `intent-009-3d-controls`
+Written 2026-12-23 from [spec](spec.md) · Status: done 2026-12-23, all three stages · Branch: `intent-009-3d-controls`
 
 Three stages. Each ends green on the full gate with a look in the browser at desktop and phone size, and merges to `main`, which deploys it.
 
@@ -62,3 +62,9 @@ Three stages. Each ends green on the full gate with a look in the browser at des
 **Stage B** done 2026-12-23: 4549 VM tests, 20 browser tests, the same look with the hint.
 
 - The one stored value is `orbitLearned`. Only a finished orbit that moved the camera sets it.
+
+**Stage C** done 2026-12-23: 4559 VM tests, 20 browser tests. The look caught in-between frames at both sizes, a drag begun in mid-glide, and no in-between frame with `prefers-reduced-motion`.
+
+- The request holds the destination too, and `CameraGlideNotifier.glideTo` sets both at once, so a caller cannot ask for a glide and forget to move the camera.
+- Reduced motion is read twice: Android and the web report `disableAnimations`, iOS reports `reduceMotion`.
+- Not looked at on a real phone.

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import '../../application/providers/camera_glide_provider.dart';
 import '../../application/providers/viewport_provider.dart';
 import '../../domain/construction/geo_object.dart';
 import '../../domain/math/vec2.dart';
@@ -92,6 +93,24 @@ ViewportState presetSpaceView(
   rotation: preset.rotation,
   tilt: preset.tilt,
 );
+
+/// The camera a fraction [t] of the way along [glide]: turned about its
+/// pivot, the short way round. The ends are the cameras themselves and
+/// not a computed equal.
+ViewportState glideCamera(CameraGlide glide, double t) {
+  final CameraGlide(:from, :to, :pivot) = glide;
+  if (t <= 0) {
+    return from;
+  }
+  if (t >= 1) {
+    return to;
+  }
+  return CanvasViewport(from).orbitedAbout(
+    pivot,
+    rotation: from.rotation + normalizeAngle(to.rotation - from.rotation) * t,
+    tilt: from.tilt + (to.tilt - from.tilt) * t,
+  );
+}
 
 /// Reset in the space view: the world origin at the canvas centre, 100 %,
 /// at the oblique preset. (The planar Reset puts the origin at the
