@@ -1,0 +1,43 @@
+README.md
+  s_81f642ba6e9756::t_e873ff1f54fe38 69-72
+docs/DECISIONS.md
+  s_81f642ba6e9756::t_5e2ba5defd1d06 990-991
+intent/008-continuous-styling/intent.md
+  s_81f642ba6e9756::t_815f93cc73fd3d 3
+intent/008-continuous-styling/plan.md
+  s_81f642ba6e9756::t_91408331c95674 3,85-91
+intent/008-continuous-styling/spec.md
+  s_81f642ba6e9756::t_cf40eea97e987b 48,51
+intent/README.md
+  s_81f642ba6e9756::t_888538c6e54273 14,18,30-31
+lib/domain/construction/style_traits.dart
+  s_81f642ba6e9756::t_9561080600d8fb 76-122
+lib/domain/tools/copy_style_tool.dart
+  s_81f642ba6e9756::t_02c46ddd9c93ba 1-40
+lib/main.dart
+  s_81f642ba6e9756::t_287ab2672d23a7 99,1888
+lib/presentation/canvas/copy_style_hint.dart
+  s_81f642ba6e9756::t_50360340c280d4 1-54
+lib/presentation/panels/attributes_inspector.dart
+  s_81f642ba6e9756::t_53ec83affaea5f 8,17,182-192
+test/domain/tools/copy_style_tool_test.dart
+  s_81f642ba6e9756::t_7df87ad6c55525 1-162
+test/presentation/copy_style_flow_test.dart
+  s_81f642ba6e9756::t_f73751fad1fa05 1-163
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1f723607791b792038569b70e2bfba957b310234",
+  "prompts": {},
+  "sessions": {
+    "s_81f642ba6e9756": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_81f642ba6e9756",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
