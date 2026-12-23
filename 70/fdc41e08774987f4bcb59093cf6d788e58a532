@@ -1,0 +1,39 @@
+docs/DECISIONS.md
+  s_8986bce0b0e6e0::t_80c8515cd7c237 986-987
+intent/008-continuous-styling/plan.md
+  s_8986bce0b0e6e0::t_3188cb79288788 76-79
+lib/application/providers/recent_colors_provider.dart
+  s_8986bce0b0e6e0::t_e8aa65d7fed69a 1-49
+lib/application/providers/recent_colors_provider.g.dart
+  s_8986bce0b0e6e0::t_04e9a72899df02 1-76
+lib/presentation/panels/attributes_inspector.dart
+  s_8986bce0b0e6e0::t_efda932db208f8 17,241-245
+lib/presentation/panels/color_picker.dart
+  s_8986bce0b0e6e0::t_1525253cb2b4b2 1-361
+lib/presentation/panels/color_section.dart
+  s_8986bce0b0e6e0::t_e17f0425d10b10 1-337
+test/application/providers/recent_colors_provider_test.dart
+  s_8986bce0b0e6e0::t_fb06390adf0370 1-69
+test/presentation/panels/attributes_inspector_test.dart
+  s_8986bce0b0e6e0::t_5ed26eecef600d 426-428
+test/presentation/panels/color_section_test.dart
+  s_8986bce0b0e6e0::t_014a953d606f28 1-288
+test/presentation/panels/style_slider_test.dart
+  s_8986bce0b0e6e0::t_3406eb81b562a6 311
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "70fdc41e08774987f4bcb59093cf6d788e58a532",
+  "prompts": {},
+  "sessions": {
+    "s_8986bce0b0e6e0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_8986bce0b0e6e0",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
