@@ -96,6 +96,7 @@ import 'domain/tools/visibility_tool.dart';
 import 'domain/tools/volume_tool.dart';
 import 'presentation/canvas/active_plane_chip.dart';
 import 'presentation/canvas/canvas_viewport.dart';
+import 'presentation/canvas/copy_style_hint.dart';
 import 'presentation/canvas/fit_viewport.dart';
 import 'presentation/canvas/geometry_canvas.dart';
 import 'presentation/canvas/label_declutter.dart';
@@ -1884,6 +1885,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                         children: [
                           GeometryCanvas(key: _canvasKey),
                           const NamePointsHint(),
+                          const CopyStyleHint(),
                           const LiftedPointHint(),
                           const ScopeRefusalHint(),
                           const ActivePlaneChip(),

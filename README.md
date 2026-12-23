@@ -66,6 +66,10 @@ Document and workspace:
   (language reference in `docs/EXPRESSIONS.md`)
 - **Full undo/redo** over a reversible command stack; one command per drag gesture
 - **Object tree, attributes inspector, and keyboard shortcuts**
+- **Styling** — stroke width, dashes, point, label and marker sizes and fill on
+  sliders the figure follows; a palette of 30 colours, a full picker and your recent
+  ones; a handle on a selected angle that resizes its marker; and **Copy style**,
+  which gives one object's look to any others you tap
 - **Save/load** to `.rgl` (versioned JSON, with migrations for older documents) and
   **PNG export**
 - **3D view** — the cube button in the app bar unlocks the camera, so any

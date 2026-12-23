@@ -73,3 +73,50 @@ double? _defaultFill(GeoObject object) => switch (object) {
   GeoSolid() => solidFaceAlpha,
   _ => null,
 };
+
+/// How an object looks, apart from the object: what copying a style
+/// copies (intent 008).
+///
+/// Not here is what says something about one object rather than how it
+/// looks: its name, whether it, its label or its value shows, decimals,
+/// the label's place, equal marks, and a line's extent.
+class ObjectStyle {
+  ObjectStyle.of(GeoObject source)
+    : _from = source.attributes,
+      _point = source is GeoPoint,
+      _stroke = hasStroke(source),
+      _dash = hasDash(source),
+      _marker = source is GeoAngle,
+      _fills = hasFill(source),
+      _fill = shownFill(source);
+
+  final ObjectAttributes _from;
+  final bool _point;
+  final bool _stroke;
+  final bool _dash;
+  final bool _marker;
+  final bool _fills;
+  final double? _fill;
+
+  /// [target]'s attributes in this style: colour and label size always,
+  /// and each of the rest that both kinds have. Fill goes over as it is
+  /// seen, so a plane at its own tint gives a polygon that tint.
+  ObjectAttributes appliedTo(GeoObject target) {
+    final own = target.attributes;
+    final styled = own.copyWith(
+      colorArgb: _from.colorArgb,
+      labelFontSize: _from.labelFontSize,
+      pointSize: _point && target is GeoPoint ? _from.pointSize : own.pointSize,
+      strokeWidth: _stroke && hasStroke(target)
+          ? _from.strokeWidth
+          : own.strokeWidth,
+      dashPeriod: _dash && hasDash(target) ? _from.dashPeriod : own.dashPeriod,
+      angleMarkerRadius: _marker && target is GeoAngle
+          ? _from.angleMarkerRadius
+          : own.angleMarkerRadius,
+    );
+    return _fills && hasFill(target) && shownFill(target) != _fill
+        ? withFill(target, styled, _fill)
+        : styled;
+  }
+}

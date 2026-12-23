@@ -987,6 +987,8 @@ Sizes were three to five buttons because a button is one command and "a live sli
 
 **The marker's handle (stage C).** One selected angle shows a grip where its marker's rim meets its second arm; the bisector is the label's. It is a handle and not the arc itself, because dragging an angle already moves the points it is built on. It reads the pointer's travel along the arm as the screen shows it, one mapping for the plan view, a tilted plane and an angle of space, and falls back to the first arm when the second is seen end-on. A pointer nearer the vertex than the grip is the vertex's. **It sets a style, not geometry:** the invariant that a gesture sets only three stored numbers is about the construction's values, and a marker's radius, like a label's offset, is an attribute changed by a command.
 
+**Copy style (stage D).** A tool, one command per tap, started from the panel. It carries an `ObjectStyle` taken when it starts and not the source object, so nothing that later happens to the source can change or break it. What it copies is how a thing looks (colour, sizes, dashes, fill), each only where both kinds have it; what says something about one object (names, what is shown, equal marks, extent) stays. Its scope is space: restyling builds nothing in the active plane, so a solid, a plane or a lifted edge must reach it, and a tool of the default scope is never handed one.
+
 ## Risks & de-risking
 
 Three spikes are scheduled first in their tracks, each killing the biggest unknown before architecture hardens on it:
