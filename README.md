@@ -17,6 +17,22 @@ people setting up olympiad-style problems. They expect the figure to move
 continuously when they drag, to be able to explain itself, and to run where they
 already are, in a browser tab or on a phone.
 
+## The kernel
+
+The kernel computes in **homogeneous coordinates over ℂ, with drags resolved by
+analytic continuation** along a path that detours through complex space around
+degeneracies — the approach Cinderella established. Intersection points
+therefore never jump to the other branch during a drag, and loci stay whole
+through their crossings. Under it,
+
+- line ∩ line is *always* exactly one point (possibly at infinity) — a cross product,
+- line ∩ conic is *always* exactly two (possibly complex, possibly coincident),
+- conic ∩ conic is *always* four, via the pencil `λA + μB`,
+- circles become conics through the circular points I = (1, i, 0) and J = (1, −i, 0),
+  which also yields Cayley–Klein hyperbolic and elliptic geometry nearly for free,
+- being "defined" stops being a property of the construction graph and becomes a
+  rendering question: is this value real and finite after projection?
+
 ## Features
 
 Construction:
