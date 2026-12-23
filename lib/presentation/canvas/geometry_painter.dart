@@ -15,6 +15,7 @@ import '../../domain/construction/objects/ray.dart';
 import '../../domain/construction/objects/sector.dart';
 import '../../domain/construction/objects/segment.dart';
 import '../../domain/math/circle_eq.dart';
+import '../../domain/math/round_shape.dart';
 import '../../domain/math/vec2.dart';
 import '../../domain/projective/conic_matrix.dart';
 import '../../domain/projective/conic_shape.dart';
@@ -27,6 +28,7 @@ import 'label_layout.dart';
 import 'large_radius_arc.dart';
 import 'lift_handle.dart';
 import 'plane_patch.dart';
+import 'round_outline.dart';
 import 'screen_figure.dart';
 import 'sheet_canvas.dart';
 
@@ -621,6 +623,34 @@ class GeometryPainter extends CustomPainter {
         ));
       }
     }
+    // The round solids (milestone 5): the region inside the outline, in
+    // one even tint like a convex solid's faces seen through each other.
+    for (final object in construction.objects) {
+      if (object is! GeoRoundSolid) {
+        continue;
+      }
+      final shape = object.shape;
+      final hidden = !object.attributes.visible;
+      if (shape == null || (hidden && !showHidden)) {
+        continue;
+      }
+      final base = Color(
+        object.attributes.colorArgb ?? defaultColor.toARGB32(),
+      );
+      // Twice a face's tint: a view ray through a solid crosses its
+      // surface twice, and a polyhedron's two faces each tint it once.
+      final alpha =
+          (object.attributes.fillAlpha ?? 2 * solidFaceAlpha) *
+          (hidden ? _hiddenAlpha : 1.0);
+      final region = _roundOutlinePath(shape);
+      patches.add((
+        depth: viewport.depthOf(object.spaceCentre!),
+        path: region,
+        paint: Paint()
+          ..color = base.withValues(alpha: alpha)
+          ..style = PaintingStyle.fill,
+      ));
+    }
     patches.sort((a, b) => a.depth.compareTo(b.depth));
     for (final patch in patches) {
       screen.drawPath(patch.path, patch.paint);
@@ -1118,10 +1148,24 @@ class GeometryPainter extends CustomPainter {
     // A solid strokes nothing of its own: its edges are segments beside
     // it. Only the selection halo and the highlight trace them, so that
     // a selected solid shows which one it is.
-    if (object is GeoSolid && pointRadiusExtra == 0) {
+    if (object is GeoPolyhedron && pointRadiusExtra == 0) {
       return;
     }
     final direct = SheetCanvas(canvas.screen, _flat);
+    // A round solid has no edges to be segments beside it. What it has
+    // is an outline, which is the view's and not the figure's, and the
+    // solid draws that itself (intent 004, milestone 5).
+    if (object is GeoRoundSolid) {
+      final shape = object.shape;
+      if (shape != null) {
+        direct.drawPath(
+          _roundOutlinePath(shape),
+          paint..style = PaintingStyle.stroke,
+          dashPeriod: dashPeriod,
+        );
+      }
+      return;
+    }
     if (object is GeoMeasurement && pointRadiusExtra == 0) {
       paint.strokeWidth = witnessStrokeWidth;
     }
@@ -1148,6 +1192,18 @@ class GeometryPainter extends CustomPainter {
       if (object is Segment) {
         _drawTickMarks(direct, from, to, object.attributes.tickMarks, paint);
       }
+    }
+  }
+
+  /// The outline of a round solid on the screen, closed: what its fill
+  /// fills and its stroke strokes.
+  Path _roundOutlinePath(RoundShape shape) {
+    switch (shape) {
+      case SphereShape():
+        final outline = sphereOutline(viewport, shape);
+        return Path()..addOval(
+          Rect.fromCircle(center: outline.centre, radius: outline.radius),
+        );
     }
   }
 

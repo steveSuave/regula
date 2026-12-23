@@ -7,6 +7,7 @@ import '../../domain/construction/objects/arc.dart';
 import '../../domain/construction/objects/ray.dart';
 import '../../domain/construction/objects/sector.dart';
 import '../../domain/construction/objects/segment.dart';
+import '../../domain/math/round_shape.dart';
 import '../../domain/math/vec2.dart';
 import '../../domain/math/vec3.dart';
 import '../../domain/projective/conic_shape.dart';
@@ -14,6 +15,7 @@ import '../../domain/projective/space/plane_frame.dart';
 import 'canvas_viewport.dart';
 import 'label_anchor.dart';
 import 'plane_patch.dart';
+import 'round_outline.dart';
 
 /// Sampling flatness (screen px) of a conic's chord chain. Coarser than
 /// the painter's: a label obstacle and a hit target need the ink's
@@ -501,6 +503,22 @@ void _spaceInk(
           loop: [for (final corner in corners) viewport.spaceToScreen(corner)],
           depth: _depthOver(viewport, corners),
         ));
+      }
+    case GeoRoundSolid(:final shape?):
+      // A region with a depth under the pointer, like a face, and its
+      // outline as ink for the halo, the declutter and a tap that falls
+      // just outside it.
+      switch (shape) {
+        case SphereShape():
+          final outline = sphereOutline(viewport, shape);
+          final chain = circleChain(outline.centre, outline.radius);
+          for (var i = 0; i < chain.length; i++) {
+            ink.segments.add((chain[i], chain[(i + 1) % chain.length]));
+            depths.add((outline.depth, outline.depth));
+          }
+          ink.fill = chain;
+          ink.fillDepth = (pointer) =>
+              sphereDepthUnder(viewport, shape, pointer);
       }
     case GeoPlane():
       final corners = planePatch(
