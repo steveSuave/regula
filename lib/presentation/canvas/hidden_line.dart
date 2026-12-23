@@ -1,33 +1,215 @@
+import 'dart:math' as math;
 import 'dart:ui';
+
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 /// A face that can hide what is behind it: its outline on the screen,
 /// and the camera depth of its plane under a screen point (larger is
 /// nearer the viewer, as `CanvasViewport.depthOf`).
 typedef Occluder = ({List<Offset> loop, double Function(Offset point) depth});
 
-/// The parts of a stroke that a face hides (intent 004, milestone 3):
-/// the stretches of the segment from [a] to [b], as parameter intervals
-/// in `[0, 1]`, that lie behind some face of [faces]. Sorted, merged,
-/// empty when nothing hides it.
+/// Something that hides the ink behind it (intent 004, milestone 5): a
+/// flat face of a solid, or a round solid whole.
 ///
-/// **The rule is per point**: a point of ink is hidden when some face is
-/// in front of it along the view direction — its screen position is
-/// inside the face's outline and its depth is less than the face's
-/// there, by more than [margin]. Nothing is assumed about the solid the
-/// face belongs to, so a solid that is not convex, and two solids one
-/// behind the other, need no rule of their own.
+/// **It is asked two questions**, and nothing else is known about it.
+/// Whether it hides a point of space; and where, along a straight
+/// stroke, that answer might change. The rule the first one states is
+/// milestone 3's, per point: ink is hidden when this is in front of it
+/// along the view. How much must be in front is the *margin*, and it is
+/// a length of solid along the view, in the units of
+/// `CanvasViewport.depthOf`: for a flat face that is how far the face's
+/// plane is in front of the point, the number it always was, and for a
+/// round solid it is the length of the view ray from the point towards
+/// the viewer that runs inside the solid. That is what leaves ink *on*
+/// a curved surface seen on the near side and hidden on the far side,
+/// with the change at the outline, where the length goes to nothing.
+/// DECISIONS §"Hidden ink is asked of the occluder".
+abstract interface class Hider {
+  /// A box on the screen outside which this hides nothing.
+  Rect get bounds;
+
+  /// Whether the point of space seen at [point] on the screen, at camera
+  /// [depth], has more than [margin] of this in front of it.
+  bool hides(Offset point, double depth, double margin);
+
+  /// Adds to [cuts] every parameter in (0, 1) of the stroke from [a] to
+  /// [b], at depths [depthA] and [depthB], where [hides] might change
+  /// its answer; between two neighbours it does not. False, with nothing
+  /// added, when no point of the stroke is hidden.
+  bool cutsAlong(
+    Offset a,
+    Offset b,
+    double depthA,
+    double depthB,
+    double margin,
+    List<double> cuts,
+  );
+}
+
+/// A flat face as a [Hider].
 ///
-/// Under a parallel projection depth runs linearly along a segment and
-/// affinely over a flat face, so along the segment the answer can change
-/// only where the segment crosses an edge of the face's outline or
-/// passes through its plane. Those are found, and each stretch between
-/// two of them is decided at its middle.
+/// Under a parallel projection depth runs linearly along a stroke and
+/// affinely over a flat face, so along the stroke the answer can change
+/// only where it crosses an edge of the face's outline or passes
+/// through its plane.
+class FaceHider implements Hider {
+  FaceHider(this.face);
+
+  final Occluder face;
+
+  @override
+  late final Rect bounds = _boundsOf(face.loop);
+
+  @override
+  bool hides(Offset point, double depth, double margin) =>
+      face.loop.length >= 3 &&
+      face.depth(point) - depth - margin > 0 &&
+      _inside(face.loop, point);
+
+  @override
+  bool cutsAlong(
+    Offset a,
+    Offset b,
+    double depthA,
+    double depthB,
+    double margin,
+    List<double> cuts,
+  ) {
+    final loop = face.loop;
+    if (loop.length < 3) {
+      return false;
+    }
+    // How far the face is in front of the stroke at each end, past the
+    // margin; linear in between.
+    final g0 = face.depth(a) - depthA - margin;
+    final g1 = face.depth(b) - depthB - margin;
+    if (g0 <= 0 && g1 <= 0) {
+      return false;
+    }
+    if ((g0 > 0) != (g1 > 0)) {
+      cuts.add(g0 / (g0 - g1));
+    }
+    final along = b - a;
+    for (var i = 0; i < loop.length; i++) {
+      final p = loop[i];
+      final edge = loop[(i + 1) % loop.length] - p;
+      final denominator = along.dx * edge.dy - along.dy * edge.dx;
+      if (denominator == 0) {
+        continue;
+      }
+      final from = p - a;
+      final t = (from.dx * edge.dy - from.dy * edge.dx) / denominator;
+      final s = (from.dx * along.dy - from.dy * along.dx) / denominator;
+      if (t > 0 && t < 1 && s >= 0 && s <= 1) {
+        cuts.add(t);
+      }
+    }
+    return true;
+  }
+}
+
+Rect _boundsOf(List<Offset> points) {
+  if (points.isEmpty) {
+    return Rect.zero;
+  }
+  var left = points.first.dx;
+  var right = left;
+  var top = points.first.dy;
+  var bottom = top;
+  for (final p in points.skip(1)) {
+    left = math.min(left, p.dx);
+    right = math.max(right, p.dx);
+    top = math.min(top, p.dy);
+    bottom = math.max(bottom, p.dy);
+  }
+  return Rect.fromLTRB(left, top, right, bottom);
+}
+
+/// The parts of a stroke that something hides: the stretches of the
+/// segment from [a] to [b], as parameter intervals in `[0, 1]`, that
+/// some one of [hiders] hides. Sorted, merged, empty when nothing hides
+/// it.
+///
+/// **The rule is per point**, and each hider states it for itself (see
+/// [Hider]). Nothing is assumed about the solid a face belongs to, so a
+/// solid that is not convex, and two solids one behind the other, need
+/// no rule of their own. Each hider says where along the stroke its
+/// answer might change, and each stretch between two such places is
+/// decided at its middle.
 ///
 /// [margin] is what keeps an edge of a face, and anything drawn in a
-/// face, from being hidden by that face: it lies *in* the plane, and
+/// face or on a round surface, from being hidden by what it lies in:
 /// rounding would otherwise put half of it behind. It is a tolerance on
 /// where ink goes and not on the figure.
+List<(double, double)> hiddenBehind(
+  Offset a,
+  Offset b,
+  double depthA,
+  double depthB,
+  Iterable<Hider> hiders, {
+  required double margin,
+}) {
+  final hidden = <(double, double)>[];
+  final along = b - a;
+  final rise = depthB - depthA;
+  for (final hider in hiders) {
+    final cuts = <double>[0, 1];
+    if (!hider.cutsAlong(a, b, depthA, depthB, margin, cuts)) {
+      continue;
+    }
+    cuts.sort();
+    for (var i = 0; i + 1 < cuts.length; i++) {
+      final from = cuts[i];
+      final to = cuts[i + 1];
+      if (to <= from) {
+        continue;
+      }
+      final middle = (from + to) / 2;
+      if (hider.hides(a + along * middle, depthA + rise * middle, margin)) {
+        hidden.add((from, to));
+      }
+    }
+  }
+  return _merged(hidden);
+}
+
+/// [hiddenBehind] for flat faces given as they are collected: what
+/// milestone 3 called the parts of a stroke that a face hides.
 List<(double, double)> hiddenIntervals(
+  Offset a,
+  Offset b,
+  double depthA,
+  double depthB,
+  Iterable<Occluder> faces, {
+  required double margin,
+}) => hiddenBehind(a, b, depthA, depthB, [
+  for (final face in faces) FaceHider(face),
+], margin: margin);
+
+List<(double, double)> _merged(List<(double, double)> hidden) {
+  if (hidden.length < 2) {
+    return hidden;
+  }
+  hidden.sort((x, y) => x.$1.compareTo(y.$1));
+  final merged = <(double, double)>[hidden.first];
+  for (final (from, to) in hidden.skip(1)) {
+    final last = merged.last;
+    if (from <= last.$2) {
+      if (to > last.$2) {
+        merged[merged.length - 1] = (last.$1, to);
+      }
+    } else {
+      merged.add((from, to));
+    }
+  }
+  return merged;
+}
+
+/// Milestone 3's function, word for word, kept beside [hiddenBehind]
+/// until stage B of milestone 5 closes: the test that holds the two
+/// equal to the bit on flat faces is what lets the rewrite ship.
+@visibleForTesting
+List<(double, double)> hiddenIntervalsAsMilestone3(
   Offset a,
   Offset b,
   double depthA,

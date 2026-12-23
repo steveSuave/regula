@@ -261,7 +261,7 @@ class GeometryPainter extends CustomPainter {
 
   /// The faces that hide ink behind them this frame, and the depth by
   /// which ink must be behind one to count; see [_collectOccluders].
-  List<Occluder> _occluders = const [];
+  List<Hider> _occluders = const [];
   double _hiddenMargin = 0;
 
   /// Draws the coordinate axes / the background grid behind every object
@@ -1240,7 +1240,7 @@ class GeometryPainter extends CustomPainter {
     if (!viewport.isTilted) {
       return;
     }
-    final faces = <Occluder>[];
+    final faces = <Hider>[];
     var near = double.negativeInfinity;
     var far = double.infinity;
     for (final object in construction.objects) {
@@ -1250,7 +1250,12 @@ class GeometryPainter extends CustomPainter {
         continue;
       }
       faces.addAll(
-        screenInkOf(construction.objects, viewport, size, object).faces,
+        screenInkOf(
+          construction.objects,
+          viewport,
+          size,
+          object,
+        ).faces.map(FaceHider.new),
       );
       for (final vertex in object.spaceVertices!) {
         final depth = viewport.depthOf(vertex);
@@ -1309,7 +1314,7 @@ class GeometryPainter extends CustomPainter {
       final hidden = length == 0
           ? const <(double, double)>[]
           : absorbSlivers(
-              hiddenIntervals(
+              hiddenBehind(
                 from,
                 to,
                 depths.$1,
