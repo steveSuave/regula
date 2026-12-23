@@ -58,7 +58,7 @@ void main() {
 
   T only<T>() => c.objects.whereType<T>().single;
 
-  List<double> edgeLengths(GeoSolid solid) {
+  List<double> edgeLengths(GeoPolyhedron solid) {
     final v = solid.spaceVertices!;
     return [for (final (i, j) in solid.edges) v[i].distanceTo(v[j])];
   }

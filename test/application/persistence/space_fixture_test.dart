@@ -161,7 +161,7 @@ void cubeSectionFixture() {
         ..update(const Vec2(240, 180));
       session.end()!.apply(c);
       // The cube is now of side 300, turned about A.
-      final cube = c.byId('cube')! as GeoSolid;
+      final cube = c.byId('cube')! as GeoPolyhedron;
       final v = cube.spaceVertices!;
       for (final (i, j) in cube.edges) {
         expect(v[i].distanceTo(v[j]), closeTo(300, 1e-9));
@@ -250,7 +250,7 @@ void pyramidAnglesFixture() {
 
     test('is the pyramid it says: every edge the side of the base', () {
       final c = decodeDocument(read()).construction;
-      final pyramid = c.byId('pyramid')! as GeoSolid;
+      final pyramid = c.byId('pyramid')! as GeoPolyhedron;
       final v = pyramid.spaceVertices!;
       for (final (i, j) in pyramid.edges) {
         expect(v[i].distanceTo(v[j]), closeTo(200, 1e-9));
@@ -295,7 +295,7 @@ void pyramidAnglesFixture() {
         expectTheReadings(c);
       }
       // No longer the pyramid of side 200, and still that pyramid.
-      final pyramid = c.byId('pyramid')! as GeoSolid;
+      final pyramid = c.byId('pyramid')! as GeoPolyhedron;
       final v = pyramid.spaceVertices!;
       final side = v[0].distanceTo(v[1]);
       expect(side, isNot(closeTo(200, 1)));

@@ -32,7 +32,7 @@ class SectionPolygon extends GeoPolygon {
   }
 
   final GeoPlane plane;
-  final GeoSolid solid;
+  final GeoPolyhedron solid;
 
   List<Vec2>? _vertices;
 

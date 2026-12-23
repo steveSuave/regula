@@ -40,7 +40,7 @@ class AreaTool implements ScopedTool {
         AddObjectCommand(AreaMeasurement(id: newId(), subject: subject)),
       );
     }
-    final solid = input.hits.whereType<GeoSolid>().firstOrNull;
+    final solid = input.hits.whereType<GeoPolyhedron>().firstOrNull;
     final face = solid == null ? null : input.faceUnder?.call(solid);
     if (solid == null ||
         face == null ||

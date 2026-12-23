@@ -582,7 +582,7 @@ class GeometryPainter extends CustomPainter {
     // (intent 004, milestone 3). Every view ray through a convex solid
     // crosses two faces, so its silhouette is one even tint.
     for (final object in construction.objects) {
-      if (object is! GeoSolid || !object.isDefined) {
+      if (object is! GeoPolyhedron || !object.isDefined) {
         continue;
       }
       final hidden = !object.attributes.visible;
@@ -1188,7 +1188,7 @@ class GeometryPainter extends CustomPainter {
     var near = double.negativeInfinity;
     var far = double.infinity;
     for (final object in construction.objects) {
-      if (object is! GeoSolid ||
+      if (object is! GeoPolyhedron ||
           !object.isDefined ||
           !object.attributes.visible) {
         continue;

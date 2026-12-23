@@ -132,6 +132,9 @@ bool _liesIn(GeoObject object, GeoPlane plane, Set<GeoObject> visiting) {
 /// prism itself puts there.
 bool _isFaceCorner(FacePlane plane, GeoPoint point) {
   final solid = plane.solid;
+  if (solid is! GeoPolyhedron) {
+    return false;
+  }
   final corners = solid.faces[plane.face];
   switch (solid) {
     case Pyramid(:final base, :final apex):

@@ -51,9 +51,7 @@ Vec3? spaceLabelAnchor(GeoObject object) => switch (object) {
   GeoAngle() => object.spaceAngle?.vertex,
   GeoMeasurement() => object.spaceAnchor,
   GeoPlane() => object.labelAnchor,
-  GeoSolid(:final spaceVertices?) =>
-    spaceVertices.reduce((sum, vertex) => sum + vertex) /
-        spaceVertices.length.toDouble(),
+  GeoSolid(:final spaceCentre?) => spaceCentre,
   _ => null,
 };
 
@@ -491,7 +489,7 @@ void _spaceInk(
         for (final vertex in spaceVertices) viewport.spaceToScreen(vertex),
       ];
       ink.fillDepth = _depthOver(viewport, spaceVertices);
-    case GeoSolid(:final spaceVertices?):
+    case GeoPolyhedron(:final spaceVertices?):
       // Its faces as regions, and its edges as ink for the halo, the
       // declutter and a tap that falls just outside a face.
       for (final (i, j) in object.edges) {

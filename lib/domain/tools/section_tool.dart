@@ -25,7 +25,7 @@ class SectionTool implements ToolInputPreview, ScopedTool {
   ToolScope get scope => ToolScope.space;
 
   GeoPlane? _plane;
-  GeoSolid? _solid;
+  GeoPolyhedron? _solid;
 
   @override
   bool get hasPartialInput => _plane != null || _solid != null;
@@ -40,13 +40,15 @@ class SectionTool implements ToolInputPreview, ScopedTool {
   ToolResult onInput(ToolInput input) {
     final hits = input.hits;
     final plane = hits.whereType<GeoPlane>().firstOrNull;
-    final solid = hits.whereType<GeoSolid>().firstOrNull;
+    final solid = hits.whereType<GeoPolyhedron>().firstOrNull;
     if (_plane == null && _solid == null) {
       // Nothing held: what is on top decides.
-      switch (hits.where((o) => o is GeoPlane || o is GeoSolid).firstOrNull) {
+      switch (hits
+          .where((o) => o is GeoPlane || o is GeoPolyhedron)
+          .firstOrNull) {
         case final GeoPlane first:
           _plane = first;
-        case final GeoSolid first:
+        case final GeoPolyhedron first:
           _solid = first;
         default:
           return const ToolIgnored();

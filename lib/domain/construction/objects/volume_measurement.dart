@@ -40,14 +40,12 @@ class VolumeMeasurement extends GeoMeasurement {
   void recompute([Absolute absolute = Absolute.euclidean]) {
     _value = null;
     _spaceAnchor = null;
-    final vertices = solid.spaceVertices;
+    final centre = solid.spaceCentre;
     final volume = solid.volume;
-    if (!absolute.isEuclidean || vertices == null || volume == null) {
+    if (!absolute.isEuclidean || centre == null || volume == null) {
       return;
     }
     _value = volume;
-    _spaceAnchor =
-        vertices.reduce((sum, vertex) => sum + vertex) /
-        vertices.length.toDouble();
+    _spaceAnchor = centre;
   }
 }

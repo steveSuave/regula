@@ -60,11 +60,8 @@ abstract class SolidTool
   /// The solid, with whatever further corners it needs: the objects to
   /// add after the base and [top], in order, the solid last. [corners]
   /// receives every vertex in the solid's own order, for the edges.
-  ({List<GeoObject> created, List<GeoPoint> corners, GeoSolid solid}) build(
-    List<GeoPoint> base,
-    GeoPoint top,
-    GeoPlane? plane,
-  );
+  ({List<GeoObject> created, List<GeoPoint> corners, GeoPolyhedron solid})
+  build(List<GeoPoint> base, GeoPoint top, GeoPlane? plane);
 
   @override
   bool get hasPartialInput => _base.isNotEmpty;
@@ -216,11 +213,8 @@ class PyramidTool extends SolidTool {
   ) => FreePoint(id: newId(), position: mean, height: height, plane: plane);
 
   @override
-  ({List<GeoObject> created, List<GeoPoint> corners, GeoSolid solid}) build(
-    List<GeoPoint> base,
-    GeoPoint top,
-    GeoPlane? plane,
-  ) {
+  ({List<GeoObject> created, List<GeoPoint> corners, GeoPolyhedron solid})
+  build(List<GeoPoint> base, GeoPoint top, GeoPlane? plane) {
     final solid = Pyramid(id: newId(), base: base, apex: top, plane: plane);
     return (created: [solid], corners: [...base, top], solid: solid);
   }
@@ -242,11 +236,8 @@ class PrismTool extends SolidTool {
   ) => RaisedPoint(id: newId(), foot: base.first, height: height, plane: plane);
 
   @override
-  ({List<GeoObject> created, List<GeoPoint> corners, GeoSolid solid}) build(
-    List<GeoPoint> base,
-    GeoPoint top,
-    GeoPlane? plane,
-  ) {
+  ({List<GeoObject> created, List<GeoPoint> corners, GeoPolyhedron solid})
+  build(List<GeoPoint> base, GeoPoint top, GeoPlane? plane) {
     final far = <GeoPoint>[
       top,
       for (final corner in base.skip(1))

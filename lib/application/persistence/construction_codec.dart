@@ -818,7 +818,7 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
     'SectionPolygon' => SectionPolygon(
       id: id,
       plane: plane(0),
-      solid: _typedParent<GeoSolid>(id, parents, 1),
+      solid: _typedParent<GeoPolyhedron>(id, parents, 1),
       attributes: attributes,
     ),
     'Pyramid' => switch (solidParents()) {
@@ -1301,7 +1301,7 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
     ),
     'FaceAreaMeasurement' => FaceAreaMeasurement(
       id: id,
-      solid: _typedParent<GeoSolid>(id, parents, 0),
+      solid: _typedParent<GeoPolyhedron>(id, parents, 0),
       face: _intParam(id, params, 'face'),
       attributes: attributes,
     ),

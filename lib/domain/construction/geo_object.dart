@@ -644,25 +644,66 @@ abstract class GeoPlane extends GeoObject {
   bool get isDefined => frame != null;
 }
 
-/// A solid: a closed surface of flat faces over points of space (intent
-/// 004, milestone 3). The tenth kind.
+/// A solid: a closed surface in space that holds a volume (intent 004,
+/// milestones 3 and 5). The tenth kind.
 ///
-/// A solid is its [faces] — translucent, tappable, what hides an edge
-/// behind it and what a plane cuts — over [spaceVertices]. Its edges and
-/// corners are ordinary segments and points beside it in the
-/// construction, so they take glued points, labels and styles like any
-/// other; the solid strokes nothing of its own. This is the split the
-/// shape macros and `Polygon` already make.
+/// A solid is translucent, tappable, what hides ink behind it and what a
+/// plane cuts. What every solid has is here: a [volume], a centre to hang
+/// text from, and its flat faces as planes to work in ([faceCount],
+/// [faceFrame], [faceAnchor]). What it is made of belongs to the two
+/// families under it: a [GeoPolyhedron] is flat faces over points, a
+/// [GeoRoundSolid] a sphere, a cone or a cylinder.
 ///
-/// The combinatorics ([faces], [edges]) are fixed for the object's
-/// lifetime and say nothing about which way a face looks: no reader in
-/// this milestone asks for an outward side, and a rule for one has no
-/// answer for a solid squashed flat.
-///
-/// A solid lies in no sheet. It is defined when it has real finite
-/// vertices and its kind's own conditions hold.
+/// A solid lies in no sheet.
 abstract class GeoSolid extends GeoObject {
   GeoSolid({required super.id, super.attributes});
+
+  /// The volume the solid encloses, or null while it is undefined
+  /// (intent 004, milestone 4). Each kind knows its own in closed form,
+  /// which is why no face needs an outward side to be summed over: a
+  /// pyramid is a third of its base times its height, a prism its base
+  /// times its height, whichever way the base was drawn and whether or
+  /// not the solid is right or its base convex.
+  double? get volume;
+
+  /// Where text about the whole solid hangs — its name, its volume; null
+  /// while undefined.
+  Vec3? get spaceCentre;
+
+  /// How many flat faces the solid has: what a tap can make the active
+  /// plane. Fixed for the object's lifetime.
+  int get faceCount;
+
+  /// Coordinates on flat face [index], or null while the solid is
+  /// undefined or the face is exactly degenerate. Part of what the kind
+  /// is: a point placed in a face is stored in them.
+  PlaneFrame? faceFrame(int index);
+
+  /// The middle of flat face [index]: where a measurement standing on
+  /// the face's plane looks for it. Null while undefined.
+  Vec3? faceAnchor(int index);
+
+  @override
+  Sheet get sheet => Sheet.none;
+}
+
+/// A solid of flat faces over points of space (intent 004, milestone 3).
+///
+/// It is its [faces] over [spaceVertices]. Its edges and corners are
+/// ordinary segments and points beside it in the construction, so they
+/// take glued points, labels and styles like any other; the solid
+/// strokes nothing of its own. This is the split the shape macros and
+/// `Polygon` already make.
+///
+/// The combinatorics ([faces], [edges]) are fixed for the object's
+/// lifetime and say nothing about which way a face looks: no reader asks
+/// for an outward side, and a rule for one has no answer for a solid
+/// squashed flat.
+///
+/// Defined when it has real finite vertices and its kind's own
+/// conditions hold.
+abstract class GeoPolyhedron extends GeoSolid {
+  GeoPolyhedron({required super.id, super.attributes});
 
   /// The vertices in space; null while undefined.
   List<Vec3>? get spaceVertices;
@@ -683,16 +724,40 @@ abstract class GeoSolid extends GeoObject {
     return [for (final i in faces[index]) vertices[i]];
   }
 
-  /// The volume the solid encloses, or null while it is undefined
-  /// (intent 004, milestone 4). Each kind knows its own in closed form,
-  /// which is why no face needs an outward side to be summed over: a
-  /// pyramid is a third of its base times its height, a prism its base
-  /// times its height, whichever way the base was drawn and whether or
-  /// not the solid is right or its base convex.
-  double? get volume;
+  @override
+  int get faceCount => faces.length;
+
+  /// From the face's first corner along its first edge, with the normal
+  /// along the first two edges' cross product: the face's own loop, in
+  /// the solid's own order.
+  @override
+  PlaneFrame? faceFrame(int index) {
+    final corners = faceVertices(index);
+    if (corners == null) {
+      return null;
+    }
+    return PlaneFrame.throughPoints(corners[0], corners[1], corners[2]);
+  }
 
   @override
-  Sheet get sheet => Sheet.none;
+  Vec3? faceAnchor(int index) {
+    final corners = faceVertices(index);
+    if (corners == null) {
+      return null;
+    }
+    return corners.reduce((sum, corner) => sum + corner) /
+        corners.length.toDouble();
+  }
+
+  @override
+  Vec3? get spaceCentre {
+    final vertices = spaceVertices;
+    if (vertices == null) {
+      return null;
+    }
+    return vertices.reduce((sum, vertex) => sum + vertex) /
+        vertices.length.toDouble();
+  }
 
   @override
   bool get isDefined => spaceVertices != null;

@@ -704,13 +704,13 @@ Construction buildSpaceQuantities() {
     ),
     FaceAreaMeasurement(
       id: 'faceArea',
-      solid: get<GeoSolid>('pyramid'),
+      solid: get<GeoPolyhedron>('pyramid'),
       face: 3,
       attributes: shown,
     ),
     FaceAreaMeasurement(
       id: 'baseArea',
-      solid: get<GeoSolid>('pyramid'),
+      solid: get<GeoPolyhedron>('pyramid'),
       face: 0,
       attributes: shown,
     ),
@@ -729,7 +729,8 @@ Object? geometryOf(GeoObject object) => switch (object) {
   GeoPoint(:final position) => position ?? object.spacePosition,
   GeoLine(:final line) => line ?? object.spaceLine,
   GeoPlane(:final frame) => frame,
-  GeoSolid(:final spaceVertices) => spaceVertices,
+  GeoPolyhedron(:final spaceVertices) => spaceVertices,
+  GeoSolid(:final spaceCentre) => spaceCentre,
   // A conic-valued kind has no circle projection; its value is the matrix,
   // so that is what a round-trip must reproduce.
   GeoCircle(:final circle) => circle ?? object.conic,
