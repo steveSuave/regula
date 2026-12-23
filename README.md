@@ -93,6 +93,11 @@ Document and workspace:
 - **Cross-sections** — the Section tool takes a plane and a solid and gives the
   polygon the plane cuts, which follows every drag, says how many sides it has
   and is measured by the Area tool
+- **Spheres** — a centre and a point on it. The Intersection tool meets one
+  with a line, in two points, and with a plane, in a circle that the 2D tools
+  take like any circle drawn in that plane; the Section tool makes the same
+  cut, and with the sphere held a tap on bare ground cuts it by the base plane.
+  Volume reads it
 - **Hidden edges** — in the 3D view, whatever straight line passes behind a face
   of a solid is drawn dashed there, as in a textbook; hide the solid for the
   wireframe

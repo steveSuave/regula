@@ -1145,6 +1145,25 @@ void main() {
     );
   });
 
+  // Intent 004, milestone 5: a sphere as an outline and an even tint,
+  // the two circles two planes cut it in, and a line through it with
+  // its two meets.
+  testWidgets('a sphere and its meets, oblique camera — light', (tester) async {
+    final construction = buildSphereKinds();
+    await expectSceneGolden(
+      tester,
+      construction: construction,
+      theme: AppTheme.light(),
+      golden: 'sphere_kinds_light',
+      viewport: fittedViewport(
+        construction.objects,
+        canvasSize,
+        rotation: -math.pi / 6,
+        tilt: math.pi / 3,
+      ),
+    );
+  });
+
   testWidgets('circles scene, camera below the plane — light', (tester) async {
     final construction = circlesScene();
     await expectSceneGolden(

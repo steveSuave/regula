@@ -72,6 +72,7 @@ import '../../domain/tools/scaled_compass_circle_tool.dart';
 import '../../domain/tools/section_tool.dart';
 import '../../domain/tools/slope_tool.dart';
 import '../../domain/tools/solid_tool.dart';
+import '../../domain/tools/sphere_tool.dart';
 import '../../domain/tools/square_macro_tool.dart';
 import '../../domain/tools/stated_radius_circle_tool.dart';
 import '../../domain/tools/tangent_tool.dart';
@@ -284,6 +285,7 @@ class GeometryToolbar extends ConsumerWidget {
         tool is PointAndPlaneTool ||
         tool is SolidTool ||
         tool is RegularSolidTool ||
+        tool is SphereTool ||
         tool is SectionTool ||
         tool is LineDistanceTool ||
         tool is VolumeTool;
@@ -875,6 +877,12 @@ class GeometryToolbar extends ConsumerWidget {
                 'Regular tetrahedron (two corners)',
                 _pick(() => RegularTetrahedronTool(newId: newObjectId)),
                 AppAction.regularTetrahedronTool,
+              ),
+              // Round solids (milestone 5).
+              (
+                'Sphere (centre, then a point on it)',
+                _pick(() => SphereTool(newId: newObjectId)),
+                AppAction.sphereTool,
               ),
               (
                 'Section (a plane and a solid)',

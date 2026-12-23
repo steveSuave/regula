@@ -37,6 +37,7 @@ import '../../domain/construction/objects/line_distance_measurement.dart';
 import '../../domain/construction/objects/line_plane_angle.dart';
 import '../../domain/construction/objects/line_plane_intersection_point.dart';
 import '../../domain/construction/objects/line_point_plane.dart';
+import '../../domain/construction/objects/line_sphere_intersection_point.dart';
 import '../../domain/construction/objects/line_through_two_points.dart';
 import '../../domain/construction/objects/locus.dart';
 import '../../domain/construction/objects/midpoint.dart';
@@ -70,6 +71,8 @@ import '../../domain/construction/objects/segment.dart';
 import '../../domain/construction/objects/segment_ratio_point.dart';
 import '../../domain/construction/objects/slope_measurement.dart';
 import '../../domain/construction/objects/space_line_angle.dart';
+import '../../domain/construction/objects/sphere.dart';
+import '../../domain/construction/objects/sphere_section_circle.dart';
 import '../../domain/construction/objects/stated_radius_circle.dart';
 import '../../domain/construction/objects/tangent_line.dart';
 import '../../domain/construction/objects/three_point_circle.dart';
@@ -504,6 +507,7 @@ bool _needsNoSheet(GeoObject object) =>
     object is GeoSolid ||
     object is PerpendicularToPlaneLine ||
     object is LinePlaneIntersectionPoint ||
+    object is LineSphereIntersectionPoint ||
     object is RaisedPoint ||
     object is ProportionalRaisedPoint ||
     object is PlaneIntersectionLine ||
@@ -557,6 +561,9 @@ const Set<String> _spaceTypes = {
   'LineDistanceMeasurement',
   'FaceAreaMeasurement',
   'VolumeMeasurement',
+  'Sphere',
+  'LineSphereIntersectionPoint',
+  'SphereSectionCircle',
 };
 
 /// Whether an encoded [document] holds anything a planar reader would
@@ -708,6 +715,16 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
     // the apex or top, then the base's plane when that is not the base
     // plane (intent 004, milestone 3).
     Pyramid() => ('Pyramid', const {}),
+    // The round solids (milestone 5). A sphere's parents are its centre
+    // and the point on it; a line's meet with one stores which of the
+    // two it is; a plane's cut of one has the plane first, and no plane
+    // when it is the base plane.
+    Sphere() => ('Sphere', const {}),
+    LineSphereIntersectionPoint(:final branch) => (
+      'LineSphereIntersectionPoint',
+      {'branch': branch},
+    ),
+    SphereSectionCircle() => ('SphereSectionCircle', const {}),
     SectionPolygon() => ('SectionPolygon', const {}),
     FacePlane(:final face) => ('FacePlane', {'face': face}),
     Prism() => ('Prism', const {}),
@@ -814,6 +831,25 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
       id: id,
       solid: _typedParent<GeoSolid>(id, parents, 0),
       face: _intParam(id, params, 'face'),
+    ),
+    'Sphere' => Sphere(
+      id: id,
+      centre: point(0),
+      through: point(1),
+      attributes: attributes,
+    ),
+    'LineSphereIntersectionPoint' => LineSphereIntersectionPoint(
+      id: id,
+      line: line(0),
+      sphere: _typedParent<Sphere>(id, parents, 1),
+      branch: _intParam(id, params, 'branch'),
+      attributes: attributes,
+    ),
+    'SphereSectionCircle' => SphereSectionCircle(
+      id: id,
+      plane: parents.length > 1 ? plane(0) : null,
+      sphere: _typedParent<Sphere>(id, parents, parents.length > 1 ? 1 : 0),
+      attributes: attributes,
     ),
     'SectionPolygon' => SectionPolygon(
       id: id,

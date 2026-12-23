@@ -15,6 +15,7 @@ import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/section_polygon.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/space_content.dart';
+import 'package:regula/domain/math/round_shape.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/tools/drag_session.dart';
@@ -24,6 +25,7 @@ import '../../kitchen_sink.dart';
 void main() {
   cubeSectionFixture();
   pyramidAnglesFixture();
+  sphereMeetsFixture();
 
   final file = File('test/space_fixtures/pyramid_skeleton.rgl');
   Map<String, dynamic> read() =>
@@ -323,6 +325,144 @@ void pyramidAnglesFixture() {
       expect(c.byId('faceFace')!.isDefined, isFalse);
       c.setFreePointHeight('b', 0);
       expectTheReadings(c);
+    });
+  });
+}
+
+/// Intent 004, milestone 5: a sphere, a line's two meets with it, and
+/// the circles two planes cut it in.
+void sphereMeetsFixture() {
+  final file = File('test/space_fixtures/sphere_meets.rgl');
+  Map<String, dynamic> read() =>
+      jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+
+  Vec3 at(Construction c, String id) =>
+      (c.byId(id)! as GeoPoint).spacePosition!;
+
+  /// Both meets on the sphere, on the line, and in order from A to B.
+  void expectTheMeets(Construction c) {
+    final shape = (c.byId('sphere')! as GeoRoundSolid).shape! as SphereShape;
+    final a = at(c, 'sa');
+    final b = at(c, 'sb');
+    final along = (b - a).normalizedOrNull!;
+    final first = at(c, 'smeet0');
+    final second = at(c, 'smeet1');
+    for (final meet in [first, second]) {
+      expect(
+        meet.distanceTo(shape.centre),
+        closeTo(shape.radius, 1e-9 * shape.radius),
+      );
+      expect((meet - a).cross(along).norm, lessThan(1e-9 * shape.radius));
+    }
+    expect((first - a).dot(along), lessThan((second - a).dot(along)));
+  }
+
+  group('sphere_meets.rgl', () {
+    test('is a version 4 document, and the encoder says so again', () {
+      final json = read();
+      expect(json['version'], 4);
+      final decoded = decodeDocument(json);
+      final again = encodeDocument(
+        decoded.construction,
+        viewport: decoded.viewport,
+        settings: decoded.settings,
+      );
+      expect(jsonEncode(again), jsonEncode(json));
+      for (final object in decoded.construction.objects) {
+        expect(object.isDefined, isTrue, reason: object.id);
+      }
+    });
+
+    test('is what the builder builds', () {
+      final built = encodeDocument(
+        buildSphereKinds(),
+        viewport: decodeDocument(read()).viewport,
+      );
+      expect(jsonEncode(built), jsonEncode(read()));
+    });
+
+    test('a reader that does not know a sphere refuses it by name', () {
+      final json = read();
+      final types = [
+        for (final object in json['objects'] as List)
+          (object as Map<String, dynamic>)['type'],
+      ];
+      expect(
+        types,
+        containsAll([
+          'Sphere',
+          'LineSphereIntersectionPoint',
+          'SphereSectionCircle',
+        ]),
+      );
+    });
+
+    test('reads its sphere, its equator and its other cut', () {
+      final c = decodeDocument(read()).construction;
+      final sphere = c.byId('sphere')! as GeoSolid;
+      expect(sphere.volume, closeTo(4 / 3 * math.pi * 1e6, 1e-3));
+      expect((c.byId('svolume')! as GeoMeasurement).value, sphere.volume);
+      final equator = (c.byId('sequator')! as GeoCircle).circle!;
+      expect(equator.center, Vec2.zero);
+      expect(equator.radius, 100);
+      // The other plane passes at some height d over the centre, and
+      // cuts a circle of radius √(r² − d²) about the centre's foot.
+      final plane = c.byId('splane')! as GeoPlane;
+      final cut = (c.byId('scut')! as GeoCircle).circle!;
+      final d = plane.frame!.heightOf(Vec3.zero);
+      expect(cut.radius, closeTo(math.sqrt(1e4 - d * d), 1e-9));
+      expect(
+        plane.frame!.lift(cut.center).distanceTo(plane.frame!.normal * -d),
+        lessThan(1e-9),
+      );
+      // And the point glued to that circle is on the sphere.
+      expect(at(c, 'sglue').norm, closeTo(100, 1e-9));
+      expectTheMeets(c);
+    });
+
+    test('the meets keep their names through session-level drags of the '
+        'sphere and of the line', () {
+      final c = decodeDocument(read()).construction;
+      for (final (id, path) in [
+        ('sr', [const Vec2(140, 30), const Vec2(60, -50)]),
+        ('sa', [const Vec2(-150, 10), const Vec2(-120, -30)]),
+        ('so', [const Vec2(20, 10), const Vec2(-15, 25)]),
+      ]) {
+        final point = c.byId(id)! as FreePoint;
+        final session = DragSession.start(c, point, point.chartPosition)!;
+        for (final to in path) {
+          session.update(to);
+          expectTheMeets(c);
+        }
+        session.end()!.apply(c);
+        expectTheMeets(c);
+      }
+    });
+
+    test('a line dragged clear of the sphere loses its meets and gets '
+        'them back, each where it was', () {
+      final c = decodeDocument(read()).construction;
+      final before = (at(c, 'smeet0'), at(c, 'smeet1'));
+      final a = c.byId('sa')! as FreePoint;
+      final b = c.byId('sb')! as FreePoint;
+      final home = (a.chartPosition, b.chartPosition);
+      for (final (point, away) in [
+        (a, const Vec2(-160, 400)),
+        (b, const Vec2(160, 400)),
+      ]) {
+        final session = DragSession.start(c, point, point.chartPosition)!
+          ..update(away);
+        session.end()!.apply(c);
+      }
+      expect(c.byId('smeet0')!.isDefined, isFalse);
+      expect(c.byId('smeet1')!.isDefined, isFalse);
+      for (final (point, back) in [(a, home.$1), (b, home.$2)]) {
+        final session = DragSession.start(c, point, point.chartPosition)!
+          ..update(back);
+        session.end()!.apply(c);
+      }
+      expect(at(c, 'smeet0').distanceTo(before.$1), lessThan(1e-9));
+      expect(at(c, 'smeet1').distanceTo(before.$2), lessThan(1e-9));
     });
   });
 }
