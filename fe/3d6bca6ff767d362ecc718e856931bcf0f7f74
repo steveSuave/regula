@@ -1,0 +1,55 @@
+lib/application/persistence/construction_codec.dart
+  s_da61fa605de43d::t_a4d74f0e620d43 821,1304
+lib/domain/construction/geo_object.dart
+  s_da61fa605de43d::t_fcd8be2f0f32b8 647-648,650-655,657,661-707,727-728,730-732,734-760
+lib/domain/construction/objects/face_area_measurement.dart
+  s_da61fa605de43d::t_c47bb08a5d82c8 27
+lib/domain/construction/objects/face_plane.dart
+  s_da61fa605de43d::t_9c6e6f150f249b 29,44,55
+lib/domain/construction/objects/prism.dart
+  s_da61fa605de43d::t_b503b7e0df25bb 27
+lib/domain/construction/objects/pyramid.dart
+  s_da61fa605de43d::t_8f2f13e98f91f0 21
+lib/domain/construction/objects/section_polygon.dart
+  s_da61fa605de43d::t_b1fa54a07dfeb0 35
+lib/domain/construction/objects/volume_measurement.dart
+  s_da61fa605de43d::t_6817581173484f 43,45,49
+lib/domain/construction/space_incidence.dart
+  s_da61fa605de43d::t_7057752ed4089b 135-137
+lib/domain/tools/area_tool.dart
+  s_da61fa605de43d::t_f9ea98b12447c9 43
+lib/domain/tools/regular_solid_tool.dart
+  s_da61fa605de43d::t_09d2d07ae14324 55
+lib/domain/tools/section_tool.dart
+  s_da61fa605de43d::t_44c4255a439529 28,43,46-48,51
+lib/domain/tools/solid_tool.dart
+  s_da61fa605de43d::t_7af1eb4d2f7953 63-64,216-217,239-240
+lib/presentation/canvas/geometry_painter.dart
+  s_da61fa605de43d::t_2ccb5bc9507398 585,1191
+lib/presentation/canvas/screen_figure.dart
+  s_da61fa605de43d::t_e723cc6dc13a0a 54,492
+test/application/persistence/space_fixture_test.dart
+  s_da61fa605de43d::t_2a676085931a36 164,253,298
+test/domain/construction/objects/solid_kinds_test.dart
+  s_da61fa605de43d::t_6ccbc90f2ad23c 37,295-296
+test/domain/tools/solid_tools_test.dart
+  s_da61fa605de43d::t_7af1d12b36e7c4 61
+test/kitchen_sink.dart
+  s_da61fa605de43d::t_3c5f60a0dca49f 707,713,732-733
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fe3d6bca6ff767d362ecc718e856931bcf0f7f74",
+  "prompts": {},
+  "sessions": {
+    "s_da61fa605de43d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_da61fa605de43d",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
