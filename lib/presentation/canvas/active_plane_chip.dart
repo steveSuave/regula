@@ -146,6 +146,12 @@ class ScopeRefusalHint extends ConsumerWidget {
                               'view to place something in it'
                         : 'The active plane is seen edge-on from here: turn '
                               'the view to place something in it',
+                  ScopeRefusal.notAWholeCircle =>
+                    'A cone or a cylinder stands on a whole circle: not an '
+                        'arc, a sector or another conic',
+                  ScopeRefusal.noRoundSection =>
+                    'A plane cannot cut a cone or a cylinder yet: only a '
+                        'solid with flat faces, or a sphere',
                 },
                 style: theme.textTheme.labelMedium!.copyWith(
                   color: theme.colorScheme.onSecondaryContainer,

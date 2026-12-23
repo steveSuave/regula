@@ -75,6 +75,8 @@ enum AppAction {
   regularTetrahedronTool,
   // Round solids (intent 004, milestone 5).
   sphereTool,
+  coneTool,
+  cylinderTool,
   sectionTool,
   lineDistanceTool,
   volumeTool,
@@ -917,6 +919,18 @@ final List<ShortcutBinding> shortcutTable = [
     AppAction.sphereTool,
     'Sphere (centre, then a point on it)',
     'X B',
+  ),
+  _x(
+    LogicalKeyboardKey.keyN,
+    AppAction.coneTool,
+    'Cone (a circle, then the apex)',
+    'X N',
+  ),
+  _x(
+    LogicalKeyboardKey.keyU,
+    AppAction.cylinderTool,
+    'Cylinder (a circle, then the far centre)',
+    'X U',
   ),
   _x(
     LogicalKeyboardKey.keyT,

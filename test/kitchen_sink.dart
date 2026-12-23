@@ -14,6 +14,8 @@ import 'package:regula/domain/construction/objects/circle_center.dart';
 import 'package:regula/domain/construction/objects/circle_center_point.dart';
 import 'package:regula/domain/construction/objects/circumcenter.dart';
 import 'package:regula/domain/construction/objects/compass_circle.dart';
+import 'package:regula/domain/construction/objects/cone.dart';
+import 'package:regula/domain/construction/objects/cylinder.dart';
 import 'package:regula/domain/construction/objects/diameter_circle.dart';
 import 'package:regula/domain/construction/objects/dihedral_angle.dart';
 import 'package:regula/domain/construction/objects/distance_measurement.dart';
@@ -68,6 +70,7 @@ import 'package:regula/domain/construction/objects/sector.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/objects/segment_ratio_point.dart';
 import 'package:regula/domain/construction/objects/slope_measurement.dart';
+import 'package:regula/domain/construction/objects/solid_end_circle.dart';
 import 'package:regula/domain/construction/objects/space_line_angle.dart';
 import 'package:regula/domain/construction/objects/sphere.dart';
 import 'package:regula/domain/construction/objects/sphere_section_circle.dart';
@@ -787,6 +790,108 @@ Construction buildSphereKinds() {
     VolumeMeasurement(
       id: 'svolume',
       solid: sphere,
+      attributes: const ObjectAttributes(labelDy: 6),
+    ),
+  ]) {
+    construction.add(object);
+  }
+  return construction;
+}
+
+/// Intent 004, milestone 5, stage C: the cones and the cylinder.
+///
+/// A right cone on a base-plane circle, its apex raised over the
+/// centre; a cylinder leaning to a free point, with its far end as a
+/// plane, the circle there and a point glued to it; a cone on a circle
+/// drawn in a tilted plane; a segment through the cylinder; and the
+/// volumes of the first two.
+Construction buildRoundSolids() {
+  final ko = FreePoint(
+    id: 'ko',
+    position: const Vec2(-160, 0),
+    attributes: const ObjectAttributes(name: 'O'),
+  );
+  final kr = FreePoint(id: 'kr', position: const Vec2(-100, 0));
+  final kc = CircleCenterPoint(id: 'kc', center: ko, onCircle: kr);
+  final ka = RaisedPoint(
+    id: 'ka',
+    foot: ko,
+    height: 150,
+    attributes: const ObjectAttributes(name: 'A'),
+  );
+  final cone = Cone(
+    id: 'cone',
+    base: kc,
+    apex: ka,
+    attributes: const ObjectAttributes(name: 'k'),
+  );
+  final yo = FreePoint(id: 'yo', position: const Vec2(80, 0));
+  final yr = FreePoint(id: 'yr', position: const Vec2(140, 0));
+  final yc = CircleCenterPoint(id: 'yc', center: yo, onCircle: yr);
+  final yt = FreePoint(
+    id: 'yt',
+    position: const Vec2(120, 40),
+    height: 140,
+    attributes: const ObjectAttributes(name: 'T'),
+  );
+  final cylinder = Cylinder(
+    id: 'cyl',
+    base: yc,
+    top: yt,
+    attributes: const ObjectAttributes(name: 'y'),
+  );
+  final yend = FacePlane(id: 'yend', solid: cylinder, face: Cylinder.farEnd);
+  final yfar = SolidEndCircle(id: 'yfar', plane: yend);
+  final s1 = FreePoint(id: 'ys1', position: const Vec2(-20, -60), height: 40);
+  final s2 = FreePoint(id: 'ys2', position: const Vec2(230, 70), height: 90);
+  final p1 = FreePoint(id: 'tp1', position: const Vec2(-140, 180), height: 20);
+  final p2 = FreePoint(id: 'tp2', position: const Vec2(140, 180), height: 20);
+  final p3 = FreePoint(id: 'tp3', position: const Vec2(0, 360), height: 110);
+  final plane = ThreePointPlane(
+    id: 'tplane',
+    point1: p1,
+    point2: p2,
+    point3: p3,
+  );
+  final to = FreePoint(id: 'to', position: const Vec2(140, 80), plane: plane);
+  final tr = FreePoint(id: 'tr', position: const Vec2(185, 80), plane: plane);
+  final tc = CircleCenterPoint(id: 'tc', center: to, onCircle: tr);
+  final ta = RaisedPoint(id: 'ta', foot: to, height: 90, plane: plane);
+  final construction = Construction();
+  for (final object in <GeoObject>[
+    ko,
+    kr,
+    kc,
+    ka,
+    cone,
+    yo,
+    yr,
+    yc,
+    yt,
+    cylinder,
+    yend,
+    yfar,
+    PointOnObject(id: 'yglue', curve: yfar, parameter: 0.8),
+    s1,
+    s2,
+    Segment(id: 'yseg', point1: s1, point2: s2),
+    p1,
+    p2,
+    p3,
+    plane,
+    to,
+    tr,
+    tc,
+    ta,
+    Cone(id: 'tcone', base: tc, apex: ta),
+    VolumeMeasurement(
+      id: 'kvolume',
+      solid: cone,
+      attributes: const ObjectAttributes(labelDy: 6),
+    ),
+    VolumeMeasurement(
+      id: 'yvolume',
+      solid: cylinder,
       attributes: const ObjectAttributes(labelDy: 6),
     ),
   ]) {

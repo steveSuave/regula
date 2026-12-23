@@ -74,6 +74,7 @@ import 'domain/tools/regular_solid_tool.dart';
 import 'domain/tools/rhombus_macro_tool.dart';
 import 'domain/tools/right_trapezium_macro_tool.dart';
 import 'domain/tools/right_triangle_macro_tool.dart';
+import 'domain/tools/round_solid_tool.dart';
 import 'domain/tools/scaled_compass_circle_tool.dart';
 import 'domain/tools/section_tool.dart';
 import 'domain/tools/slope_tool.dart';
@@ -1045,6 +1046,10 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         _activateSpaceTool(() => LineDistanceTool(newId: newObjectId));
       case AppAction.sphereTool:
         _activateSpaceTool(() => SphereTool(newId: newObjectId));
+      case AppAction.coneTool:
+        _activateSpaceTool(() => ConeTool(newId: newObjectId));
+      case AppAction.cylinderTool:
+        _activateSpaceTool(() => CylinderTool(newId: newObjectId));
       case AppAction.volumeTool:
         _activateSpaceTool(() => VolumeTool(newId: newObjectId));
       case AppAction.pyramidTool:

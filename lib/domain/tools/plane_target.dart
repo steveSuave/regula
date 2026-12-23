@@ -45,6 +45,18 @@ PlaneTarget? planeTargetOf(
         if (face == null) {
           return null;
         }
+        // A face that lies in a sheet that is there already, as a
+        // cone's base lies in its circle's: that plane is the target,
+        // and no second plane is made for it. In the base plane it is
+        // ground, as the base plane always is.
+        final sheet = hit.faceSheet(face);
+        if (sheet != null) {
+          final own = sheet.plane;
+          if (own == null || (!takeActive && identical(own, input.plane))) {
+            return null;
+          }
+          return (plane: own, isNew: false);
+        }
         final active = input.plane;
         final isActive =
             active is FacePlane &&

@@ -1,6 +1,6 @@
 # Intent: stereometry — construct, cut and measure solids, on a phone
 
-Author: SLevantis, drafted with Claude · Status: accepted 2026-11-24 (drafted 2026-11-17)
+Author: SLevantis, drafted with Claude · Status: done 2026-12-23 (accepted 2026-11-24, drafted 2026-11-17)
 
 ## Problem
 
@@ -76,4 +76,4 @@ Each is carried into the spec of the milestone it belongs to.
 | 2. Space kernel, points, lines, planes, the active plane (done 2026-11-24) | [spec](m2-space-kernel/spec.md) | [plan](m2-space-kernel/plan.md) |
 | 3. Solids, cross-sections, dashed hidden edges (done 2026-11-25) | [spec](m3-solids/spec.md) | [plan](m3-solids/plan.md) |
 | 4. Measurements (done 2026-11-29) | [spec](m4-measurements/spec.md) | [plan](m4-measurements/plan.md) |
-| 5. Spheres, cones, cylinders (approved 2026-12-23; stages A and B done) | [spec](m5-round-solids/spec.md) | [plan](m5-round-solids/plan.md) |
+| 5. Spheres, cones, cylinders (done 2026-12-23) | [spec](m5-round-solids/spec.md) | [plan](m5-round-solids/plan.md) |

@@ -3,6 +3,9 @@ import 'package:regula/domain/construction/objects/arc.dart';
 import 'package:regula/domain/construction/objects/centroid.dart';
 import 'package:regula/domain/construction/objects/circle_center.dart';
 import 'package:regula/domain/construction/objects/circle_center_point.dart';
+import 'package:regula/domain/construction/objects/cone.dart';
+import 'package:regula/domain/construction/objects/cylinder.dart';
+import 'package:regula/domain/construction/objects/face_plane.dart';
 import 'package:regula/domain/construction/objects/fixed_angle_line.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/harmonic_conjugate_point.dart';
@@ -18,6 +21,8 @@ import 'package:regula/domain/construction/objects/ray.dart';
 import 'package:regula/domain/construction/objects/scaled_compass_circle.dart';
 import 'package:regula/domain/construction/objects/sector.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
+import 'package:regula/domain/construction/objects/solid_end_circle.dart';
+import 'package:regula/domain/construction/objects/sphere.dart';
 import 'package:regula/domain/construction/objects/stated_radius_circle.dart';
 import 'package:regula/domain/construction/objects/vertex_angle.dart';
 import 'package:regula/domain/math/rational.dart';
@@ -30,6 +35,38 @@ void main() {
   final c = FreePoint(id: 'c', position: const Vec2(2, 3));
   final line1 = LineThroughTwoPoints(id: 'l1', point1: a, point2: b);
   final line2 = LineThroughTwoPoints(id: 'l2', point1: a, point2: c);
+
+  test('a round solid says its size, and only its kind while it has '
+      'none', () {
+    final lifted = FreePoint(id: 'up', position: const Vec2(3, 4), height: 12);
+    expect(
+      objectKindLabel(Sphere(id: 's', centre: a, through: lifted)),
+      'Sphere (radius 13)',
+    );
+    expect(objectKindLabel(Sphere(id: 's0', centre: a, through: a)), 'Sphere');
+    final ring = CircleCenterPoint(id: 'ring', center: a, onCircle: b);
+    // Leaning: the height is over the base, not along the axis.
+    final far = FreePoint(id: 'far', position: const Vec2(30, 0), height: -2.5);
+    expect(
+      objectKindLabel(Cone(id: 'k', base: ring, apex: far)),
+      'Cone (radius 4, height 2.5)',
+    );
+    expect(
+      objectKindLabel(Cylinder(id: 'y', base: ring, top: lifted)),
+      'Cylinder (radius 4, height 12)',
+    );
+    final none = CircleCenterPoint(id: 'none', center: a, onCircle: a);
+    expect(objectKindLabel(Cone(id: 'k0', base: none, apex: far)), 'Cone');
+    final end = FacePlane(
+      id: 'end',
+      solid: Cylinder(id: 'y2', base: ring, top: lifted),
+      face: Cylinder.farEnd,
+    );
+    expect(
+      objectKindLabel(SolidEndCircle(id: 'e', plane: end)),
+      'End of a cylinder',
+    );
+  });
 
   test('concrete types shadow their kind fallback', () {
     expect(objectKindLabel(a), 'Point');

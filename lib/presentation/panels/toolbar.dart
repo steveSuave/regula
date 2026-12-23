@@ -68,6 +68,7 @@ import '../../domain/tools/regular_solid_tool.dart';
 import '../../domain/tools/rhombus_macro_tool.dart';
 import '../../domain/tools/right_trapezium_macro_tool.dart';
 import '../../domain/tools/right_triangle_macro_tool.dart';
+import '../../domain/tools/round_solid_tool.dart';
 import '../../domain/tools/scaled_compass_circle_tool.dart';
 import '../../domain/tools/section_tool.dart';
 import '../../domain/tools/slope_tool.dart';
@@ -286,6 +287,7 @@ class GeometryToolbar extends ConsumerWidget {
         tool is SolidTool ||
         tool is RegularSolidTool ||
         tool is SphereTool ||
+        tool is RoundSolidTool ||
         tool is SectionTool ||
         tool is LineDistanceTool ||
         tool is VolumeTool;
@@ -883,6 +885,16 @@ class GeometryToolbar extends ConsumerWidget {
                 'Sphere (centre, then a point on it)',
                 _pick(() => SphereTool(newId: newObjectId)),
                 AppAction.sphereTool,
+              ),
+              (
+                'Cone (a circle, then the apex)',
+                _pick(() => ConeTool(newId: newObjectId)),
+                AppAction.coneTool,
+              ),
+              (
+                'Cylinder (a circle, then the far centre)',
+                _pick(() => CylinderTool(newId: newObjectId)),
+                AppAction.cylinderTool,
               ),
               (
                 'Section (a plane and a solid)',

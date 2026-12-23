@@ -8,6 +8,8 @@ import '../../domain/construction/objects/centroid.dart';
 import '../../domain/construction/objects/circle_center.dart';
 import '../../domain/construction/objects/circumcenter.dart';
 import '../../domain/construction/objects/compass_circle.dart';
+import '../../domain/construction/objects/cone.dart';
+import '../../domain/construction/objects/cylinder.dart';
 import '../../domain/construction/objects/diameter_circle.dart';
 import '../../domain/construction/objects/dihedral_angle.dart';
 import '../../domain/construction/objects/distance_measurement.dart';
@@ -51,6 +53,7 @@ import '../../domain/construction/objects/sector.dart';
 import '../../domain/construction/objects/segment.dart';
 import '../../domain/construction/objects/segment_ratio_point.dart';
 import '../../domain/construction/objects/slope_measurement.dart';
+import '../../domain/construction/objects/solid_end_circle.dart';
 import '../../domain/construction/objects/space_line_angle.dart';
 import '../../domain/construction/objects/sphere.dart';
 import '../../domain/construction/objects/sphere_section_circle.dart';
@@ -59,6 +62,7 @@ import '../../domain/construction/objects/tangent_line.dart';
 import '../../domain/construction/objects/two_line_bisector_line.dart';
 import '../../domain/construction/objects/volume_measurement.dart';
 import '../../domain/math/rational.dart';
+import '../../domain/math/round_shape.dart';
 
 /// The user-facing name of an object's construction kind, for the
 /// inspector and (later) the object tree.
@@ -78,6 +82,7 @@ String objectKindLabel(GeoObject object) => switch (object) {
   LinePlaneIntersectionPoint() => 'Line meets plane',
   LineSphereIntersectionPoint() => 'Line meets sphere',
   SphereSectionCircle() => 'Section of a sphere',
+  SolidEndCircle() => 'End of a cylinder',
   PerpendicularToPlaneLine() => 'Perpendicular to plane',
   PlaneIntersectionLine() => 'Planes meet',
   RaisedPoint() => 'Raised point',
@@ -146,8 +151,29 @@ String objectKindLabel(GeoObject object) => switch (object) {
   GeoText() => 'Text',
   Pyramid() => 'Pyramid',
   Prism() => 'Prism',
+  // A round solid says its size, which nothing else on the canvas
+  // prints: its radius, and for a cone and a cylinder the height over
+  // the base, which is not the length of a leaning axis.
+  Sphere(shape: SphereShape(:final radius)) =>
+    'Sphere (radius ${_length(radius)})',
+  Cone(:final shape?) =>
+    'Cone (radius ${_length(shape.radius)}, '
+        'height ${_length(shape.height.abs())})',
+  Cylinder(:final shape?) =>
+    'Cylinder (radius ${_length(shape.radius)}, '
+        'height ${_length(shape.height.abs())})',
   Sphere() => 'Sphere',
+  Cone() => 'Cone',
+  Cylinder() => 'Cylinder',
   GeoPlane() => 'Plane',
   GeoSolid() => 'Solid',
   GeoLocus() => 'Locus',
 };
+
+/// A length to two places, with no trailing zeros: 80, 12.5, 0.33.
+String _length(double value) {
+  final fixed = value.toStringAsFixed(2);
+  return fixed.contains('.')
+      ? fixed.replaceFirst(RegExp(r'\.?0+$'), '')
+      : fixed;
+}

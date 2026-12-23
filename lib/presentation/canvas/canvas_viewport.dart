@@ -218,6 +218,14 @@ class CanvasViewport {
     return math.cos(state.tilt) * dz - math.sin(state.tilt) * uy;
   }
 
+  /// The unit direction of space towards the viewer: one step along it
+  /// is one more of [depthOf]. What a view ray runs along.
+  Vec3 get towardsViewer => Vec3(
+    -math.sin(state.tilt) * math.sin(state.rotation),
+    -math.sin(state.tilt) * math.cos(state.rotation),
+    math.cos(state.tilt),
+  );
+
   /// The point of space under [screen]: on the base plane when it can be
   /// picked, otherwise on the plane through the pan point that faces the
   /// camera. Always defined — the anchor for gestures that must keep

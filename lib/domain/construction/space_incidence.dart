@@ -1,6 +1,7 @@
 import 'geo_object.dart';
 import 'objects/chart_line.dart';
 import 'objects/chart_point.dart';
+import 'objects/cylinder.dart';
 import 'objects/face_plane.dart';
 import 'objects/intersection_point.dart';
 import 'objects/line_plane_intersection_point.dart';
@@ -135,6 +136,11 @@ bool _liesIn(GeoObject object, GeoPlane plane, Set<GeoObject> visiting) {
 /// prism itself puts there.
 bool _isFaceCorner(FacePlane plane, GeoPoint point) {
   final solid = plane.solid;
+  // A round solid's face has no corners, but a cylinder's far end has a
+  // centre, and that is the point the cylinder was built to.
+  if (solid is Cylinder) {
+    return plane.face == Cylinder.farEnd && identical(solid.top, point);
+  }
   if (solid is! GeoPolyhedron) {
     return false;
   }
