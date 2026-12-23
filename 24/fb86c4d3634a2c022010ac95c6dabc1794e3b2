@@ -1,0 +1,31 @@
+intent/009-3d-controls/plan.md
+  s_2455c9c3dcea43::t_1ab5b52b5d94cd 61-64
+intent/README.md
+  s_2455c9c3dcea43::t_dfced504ccc34c 15
+lib/application/providers/orbit_hint_provider.dart
+  s_2455c9c3dcea43::t_bbe41773e22184 1-30
+lib/application/providers/orbit_hint_provider.g.dart
+  s_2455c9c3dcea43::t_8cd8dc37e2d490 1-87
+lib/presentation/canvas/geometry_canvas.dart
+  s_2455c9c3dcea43::t_e1a3565af07c11 14,974-976
+lib/presentation/canvas/view_controls.dart
+  s_2455c9c3dcea43::t_023add83f13dc6 6,80-88,282-311
+test/presentation/canvas/view_controls_test.dart
+  s_2455c9c3dcea43::t_fb0e5eadeed7bf 10-11,55-59,144,148-152,192-249
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "24fb86c4d3634a2c022010ac95c6dabc1794e3b2",
+  "prompts": {},
+  "sessions": {
+    "s_2455c9c3dcea43": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_2455c9c3dcea43",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
