@@ -21,6 +21,7 @@ import '../../domain/projective/conic_matrix.dart';
 import '../../domain/projective/conic_shape.dart';
 import '../../domain/projective/space/plane_frame.dart';
 import 'canvas_viewport.dart';
+import 'curve_ink.dart';
 import 'fit_viewport.dart';
 import 'grid_layout.dart';
 import 'hidden_line.dart';
@@ -262,6 +263,10 @@ class GeometryPainter extends CustomPainter {
   /// The faces that hide ink behind them this frame, and the depth by
   /// which ink must be behind one to count; see [_collectOccluders].
   List<Hider> _occluders = const [];
+
+  /// A round solid's own [Hider], by the solid's id: what its outline
+  /// is not tested against.
+  Map<String, Hider> _ownHider = const {};
   double _hiddenMargin = 0;
 
   /// Draws the coordinate axes / the background grid behind every object
@@ -413,6 +418,7 @@ class GeometryPainter extends CustomPainter {
         .._sheetPlane = plane
         .._rootCamera = _camera
         .._occluders = _occluders
+        .._ownHider = _ownHider
         .._hiddenMargin = _hiddenMargin;
 
   /// Paints the objects on [_sheetPlane]'s sheet, and the tool's preview
@@ -1016,9 +1022,17 @@ class GeometryPainter extends CustomPainter {
     // Straight ink behind a face of a solid is dashed (intent 004,
     // milestone 3). Only the object's own stroke: a halo is selection
     // chrome and says where the object is, hidden or not.
-    if (splitHidden && _occluders.isNotEmpty && _isStraightInk(object)) {
-      _drawSplitByFaces(canvas, size, object, paint, dashPeriod);
-      return;
+    if (splitHidden && _occluders.isNotEmpty) {
+      if (_isStraightInk(object)) {
+        _drawSplitByFaces(canvas, size, object, paint, dashPeriod);
+        return;
+      }
+      // Curved ink too (milestone 5), from its sample points, and only
+      // when part of it is hidden: a curve nothing is in front of is
+      // drawn below by the code that always drew it.
+      if (_drawCurveSplit(canvas, size, object, paint, dashPeriod)) {
+        return;
+      }
     }
     if (drawnInSpace(object)) {
       _drawInSpace(
@@ -1223,9 +1237,10 @@ class GeometryPainter extends CustomPainter {
     return path..close();
   }
 
-  /// The faces that hide: every face of every visible solid, as the
-  /// screen sees it, and the depth margin that keeps a face from hiding
-  /// what lies in it (intent 004, milestone 3).
+  /// What hides: every face of every visible polyhedron, as the screen
+  /// sees it, and every visible round solid whole; and the margin that
+  /// keeps each from hiding what lies in it (intent 004, milestones 3
+  /// and 5). DECISIONS §"Hidden ink is asked of the occluder".
   ///
   /// None when the camera looks straight down. There a solid's lower
   /// edges lie exactly under its upper ones on screen, on the outline of
@@ -1236,38 +1251,188 @@ class GeometryPainter extends CustomPainter {
   /// is how the user asks for the wireframe.
   void _collectOccluders(Size size) {
     _occluders = const [];
+    _ownHider = const {};
     _hiddenMargin = 0;
     if (!viewport.isTilted) {
       return;
     }
-    final faces = <Hider>[];
+    final hiders = <Hider>[];
+    final own = <String, Hider>{};
     var near = double.negativeInfinity;
     var far = double.infinity;
+    void span(double depth) {
+      near = math.max(near, depth);
+      far = math.min(far, depth);
+    }
+
     for (final object in construction.objects) {
-      if (object is! GeoPolyhedron ||
+      if (object is! GeoSolid ||
           !object.isDefined ||
           !object.attributes.visible) {
         continue;
       }
-      faces.addAll(
-        screenInkOf(
-          construction.objects,
-          viewport,
-          size,
-          object,
-        ).faces.map(FaceHider.new),
-      );
-      for (final vertex in object.spaceVertices!) {
-        final depth = viewport.depthOf(vertex);
-        near = math.max(near, depth);
-        far = math.min(far, depth);
+      if (object is GeoPolyhedron) {
+        hiders.addAll(
+          screenInkOf(
+            construction.objects,
+            viewport,
+            size,
+            object,
+          ).faces.map(FaceHider.new),
+        );
+        object.spaceVertices!.map(viewport.depthOf).forEach(span);
+      } else if (object is GeoRoundSolid) {
+        // A round solid hides as one thing, not face by face: ink
+        // inside it is hidden by the part of it in front.
+        switch (object.shape) {
+          case null:
+            break;
+          case final SphereShape shape:
+            final outline = sphereOutline(viewport, shape);
+            final hider = SphereHider(
+              centre: outline.centre,
+              radius: outline.radius,
+              depth: outline.depth,
+              scale: viewport.state.scale,
+            );
+            hiders.add(hider);
+            own[object.id] = hider;
+            span(outline.depth + shape.radius);
+            span(outline.depth - shape.radius);
+        }
       }
     }
-    if (faces.isEmpty) {
+    if (hiders.isEmpty) {
       return;
     }
-    _occluders = faces;
+    _occluders = hiders;
+    _ownHider = own;
     _hiddenMargin = hiddenDepthMargin * (near - far) + hiddenDepthFloor;
+  }
+
+  /// Draws an object's curved stroke cut where something is in front of
+  /// it (intent 004, milestone 5), and says whether it did. False when
+  /// the object has no curved ink, or none of it is hidden: the caller
+  /// then draws it by its per-kind code, and its pixels are what they
+  /// always were.
+  ///
+  /// The stretches that are seen are drawn in [paint], as the stroke
+  /// would have been; the hidden ones dashed and dimmed, as a hidden
+  /// stretch of straight ink is. Both from the curve's own points
+  /// ([curveInkOf]), which stray from the per-kind stroke by less than
+  /// the antialiasing.
+  bool _drawCurveSplit(
+    SheetCanvas canvas,
+    Size size,
+    GeoObject object,
+    Paint paint,
+    double dashPeriod,
+  ) {
+    final curves = curveInkOf(
+      _camera,
+      object,
+      box: _visibleBox(size, _conicClipMargin),
+      conicFlatnessPx: _conicFlatness,
+      locusRuns: (locus) {
+        final (:runs, :closed) = _locusRuns(size, locus);
+        return closed
+            ? [
+                for (final run in runs) [...run, run.first],
+              ]
+            : runs;
+      },
+    );
+    if (curves == null || curves.isEmpty) {
+      return false;
+    }
+    final own = _ownHider[object.id];
+    final cut = <(InkCurve, List<(double, double)>)>[];
+    var anyHidden = false;
+    for (final curve in curves) {
+      // The curve's box and length on the screen, from its samples.
+      var at = curve.sample(0).point;
+      var bounds = Rect.fromPoints(at, at);
+      var length = 0.0;
+      for (var i = 1; i <= curve.steps; i++) {
+        final next = curve.sample(i).point;
+        bounds = bounds.expandToInclude(Rect.fromPoints(next, next));
+        length += (next - at).distance;
+        at = next;
+      }
+      final hiders = [
+        for (final hider in _occluders)
+          if (!identical(hider, own) &&
+              hider.bounds.left <= bounds.right &&
+              hider.bounds.right >= bounds.left &&
+              hider.bounds.top <= bounds.bottom &&
+              hider.bounds.bottom >= bounds.top)
+            hider,
+      ];
+      final hidden = hiders.isEmpty || length == 0
+          ? const <(double, double)>[]
+          : absorbSlivers(
+              hiddenAlongCurve(
+                curve.at,
+                curve.steps,
+                hiders,
+                margin: _hiddenMargin,
+                chords: curve.chords,
+              ),
+              hiddenSliverPx / length,
+            );
+      anyHidden = anyHidden || hidden.isNotEmpty;
+      cut.add((curve, hidden));
+    }
+    if (!anyHidden) {
+      return false;
+    }
+    final direct = SheetCanvas(canvas.screen, _flat);
+    paint.style = PaintingStyle.stroke;
+    final behind = Paint()
+      ..color = paint.color.withValues(alpha: paint.color.a * hiddenInkAlpha)
+      ..strokeWidth = paint.strokeWidth
+      ..style = PaintingStyle.stroke;
+    // An angle's marker is drawn solid whatever the object's dashes.
+    final seenDash = object is GeoAngle ? 0.0 : dashPeriod;
+    final behindDash = seenDash > 0 ? seenDash : hiddenDashPeriod;
+    for (final (curve, hidden) in cut) {
+      // The stretch from [from] to [to] as points: its two ends, and
+      // every sample point strictly between them.
+      List<Offset> stretch(double from, double to) => [
+        curve.at(from).point,
+        for (
+          var i = (from * curve.steps).floor() + 1;
+          i <= (to * curve.steps).ceil() - 1;
+          i++
+        )
+          curve.sample(i).point,
+        curve.at(to).point,
+      ];
+      // The stretches of one state as strokes. On a closed curve the
+      // one that ends at the parameter's end and the one that starts at
+      // its start are one stroke through that point, not two that
+      // meet there.
+      void strokes(List<(double, double)> runs, Paint paint, double dash) {
+        final pieces = [for (final (from, to) in runs) stretch(from, to)];
+        if (curve.closed &&
+            runs.length > 1 &&
+            runs.first.$1 == 0 &&
+            runs.last.$2 == 1) {
+          pieces.last.addAll(pieces.removeAt(0).skip(1));
+        }
+        for (final piece in pieces) {
+          final path = Path()..moveTo(piece.first.dx, piece.first.dy);
+          for (final p in piece.skip(1)) {
+            path.lineTo(p.dx, p.dy);
+          }
+          direct.drawPath(path, paint, dashPeriod: dash);
+        }
+      }
+
+      strokes(visibleIntervals(hidden), paint, seenDash);
+      strokes(hidden, behind, behindDash);
+    }
+    return true;
   }
 
   /// A measurement of space is straight ink too: its witness, when it
@@ -1398,10 +1563,33 @@ class GeometryPainter extends CustomPainter {
     Paint paint,
     double dashPeriod,
   ) {
+    final (:runs, :closed) = _locusRuns(size, object);
+    for (final run in runs) {
+      final from = _flat.worldToScreen(run.first);
+      final path = Path()..moveTo(from.dx, from.dy);
+      for (final point in run.skip(1)) {
+        final to = _flat.worldToScreen(point);
+        path.lineTo(to.dx, to.dy);
+      }
+      if (closed) {
+        path.close();
+      }
+      canvas.drawPath(path, paint, dashPeriod: dashPeriod);
+    }
+  }
+
+  /// A locus's strokes as runs of world points, clipped to the visible
+  /// box as [_drawLocus] describes, and whether the single run closes
+  /// into a loop. What [_drawLocus] strokes and what the hidden pass
+  /// cuts (intent 004, milestone 5).
+  ({List<List<Vec2>> runs, bool closed}) _locusRuns(
+    Size size,
+    GeoLocus object,
+  ) {
     final samples = object.samples!;
     final box = _visibleBox(size, _conicClipMargin);
-    final runs = <Path>[];
-    Path? run;
+    final runs = <List<Vec2>>[];
+    List<Vec2>? run;
     Vec2? runEnd;
     var trimmed = false;
     var hasGap = false;
@@ -1440,11 +1628,9 @@ class GeometryPainter extends CustomPainter {
       }
       if (run == null || runEnd != start) {
         endRun();
-        final from = _flat.worldToScreen(start);
-        run = Path()..moveTo(from.dx, from.dy);
+        run = [start];
       }
-      final to = _flat.worldToScreen(end);
-      run!.lineTo(to.dx, to.dy);
+      run!.add(end);
       runEnd = end;
     }
     endRun();
@@ -1452,16 +1638,13 @@ class GeometryPainter extends CustomPainter {
     // Only an untrimmed, gapless sweep is a closed loop; a clipped one
     // has ends because the canvas gave it ends, and joining them would
     // draw a chord across the figure.
-    if (!hasGap &&
+    final closed =
+        !hasGap &&
         !trimmed &&
         runs.length == 1 &&
         host is GeoCircle &&
-        host.angularExtent == null) {
-      runs.single.close();
-    }
-    for (final path in runs) {
-      canvas.drawPath(path, paint, dashPeriod: dashPeriod);
-    }
+        host.angularExtent == null;
+    return (runs: runs, closed: closed);
   }
 
   /// The part of the segment [a]→[b] inside the box [min]..[max], or null

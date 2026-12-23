@@ -301,6 +301,124 @@ List<(double, double)> _merged(List<(double, double)> hidden) {
   return merged;
 }
 
+/// A point of ink: where it is on the screen and its camera depth.
+typedef InkPoint = ({Offset point, double depth});
+
+/// The parts of a curve that something hides (intent 004, milestone 5):
+/// parameter intervals in `[0, 1]` of the curve [at], sorted and merged.
+///
+/// **Hidden-ness is decided at points of the curve, never of a chord.**
+/// A chord of a circle drawn on a sphere sags inside the sphere, and
+/// every point of it has some of the sphere in front: tested by its
+/// chords, the near half of the circle would be hidden too. So the
+/// curve is asked for exact points at [steps] equal steps of its
+/// parameter, each is decided as a point, and where two neighbours
+/// differ the change is found by bisection *on the curve* until the two
+/// sides are within [resolution] pixels on the screen.
+///
+/// With [chords] the curve is the polygon through its sample points
+/// and nothing finer is known: a sampled conic, a locus. Each chord is
+/// then a straight stroke and is cut exactly, as [hiddenBehind] cuts
+/// one, so that a long chord passing behind a small face is not missed
+/// between two samples. Such a curve does not lie on a round surface,
+/// which is what the first rule is for.
+///
+/// Between two samples in the same state a curve given by parameter is
+/// taken to stay in it, so something narrower than a step, crossed
+/// between two samples, is missed. The steps are a few pixels.
+List<(double, double)> hiddenAlongCurve(
+  InkPoint Function(double u) at,
+  int steps,
+  Iterable<Hider> hiders, {
+  required double margin,
+  bool chords = false,
+  double resolution = hiddenCurveResolutionPx,
+}) {
+  final hidden = <(double, double)>[];
+  if (steps < 1 || hiders.isEmpty) {
+    return hidden;
+  }
+  if (chords) {
+    var from = at(0);
+    for (var i = 0; i < steps; i++) {
+      final to = at((i + 1) / steps);
+      for (final (a, b) in hiddenBehind(
+        from.point,
+        to.point,
+        from.depth,
+        to.depth,
+        hiders,
+        margin: margin,
+      )) {
+        // Whole chords join their neighbours exactly: the end of one
+        // and the start of the next are the same number.
+        hidden.add((
+          a == 0 ? i / steps : (i + a) / steps,
+          b == 1 ? (i + 1) / steps : (i + b) / steps,
+        ));
+      }
+      from = to;
+    }
+    return _merged(hidden);
+  }
+  bool hiddenAt(InkPoint p) {
+    for (final hider in hiders) {
+      if (hider.hides(p.point, p.depth, margin)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Where between [lo] and [hi], which differ, the state changes.
+  double change(double lo, InkPoint atLo, bool stateLo, double hi) {
+    var low = lo;
+    var high = hi;
+    var lowPoint = atLo.point;
+    var highPoint = at(hi).point;
+    for (var i = 0; i < 48; i++) {
+      if ((highPoint - lowPoint).distance <= resolution) {
+        break;
+      }
+      final middle = (low + high) / 2;
+      if (middle <= low || middle >= high) {
+        break;
+      }
+      final p = at(middle);
+      if (hiddenAt(p) == stateLo) {
+        low = middle;
+        lowPoint = p.point;
+      } else {
+        high = middle;
+        highPoint = p.point;
+      }
+    }
+    return (low + high) / 2;
+  }
+
+  var previous = at(0);
+  var state = hiddenAt(previous);
+  var since = 0.0;
+  for (var i = 1; i <= steps; i++) {
+    final u = i == steps ? 1.0 : i / steps;
+    final p = at(u);
+    final next = hiddenAt(p);
+    if (next != state) {
+      final turn = change((i - 1) / steps, previous, state, u);
+      if (state) {
+        hidden.add((since, turn));
+      }
+      since = turn;
+      state = next;
+    }
+    previous = p;
+  }
+  if (state) {
+    hidden.add((since, 1));
+  }
+  return hidden;
+}
+
 /// Milestone 3's function, word for word, kept beside [hiddenBehind]
 /// until stage B of milestone 5 closes: the test that holds the two
 /// equal to the bit on flat faces is what lets the rewrite ship.
@@ -459,6 +577,10 @@ bool _inside(List<Offset> polygon, Offset p) {
   }
   return inside;
 }
+
+/// How closely, in pixels, the place where a curve passes behind
+/// something is found.
+const double hiddenCurveResolutionPx = 0.25;
 
 /// The dash period, in pixels, of a hidden stretch of a stroke that is
 /// solid where it is seen.
