@@ -36,6 +36,7 @@ import 'package:regula/domain/construction/objects/line_distance_measurement.dar
 import 'package:regula/domain/construction/objects/line_plane_angle.dart';
 import 'package:regula/domain/construction/objects/line_plane_intersection_point.dart';
 import 'package:regula/domain/construction/objects/line_point_plane.dart';
+import 'package:regula/domain/construction/objects/line_sphere_intersection_point.dart';
 import 'package:regula/domain/construction/objects/line_through_two_points.dart';
 import 'package:regula/domain/construction/objects/locus.dart';
 import 'package:regula/domain/construction/objects/midpoint.dart';
@@ -68,6 +69,8 @@ import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/objects/segment_ratio_point.dart';
 import 'package:regula/domain/construction/objects/slope_measurement.dart';
 import 'package:regula/domain/construction/objects/space_line_angle.dart';
+import 'package:regula/domain/construction/objects/sphere.dart';
+import 'package:regula/domain/construction/objects/sphere_section_circle.dart';
 import 'package:regula/domain/construction/objects/stated_radius_circle.dart';
 import 'package:regula/domain/construction/objects/tangent_line.dart';
 import 'package:regula/domain/construction/objects/three_point_circle.dart';
@@ -704,18 +707,88 @@ Construction buildSpaceQuantities() {
     ),
     FaceAreaMeasurement(
       id: 'faceArea',
-      solid: get<GeoSolid>('pyramid'),
+      solid: get<GeoPolyhedron>('pyramid'),
       face: 3,
       attributes: shown,
     ),
     FaceAreaMeasurement(
       id: 'baseArea',
-      solid: get<GeoSolid>('pyramid'),
+      solid: get<GeoPolyhedron>('pyramid'),
       face: 0,
       attributes: shown,
     ),
     diagonal,
     AreaMeasurement(id: 'diagonalArea', subject: diagonal, attributes: shown),
+  ]) {
+    construction.add(object);
+  }
+  return construction;
+}
+
+/// The sphere and what meets it (intent 004, milestone 5).
+///
+/// A sphere of radius 100 about a point of the base plane, so the base
+/// plane cuts it in its equator; a line through it with both of its
+/// meets; a plane above the centre, a little off level, with the circle
+/// it cuts and a point glued to that circle; and the sphere's volume.
+Construction buildSphereKinds() {
+  final o = FreePoint(
+    id: 'so',
+    position: const Vec2(0, 0),
+    attributes: const ObjectAttributes(name: 'O'),
+  );
+  final r = FreePoint(id: 'sr', position: const Vec2(100, 0));
+  final sphere = Sphere(
+    id: 'sphere',
+    centre: o,
+    through: r,
+    attributes: const ObjectAttributes(name: 's'),
+  );
+  final a = FreePoint(id: 'sa', position: const Vec2(-160, -40), height: 20);
+  final b = FreePoint(id: 'sb', position: const Vec2(160, 60), height: 60);
+  final line = LineThroughTwoPoints(id: 'sline', point1: a, point2: b);
+  final p1 = FreePoint(id: 'sp1', position: const Vec2(-120, -120), height: 60);
+  final p2 = FreePoint(id: 'sp2', position: const Vec2(120, -120), height: 60);
+  final p3 = FreePoint(id: 'sp3', position: const Vec2(0, 120), height: 80);
+  final plane = ThreePointPlane(
+    id: 'splane',
+    point1: p1,
+    point2: p2,
+    point3: p3,
+  );
+  final cut = SphereSectionCircle(id: 'scut', sphere: sphere, plane: plane);
+  final construction = Construction();
+  for (final object in <GeoObject>[
+    o,
+    r,
+    sphere,
+    SphereSectionCircle(id: 'sequator', sphere: sphere),
+    a,
+    b,
+    line,
+    LineSphereIntersectionPoint(
+      id: 'smeet0',
+      line: line,
+      sphere: sphere,
+      branch: 0,
+    ),
+    LineSphereIntersectionPoint(
+      id: 'smeet1',
+      line: line,
+      sphere: sphere,
+      branch: 1,
+    ),
+    p1,
+    p2,
+    p3,
+    plane,
+    cut,
+    PointOnObject(id: 'sglue', curve: cut, parameter: 0.8),
+    VolumeMeasurement(
+      id: 'svolume',
+      solid: sphere,
+      attributes: const ObjectAttributes(labelDy: 6),
+    ),
   ]) {
     construction.add(object);
   }
@@ -729,7 +802,9 @@ Object? geometryOf(GeoObject object) => switch (object) {
   GeoPoint(:final position) => position ?? object.spacePosition,
   GeoLine(:final line) => line ?? object.spaceLine,
   GeoPlane(:final frame) => frame,
-  GeoSolid(:final spaceVertices) => spaceVertices,
+  GeoPolyhedron(:final spaceVertices) => spaceVertices,
+  GeoRoundSolid(:final shape) => shape,
+  GeoSolid(:final spaceCentre) => spaceCentre,
   // A conic-valued kind has no circle projection; its value is the matrix,
   // so that is what a round-trip must reproduce.
   GeoCircle(:final circle) => circle ?? object.conic,

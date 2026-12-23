@@ -4,6 +4,7 @@ import 'dart:ui';
 import '../../application/providers/viewport_provider.dart';
 import '../../domain/construction/document_kernel.dart';
 import '../../domain/construction/geo_object.dart';
+import '../../domain/math/round_shape.dart';
 import '../../domain/math/vec2.dart';
 import '../../domain/math/vec3.dart';
 import '../../domain/projective/conic_matrix.dart';
@@ -218,13 +219,31 @@ List<Vec3> liftedPositions(Iterable<GeoObject> objects) => [
       ?object.spacePosition,
 ];
 
+/// The visible round solids as balls that hold them (intent 004,
+/// milestone 5). A sphere reaches a radius past its centre in every
+/// direction, and its two points say nothing of that: a box around
+/// points does not bound it.
+List<({Vec3 centre, double radius})> visibleBalls(
+  Iterable<GeoObject> objects,
+) => [
+  for (final object in objects)
+    if (object is GeoRoundSolid && object.attributes.visible)
+      ...switch (object.shape) {
+        SphereShape(:final centre, :final radius) => [
+          (centre: centre, radius: radius),
+        ],
+        null => const <({Vec3 centre, double radius})>[],
+      },
+];
+
 /// The centre of the figure in space: the centre of the box around the
 /// planar figure's bounds and every lifted point. Null for an empty
 /// figure. What the camera turns about.
 Vec3? figureCentre(Iterable<GeoObject> objects) {
   final bounds = visibleWorldBounds(objects);
   final lifted = liftedPositions(objects);
-  if (bounds == null && lifted.isEmpty) {
+  final balls = visibleBalls(objects);
+  if (bounds == null && lifted.isEmpty && balls.isEmpty) {
     return null;
   }
   final points = [
@@ -233,6 +252,10 @@ Vec3? figureCentre(Iterable<GeoObject> objects) {
       Vec3(bounds.max.x, bounds.max.y, 0),
     ],
     ...lifted,
+    for (final ball in balls) ...[
+      ball.centre - Vec3(ball.radius, ball.radius, ball.radius),
+      ball.centre + Vec3(ball.radius, ball.radius, ball.radius),
+    ],
   ];
   var min = points.first;
   var max = points.first;
@@ -257,6 +280,7 @@ Vec3? figureCentre(Iterable<GeoObject> objects) {
 ViewportState? _fittedInSpace(
   Iterable<GeoObject> objects,
   List<Vec3> lifted,
+  List<({Vec3 centre, double radius})> balls,
   Size canvasSize, {
   required double marginPx,
   required double rotation,
@@ -277,7 +301,17 @@ ViewportState? _fittedInSpace(
   ];
   // The picture at unit scale, to measure it.
   final probe = CanvasViewport(ViewportState(rotation: rotation, tilt: tilt));
-  final images = [for (final p in points) probe.spaceToScreen(p)];
+  final images = [
+    for (final p in points) probe.spaceToScreen(p),
+    // A ball's picture is a disc of its own radius, whatever the view.
+    for (final ball in balls) ...[
+      probe.spaceToScreen(ball.centre) - Offset(ball.radius, ball.radius),
+      probe.spaceToScreen(ball.centre) + Offset(ball.radius, ball.radius),
+    ],
+  ];
+  if (images.isEmpty) {
+    return null;
+  }
   var box = Rect.fromPoints(images.first, images.first);
   for (final image in images.skip(1)) {
     box = box.expandToInclude(Rect.fromPoints(image, image));
@@ -311,10 +345,12 @@ ViewportState? fittedViewport(
   double tilt = 0,
 }) {
   final lifted = liftedPositions(objects);
-  if (lifted.isNotEmpty) {
+  final balls = visibleBalls(objects);
+  if (lifted.isNotEmpty || balls.isNotEmpty) {
     return _fittedInSpace(
       objects,
       lifted,
+      balls,
       canvasSize,
       marginPx: marginPx,
       rotation: rotation,

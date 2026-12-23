@@ -25,6 +25,7 @@ import '../../domain/construction/objects/line_angle.dart';
 import '../../domain/construction/objects/line_distance_measurement.dart';
 import '../../domain/construction/objects/line_plane_angle.dart';
 import '../../domain/construction/objects/line_plane_intersection_point.dart';
+import '../../domain/construction/objects/line_sphere_intersection_point.dart';
 import '../../domain/construction/objects/midpoint.dart';
 import '../../domain/construction/objects/nine_point_circle.dart';
 import '../../domain/construction/objects/orthocenter.dart';
@@ -51,6 +52,8 @@ import '../../domain/construction/objects/segment.dart';
 import '../../domain/construction/objects/segment_ratio_point.dart';
 import '../../domain/construction/objects/slope_measurement.dart';
 import '../../domain/construction/objects/space_line_angle.dart';
+import '../../domain/construction/objects/sphere.dart';
+import '../../domain/construction/objects/sphere_section_circle.dart';
 import '../../domain/construction/objects/stated_radius_circle.dart';
 import '../../domain/construction/objects/tangent_line.dart';
 import '../../domain/construction/objects/two_line_bisector_line.dart';
@@ -73,6 +76,8 @@ String objectKindLabel(GeoObject object) => switch (object) {
     final n => 'Section ($n sides)',
   },
   LinePlaneIntersectionPoint() => 'Line meets plane',
+  LineSphereIntersectionPoint() => 'Line meets sphere',
+  SphereSectionCircle() => 'Section of a sphere',
   PerpendicularToPlaneLine() => 'Perpendicular to plane',
   PlaneIntersectionLine() => 'Planes meet',
   RaisedPoint() => 'Raised point',
@@ -141,6 +146,7 @@ String objectKindLabel(GeoObject object) => switch (object) {
   GeoText() => 'Text',
   Pyramid() => 'Pyramid',
   Prism() => 'Prism',
+  Sphere() => 'Sphere',
   GeoPlane() => 'Plane',
   GeoSolid() => 'Solid',
   GeoLocus() => 'Locus',

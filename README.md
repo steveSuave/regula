@@ -17,20 +17,13 @@ people setting up olympiad-style problems. They expect the figure to move
 continuously when they drag, to be able to explain itself, and to run where they
 already are, in a browser tab or on a phone.
 
-## What "V2" means
+## The kernel
 
-This is the second version of **regula**, a Flutter dynamic geometry app whose
-kernel computed in ordinary real affine coordinates — `Vec2`, line equations,
-circle equations, with epsilon bands deciding when a construction was degenerate.
-That version reached ~39 object kinds and ~42 tools, and hit the ceiling the
-representation imposes: intersection points that jump to the other branch when a
-drag passes a degeneracy, loci that break into pieces at their crossings, and
-special cases (parallels, tangencies, points at infinity) handled by hand rather
-than by the algebra.
-
-V2 replaces the kernel: **homogeneous coordinates over ℂ, with drags resolved by
+The kernel computes in **homogeneous coordinates over ℂ, with drags resolved by
 analytic continuation** along a path that detours through complex space around
-degeneracies — the approach Cinderella established. Under it,
+degeneracies — the approach Cinderella established. Intersection points
+therefore never jump to the other branch during a drag, and loci stay whole
+through their crossings. Under it,
 
 - line ∩ line is *always* exactly one point (possibly at infinity) — a cross product,
 - line ∩ conic is *always* exactly two (possibly complex, possibly coincident),
@@ -39,13 +32,6 @@ degeneracies — the approach Cinderella established. Under it,
   which also yields Cayley–Klein hyperbolic and elliptic geometry nearly for free,
 - being "defined" stops being a property of the construction graph and becomes a
   rendering question: is this value real and finite after projection?
-
-The old repository is private, but nothing here depends on it: this repo carries
-the complete V1 git history (the branch point is tagged `v1-final`), V1's
-surviving architecture is documented in `docs/archive/PLAN-v1.md`, its affine
-kernel is preserved under `test/v1_oracle/` as the agreement oracle the new
-kernel is specified against, and the assessment that motivated the rewrite is
-`docs/V2-assessment.md`.
 
 ## Features
 
@@ -107,6 +93,11 @@ Document and workspace:
 - **Cross-sections** — the Section tool takes a plane and a solid and gives the
   polygon the plane cuts, which follows every drag, says how many sides it has
   and is measured by the Area tool
+- **Spheres** — a centre and a point on it. The Intersection tool meets one
+  with a line, in two points, and with a plane, in a circle that the 2D tools
+  take like any circle drawn in that plane; the Section tool makes the same
+  cut, and with the sphere held a tap on bare ground cuts it by the base plane.
+  Volume reads it
 - **Hidden edges** — in the 3D view, whatever straight line passes behind a face
   of a solid is drawn dashed there, as in a textbook; hide the solid for the
   wireframe
@@ -136,7 +127,7 @@ Decided, with the reasoning in `docs/DECISIONS.md`:
 - **No code from Cinderella.** It is proprietary; the mathematics comes from the
   published papers. JGEX, DDAR and Newclid are sources for rule sets, not code.
 - **No GPU rendering stack for 3D.** `CustomPainter` with depth sorting.
-- **No rewrite of the V1 shell.** Toolbar, inspector, object tree, shortcuts,
+- **No rewrite of the shell.** Toolbar, inspector, object tree, shortcuts,
   command stack and construction DAG gain new arms and are never restructured.
 
 ## Getting started

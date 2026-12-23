@@ -24,7 +24,7 @@ import 'pyramid.dart';
 /// Vertices are the base in order, then the other end in the same
 /// order. Face 0 is the base, face 1 the other end, and face `i + 2`
 /// the side over base edge `i`.
-class Prism extends GeoSolid {
+class Prism extends GeoPolyhedron {
   Prism({
     required super.id,
     required List<GeoPoint> base,

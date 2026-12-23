@@ -52,7 +52,7 @@ abstract class RegularSolidTool extends MultiPointTool {
 
   /// One segment per edge of [solid] over [corners], skipping those the
   /// construction already has.
-  List<Segment> edgesOf(GeoSolid solid, List<GeoPoint> corners) {
+  List<Segment> edgesOf(GeoPolyhedron solid, List<GeoPoint> corners) {
     final edges = <Segment>[];
     for (final (i, j) in solid.edges) {
       if (!hasSegment(

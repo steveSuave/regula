@@ -2,6 +2,8 @@ import '../commands/add_object_command.dart';
 import '../construction/geo_object.dart';
 import '../construction/object_attributes.dart';
 import '../construction/objects/section_polygon.dart';
+import '../construction/objects/sphere.dart';
+import '../construction/objects/sphere_section_circle.dart';
 import '../math/vec2.dart';
 import 'tool.dart';
 
@@ -40,10 +42,10 @@ class SectionTool implements ToolInputPreview, ScopedTool {
   ToolResult onInput(ToolInput input) {
     final hits = input.hits;
     final plane = hits.whereType<GeoPlane>().firstOrNull;
-    final solid = hits.whereType<GeoSolid>().firstOrNull;
+    final solid = hits.where(_isCut).cast<GeoSolid>().firstOrNull;
     if (_plane == null && _solid == null) {
       // Nothing held: what is on top decides.
-      switch (hits.where((o) => o is GeoPlane || o is GeoSolid).firstOrNull) {
+      switch (hits.where((o) => o is GeoPlane || _isCut(o)).firstOrNull) {
         case final GeoPlane first:
           _plane = first;
         case final GeoSolid first:
@@ -55,6 +57,24 @@ class SectionTool implements ToolInputPreview, ScopedTool {
     }
     if (_plane == null) {
       if (plane == null) {
+        // The base plane is no object to tap. With a sphere held, a tap
+        // on bare ground while the base plane is the active one means
+        // it: the equator of a sphere that stands on a base point.
+        final held = _solid;
+        if (held is Sphere && hits.isEmpty && input.plane == null) {
+          reset();
+          if (input.objects.any(
+            (o) =>
+                o is SphereSectionCircle &&
+                o.plane == null &&
+                identical(o.sphere, held),
+          )) {
+            return const ToolIgnored();
+          }
+          return ToolCommitted(
+            AddObjectCommand(SphereSectionCircle(id: newId(), sphere: held)),
+          );
+        }
         return const ToolIgnored();
       }
       _plane = plane;
@@ -67,6 +87,27 @@ class SectionTool implements ToolInputPreview, ScopedTool {
     final cutting = _plane!;
     final cut = _solid!;
     reset();
+    // A sphere is cut in a circle, on the plane's sheet (intent 004,
+    // milestone 5): the object the Intersection tool builds from the
+    // same two.
+    if (cut is Sphere) {
+      if (input.objects.any(
+        (o) =>
+            o is SphereSectionCircle &&
+            identical(o.plane, cutting) &&
+            identical(o.sphere, cut),
+      )) {
+        return const ToolIgnored();
+      }
+      return ToolCommitted(
+        AddObjectCommand(
+          SphereSectionCircle(id: newId(), plane: cutting, sphere: cut),
+        ),
+      );
+    }
+    if (cut is! GeoPolyhedron) {
+      return const ToolIgnored();
+    }
     // The same cut twice is one section.
     if (input.objects.any(
       (o) =>
@@ -87,6 +128,12 @@ class SectionTool implements ToolInputPreview, ScopedTool {
       ),
     );
   }
+
+  /// What this tool cuts: a solid of flat faces, in a polygon, and a
+  /// sphere, in a circle. A cone's and a cylinder's cut is a piece of a
+  /// conic closed by a chord, which no kind holds yet.
+  static bool _isCut(GeoObject object) =>
+      object is GeoPolyhedron || object is Sphere;
 
   @override
   void reset() {

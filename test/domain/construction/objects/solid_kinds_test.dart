@@ -34,7 +34,7 @@ List<FreePoint> _ring(int n) => [
 ];
 
 /// Every edge of [solid] borders exactly two faces, and V − E + F = 2.
-void _expectClosedSurface(GeoSolid solid, int vertexCount) {
+void _expectClosedSurface(GeoPolyhedron solid, int vertexCount) {
   final sides = <(int, int), int>{};
   for (final face in solid.faces) {
     for (var k = 0; k < face.length; k++) {
@@ -292,8 +292,8 @@ void main() {
     final decoded = decodeDocument(jsonDecode(encoded) as Map<String, dynamic>)
         .construction;
     for (final id in ['g', 'h', 'k']) {
-      final before = c.byId(id)! as GeoSolid;
-      final after = decoded.byId(id)! as GeoSolid;
+      final before = c.byId(id)! as GeoPolyhedron;
+      final after = decoded.byId(id)! as GeoPolyhedron;
       expect(after.runtimeType, before.runtimeType);
       expect(after.spaceVertices, before.spaceVertices, reason: id);
       expect(after.faces, before.faces);

@@ -73,6 +73,8 @@ enum AppAction {
   prismTool,
   cubeTool,
   regularTetrahedronTool,
+  // Round solids (intent 004, milestone 5).
+  sphereTool,
   sectionTool,
   lineDistanceTool,
   volumeTool,
@@ -910,6 +912,12 @@ final List<ShortcutBinding> shortcutTable = [
     'X D',
   ),
   _x(LogicalKeyboardKey.keyO, AppAction.volumeTool, 'Volume (a solid)', 'X O'),
+  _x(
+    LogicalKeyboardKey.keyB,
+    AppAction.sphereTool,
+    'Sphere (centre, then a point on it)',
+    'X B',
+  ),
   _x(
     LogicalKeyboardKey.keyT,
     AppAction.regularTetrahedronTool,

@@ -24,7 +24,7 @@ class FaceAreaMeasurement extends GeoMeasurement {
     recompute();
   }
 
-  final GeoSolid solid;
+  final GeoPolyhedron solid;
 
   /// The index of the face in `solid.faces`.
   final int face;

@@ -26,7 +26,7 @@ import '../geo_object.dart';
 /// yet in the construction, so nothing would recompute it.
 class FacePlane extends GeoPlane {
   FacePlane({required super.id, required this.solid, required this.face}) {
-    if (face < 0 || face >= solid.faces.length) {
+    if (face < 0 || face >= solid.faceCount) {
       throw ArgumentError.value(face, 'face', 'The solid has no such face');
     }
   }
@@ -41,11 +41,7 @@ class FacePlane extends GeoPlane {
 
   @override
   PlaneFrame? get frame {
-    final corners = solid.faceVertices(face);
-    if (corners == null) {
-      return null;
-    }
-    return PlaneFrame.throughPoints(corners[0], corners[1], corners[2]);
+    return solid.faceFrame(face);
   }
 
   @override
@@ -56,12 +52,7 @@ class FacePlane extends GeoPlane {
   /// plane itself is scaffolding and has no label to hang.
   @override
   Vec3? get labelAnchor {
-    final corners = solid.faceVertices(face);
-    if (corners == null) {
-      return null;
-    }
-    return corners.reduce((sum, corner) => sum + corner) /
-        corners.length.toDouble();
+    return solid.faceAnchor(face);
   }
 
   @override

@@ -54,6 +54,7 @@ import 'package:regula/domain/tools/scaled_compass_circle_tool.dart';
 import 'package:regula/domain/tools/section_tool.dart';
 import 'package:regula/domain/tools/slope_tool.dart';
 import 'package:regula/domain/tools/solid_tool.dart';
+import 'package:regula/domain/tools/sphere_tool.dart';
 import 'package:regula/domain/tools/square_macro_tool.dart';
 import 'package:regula/domain/tools/stated_radius_circle_tool.dart';
 import 'package:regula/domain/tools/tangent_tool.dart';
@@ -382,6 +383,25 @@ void main() {
       await tester.tap(find.text('Volume'));
       await tester.pumpAndSettle();
       expect(container.read(toolProvider).tool, isA<VolumeTool>());
+    });
+
+    testWidgets('Sphere: its chord turns the space view on with the tool, '
+        'and it is in the Space menu', (tester) async {
+      await pumpEditor(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyX);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+      await tester.pump();
+      expect(container.read(toolProvider).tool, isA<SphereTool>());
+      expect(container.read(spaceViewProvider), isTrue);
+
+      container.read(toolProvider.notifier).deactivate();
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.layers_outlined));
+      await tester.pump(kDoubleTapTimeout);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sphere'));
+      await tester.pumpAndSettle();
+      expect(container.read(toolProvider).tool, isA<SphereTool>());
     });
 
     testWidgets('the Prism shortcut turns the space view on with the tool', (

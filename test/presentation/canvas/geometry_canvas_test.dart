@@ -38,6 +38,7 @@ import 'package:regula/domain/construction/objects/intersection_point.dart';
 import 'package:regula/domain/construction/objects/line_angle.dart';
 import 'package:regula/domain/construction/objects/line_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/line_plane_angle.dart';
+import 'package:regula/domain/construction/objects/line_sphere_intersection_point.dart';
 import 'package:regula/domain/construction/objects/line_through_two_points.dart';
 import 'package:regula/domain/construction/objects/midpoint.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
@@ -48,6 +49,8 @@ import 'package:regula/domain/construction/objects/reflected_point.dart';
 import 'package:regula/domain/construction/objects/sector.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/objects/segment_ratio_point.dart';
+import 'package:regula/domain/construction/objects/sphere.dart';
+import 'package:regula/domain/construction/objects/sphere_section_circle.dart';
 import 'package:regula/domain/construction/objects/three_point_circle.dart';
 import 'package:regula/domain/construction/objects/three_point_plane.dart';
 import 'package:regula/domain/construction/objects/vertex_angle.dart';
@@ -65,7 +68,9 @@ import 'package:regula/domain/tools/line_distance_tool.dart';
 import 'package:regula/domain/tools/plane_tool.dart';
 import 'package:regula/domain/tools/point_tool.dart';
 import 'package:regula/domain/tools/regular_solid_tool.dart';
+import 'package:regula/domain/tools/section_tool.dart';
 import 'package:regula/domain/tools/solid_tool.dart';
+import 'package:regula/domain/tools/sphere_tool.dart';
 import 'package:regula/domain/tools/three_point_tool.dart';
 import 'package:regula/domain/tools/tool.dart';
 import 'package:regula/domain/tools/two_point_tool.dart';
@@ -4316,6 +4321,161 @@ void main() {
         await tester.tapAt(origin + rect.center);
         await tester.pump();
         expect(container.read(selectionProvider), {volume.id});
+        expect(tester.takeException(), isNull);
+      });
+    });
+
+    group('a sphere', () {
+      late Sphere sphere;
+
+      Construction construction() =>
+          container.read(constructionProvider).construction;
+
+      /// A sphere of radius 80 on two taps in the plan view, then seen
+      /// tilted, with [tool] in hand.
+      Future<Offset> pumpWithSphere(
+        WidgetTester tester,
+        Tool? tool, {
+        PointerDeviceKind kind = PointerDeviceKind.mouse,
+      }) async {
+        await pumpEditor(tester);
+        final origin = tester.getTopLeft(find.byType(GeometryCanvas));
+        container
+            .read(toolProvider.notifier)
+            .activate(SphereTool(newId: newObjectId));
+        await tester.pump();
+        await tester.tapAt(origin + const Offset(380, 420), kind: kind);
+        await tester.pump();
+        await tester.tapAt(origin + const Offset(460, 420), kind: kind);
+        await tester.pump();
+        await enter(tester, const ViewportState(tilt: 1.0));
+        if (tool == null) {
+          container.read(toolProvider.notifier).deactivate();
+        } else {
+          container.read(toolProvider.notifier).activate(tool);
+        }
+        await tester.pump();
+        sphere = construction().objects.whereType<Sphere>().single;
+        return origin;
+      }
+
+      /// A point of the screen inside the outline and off every stroke
+      /// and dot: up and to the left of the middle.
+      Offset inTheDisc() =>
+          camera().spaceToScreen(sphere.spaceCentre!) + const Offset(-25, -30);
+
+      for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+        testWidgets('two taps with the Sphere tool make one, in one undo '
+            'step ($kind)', (tester) async {
+          await pumpWithSphere(tester, null, kind: kind);
+          expect(construction().objects, hasLength(3));
+          expect(sphere.sphere3!.radius, closeTo(80, 1e-9));
+          expect(container.read(spaceViewProvider), isTrue);
+          expect(tester.takeException(), isNull);
+          container.read(commandStackProvider.notifier).undo();
+          await tester.pump();
+          expect(construction().objects.whereType<Sphere>(), isEmpty);
+        });
+
+        testWidgets('a tap inside its outline with the Volume tool reads '
+            'its volume ($kind)', (tester) async {
+          final origin = await pumpWithSphere(
+            tester,
+            VolumeTool(newId: newObjectId),
+          );
+          await tester.tapAt(origin + inTheDisc(), kind: kind);
+          await tester.pump();
+          final volume = construction().objects
+              .whereType<VolumeMeasurement>()
+              .single;
+          expect(volume.value, closeTo(4 / 3 * math.pi * 512000, 1e-3));
+          expect(tester.takeException(), isNull);
+        });
+
+        testWidgets('the Section tool, the sphere and bare ground: its '
+            'circle in the base plane ($kind)', (tester) async {
+          final origin = await pumpWithSphere(
+            tester,
+            SectionTool(newId: newObjectId),
+          );
+          await tester.tapAt(origin + inTheDisc(), kind: kind);
+          await tester.pump();
+          await tester.tapAt(origin + const Offset(120, 560), kind: kind);
+          await tester.pump();
+          final cut = construction().objects
+              .whereType<SphereSectionCircle>()
+              .single;
+          expect(cut.sheet, Sheet.base);
+          expect(cut.circle!.radius, closeTo(80, 1e-9));
+          expect(tester.takeException(), isNull);
+        });
+
+        testWidgets('the Intersection tool, a line and the sphere: the '
+            'meet on the side that was tapped ($kind)', (tester) async {
+          final origin = await pumpWithSphere(tester, null);
+          // A segment of the base plane through the middle, from left of
+          // the sphere to right of it.
+          final centre = sphere.spaceCentre!;
+          final left = FreePoint(
+            id: 'left',
+            position: Vec2(centre.x - 140, centre.y),
+          );
+          final right = FreePoint(
+            id: 'right',
+            position: Vec2(centre.x + 140, centre.y),
+          );
+          final across = Segment(id: 'across', point1: left, point2: right);
+          container
+              .read(commandStackProvider.notifier)
+              .execute(
+                MacroCommand([
+                  AddObjectCommand(left),
+                  AddObjectCommand(right),
+                  AddObjectCommand(across),
+                ]),
+              );
+          container
+              .read(toolProvider.notifier)
+              .activate(IntersectionTool(newId: newObjectId));
+          await tester.pump();
+          // On the segment, outside the sphere; then in the sphere, off
+          // the segment, on its right.
+          await tester.tapAt(
+            origin + camera().spaceToScreen(Vec3(centre.x - 110, centre.y, 0)),
+            kind: kind,
+          );
+          await tester.pump();
+          await tester.tapAt(
+            origin + camera().spaceToScreen(centre) + const Offset(45, -30),
+            kind: kind,
+          );
+          await tester.pump();
+          final meet = construction().objects
+              .whereType<LineSphereIntersectionPoint>()
+              .single;
+          expect(meet.spacePosition!.x, closeTo(centre.x + 80, 1e-6));
+          expect(tester.takeException(), isNull);
+        });
+      }
+
+      testWidgets('with no tool, a tap inside its outline selects it, and '
+          'it paints selected', (tester) async {
+        final origin = await pumpWithSphere(tester, null);
+        await tester.tapAt(origin + inTheDisc());
+        await tester.pump();
+        expect(container.read(selectionProvider), {sphere.id});
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('a planar tool sees through it: a point lands on the '
+          'base plane behind it', (tester) async {
+        final origin = await pumpWithSphere(
+          tester,
+          PointTool(newId: newObjectId),
+        );
+        await tester.tapAt(origin + inTheDisc());
+        await tester.pump();
+        expect(construction().objects.whereType<FreePoint>(), hasLength(3));
         expect(tester.takeException(), isNull);
       });
     });

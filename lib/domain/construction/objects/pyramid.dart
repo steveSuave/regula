@@ -18,7 +18,7 @@ import '../space_incidence.dart';
 ///
 /// Vertices are the base in order, then the apex. Face 0 is the base;
 /// face `i + 1` is the side over base edge `i`.
-class Pyramid extends GeoSolid {
+class Pyramid extends GeoPolyhedron {
   Pyramid({
     required super.id,
     required List<GeoPoint> base,
