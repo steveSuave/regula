@@ -1,0 +1,47 @@
+lib/domain/construction/geo_object.dart
+  s_dd66b7bd571ab8::t_b0f94f29d7e17a 687-694
+lib/domain/construction/objects/cone.dart
+  s_dd66b7bd571ab8::t_62200d301e9e3e 1-113
+lib/domain/construction/objects/cylinder.dart
+  s_dd66b7bd571ab8::t_29a9c1f327c861 1-103
+lib/domain/construction/objects/solid_end_circle.dart
+  s_dd66b7bd571ab8::t_c0235b7af3ab39 1-62
+lib/domain/construction/space_incidence.dart
+  s_dd66b7bd571ab8::t_1b72017b8d7495 4,139-143
+lib/domain/math/round_shape.dart
+  s_dd66b7bd571ab8::t_934e2bddddd4ee 1-2,10-22,32-55,66-241
+lib/presentation/canvas/canvas_viewport.dart
+  s_dd66b7bd571ab8::t_bd6b703f4f8b8d 221-228
+lib/presentation/canvas/curve_ink.dart
+  s_dd66b7bd571ab8::t_b15bbf2c846448 121-135
+lib/presentation/canvas/fit_viewport.dart
+  s_dd66b7bd571ab8::t_bd0a53da2f4687 13,236-252,261,364
+lib/presentation/canvas/geometry_painter.dart
+  s_dd66b7bd571ab8::t_b568c357e4055e 651,1175-1176,1178-1180,1216-1218,1225-1249,1331-1353
+lib/presentation/canvas/round_outline.dart
+  s_dd66b7bd571ab8::t_f20d1e4b568668 5,7,63-286
+lib/presentation/canvas/screen_figure.dart
+  s_dd66b7bd571ab8::t_339e10ce302cdb 61-64,149-153,193-197,211-217,548-568
+test/domain/construction/objects/round_solid_kinds_test.dart
+  s_dd66b7bd571ab8::t_270d004b5125c8 1-328
+test/domain/math/round_shape_test.dart
+  s_dd66b7bd571ab8::t_f640b24b80fbb2 1-286
+test/presentation/canvas/round_outline_test.dart
+  s_dd66b7bd571ab8::t_836e38c4a6c448 1-486
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ac7d10b60432c0ac948909a0bc0a4507e0275410",
+  "prompts": {},
+  "sessions": {
+    "s_dd66b7bd571ab8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_dd66b7bd571ab8",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
