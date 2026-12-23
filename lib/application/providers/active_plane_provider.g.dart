@@ -72,7 +72,7 @@ final class ActivePlaneNotifierProvider
 }
 
 String _$activePlaneNotifierHash() =>
-    r'b2b1bd33d38eeaa5cbea674b83e8c2576c990aab';
+    r'bec0c2332f3b1f192f9b1a74069797e3109024c9';
 
 /// The id of the active plane (intent 004, milestone 2), or null for the
 /// base plane: the plane a tool's tap lands in and a new free point is

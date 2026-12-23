@@ -972,6 +972,17 @@ Milestone 2 puts objects in space. What it decides is how the planar kernel, whi
 - **Saved** as `Cone` and `Cylinder` with parents `[base, far point]`, and `SolidEndCircle` with its face plane; all three need format version 4. An end circle on anything but a cylinder's far end is a format error.
 - **The tools are of space, and their base is drawn in the active plane's own sheet.** A point that lies in the active plane only by construction, on another sheet, is refused as a centre or a rim point; the plane's adapters are for planar tools.
 
+### A style gesture previews on the figure (intent 008, stage A; 2026-12-23)
+
+Sizes were three to five buttons because a button is one command and "a live slider would emit one per frame". The document always stored them as real numbers; only the undo history kept them discrete.
+
+- **A slide is a drag.** `AttributeSession` is `DragSession`'s shape for attributes: preview frames write them directly, the end rolls back and executes one `ChangeAttributesCommand`. Each frame changes the attributes the gesture began with, never the last frame's.
+- **At most one is live, and nothing builds on a preview.** The command stack cancels a live session before execute, undo and redo; a change of selection or of document cancels it too. The control holds the session it opened, so one cancelled under a finger drives nothing for the rest of the slide.
+- **A touch-down is not a change.** Flutter's `Slider` reports one as a change to the value it already has. Over a mixed selection, or a stored value off the range, writing that would restyle the figure on a tap, so the session opens on the first real movement. A tap on the track does nothing, because a scroll of the panel may begin there.
+- **Off is the far left**, a stretch of the track and not a checkbox: solid for dashes, none for fill. A checkbox had to invent a value when turned back on, which is how a section at 35 % came back at 25 %.
+- **No fill is `null` for a polygon and 0 for a plane or a solid**, because null already means the kind's own tint there. `style_traits.dart` is the one place that knows, with which kinds have a stroke, a dash and a fill.
+- **On a phone the panel clears while a control is dragged**, by opacity: taking a row out of the tree would end the gesture it owns.
+
 ## Risks & de-risking
 
 Three spikes are scheduled first in their tracks, each killing the biggest unknown before architecture hardens on it:

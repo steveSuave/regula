@@ -1,6 +1,6 @@
 # Spec: styling is continuous, and the colour is anyone's choice
 
-Written 2026-12-23 from [intent](intent.md) · Status: awaiting approval with the plan
+Written 2026-12-23 from [intent](intent.md) · Status: approved 2026-12-23
 
 ## Requirements
 

@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../domain/commands/command.dart';
 import '../command_stack.dart';
+import 'attribute_session_provider.dart';
 import 'construction_provider.dart';
 import 'tool_provider.dart';
 
@@ -37,6 +38,7 @@ class CommandStackNotifier extends _$CommandStackNotifier {
   /// `apply` validated before mutating, so the construction and the state
   /// here are both unchanged on failure.
   void execute(Command command) {
+    _cancelStyleGesture();
     _stack.execute(command);
     _refresh();
   }
@@ -48,6 +50,7 @@ class CommandStackNotifier extends _$CommandStackNotifier {
   /// already picked as parents, so the active tool's in-progress input is
   /// discarded.
   void undo() {
+    _cancelStyleGesture();
     _stack.undo();
     ref.read(toolProvider.notifier).resetInProgress();
     _refresh();
@@ -56,6 +59,7 @@ class CommandStackNotifier extends _$CommandStackNotifier {
   /// Throws [StateError] when there is nothing to redo — gate on
   /// `state.canRedo`.
   void redo() {
+    _cancelStyleGesture();
     _stack.redo();
     ref.read(toolProvider.notifier).resetInProgress();
     _refresh();
@@ -66,6 +70,11 @@ class CommandStackNotifier extends _$CommandStackNotifier {
     _stack.clear();
     _refresh();
   }
+
+  /// A style gesture's preview is on the figure but in no command
+  /// (intent 008), so it comes off before anything is applied or undone.
+  void _cancelStyleGesture() =>
+      ref.read(attributeSessionProvider.notifier).cancel();
 
   void _refresh() {
     state = (canUndo: _stack.canUndo, canRedo: _stack.canRedo);
