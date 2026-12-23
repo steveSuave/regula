@@ -98,6 +98,11 @@ Document and workspace:
   take like any circle drawn in that plane; the Section tool makes the same
   cut, and with the sphere held a tap on bare ground cuts it by the base plane.
   Volume reads it
+- **Cones and cylinders** — tap a circle, or a centre and a point on the rim,
+  then tap again: on bare canvas the solid rises straight up with a handle to
+  pull, on an existing point it leans to it. A cylinder's far circle takes
+  points like any circle; a tap on a flat end makes it the plane the 2D tools
+  work in; Volume reads both
 - **Hidden lines** — in the 3D view, whatever passes behind a solid is drawn
   dashed there, as in a textbook: edges and lines, and circles, arcs, conics,
   loci and angle marks too, so a sphere's equator is dashed round the back; hide

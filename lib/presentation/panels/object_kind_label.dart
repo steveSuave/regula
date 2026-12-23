@@ -62,6 +62,7 @@ import '../../domain/construction/objects/tangent_line.dart';
 import '../../domain/construction/objects/two_line_bisector_line.dart';
 import '../../domain/construction/objects/volume_measurement.dart';
 import '../../domain/math/rational.dart';
+import '../../domain/math/round_shape.dart';
 
 /// The user-facing name of an object's construction kind, for the
 /// inspector and (later) the object tree.
@@ -150,6 +151,17 @@ String objectKindLabel(GeoObject object) => switch (object) {
   GeoText() => 'Text',
   Pyramid() => 'Pyramid',
   Prism() => 'Prism',
+  // A round solid says its size, which nothing else on the canvas
+  // prints: its radius, and for a cone and a cylinder the height over
+  // the base, which is not the length of a leaning axis.
+  Sphere(shape: SphereShape(:final radius)) =>
+    'Sphere (radius ${_length(radius)})',
+  Cone(:final shape?) =>
+    'Cone (radius ${_length(shape.radius)}, '
+        'height ${_length(shape.height.abs())})',
+  Cylinder(:final shape?) =>
+    'Cylinder (radius ${_length(shape.radius)}, '
+        'height ${_length(shape.height.abs())})',
   Sphere() => 'Sphere',
   Cone() => 'Cone',
   Cylinder() => 'Cylinder',
@@ -157,3 +169,11 @@ String objectKindLabel(GeoObject object) => switch (object) {
   GeoSolid() => 'Solid',
   GeoLocus() => 'Locus',
 };
+
+/// A length to two places, with no trailing zeros: 80, 12.5, 0.33.
+String _length(double value) {
+  final fixed = value.toStringAsFixed(2);
+  return fixed.contains('.')
+      ? fixed.replaceFirst(RegExp(r'\.?0+$'), '')
+      : fixed;
+}

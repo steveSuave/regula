@@ -1,6 +1,6 @@
 # Spec: stereometry milestone 5 — spheres, cones, cylinders
 
-Written 2026-12-23 from [intent](../intent.md) · Status: approved 2026-12-23 with the [plan](plan.md)
+Written 2026-12-23 from [intent](../intent.md) · Status: approved 2026-12-23 with the [plan](plan.md); built 2026-12-23, with what changed on the way in the plan's progress section
 
 Milestone 5 of five, and the last. After it a user can put a sphere on a centre and a point, meet it with a line and cut it with a plane; stand a cone or a cylinder on a circle and pull it up; read the volume of each; and see all three as a textbook draws them: an outline, and every curve dashed where something is in front of it. That last part closes the carry milestones 3 and 4 left: a circle on a back face, and a marker arc behind a face, are still drawn whole today.
 
@@ -204,3 +204,4 @@ The plan's progress notes say why; DECISIONS has the settled form.
 - **A sphere's name hangs from its surface**, not from its centre.
 - **Curved ink is cut in two ways** (stage B): at exact points with bisection where the curve is known by parameter, and chord by chord where only its samples are. And a curve is drawn from its points only while part of it is hidden.
 - **Two older goldens moved** with requirement 10: the angle markers inside the pyramid of `space_measures_light` and `space_quantities_light`.
+- **Stage C.** A centre or a rim point tapped for a new base must be on the active plane's own sheet; a point lying in that plane only by construction is refused (requirement 5 said "in the active plane"). The object tree's size line is the kind label ("Cone (radius 60, height 150)"), for the sphere too. The hider for a cone and a cylinder lives with their outlines, not in `hidden_line.dart`. The lift chip does not count a cone whose base's centre was lifted.

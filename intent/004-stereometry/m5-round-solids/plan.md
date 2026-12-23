@@ -1,6 +1,6 @@
 # Plan: stereometry milestone 5 — spheres, cones, cylinders
 
-Written 2026-12-23 from [spec](spec.md) · Status: approved 2026-12-23; stages A and B done 2026-12-23 · Branch: `intent-004-stereometry`
+Written 2026-12-23 from [spec](spec.md) · Status: done 2026-12-23, all three stages · Branch: `intent-004-stereometry`
 
 Three stages. Each ends green on the full gate, with a look, and merges to `main`.
 
@@ -137,4 +137,22 @@ Three stages. Each ends green on the full gate, with a look, and merges to `main
   - **Not seen in a browser**: a section circle in a plane of the construction; an arc, a sector, a conic, a locus or an angle marker behind a solid; the sphere's outline behind a cube (the golden shows it); a drag across the moment a circle starts to be hidden. Those rest on the tests and the golden.
 - **Stage B closed 2026-12-23.**
 
-**Next: stage C, step 12.** `ConeShape` and `CylinderShape` join `RoundShape`, whose switches are exhaustive: `curveInkOf`, `_roundOutlinePath`, `_collectOccluders`, `spaceLabelAnchor`, `_spaceInk`, `visibleBalls` and the hit tester will each refuse to compile until they answer. A cone and a cylinder are each a `Hider` (a quadratic for the side, a linear test for each end) and their outlines are two generators and two ellipse arcs, straight ink and `InkCurve`s.
+- **Steps 12 and 14 together** (`ac7d10b6`). `ConeShape` and `CylinderShape` made five presentation switches fail to compile, as foreseen, so the outlines, the region and the hider were written with the kinds and not after the tools.
+  - **`DiscSolidShape` carries the base's two axes**, not only its normal, so a rim point at an angle is the same point for the solid, its far circle and the outline. `RoundShape.span(origin, direction)` and `contains` are on all three shapes: one quadratic and two end planes for a cone or a cylinder, right or oblique.
+  - **`GeoSolid.faceSheet(face)`** is new: the sheet a face already lies in, or null. It is how a cone's base says "the circle's plane".
+  - **The region is a convex hull of 96 rim points an end** and the apex, in `round_outline.dart`, beside `grazingAngles`, `outlineGenerators`, `roundSpanUnder` and `RoundHider`. The plan had the hider in `hidden_line.dart`; it needs the camera to turn a screen point into a view ray, which that file does not import.
+  - `CanvasViewport.towardsViewer` is a getter now.
+  - Tests: 18 in `round_shape_test.dart` (one a seeded loop of 3000 random lines through random solids), 16 in `round_solid_kinds_test.dart`, 17 in `round_outline_test.dart` (one a loop of 400 random strokes held to the predicate at 300 points each).
+- **Step 13, the tools** (`1685a6f8`). `RoundSolidTool` with `ConeTool` and `CylinderTool`; `X N` and `X U`; two new `ScopeRefusal` values with their sentences in the chip; Section's refusal; `planeTargetOf` and the canvas's face tap read `faceSheet`. 17 tests in `round_solid_tool_test.dart`.
+  - **A centre or rim point must be on the active plane's own sheet.** A point that lies in the active plane only by construction is refused with "not in the active plane". The tools are of space, so the plane scope's adapters do not run for them, and a circle through an adapted point would need them. Tapping an existing circle has no such limit.
+  - **A circle with no centre object gets a hidden `CircleCenter`**; a second solid on the same circle finds it.
+- **Steps 15 and 16** (`ccd22932`, and this commit). The codec, `buildRoundSolids` and `round_solids.rgl` (8 tests), 11 widget tests in the group "a cone and a cylinder" (mouse and touch), 1 toolbar test, two goldens (`round_solids_above_light`, `round_solids_below_light`), the kind labels.
+  - **The kind label of a round solid says its size**: "Sphere (radius 80)", "Cone (radius 60, height 150)". This is the design's line about the tree, which stage A had left out for the sphere; the tree and the inspector print the kind label and nothing else, so that is where it went.
+  - **On a touch screen a squat cylinder has little side to tap**: the two ends' circles are objects and take a fingertip within 16 px. Found writing the widget test, whose cylinder is tall for that reason. Not changed: it is how every circle behaves.
+  - **Not built**: the spec's area of concern that the chip counting what a lift hides should count a cone made undefined by lifting its base's centre. The cone goes undefined and comes back, tested; the chip was not looked at.
+- **Stage C look.** As before: the release wasm build on 127.0.0.1:8791, a separate headless Chrome, screenshots. The Chrome extension was not used.
+  - Seen at 1280, mouse: `X U`, a centre, a rim point and bare canvas give a cylinder with its far centre selected and the lift handle on it, the base's far half dashed; `X N` the same for a cone; a segment on the ground through the cylinder's base. From steeply above the segment is dashed under the cylinder, the cylinder's far end is whole, and the cone, its apex inside its base's picture, is its base alone with no generators. From just below the horizon and from 30° below, each base is whole, the cylinder's far end is dashed where the solid is in front, and the segment on the ground is whole in front of it.
+  - Seen at 400×800, touch: a cone and a cylinder by three touch taps each, the cylinder's volume 392699.08 (π · 50² · 50) by one, an orbit by a one-finger drag.
+  - **Not seen in a browser**: the lift handle dragged; a tap on a cylinder's far end and something drawn there; a point glued to the far circle; an oblique solid; a cone on a circle in a tilted plane; the two refusals' chips; the fixture file opened; the tools picked from the Space menu. Those rest on the widget tests, the fixture tests and the goldens.
+  - The volume's label lands on the centre's, as a cube's does.
+- **Stage C closed 2026-12-23, and the milestone and the intent with it.** Final gate: analyze clean; 4460 with goldens; browser 20; `flutter build web --wasm` built. `git diff main --stat -- test/fixtures test/v1_oracle` is empty.
