@@ -36,10 +36,14 @@ import 'package:regula/domain/construction/objects/ray.dart';
 import 'package:regula/domain/construction/objects/sector.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/objects/segment_ratio_point.dart';
+import 'package:regula/domain/construction/objects/sphere.dart';
+import 'package:regula/domain/construction/objects/sphere_section_circle.dart';
 import 'package:regula/domain/construction/objects/three_point_circle.dart';
 import 'package:regula/domain/construction/objects/vertex_angle.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/projective/conic_matrix.dart';
+import 'package:regula/domain/tools/regular_solid_tool.dart';
+import 'package:regula/domain/tools/tool.dart';
 import 'package:regula/presentation/canvas/canvas_viewport.dart';
 import 'package:regula/presentation/canvas/fit_viewport.dart';
 import 'package:regula/presentation/canvas/geometry_painter.dart';
@@ -1155,6 +1159,48 @@ void main() {
       construction: construction,
       theme: AppTheme.light(),
       golden: 'sphere_kinds_light',
+      viewport: fittedViewport(
+        construction.objects,
+        canvasSize,
+        rotation: -math.pi / 6,
+        tilt: math.pi / 3,
+      ),
+    );
+  });
+
+  // Stage B: what is behind is dashed, curves too. A sphere's equator
+  // on its far side; a cube's edges behind the sphere, and inside
+  // itself; the sphere's outline where the cube is in front of it; a
+  // circle on the ground under the cube.
+  testWidgets('a sphere and a cube, hidden ink, oblique camera — light', (
+    tester,
+  ) async {
+    final construction = Construction();
+    final o = FreePoint(id: 'o', position: Vec2.zero);
+    final r = FreePoint(id: 'r', position: const Vec2(100, 0));
+    final sphere = Sphere(id: 'ball', centre: o, through: r);
+    construction
+      ..add(o)
+      ..add(r)
+      ..add(sphere)
+      ..add(SphereSectionCircle(id: 'equator', sphere: sphere));
+    var ids = 0;
+    final cube = CubeTool(newId: () => 'k${ids++}')
+      ..onInput(ToolInput(const Vec2(60, -150), objects: construction.objects));
+    (cube.onInput(
+      ToolInput(const Vec2(180, -150), objects: construction.objects),
+    ) as ToolCommitted).command.apply(construction);
+    final under = FreePoint(id: 'u', position: const Vec2(120, -90));
+    final rim = FreePoint(id: 'v', position: const Vec2(160, -90));
+    construction
+      ..add(under)
+      ..add(rim)
+      ..add(CircleCenterPoint(id: 'ring', center: under, onCircle: rim));
+    await expectSceneGolden(
+      tester,
+      construction: construction,
+      theme: AppTheme.light(),
+      golden: 'hidden_curves_light',
       viewport: fittedViewport(
         construction.objects,
         canvasSize,

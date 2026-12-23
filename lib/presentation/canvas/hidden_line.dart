@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 /// A face that can hide what is behind it: its outline on the screen,
@@ -5,54 +6,88 @@ import 'dart:ui';
 /// nearer the viewer, as `CanvasViewport.depthOf`).
 typedef Occluder = ({List<Offset> loop, double Function(Offset point) depth});
 
-/// The parts of a stroke that a face hides (intent 004, milestone 3):
-/// the stretches of the segment from [a] to [b], as parameter intervals
-/// in `[0, 1]`, that lie behind some face of [faces]. Sorted, merged,
-/// empty when nothing hides it.
+/// Something that hides the ink behind it (intent 004, milestone 5): a
+/// flat face of a solid, or a round solid whole.
 ///
-/// **The rule is per point**: a point of ink is hidden when some face is
-/// in front of it along the view direction — its screen position is
-/// inside the face's outline and its depth is less than the face's
-/// there, by more than [margin]. Nothing is assumed about the solid the
-/// face belongs to, so a solid that is not convex, and two solids one
-/// behind the other, need no rule of their own.
+/// **It is asked two questions**, and nothing else is known about it.
+/// Whether it hides a point of space; and where, along a straight
+/// stroke, that answer might change. The rule the first one states is
+/// milestone 3's, per point: ink is hidden when this is in front of it
+/// along the view. How much must be in front is the *margin*, and it is
+/// a length of solid along the view, in the units of
+/// `CanvasViewport.depthOf`: for a flat face that is how far the face's
+/// plane is in front of the point, the number it always was, and for a
+/// round solid it is the length of the view ray from the point towards
+/// the viewer that runs inside the solid. That is what leaves ink *on*
+/// a curved surface seen on the near side and hidden on the far side,
+/// with the change at the outline, where the length goes to nothing.
+/// DECISIONS §"Hidden ink is asked of the occluder".
+abstract interface class Hider {
+  /// A box on the screen outside which this hides nothing.
+  Rect get bounds;
+
+  /// Whether the point of space seen at [point] on the screen, at camera
+  /// [depth], has more than [margin] of this in front of it.
+  bool hides(Offset point, double depth, double margin);
+
+  /// Adds to [cuts] every parameter in (0, 1) of the stroke from [a] to
+  /// [b], at depths [depthA] and [depthB], where [hides] might change
+  /// its answer; between two neighbours it does not. False, with nothing
+  /// added, when no point of the stroke is hidden.
+  bool cutsAlong(
+    Offset a,
+    Offset b,
+    double depthA,
+    double depthB,
+    double margin,
+    List<double> cuts,
+  );
+}
+
+/// A flat face as a [Hider].
 ///
-/// Under a parallel projection depth runs linearly along a segment and
-/// affinely over a flat face, so along the segment the answer can change
-/// only where the segment crosses an edge of the face's outline or
-/// passes through its plane. Those are found, and each stretch between
-/// two of them is decided at its middle.
-///
-/// [margin] is what keeps an edge of a face, and anything drawn in a
-/// face, from being hidden by that face: it lies *in* the plane, and
-/// rounding would otherwise put half of it behind. It is a tolerance on
-/// where ink goes and not on the figure.
-List<(double, double)> hiddenIntervals(
-  Offset a,
-  Offset b,
-  double depthA,
-  double depthB,
-  Iterable<Occluder> faces, {
-  required double margin,
-}) {
-  final hidden = <(double, double)>[];
-  final along = b - a;
-  for (final face in faces) {
+/// Under a parallel projection depth runs linearly along a stroke and
+/// affinely over a flat face, so along the stroke the answer can change
+/// only where it crosses an edge of the face's outline or passes
+/// through its plane.
+class FaceHider implements Hider {
+  FaceHider(this.face);
+
+  final Occluder face;
+
+  @override
+  late final Rect bounds = _boundsOf(face.loop);
+
+  @override
+  bool hides(Offset point, double depth, double margin) =>
+      face.loop.length >= 3 &&
+      face.depth(point) - depth - margin > 0 &&
+      _inside(face.loop, point);
+
+  @override
+  bool cutsAlong(
+    Offset a,
+    Offset b,
+    double depthA,
+    double depthB,
+    double margin,
+    List<double> cuts,
+  ) {
     final loop = face.loop;
     if (loop.length < 3) {
-      continue;
+      return false;
     }
-    // How far the face is in front of the segment at each end, past the
+    // How far the face is in front of the stroke at each end, past the
     // margin; linear in between.
     final g0 = face.depth(a) - depthA - margin;
     final g1 = face.depth(b) - depthB - margin;
     if (g0 <= 0 && g1 <= 0) {
-      continue;
+      return false;
     }
-    final cuts = <double>[0, 1];
     if ((g0 > 0) != (g1 > 0)) {
       cuts.add(g0 / (g0 - g1));
     }
+    final along = b - a;
     for (var i = 0; i < loop.length; i++) {
       final p = loop[i];
       final edge = loop[(i + 1) % loop.length] - p;
@@ -67,6 +102,155 @@ List<(double, double)> hiddenIntervals(
         cuts.add(t);
       }
     }
+    return true;
+  }
+}
+
+/// A sphere as a [Hider], whole: not its near half as a face, because
+/// ink inside it is hidden too, by the part of it in front.
+///
+/// On the screen it is a disc about [centre] of [radius] pixels; its
+/// centre is at camera [depth], and [scale] is the pixels in one unit
+/// of depth (a parallel projection has one scale). Under a point of the
+/// disc at distance ρ from the middle the sphere runs from depth
+/// `depth − h` to `depth + h`, with `h = √(radius² − ρ²) / scale`, and
+/// what it puts in front of a point at depth `d` there is the length of
+/// that stretch above `d`.
+class SphereHider implements Hider {
+  SphereHider({
+    required this.centre,
+    required this.radius,
+    required this.depth,
+    required this.scale,
+  });
+
+  final Offset centre;
+  final double radius;
+  final double depth;
+  final double scale;
+
+  @override
+  late final Rect bounds = Rect.fromCircle(center: centre, radius: radius);
+
+  /// The length of the sphere along the view in front of a point: zero
+  /// outside the disc and for a point on the near surface or nearer.
+  double inFrontOf(Offset point, double pointDepth) {
+    final reach = radius * radius - (point - centre).distanceSquared;
+    if (reach <= 0) {
+      return 0;
+    }
+    final h = math.sqrt(reach) / scale;
+    return math.max(0, depth + h - math.max(pointDepth, depth - h));
+  }
+
+  @override
+  bool hides(Offset point, double depth, double margin) =>
+      inFrontOf(point, depth) > margin;
+
+  @override
+  bool cutsAlong(
+    Offset a,
+    Offset b,
+    double depthA,
+    double depthB,
+    double margin,
+    List<double> cuts,
+  ) {
+    // The answer changes where the stroke crosses the outline on the
+    // screen, and where it passes through the near surface, taken the
+    // margin deeper. Each is a quadratic in the stroke's parameter. (A
+    // third place, where the sphere is thinner than the margin just
+    // inside its outline, is the outline to thirteen places.)
+    final from = a - centre;
+    final along = b - a;
+    final aa = along.distanceSquared;
+    final fa = from.dx * along.dx + from.dy * along.dy;
+    final ff = from.distanceSquared;
+    final before = cuts.length;
+    _addRoots(aa, fa, ff - radius * radius, cuts);
+    // Depth in pixels, so that the three coordinates share a unit.
+    final z0 = (depthA - (depth - margin)) * scale;
+    final dz = (depthB - depthA) * scale;
+    _addRoots(aa + dz * dz, fa + z0 * dz, ff + z0 * z0 - radius * radius, cuts);
+    // With no crossing at all the stroke is in one state throughout,
+    // and its start says which.
+    return cuts.length > before || hides(a, depthA, margin);
+  }
+
+  /// The roots in (0, 1) of `p·t² + 2·q·t + r`, added to [cuts].
+  static void _addRoots(double p, double q, double r, List<double> cuts) {
+    if (p <= 0) {
+      return;
+    }
+    final discriminant = q * q - p * r;
+    if (discriminant <= 0) {
+      return;
+    }
+    final root = math.sqrt(discriminant);
+    // The stable pair: no subtraction of near-equal numbers.
+    final big = q >= 0 ? -q - root : -q + root;
+    final t1 = big / p;
+    if (t1 > 0 && t1 < 1) {
+      cuts.add(t1);
+    }
+    if (big != 0) {
+      final t2 = r / big;
+      if (t2 > 0 && t2 < 1) {
+        cuts.add(t2);
+      }
+    }
+  }
+}
+
+Rect _boundsOf(List<Offset> points) {
+  if (points.isEmpty) {
+    return Rect.zero;
+  }
+  var left = points.first.dx;
+  var right = left;
+  var top = points.first.dy;
+  var bottom = top;
+  for (final p in points.skip(1)) {
+    left = math.min(left, p.dx);
+    right = math.max(right, p.dx);
+    top = math.min(top, p.dy);
+    bottom = math.max(bottom, p.dy);
+  }
+  return Rect.fromLTRB(left, top, right, bottom);
+}
+
+/// The parts of a stroke that something hides: the stretches of the
+/// segment from [a] to [b], as parameter intervals in `[0, 1]`, that
+/// some one of [hiders] hides. Sorted, merged, empty when nothing hides
+/// it.
+///
+/// **The rule is per point**, and each hider states it for itself (see
+/// [Hider]). Nothing is assumed about the solid a face belongs to, so a
+/// solid that is not convex, and two solids one behind the other, need
+/// no rule of their own. Each hider says where along the stroke its
+/// answer might change, and each stretch between two such places is
+/// decided at its middle.
+///
+/// [margin] is what keeps an edge of a face, and anything drawn in a
+/// face or on a round surface, from being hidden by what it lies in:
+/// rounding would otherwise put half of it behind. It is a tolerance on
+/// where ink goes and not on the figure.
+List<(double, double)> hiddenBehind(
+  Offset a,
+  Offset b,
+  double depthA,
+  double depthB,
+  Iterable<Hider> hiders, {
+  required double margin,
+}) {
+  final hidden = <(double, double)>[];
+  final along = b - a;
+  final rise = depthB - depthA;
+  for (final hider in hiders) {
+    final cuts = <double>[0, 1];
+    if (!hider.cutsAlong(a, b, depthA, depthB, margin, cuts)) {
+      continue;
+    }
     cuts.sort();
     for (var i = 0; i + 1 < cuts.length; i++) {
       final from = cuts[i];
@@ -75,11 +259,28 @@ List<(double, double)> hiddenIntervals(
         continue;
       }
       final middle = (from + to) / 2;
-      if (g0 + (g1 - g0) * middle > 0 && _inside(loop, a + along * middle)) {
+      if (hider.hides(a + along * middle, depthA + rise * middle, margin)) {
         hidden.add((from, to));
       }
     }
   }
+  return _merged(hidden);
+}
+
+/// [hiddenBehind] for flat faces given as they are collected: what
+/// milestone 3 called the parts of a stroke that a face hides.
+List<(double, double)> hiddenIntervals(
+  Offset a,
+  Offset b,
+  double depthA,
+  double depthB,
+  Iterable<Occluder> faces, {
+  required double margin,
+}) => hiddenBehind(a, b, depthA, depthB, [
+  for (final face in faces) FaceHider(face),
+], margin: margin);
+
+List<(double, double)> _merged(List<(double, double)> hidden) {
   if (hidden.length < 2) {
     return hidden;
   }
@@ -96,6 +297,132 @@ List<(double, double)> hiddenIntervals(
     }
   }
   return merged;
+}
+
+/// A point of ink: where it is on the screen and its camera depth.
+typedef InkPoint = ({Offset point, double depth});
+
+/// The parts of a curve that something hides (intent 004, milestone 5):
+/// parameter intervals in `[0, 1]` of the curve [at], sorted and merged.
+///
+/// **Hidden-ness is decided at points of the curve, never of a chord.**
+/// A chord of a circle drawn on a sphere sags inside the sphere, and
+/// every point of it has some of the sphere in front: tested by its
+/// chords, the near half of the circle would be hidden too. So the
+/// curve is asked for exact points at [steps] equal steps of its
+/// parameter, each is decided as a point, and where two neighbours
+/// differ the change is found by bisection *on the curve* until the two
+/// sides are within [resolution] pixels on the screen.
+///
+/// With [chords] the curve is the polygon through its sample points
+/// and nothing finer is known: a sampled conic, a locus. Each chord is
+/// then a straight stroke and is cut exactly, as [hiddenBehind] cuts
+/// one, so that a long chord passing behind a small face is not missed
+/// between two samples. Such a curve does not lie on a round surface,
+/// which is what the first rule is for.
+///
+/// Between two samples in the same state a curve given by parameter is
+/// taken to stay in it, so something narrower than a step, crossed
+/// between two samples, is missed. The steps are a few pixels.
+///
+/// [samples], when given, are the curve's points at its steps, both
+/// ends included, already worked out.
+List<(double, double)> hiddenAlongCurve(
+  InkPoint Function(double u) at,
+  int steps,
+  Iterable<Hider> hiders, {
+  required double margin,
+  bool chords = false,
+  double resolution = hiddenCurveResolutionPx,
+  List<InkPoint>? samples,
+}) {
+  // The point at step [i]: from [samples] when the caller has them.
+  InkPoint step(int i) =>
+      samples != null ? samples[i] : at(i >= steps ? 1.0 : i / steps);
+
+  final hidden = <(double, double)>[];
+  if (steps < 1 || hiders.isEmpty) {
+    return hidden;
+  }
+  if (chords) {
+    var from = step(0);
+    for (var i = 0; i < steps; i++) {
+      final to = step(i + 1);
+      for (final (a, b) in hiddenBehind(
+        from.point,
+        to.point,
+        from.depth,
+        to.depth,
+        hiders,
+        margin: margin,
+      )) {
+        // Whole chords join their neighbours exactly: the end of one
+        // and the start of the next are the same number.
+        hidden.add((
+          a == 0 ? i / steps : (i + a) / steps,
+          b == 1 ? (i + 1) / steps : (i + b) / steps,
+        ));
+      }
+      from = to;
+    }
+    return _merged(hidden);
+  }
+  bool hiddenAt(InkPoint p) {
+    for (final hider in hiders) {
+      if (hider.hides(p.point, p.depth, margin)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Where between [lo] and [hi], which differ, the state changes.
+  double change(double lo, InkPoint atLo, bool stateLo, double hi) {
+    var low = lo;
+    var high = hi;
+    var lowPoint = atLo.point;
+    var highPoint = at(hi).point;
+    for (var i = 0; i < 48; i++) {
+      if ((highPoint - lowPoint).distance <= resolution) {
+        break;
+      }
+      final middle = (low + high) / 2;
+      if (middle <= low || middle >= high) {
+        break;
+      }
+      final p = at(middle);
+      if (hiddenAt(p) == stateLo) {
+        low = middle;
+        lowPoint = p.point;
+      } else {
+        high = middle;
+        highPoint = p.point;
+      }
+    }
+    return (low + high) / 2;
+  }
+
+  var previous = step(0);
+  var state = hiddenAt(previous);
+  var since = 0.0;
+  for (var i = 1; i <= steps; i++) {
+    final u = i == steps ? 1.0 : i / steps;
+    final p = step(i);
+    final next = hiddenAt(p);
+    if (next != state) {
+      final turn = change((i - 1) / steps, previous, state, u);
+      if (state) {
+        hidden.add((since, turn));
+      }
+      since = turn;
+      state = next;
+    }
+    previous = p;
+  }
+  if (state) {
+    hidden.add((since, 1));
+  }
+  return hidden;
 }
 
 /// [hidden] with every stretch shorter than [least] — hidden or seen —
@@ -181,6 +508,10 @@ bool _inside(List<Offset> polygon, Offset p) {
   }
   return inside;
 }
+
+/// How closely, in pixels, the place where a curve passes behind
+/// something is found.
+const double hiddenCurveResolutionPx = 0.25;
 
 /// The dash period, in pixels, of a hidden stretch of a stroke that is
 /// solid where it is seen.

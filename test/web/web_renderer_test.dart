@@ -7,7 +7,10 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regula/application/providers/viewport_provider.dart';
 import 'package:regula/domain/construction/construction.dart';
+import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/prism.dart';
+import 'package:regula/domain/construction/objects/sphere.dart';
+import 'package:regula/domain/construction/objects/sphere_section_circle.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/projective/space/plane_frame.dart';
@@ -368,6 +371,127 @@ void main() {
         }
       }
       expect((back, front), (3, 9));
+    });
+  });
+
+  // Intent 004, milestone 5: hidden curves. Where a circle on a sphere
+  // passes to the far side is our arithmetic and is tested on the VM;
+  // that the far half comes out as dashes of a polygon of short steps,
+  // over the sphere's tint, and the near half as an unbroken stroke, is
+  // the renderer's.
+  group('a sphere and its equator seen obliquely', () {
+    test('the far half of the equator is dashed over the tint and the '
+        'near half is whole', () async {
+      const canvasSize = Size(400, 400);
+      final c = Construction();
+      final o = FreePoint(id: 'o', position: Vec2.zero);
+      final r = FreePoint(id: 'r', position: const Vec2(120, 0));
+      final sphere = Sphere(id: 'ball', centre: o, through: r);
+      c
+        ..add(o)
+        ..add(r)
+        ..add(sphere)
+        ..add(SphereSectionCircle(id: 'equator', sphere: sphere));
+      // The centre in the middle of the canvas.
+      const tilt = 1.0;
+      const rotation = -0.5;
+      final uy = -200 / math.cos(tilt);
+      final camera = CanvasViewport(
+        ViewportState(
+          pan: Vec2(
+            -(200 * math.cos(rotation) + uy * math.sin(rotation)),
+            200 * math.sin(rotation) - uy * math.cos(rotation),
+          ),
+          tilt: tilt,
+          rotation: rotation,
+        ),
+      );
+      expect(
+        (camera.spaceToScreen(Vec3.zero) - const Offset(200, 200)).distance,
+        lessThan(1e-9),
+      );
+
+      final recorder = PictureRecorder();
+      GeometryPainter(
+        construction: c,
+        viewport: camera,
+        revision: 0,
+        defaultColor: const Color(0xFF000000),
+        selectionColor: const Color(0xFF0000FF),
+        selectedIds: const {},
+        highlightedIds: const {},
+      ).paint(Canvas(recorder), canvasSize);
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(400, 400);
+      final data = (await image.toByteData())!;
+      picture.dispose();
+      image.dispose();
+      int alphaAt(Offset at) {
+        var strongest = 0;
+        for (var dy = -1; dy <= 1; dy++) {
+          for (var dx = -1; dx <= 1; dx++) {
+            final x = at.dx.round() + dx;
+            final y = at.dy.round() + dy;
+            strongest = math.max(
+              strongest,
+              data.getUint8((y * 400 + x) * 4 + 3),
+            );
+          }
+        }
+        return strongest;
+      }
+
+      // The tint alone, inside the outline and off every stroke.
+      final tint = alphaAt(
+        camera.spaceToScreen(Vec3.zero) + const Offset(0, 90),
+      );
+      expect(tint, inInclusiveRange(10, 100));
+
+      final middle = camera.depthOf(Vec3.zero);
+      final dot = camera.spaceToScreen(const Vec3(120, 0, 0));
+      var nearSamples = 0;
+      var nearStrong = 0;
+      var farSamples = 0;
+      var farFaint = 0;
+      var farStrong = 0;
+      var farRuns = 0;
+      var previous = false;
+      const samples = 720;
+      for (var k = 0; k < samples; k++) {
+        final turn = 2 * math.pi * k / samples;
+        final point = Vec3(120 * math.cos(turn), 120 * math.sin(turn), 0);
+        final at = camera.spaceToScreen(point);
+        // Clear of the point the sphere goes through, and of the two
+        // places the equator meets the outline: it is tangent to the
+        // outline there, and stays within the three pixels this reads
+        // over for about fifteen degrees either side.
+        final depth = camera.depthOf(point) - middle;
+        if ((at - dot).distance < 10 || depth.abs() < 30) {
+          previous = false;
+          continue;
+        }
+        final alpha = alphaAt(at);
+        if (depth > 0) {
+          nearSamples += 1;
+          if (alpha > 200) nearStrong += 1;
+        } else {
+          farSamples += 1;
+          final inked = alpha > 110;
+          if (alpha > 200) farStrong += 1;
+          if (!inked) farFaint += 1;
+          if (inked && !previous) farRuns += 1;
+          previous = inked;
+        }
+      }
+      expect(nearSamples, greaterThan(200));
+      expect(farSamples, greaterThan(200));
+      // The near half: the full stroke at every sample.
+      expect(nearStrong, nearSamples);
+      // The far half: dashes at the hidden opacity, with the tint
+      // showing between them.
+      expect(farStrong, 0);
+      expect(farFaint / farSamples, inInclusiveRange(0.08, 0.6));
+      expect(farRuns, greaterThanOrEqualTo(8));
     });
   });
 }
