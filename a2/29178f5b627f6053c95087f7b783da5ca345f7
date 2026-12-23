@@ -1,0 +1,25 @@
+lib/domain/tools/intersection_tool.dart
+  s_8f6e51720f1895::t_300b8fc55b53b8 8,10-11,15,78-81,92-117,274-325
+lib/domain/tools/section_tool.dart
+  s_8f6e51720f1895::t_5903cd04595b12 5-6,30,45,48,51,60-77,90-110,132-137
+lib/domain/tools/sphere_tool.dart
+  s_8f6e51720f1895::t_802d148be42799 1-34
+test/domain/tools/sphere_tools_test.dart
+  s_8f6e51720f1895::t_d77e83bcce0f78 1-325
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a229178f5b627f6053c95087f7b783da5ca345f7",
+  "prompts": {},
+  "sessions": {
+    "s_8f6e51720f1895": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_8f6e51720f1895",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
