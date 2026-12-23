@@ -1,6 +1,6 @@
 # Intent: the 3D controls are where you look for them
 
-Author: SLevantis, drafted with Claude · Status: draft 2026-12-23, awaiting acceptance
+Author: SLevantis, drafted with Claude · Status: accepted 2026-12-23, with all four items in
 
 ## Problem
 
@@ -43,8 +43,8 @@ The app bar already has a rule against this, written beside the style button in 
 - **Camera moves stay outside undo**, and are not saved.
 - **2D drawing is unchanged**, and the existing goldens stay identical.
 
-## Questions for acceptance
+## Answered at acceptance (2026-12-23)
 
-1. **How often does the hint show?** Proposed: each time 3D is entered, until the user has orbited once; that is then remembered on the device.
-2. **Is the switch always on the canvas, also for someone who only works in 2D?** Proposed: yes, since a control that hides is the problem being fixed.
-3. **Is the animation (item 4) in?** It is the one part that is polish rather than a fix. Proposed: yes, built last.
+- **The hint shows each time 3D is entered until the user has orbited once**, which is then remembered on the device.
+- **The switch is always on the canvas**, also for someone who only works in 2D: a control that hides is the problem being fixed.
+- **The animation is in**, built last.
