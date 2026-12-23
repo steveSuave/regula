@@ -1,0 +1,21 @@
+lib/presentation/canvas/hidden_line.dart
+  s_8fb73bac4c53e8::t_911bd8520f0b7d 111-206
+test/presentation/canvas/hidden_behind_test.dart
+  s_8fb73bac4c53e8::t_c61133869d8f65 125-333
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cf6fc4fe03b545d86727c0dfce305ad4b290981e",
+  "prompts": {},
+  "sessions": {
+    "s_8fb73bac4c53e8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_8fb73bac4c53e8",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
