@@ -118,6 +118,21 @@ List<InkCurve>? curveInkOf(
             );
           }, closed: true),
         ];
+      case DiscSolidShape():
+        // Its grazing generators: straight, and cut exactly.
+        return [
+          for (final (from, to) in outlineGenerators(
+            shape,
+            viewport.towardsViewer,
+          ))
+            InkCurve.through([
+              (
+                point: viewport.spaceToScreen(from),
+                depth: viewport.depthOf(from),
+              ),
+              (point: viewport.spaceToScreen(to), depth: viewport.depthOf(to)),
+            ]),
+        ];
     }
   }
   if (object is GeoAngle && drawnInSpace(object)) {

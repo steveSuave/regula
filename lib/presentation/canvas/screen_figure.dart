@@ -58,6 +58,10 @@ Vec3? spaceLabelAnchor(GeoObject object) => switch (object) {
   // It hangs from the surface instead, up and to one side.
   GeoRoundSolid(shape: SphereShape(:final centre, :final radius)) =>
     centre + const Vec3(0.6, 0, 0.8) * radius,
+  // A cone's and a cylinder's hang half way up the rise, off the axis:
+  // the centre of the base has its own name, and so may the far point.
+  GeoRoundSolid(shape: final DiscSolidShape shape) =>
+    shape.centre + shape.rise * 0.5 + shape.u * (0.6 * shape.radius),
   GeoSolid(:final spaceCentre?) => spaceCentre,
   _ => null,
 };
@@ -142,6 +146,11 @@ List<Vec3>? spaceAngleMarker(CanvasViewport viewport, GeoAngle object) {
   ];
 }
 
+/// How far behind a round solid's surface, as a fraction of the depth
+/// there, a flat end may be computed and still be the surface: the two
+/// are the same number by different routes.
+const double faceSurfaceSlack = 1e-9;
+
 /// The foreshortening below which a line of space is too nearly end-on
 /// to pick a point of: the edge-on floor of a plane, for a line.
 const double spaceLineAxisFloor = 0.05;
@@ -181,6 +190,11 @@ class ScreenInk {
 
   /// The face of a solid under [p] that is nearest the viewer, as an
   /// index into [faces], or null when [p] is over none.
+  ///
+  /// A round solid has a curved side as well as its flat ends, and the
+  /// side may be what is under [p]: a cone seen from above shows no
+  /// base. Its [fillDepth] is the depth of its surface there, and a
+  /// face deeper than that is behind the side and is not the one.
   int? faceAt(Offset p) {
     int? best;
     var bestDepth = double.negativeInfinity;
@@ -192,6 +206,13 @@ class ScreenInk {
       if (depth > bestDepth) {
         bestDepth = depth;
         best = i;
+      }
+    }
+    final surface = fillDepth;
+    if (best != null && surface != null && fill != null) {
+      final near = surface(p);
+      if (bestDepth < near - faceSurfaceSlack * (1 + near.abs())) {
+        return null;
       }
     }
     return best;
@@ -524,6 +545,27 @@ void _spaceInk(
           ink.fill = chain;
           ink.fillDepth = (pointer) =>
               sphereDepthUnder(viewport, shape, pointer);
+        case DiscSolidShape():
+          // The grazing generators are its strokes; its picture is the
+          // region; and its flat ends are faces, each a loop with the
+          // depth of its plane, as a polyhedron's are.
+          for (final (from, to) in outlineGenerators(
+            shape,
+            viewport.towardsViewer,
+          )) {
+            stroke(from, to);
+          }
+          ink.fill = discSolidRegion(viewport, shape);
+          ink.fillDepth = (pointer) =>
+              roundSpanUnder(viewport, shape, pointer)?.near ??
+              viewport.depthOf(shape.centre);
+          for (var face = 0; face < object.faceCount; face++) {
+            final rim = rimPoints(shape, far: face != 0);
+            ink.faces.add((
+              loop: [for (final p in rim) viewport.spaceToScreen(p)],
+              depth: _depthOver(viewport, rim),
+            ));
+          }
       }
     case GeoPlane():
       final corners = planePatch(

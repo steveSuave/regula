@@ -10,6 +10,7 @@ import '../../domain/math/vec3.dart';
 import '../../domain/projective/conic_matrix.dart';
 import '../../domain/projective/conic_shape.dart';
 import 'canvas_viewport.dart';
+import 'round_outline.dart';
 
 /// Screen pixels kept free around a fitted construction.
 const double fitMarginPx = 48;
@@ -232,7 +233,23 @@ List<({Vec3 centre, double radius})> visibleBalls(
         SphereShape(:final centre, :final radius) => [
           (centre: centre, radius: radius),
         ],
-        null => const <({Vec3 centre, double radius})>[],
+        DiscSolidShape() || null => const <({Vec3 centre, double radius})>[],
+      },
+];
+
+/// Points that bound the visible cones and cylinders: round each end's
+/// rim, and a cone's apex. A ball round one would be far too large, and
+/// its base's circle and far point alone miss a cylinder's far rim.
+List<Vec3> roundSolidExtents(Iterable<GeoObject> objects) => [
+  for (final object in objects)
+    if (object is GeoRoundSolid && object.attributes.visible)
+      ...switch (object.shape) {
+        final ConeShape cone => [...rimPoints(cone, samples: 32), cone.far],
+        final CylinderShape solid => [
+          ...rimPoints(solid, samples: 32),
+          ...rimPoints(solid, far: true, samples: 32),
+        ],
+        SphereShape() || null => const <Vec3>[],
       },
 ];
 
@@ -241,7 +258,7 @@ List<({Vec3 centre, double radius})> visibleBalls(
 /// figure. What the camera turns about.
 Vec3? figureCentre(Iterable<GeoObject> objects) {
   final bounds = visibleWorldBounds(objects);
-  final lifted = liftedPositions(objects);
+  final lifted = [...liftedPositions(objects), ...roundSolidExtents(objects)];
   final balls = visibleBalls(objects);
   if (bounds == null && lifted.isEmpty && balls.isEmpty) {
     return null;
@@ -344,7 +361,7 @@ ViewportState? fittedViewport(
   double rotation = 0,
   double tilt = 0,
 }) {
-  final lifted = liftedPositions(objects);
+  final lifted = [...liftedPositions(objects), ...roundSolidExtents(objects)];
   final balls = visibleBalls(objects);
   if (lifted.isNotEmpty || balls.isNotEmpty) {
     return _fittedInSpace(

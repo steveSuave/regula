@@ -648,7 +648,7 @@ class GeometryPainter extends CustomPainter {
       final alpha =
           (object.attributes.fillAlpha ?? 2 * solidFaceAlpha) *
           (hidden ? _hiddenAlpha : 1.0);
-      final region = _roundOutlinePath(shape);
+      final region = _roundRegionPath(shape);
       patches.add((
         depth: viewport.depthOf(object.spaceCentre!),
         path: region,
@@ -1172,8 +1172,12 @@ class GeometryPainter extends CustomPainter {
     if (object is GeoRoundSolid) {
       final shape = object.shape;
       if (shape != null) {
+        // The halo and the highlight go round the whole picture; the
+        // stroke is the outline proper.
         direct.drawPath(
-          _roundOutlinePath(shape),
+          pointRadiusExtra > 0
+              ? _roundRegionPath(shape)
+              : _roundOutlinePath(shape),
           paint..style = PaintingStyle.stroke,
           dashPeriod: dashPeriod,
         );
@@ -1209,15 +1213,40 @@ class GeometryPainter extends CustomPainter {
     }
   }
 
-  /// The outline of a round solid on the screen, closed: what its fill
-  /// fills and its stroke strokes.
-  Path _roundOutlinePath(RoundShape shape) {
+  /// The region of the screen a round solid covers, closed: what its
+  /// tint fills and its halo goes round.
+  Path _roundRegionPath(RoundShape shape) {
     switch (shape) {
       case SphereShape():
         final outline = sphereOutline(viewport, shape);
         return Path()..addOval(
           Rect.fromCircle(center: outline.centre, radius: outline.radius),
         );
+      case DiscSolidShape():
+        return Path()..addPolygon(discSolidRegion(viewport, shape), true);
+    }
+  }
+
+  /// What a round solid strokes of itself: a sphere its outline, a cone
+  /// or a cylinder its two grazing generators, when the view has any.
+  /// Their ends' circles are objects beside them and stroke themselves.
+  Path _roundOutlinePath(RoundShape shape) {
+    switch (shape) {
+      case SphereShape():
+        return _roundRegionPath(shape);
+      case DiscSolidShape():
+        final path = Path();
+        for (final (from, to) in outlineGenerators(
+          shape,
+          viewport.towardsViewer,
+        )) {
+          final a = viewport.spaceToScreen(from);
+          final b = viewport.spaceToScreen(to);
+          path
+            ..moveTo(a.dx, a.dy)
+            ..lineTo(b.dx, b.dy);
+        }
+        return path;
     }
   }
 
@@ -1299,6 +1328,29 @@ class GeometryPainter extends CustomPainter {
             own[object.id] = hider;
             span(outline.depth + shape.radius);
             span(outline.depth - shape.radius);
+          case final DiscSolidShape shape:
+            // A flat one hides nothing, as a flat pyramid hides
+            // nothing: it has no inside.
+            if (shape.height == 0) {
+              break;
+            }
+            final hider = RoundHider(
+              viewport,
+              shape,
+              discSolidRegion(viewport, shape),
+            );
+            hiders.add(hider);
+            own[object.id] = hider;
+            rimPoints(shape, samples: 8).map(viewport.depthOf).forEach(span);
+            if (shape is CylinderShape) {
+              rimPoints(
+                shape,
+                far: true,
+                samples: 8,
+              ).map(viewport.depthOf).forEach(span);
+            } else {
+              span(viewport.depthOf(shape.far));
+            }
         }
       }
     }

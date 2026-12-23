@@ -684,6 +684,14 @@ abstract class GeoSolid extends GeoObject {
   /// the face's plane looks for it. Null while undefined.
   Vec3? faceAnchor(int index);
 
+  /// The sheet flat face [index] already lies in, when the solid stands
+  /// on something drawn in one: a cone's base is the sheet its circle
+  /// is on (intent 004, milestone 5). Null for a face that is no sheet
+  /// until a `FacePlane` makes it one, which is every face of a
+  /// polyhedron. A tap on such a face makes that sheet the place to
+  /// work, and puts no second plane beside it.
+  Sheet? faceSheet(int index) => null;
+
   @override
   Sheet get sheet => Sheet.none;
 }
