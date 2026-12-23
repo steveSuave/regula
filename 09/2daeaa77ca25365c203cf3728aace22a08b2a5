@@ -1,0 +1,21 @@
+intent/009-3d-controls/intent.md
+  s_fd318e3016862e::t_9cea661a5a7dac 1-50
+intent/README.md
+  s_fd318e3016862e::t_dbd6ae9b42624d 15,19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "092daeaa77ca25365c203cf3728aace22a08b2a5",
+  "prompts": {},
+  "sessions": {
+    "s_fd318e3016862e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_fd318e3016862e",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
