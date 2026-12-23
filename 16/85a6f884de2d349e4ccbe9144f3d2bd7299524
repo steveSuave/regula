@@ -1,0 +1,41 @@
+lib/application/persistence/construction_codec.dart
+  s_8fa506ff4445f5::t_7253f7c404a780 18-19,75,506-520,585-587,749-754,875-891
+lib/domain/tools/plane_target.dart
+  s_8fa506ff4445f5::t_67b3bceb816095 48-59
+lib/domain/tools/round_solid_tool.dart
+  s_8fa506ff4445f5::t_5bca9136743ddd 1-268
+lib/domain/tools/section_tool.dart
+  s_8fa506ff4445f5::t_3ccfeb76fcf647 46-52
+lib/domain/tools/tool.dart
+  s_8fa506ff4445f5::t_5e64c376eae0ea 184-193
+lib/main.dart
+  s_8fa506ff4445f5::t_7cb0f71fc35e31 77,1049-1052
+lib/presentation/canvas/active_plane_chip.dart
+  s_8fa506ff4445f5::t_5dd87493742b80 149-154
+lib/presentation/canvas/geometry_canvas.dart
+  s_8fa506ff4445f5::t_6fb095f58bc231 1281-1287
+lib/presentation/panels/object_kind_label.dart
+  s_8fa506ff4445f5::t_35f8e39bd84681 11-12,56,84,154-155
+lib/presentation/panels/toolbar.dart
+  s_8fa506ff4445f5::t_19c48fd96efafc 71,290,889-898
+lib/presentation/shortcuts/shortcut_table.dart
+  s_8fa506ff4445f5::t_2b6d1ca7edb809 78-79,923-934
+test/domain/tools/round_solid_tool_test.dart
+  s_8fa506ff4445f5::t_ed8322247d2935 1-406
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1685a6f884de2d349e4ccbe9144f3d2bd7299524",
+  "prompts": {},
+  "sessions": {
+    "s_8fa506ff4445f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_8fa506ff4445f5",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
