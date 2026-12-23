@@ -1,0 +1,29 @@
+intent/004-stereometry/intent.md
+  s_9fd06717cc62aa::t_e1130b7d8876ae 79
+intent/004-stereometry/m5-round-solids/plan.md
+  s_9fd06717cc62aa::t_4ec5ee1a9c44db 3,94-122
+intent/004-stereometry/m5-round-solids/spec.md
+  s_9fd06717cc62aa::t_0d6461d1b96bd4 3,173-175,197-204
+intent/README.md
+  s_9fd06717cc62aa::t_2f2e40c7a98fc1 10,17
+lib/presentation/canvas/screen_figure.dart
+  s_9fd06717cc62aa::t_f3cbb76b306053 56-60
+test/presentation/canvas/round_solids_view_test.dart
+  s_9fd06717cc62aa::t_3a014c0325666d 131-136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bcaae176ad4c3529419dcc969b2c89c9824ece4b",
+  "prompts": {},
+  "sessions": {
+    "s_9fd06717cc62aa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_9fd06717cc62aa",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
