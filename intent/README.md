@@ -14,7 +14,19 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 
 ## Where the next session starts
 
-**No intent is open.** Intent 004 (stereometry) closed 2026-12-23 with its fifth milestone. What it left for later is listed under "Not in this milestone" in the [milestone 5 spec](004-stereometry/m5-round-solids/spec.md): the plane section of a cone or a cylinder, a line's meet with either, surface areas, sphere ∩ sphere. Each starts as a new intent.
+**No intent is open.** Intent 004 (stereometry) closed 2026-12-23 with its fifth milestone. The next session drafts a new intent from the candidates below, for the user to accept; the first is the recommended one.
+
+## Candidates for the next intent
+
+What intent 004 left for later. None is an intent yet: each needs an `intent.md` accepted before a spec. The full list, with the reasons each waited, is under "Not in this milestone" and "Still open" in the [milestone 5 spec](004-stereometry/m5-round-solids/spec.md).
+
+| Candidate | What exists today |
+|---|---|
+| **The plane section of a cone or a cylinder**, and a line's meet with either | The Section tool refuses both solids with "A plane cannot cut a cone or a cylinder yet" (`ScopeRefusal.noRoundSection`). The section is a piece of a conic closed by chords where the plane leaves through an end. `DiscSolidShape.span` already gives a line's stretch inside either solid |
+| **Surface area**: a sphere's, a cone's and a cylinder's lateral and total, and the polyhedra's | Area reads one face of a polyhedron, or a circle. Nothing reads a whole surface |
+| **More spheres**: through four points, on a diameter, of a stated radius, inscribed and circumscribed; the tangent plane at a point; sphere ∩ sphere | A sphere is a centre and a point on it |
+| **A point glued to a sphere's surface** | Not possible: it is two stored numbers, and the invariant names three kinds, each one real. Needs a decision before a spec |
+| **Smaller carries**: a base for a cone or cylinder through a point that lies in the active plane only by construction; the lift chip counting a cone whose base's centre was lifted; labels that land on each other (a volume on a centre); a section in more than one loop; a size control for a plane's patch | Each is recorded in the milestone plans' progress notes |
 
 ## Parked
 
