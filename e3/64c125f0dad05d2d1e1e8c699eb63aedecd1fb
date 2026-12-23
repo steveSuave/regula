@@ -1,0 +1,23 @@
+lib/presentation/canvas/geometry_painter.dart
+  s_6c83dde5d7e740::t_7b230063df11f1 264,1243,1253-1258,1317
+lib/presentation/canvas/hidden_line.dart
+  s_6c83dde5d7e740::t_9e2837c43b0106 1,4-5,11-12,14-49,51-138,141,144-177,185-218
+test/presentation/canvas/hidden_behind_test.dart
+  s_6c83dde5d7e740::t_19d4f1b5821d50 1-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e364c125f0dad05d2d1e1e8c699eb63aedecd1fb",
+  "prompts": {},
+  "sessions": {
+    "s_6c83dde5d7e740": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_6c83dde5d7e740",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
