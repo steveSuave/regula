@@ -1,0 +1,37 @@
+README.md
+  s_d5d56f15ad8e10::t_698e59aabb0784 101-104
+docs/DECISIONS.md
+  s_d5d56f15ad8e10::t_21103f56e39e43 946
+intent/004-stereometry/intent.md
+  s_d5d56f15ad8e10::t_c8934f788562c3 79
+intent/004-stereometry/m5-round-solids/plan.md
+  s_d5d56f15ad8e10::t_f99f05af291113 3,122-140
+intent/004-stereometry/m5-round-solids/spec.md
+  s_d5d56f15ad8e10::t_183200c9104282 205-206
+intent/README.md
+  s_d5d56f15ad8e10::t_6ba73460fbea04 10,17
+lib/presentation/canvas/curve_ink.dart
+  s_d5d56f15ad8e10::t_4fe7bcffcd3f61 64-72
+lib/presentation/canvas/geometry_painter.dart
+  s_d5d56f15ad8e10::t_1857c26da87306 1380
+lib/presentation/canvas/hidden_line.dart
+  s_d5d56f15ad8e10::t_4e1f3df2ab0d88 327-329,337,339-342,348,350,405,410
+test/presentation/canvas/hidden_behind_test.dart
+  s_d5d56f15ad8e10::t_578e39442c3e20 1-2,11,33-38,40-41,43-44,51-66,69,72,74,87-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "952393297bbc6aa97f957128b14e075a9df1ed24",
+  "prompts": {},
+  "sessions": {
+    "s_d5d56f15ad8e10": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_d5d56f15ad8e10",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
