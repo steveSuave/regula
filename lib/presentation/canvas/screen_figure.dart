@@ -53,6 +53,11 @@ Vec3? spaceLabelAnchor(GeoObject object) => switch (object) {
   GeoAngle() => object.spaceAngle?.vertex,
   GeoMeasurement() => object.spaceAnchor,
   GeoPlane() => object.labelAnchor,
+  // A sphere's centre is a point with a name of its own, and the
+  // sphere's would be printed on top of it (seen in the stage A look).
+  // It hangs from the surface instead, up and to one side.
+  GeoRoundSolid(shape: SphereShape(:final centre, :final radius)) =>
+    centre + const Vec3(0.6, 0, 0.8) * radius,
   GeoSolid(:final spaceCentre?) => spaceCentre,
   _ => null,
 };

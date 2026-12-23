@@ -128,6 +128,12 @@ void main() {
     });
   });
 
+  test('a sphere\'s name hangs from its surface, clear of its centre\'s', () {
+    final anchor = spaceLabelAnchor(sphere)!;
+    expect(anchor.distanceTo(const Vec3(100, -80, 40)), closeTo(50, 1e-9));
+    expect(anchor.z, greaterThan(40));
+  });
+
   group('a tap', () {
     final camera = _camera(tilt: oblique);
     late Offset middle;

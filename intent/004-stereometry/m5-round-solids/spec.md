@@ -1,6 +1,6 @@
 # Spec: stereometry milestone 5 — spheres, cones, cylinders
 
-Written 2026-12-23 from [intent](../intent.md) · Status: drafted for approval with the [plan](plan.md)
+Written 2026-12-23 from [intent](../intent.md) · Status: approved 2026-12-23 with the [plan](plan.md)
 
 Milestone 5 of five, and the last. After it a user can put a sphere on a centre and a point, meet it with a line and cut it with a plane; stand a cone or a cylinder on a circle and pull it up; read the volume of each; and see all three as a textbook draws them: an outline, and every curve dashed where something is in front of it. That last part closes the carry milestones 3 and 4 left: a circle on a back face, and a marker arc behind a face, are still drawn whole today.
 
@@ -170,7 +170,9 @@ Not in this milestone, though a textbook asks for them:
 - Surface area: a sphere's, and a cone's and cylinder's lateral and total, with the polyhedra's from milestone 4.
 - A line's meet with a cone or a cylinder.
 
-## Decisions for approval
+## Decisions taken at approval (2026-12-23)
+
+The user approved the plan; each stands as drafted.
 
 1. **Round solids are `GeoSolid`s; the polyhedral members move to `GeoPolyhedron`.** The alternative is an eleventh kind. That touches every exhaustive switch and leaves Volume, Section, selection, hiding and "ground under a planar tap" each to be taught a second kind that means the same thing to them. The cost of this choice is a re-read of every `GeoSolid` site.
 2. **The branch of a line's meet with a sphere is its order along the line**, with no continuation.
@@ -192,3 +194,11 @@ Not in this milestone, though a textbook asks for them:
 - **Cost.** Curve samples × occluders per frame, with a bisection at each change. A textbook figure is small; a long locus behind a sphere is not measured yet.
 - **The branch order is as stable as the line's direction.** A line kind whose direction turns over under a drag swaps the two meets, as it would slide a glued point.
 - **The milestone is three stages**, each shippable: spheres and their meets; hidden curves and round occluders; cones and cylinders.
+
+## Amended while building (2026-12-23)
+
+The plan's progress notes say why; DECISIONS has the settled form.
+
+- **A sphere's cut by the base plane exists**: `SphereSectionCircle.plane` is null for it, and the Section tool reaches it by a tap on bare ground with the sphere held.
+- **`spaceBounds` is not on `GeoSolid`.** Fit reads the round solids' balls in the presentation layer.
+- **A sphere's name hangs from its surface**, not from its centre.

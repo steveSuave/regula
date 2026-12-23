@@ -1,6 +1,6 @@
 # Plan: stereometry milestone 5 — spheres, cones, cylinders
 
-Written 2026-12-23 from [spec](spec.md) · Status: drafted, awaiting approval · Branch: `intent-004-stereometry`
+Written 2026-12-23 from [spec](spec.md) · Status: approved 2026-12-23; stage A done 2026-12-23 · Branch: `intent-004-stereometry`
 
 Three stages. Each ends green on the full gate, with a look, and merges to `main`.
 
@@ -91,6 +91,32 @@ Three stages. Each ends green on the full gate, with a look, and merges to `main
 
 ## Progress and gotchas
 
-- **Drafted 2026-12-23**, with the spec. Not approved; no code.
-- Read for the draft: the specs and plans of milestones 3 and 4, DECISIONS §"The space view…" to §"Area and volume", `geo_object.dart` (`GeoCircle`, `GeoPlane`, `GeoSolid`, `spaceParameterFrame`), `hidden_line.dart`, `screen_figure.dart`'s ink, the painter's occluder collection and split, `face_plane.dart`, `plane_target.dart`, and the head of `intersection_tool.dart`. **Not read**: the painter's per-kind curve code, the solid tools, `plane_scope.dart`, `active_plane_provider.dart`, the codec. Steps 10, 13 and 15 rest on those and may move when they are read.
-- The branch is two commits ahead of `main` (README, 2026-12-23) and one merge commit behind it.
+- **Approved 2026-12-23**, each of the eight decisions as drafted.
+- **Step 1, baseline.** The first run was spoiled: the suite was started and step 2's edits began under it. What stands in for it is the run on step 2's own tree, before anything round existed: analyze clean, 4251 tests as milestone 4 left them plus the 14 of `sphere3_test.dart` that the run picked up, all green, no golden moved. Gotcha: do not edit `lib/` or `test/` while a suite runs; new files nothing imports are safe.
+- **Step 2, `GeoSolid` widened** (`fe3d6bca`). The sites, and what each became:
+  - `GeoPolyhedron` where faces over vertices were meant: `Pyramid`, `Prism`, `SectionPolygon.solid`, `FaceAreaMeasurement.solid`, the codec's decode of those two, `AreaTool`'s face tap, `SolidTool.build`, `RegularSolidTool.edgesOf`, `_isFaceCorner` (a round solid has no corners, so false), `screenInkOf`'s faces, the painter's face fills and its occluders.
+  - `GeoSolid` kept, because any solid will do: `FacePlane.solid`, `facePlaneOf`, `planeTargetOf`, `ActivePlane.setFace`, `ToolInput.faceUnder`, `VolumeTool`, `VolumeMeasurement` (its anchor is now `spaceCentre`), `PlaneScope`'s ground, the hit priorities, naming, the tree and the kind label, `drawnInSpace`, the codec's `_needsNoSheet`.
+  - `SectionTool` went to `GeoPolyhedron` in this step and to "a polyhedron or a sphere" in step 5.
+  - Tests changed only where they spell the type: `solid_kinds_test`, `solid_tools_test`, `space_fixture_test`, and `geometryOf` in the kitchen sink.
+- **Steps 3 to 7, spheres** (stage A). Tests: 14 in `sphere3_test.dart` (three `glados`), 18 in `sphere_kinds_test.dart`, 18 in `sphere_tools_test.dart`, 13 in `round_solids_view_test.dart`, 6 for `sphere_meets.rgl` in `space_fixture_test.dart`, 10 widget tests (group "a sphere", mouse and touch), 1 toolbar test, the kinds added to the codec's round-trip sweep; one new golden, `sphere_kinds_light`. Full run 4333 with goldens, the 39 that predate the milestone unchanged; browser 19. Departures and notes:
+  - **`SphereSectionCircle.plane` is nullable: null is the base plane.** The plan's test "a section by the base plane" had no way to be built, since the base plane is no object. The Section tool, with a sphere held, takes a tap on bare ground while the base plane is active to mean it. The Intersection tool is handed objects and cannot.
+  - **`SphereSectionCircle.isDefined` is `circle != null`**, overriding `GeoCircle`'s second arm. An imaginary circle classifies as no curve anyway (tested), and the override says so without asking.
+  - **A plane that touches cuts no circle, decided on the real number `r² − d²`**, not through `ConicMatrix.toCircleEq`, which admits a radius of zero within its tolerance.
+  - **`meetLine` takes the discriminant off the perpendicular part.** `|f|² − b²` lost its digits in the `glados` run with the parameter's origin far from the sphere.
+  - **The Sphere tool is a `MultiPointTool` of its own**, not a `TwoPointTool` with a builder: the duplicate test needs the construction.
+  - **The sphere's fill is twice `solidFaceAlpha`**, and its name hangs from its surface (centre + r·(0.6, 0, 0.8)). The first because a sphere at one face's tint looked thinner than a cube; the second found in the look, where the name was printed on the centre point's.
+  - **`faceCount`, `faceFrame`, `faceAnchor`, `spaceCentre` are on `GeoSolid`; `spaceBounds` is not.** Fit reads `visibleBalls` in the presentation layer, exact for a sphere. Stage C decides what a cone and a cylinder hand it.
+  - **`RoundShape` has one case so far.** Its switches are exhaustive, so stage C's two cases will not compile until each reader answers.
+  - **The README has its sphere bullet now**, not in stage C: stage A ships.
+  - Shortcut: `X B` sphere.
+  - Gotcha: port 8765 on this machine belongs to AnkiConnect. The look serves on 8791.
+
+- **Stage A look.** The release wasm build on 127.0.0.1:8791 in a separate headless Chrome over the DevTools protocol, read from screenshots. The Chrome extension was not used.
+  - Seen at 1280 wide, mouse: `X B` and two taps give a sphere as a circle outline and an even tint; a segment across it, then `I` with a tap on the segment and a tap in the sphere on its right, gives the meet on the right, and the same again the one on the left; `X O` and a tap in it prints 7238229.47, which is 4⁄3 π 120³; Section from the Space menu, a tap in the sphere and a tap on bare ground give the equator as an ellipse with both meets on it; an orbit turns the segment and the equator and leaves the outline a circle of the same size; nearly from above the equator closes onto the outline.
+  - Seen at 400×800, touch: the sphere by two touch taps, a segment, a meet by two touch taps, the volume 2144660.58 (4⁄3 π 80³) by one; a one-finger drag orbits; Fit frames the whole sphere.
+  - **Not seen in a browser**: a plane of the construction cutting the sphere, and the Intersection tool's plane arm; a planar tool on a section circle; the second meet and the Section tool by touch; a line dragged off the sphere and back; the fixture file opened; the Sphere tool picked from the Space menu on the phone (it was chosen by its chord). Those rest on the unit and widget tests.
+  - A sphere's volume lands on the labels of whatever is near its centre, as a cube's does. Each can be dragged.
+  - The sphere hides nothing and its equator is drawn whole: stage B.
+- **Stage A closed 2026-12-23.** Final gate: analyze clean; 4333 with goldens; browser 19; `flutter build web --wasm` built. `git diff main --stat -- test/fixtures test/v1_oracle` is empty.
+
+**Next: stage B, step 8.** Read first: the painter's per-kind curve code (circle, arc, sector, conic, locus, the angle marker) and `SheetCanvas.drawArc`, which step 10 rests on and the draft did not read. Step 8 rewrites `hiddenIntervals` against an occluder interface with flat faces only, the old function kept beside it and compared bitwise.
