@@ -45,10 +45,10 @@ Written 2026-12-23 from [intent](intent.md) · Status: approved 2026-12-23
 
 ### Copy style
 
-18. **A tool, started from the panel** ("Copy style", shown with one object selected). It takes the selected object as its source, closes the phone's drawer, and each object then tapped gets the style, one command per tap. It stays on until deactivated like any tool (Esc, V), and a hint names it while it is on.
+18. **A tool, started from the panel** ("Copy style", shown with one object selected). It takes the selected object as its source, closes the phone's drawer, and each object then tapped gets the style, one command per tap. It stays on until deactivated like any tool (Esc, V), and a hint names it while it is on, with a Done button, since a phone has no Esc.
 19. **What is copied**: colour (Auto included), label size, and whichever of stroke width, dash length, point size, marker size and fill both objects have. **What is not**: name, visibility, label and value display, decimals, label position, equal marks and extent. Those say something about one object rather than how it looks.
 20. Fill crosses kinds by what is seen: a plane at its default 12 % gives a polygon 12 %.
-21. If the source is deleted, by undo or otherwise, the tool deactivates.
+21. The tool carries the style as it was when "Copy style" was pressed. A source since restyled, deleted or undone changes nothing. (Changed while building; it said the tool deactivates when its source is deleted.)
 
 ## Intent constraints → how each is met
 

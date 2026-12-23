@@ -1,6 +1,6 @@
 # Plan: styling is continuous, and the colour is anyone's choice
 
-Written 2026-12-23 from [spec](spec.md) · Status: approved 2026-12-23, in progress · Branch: `intent-008-continuous-styling`
+Written 2026-12-23 from [spec](spec.md) · Status: done 2026-12-23, all four stages · Branch: `intent-008-continuous-styling`
 
 Four stages. Each ends green on the full gate with a look in the browser at desktop and phone size, and merges to `main`.
 
@@ -82,3 +82,10 @@ Four stages. Each ends green on the full gate with a look in the browser at desk
 
 - A long press on the grip is ignored too, or resting a finger there before dragging would deselect the angle and take the grip away.
 - Two fingers cancel a resize through the canvas's existing path; nothing new was needed.
+
+**Stage D**, 2026-12-23.
+
+- The tool carries the style it was started with, where the spec had it follow its source and deactivate when that was deleted. Simpler, and nothing can pull the style out from under it; the spec's requirement 21 says so now.
+- Noticed and left alone: `VisibilityTool` and `DeleteTool` declare no scope, so `PlaneScope` does not hand them objects of space. Reproduced at the tool provider with a sphere (ignored) and a segment to a lifted point (refused); a candidate, not part of this intent.
+
+**Close**: 4535 VM tests and 20 browser tests, from 4460 and 20; one new golden, no other moved. Each stage was looked at in a release build in headless Chrome with touch at 400×800, stage A at desktop size too. That is not a phone in a hand.

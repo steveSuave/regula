@@ -11,11 +11,11 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 005 | [CI is green again on Flutter stable](005-toolchain-3-50/intent.md) | part 1 done (workflows pinned to Flutter 3.47.2); part 2 (upgrade to Flutter 3.50 and `material_ui`): done and merged 2026-11-23 (Flutter 3.50.1, `material_ui`); [spec](005-toolchain-3-50/spec.md), [plan](005-toolchain-3-50/plan.md) | — |
 | 006 | [The prover toggle moves to the geometry menu](006-prover-toggle-geometry-menu/intent.md) | done 2026-11-24 (express); [spec](006-prover-toggle-geometry-menu/spec.md), [plan](006-prover-toggle-geometry-menu/plan.md) | 003 |
 | 007 | [The geometry menu's Prover item opens the prover](007-prover-toggle-opens-panel/intent.md) | done 2026-11-24 (express); [spec](007-prover-toggle-opens-panel/spec.md), [plan](007-prover-toggle-opens-panel/plan.md) | 006 |
-| 008 | [Styling is continuous, and the colour is anyone's choice](008-continuous-styling/intent.md) | in progress; [spec](008-continuous-styling/spec.md), [plan](008-continuous-styling/plan.md) approved 2026-12-23 | — |
+| 008 | [Styling is continuous, and the colour is anyone's choice](008-continuous-styling/intent.md) | done 2026-12-23; [spec](008-continuous-styling/spec.md), [plan](008-continuous-styling/plan.md) | — |
 
 ## Where the next session starts
 
-**Intent 008 (continuous styling) is in progress**: its plan says how far it has got. Intent 004 (stereometry) closed 2026-12-23 with its fifth milestone, and what it left for later is listed below.
+**No intent is open.** Intent 008 (continuous styling) closed 2026-12-23. The next session drafts a new intent from the candidates below, for the user to accept. Intent 004 (stereometry) closed 2026-12-23 with its fifth milestone, and what it left for later is listed below.
 
 ## Candidates for the next intent
 
@@ -27,6 +27,8 @@ What intent 004 left for later. None is an intent yet: each needs an `intent.md`
 | **Surface area**: a sphere's, a cone's and a cylinder's lateral and total, and the polyhedra's | Area reads one face of a polyhedron, or a circle. Nothing reads a whole surface |
 | **More spheres**: through four points, on a diameter, of a stated radius, inscribed and circumscribed; the tangent plane at a point; sphere ∩ sphere | A sphere is a centre and a point on it |
 | **A point glued to a sphere's surface** | Not possible: it is two stored numbers, and the invariant names three kinds, each one real. Needs a decision before a spec |
+| **Hide and Delete on objects of space** | `VisibilityTool` and `DeleteTool` declare no `ToolScope`, so `PlaneScope` keeps a tap on an object of space from them. Reproduced 2026-12-23 at the tool provider: with either tool, a sphere is ignored and a segment to a lifted point is refused as not in the plane. Select it and use the panel's Visible box, or the Delete key, meanwhile |
+| **More styling**, left out of intent 008 | Line patterns (dotted, dash-dot); a style for new objects; separate outline, fill and label colours; the size of equal marks, and marks on angles; point shapes |
 | **Smaller carries**: a base for a cone or cylinder through a point that lies in the active plane only by construction; the lift chip counting a cone whose base's centre was lifted; labels that land on each other (a volume on a centre); a section in more than one loop; a size control for a plane's patch | Each is recorded in the milestone plans' progress notes |
 
 ## Parked

@@ -1,6 +1,6 @@
 # Intent: styling is continuous, and the colour is anyone's choice
 
-Author: SLevantis, drafted with Claude · Status: accepted 2026-12-23, with items 4, 6 and 8 in and 5 and 7 out
+Author: SLevantis, drafted with Claude · Status: done 2026-12-23, accepted the same day with items 4, 6 and 8 in and 5 and 7 out
 
 ## Problem
 

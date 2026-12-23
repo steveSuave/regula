@@ -5,6 +5,7 @@ import '../../application/providers/attribute_session_provider.dart';
 import '../../application/providers/command_stack_provider.dart';
 import '../../application/providers/construction_provider.dart';
 import '../../application/providers/selection_provider.dart';
+import '../../application/providers/tool_provider.dart';
 import '../../domain/commands/change_attributes_command.dart';
 import '../../domain/construction/geo_object.dart';
 import '../../domain/construction/object_attributes.dart';
@@ -13,6 +14,7 @@ import '../../domain/construction/objects/expression_text.dart';
 import '../../domain/construction/objects/line_through_two_points.dart';
 import '../../domain/construction/objects/segment.dart';
 import '../../domain/construction/style_traits.dart';
+import '../../domain/tools/copy_style_tool.dart';
 import '../canvas/measure_format.dart';
 import 'color_section.dart';
 import 'object_kind_label.dart';
@@ -177,6 +179,17 @@ class AttributesInspector extends ConsumerWidget {
                     onCommit: (text) => _renameTo(ref, single.id, text),
                   ),
                   const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.format_paint_outlined, size: 18),
+                    label: const Text('Copy style'),
+                    onPressed: () {
+                      ref
+                          .read(toolProvider.notifier)
+                          .activate(CopyStyleTool(single));
+                      // The objects to tap are behind the phone's drawer.
+                      Scaffold.maybeOf(context)?.closeEndDrawer();
+                    },
+                  ),
                 ],
                 _AttributeToggle(
                   label: 'Visible',
