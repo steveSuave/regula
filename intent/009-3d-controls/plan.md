@@ -58,3 +58,7 @@ Three stages. Each ends green on the full gate with a look in the browser at des
 - The switch is two ink wells and not a `SegmentedButton`, for a fixed 48 px target; large system text shrinks to fit it.
 - The Space group and the overlay went in as one commit, not two: both change the same lines of `main.dart`.
 - The canvas gives up the chip below 86 px of room for it, the compass when the row is under 160 px, and the switch under 96 px.
+
+**Stage B** done 2026-12-23: 4549 VM tests, 20 browser tests, the same look with the hint.
+
+- The one stored value is `orbitLearned`. Only a finished orbit that moved the camera sets it.

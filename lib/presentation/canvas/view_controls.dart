@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../application/providers/orbit_hint_provider.dart';
 import '../../application/providers/space_view_provider.dart';
 import '../../application/providers/viewport_provider.dart';
 import 'active_plane_chip.dart';
@@ -76,7 +77,15 @@ class ViewControls extends ConsumerWidget {
               ),
               if (spaceView) ...[
                 const SizedBox(height: _gap),
-                compact ? _ViewsButton(onView) : _ViewsList(onView),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (ref.watch(orbitHintProvider))
+                      const Flexible(child: _OrbitHint()),
+                    compact ? _ViewsButton(onView) : _ViewsList(onView),
+                  ],
+                ),
               ],
             ],
           );
@@ -261,6 +270,36 @@ class _ViewsButton extends ConsumerWidget {
                   Text('Views', style: theme.textTheme.labelLarge),
                   const Icon(Icons.arrow_drop_down),
                 ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Says how to turn the figure, beside the views, until the user has
+/// done it once. It takes no pointer: a drag that starts on it turns the
+/// figure, which is what it asks for.
+class _OrbitHint extends StatelessWidget {
+  const _OrbitHint();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return IgnorePointer(
+      child: Padding(
+        padding: const EdgeInsets.only(right: ViewControls._gap),
+        child: Material(
+          color: theme.colorScheme.secondaryContainer,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Text(
+              'Drag empty space to turn the figure',
+              style: theme.textTheme.labelMedium!.copyWith(
+                color: theme.colorScheme.onSecondaryContainer,
               ),
             ),
           ),

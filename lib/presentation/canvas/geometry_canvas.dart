@@ -11,6 +11,7 @@ import '../../application/providers/attribute_session_provider.dart';
 import '../../application/providers/command_stack_provider.dart';
 import '../../application/providers/construction_provider.dart';
 import '../../application/providers/document_settings_provider.dart';
+import '../../application/providers/orbit_hint_provider.dart';
 import '../../application/providers/proof_highlight_provider.dart';
 import '../../application/providers/question_draft_provider.dart';
 import '../../application/providers/selection_provider.dart';
@@ -970,6 +971,9 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
     final orbit = _orbit;
     if (orbit != null) {
       _orbit = null;
+      if (ref.read(viewportProvider) != orbit.camera.state) {
+        ref.read(orbitHintProvider.notifier).learned();
+      }
       _settleOrbit(orbit);
       return;
     }
