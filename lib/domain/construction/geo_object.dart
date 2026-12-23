@@ -1,6 +1,7 @@
 import '../math/angle_geometry.dart';
 import '../math/circle_eq.dart';
 import '../math/line_eq.dart';
+import '../math/round_shape.dart';
 import '../math/space_angle_geometry.dart';
 import '../math/vec2.dart';
 import '../math/vec3.dart';
@@ -761,4 +762,22 @@ abstract class GeoPolyhedron extends GeoSolid {
 
   @override
   bool get isDefined => spaceVertices != null;
+}
+
+/// A solid with a curved side (intent 004, milestone 5): a sphere, a
+/// cone, a cylinder.
+///
+/// [shape] is its projection — what it is in space, as a view struct —
+/// and what the painter, the hit test and the hidden-ink pass read; it
+/// is null while the solid is undefined. A round solid has no vertices
+/// and no edges. What it has in place of edges is an outline, which
+/// belongs to the view and not to the figure, and is drawn, not built
+/// on.
+abstract class GeoRoundSolid extends GeoSolid {
+  GeoRoundSolid({required super.id, super.attributes});
+
+  RoundShape? get shape;
+
+  @override
+  bool get isDefined => shape != null;
 }

@@ -144,11 +144,7 @@ void main() {
     });
 
     test('a plane that touches: squared radius zero', () {
-      final touching = PlaneFrame(
-        const Vec3(0, 0, 35),
-        Vec3.unitX,
-        Vec3.unitY,
-      );
+      final touching = PlaneFrame(const Vec3(0, 0, 35), Vec3.unitX, Vec3.unitY);
       expect(sphere.sectionOf(touching).radiusSquared, 0);
     });
 
