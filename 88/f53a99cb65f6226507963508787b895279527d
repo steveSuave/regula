@@ -1,0 +1,63 @@
+docs/DECISIONS.md
+  s_a7db4a1680ae3b::t_66fffec61594bd 975-985
+intent/008-continuous-styling/plan.md
+  s_a7db4a1680ae3b::t_5e6bd1027bd6a2 3,69-75
+intent/008-continuous-styling/spec.md
+  s_a7db4a1680ae3b::t_35ac653759cf31 3
+intent/README.md
+  s_a7db4a1680ae3b::t_f1755345db884a 14,18
+lib/application/providers/active_plane_provider.g.dart
+  s_a7db4a1680ae3b::t_3244e0eb10c287 75
+lib/application/providers/attribute_session_provider.dart
+  s_a7db4a1680ae3b::t_ada8935191c0af 1-79
+lib/application/providers/attribute_session_provider.g.dart
+  s_a7db4a1680ae3b::t_3442fdc94950ea 1-96
+lib/application/providers/command_stack_provider.dart
+  s_a7db4a1680ae3b::t_6a86760edc705f 6,41,53,62,74-78
+lib/application/providers/command_stack_provider.g.dart
+  s_a7db4a1680ae3b::t_b47efd059bea41 66
+lib/application/providers/tool_provider.g.dart
+  s_a7db4a1680ae3b::t_1d74eb4c8bd329 59
+lib/domain/construction/style_traits.dart
+  s_a7db4a1680ae3b::t_dca3f3147aaaee 1-75
+lib/domain/tools/attribute_session.dart
+  s_a7db4a1680ae3b::t_de5ae8eef1c4cd 1-63
+lib/main.dart
+  s_a7db4a1680ae3b::t_ccaedea907e610 14,1805-1809,1825,1830-1835
+lib/presentation/canvas/geometry_painter.dart
+  s_a7db4a1680ae3b::t_f6899067536c0b 17,648
+lib/presentation/panels/attributes_inspector.dart
+  s_a7db4a1680ae3b::t_00082291c1a3de 4,15,18,43-45,50-56,103-104,109,154,158,252,255-259,264,267-273,317,320-324,329,332-336,340,343-347,350-352,354-363,383,391-418,517-534,610-612,622,644-646,682-684
+lib/presentation/panels/style_slider.dart
+  s_a7db4a1680ae3b::t_3570dc4eedc945 1-229
+test/application/providers/attribute_session_provider_test.dart
+  s_a7db4a1680ae3b::t_fd113dcc99cb0d 1-108
+test/domain/construction/style_traits_test.dart
+  s_a7db4a1680ae3b::t_71133e54d5a91c 1-68
+test/domain/tools/attribute_session_test.dart
+  s_a7db4a1680ae3b::t_5475f1889cb36b 1-106
+test/presentation/canvas/plane_patch_test.dart
+  s_a7db4a1680ae3b::t_d286835ecbb673 14
+test/presentation/panels/attributes_inspector_test.dart
+  s_a7db4a1680ae3b::t_2c0a3e6b4deaf6 28,390,406-407,428-429,440,460-461,506,541-542,643,657-658,661,664,678-679,699,706,708-710,713-715,717,725-726,728,731,751,775,778,795,802,804-805,809-811
+test/presentation/panels/style_slider_test.dart
+  s_a7db4a1680ae3b::t_a7a811ac98f543 1-372
+test/slide.dart
+  s_a7db4a1680ae3b::t_99f1da8364cad1 1-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "88f53a99cb65f6226507963508787b895279527d",
+  "prompts": {},
+  "sessions": {
+    "s_a7db4a1680ae3b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_a7db4a1680ae3b",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
