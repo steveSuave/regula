@@ -1946,7 +1946,7 @@ void main() {
     expect(objectCount(), 0);
   });
 
-  testWidgets('the compass chip floats on the canvas top-right while '
+  testWidgets('the compass floats beside the switch, top-right, while '
       'rotated and levels the view about the canvas center', (tester) async {
     await pumpEditor(tester);
     const compass = ValueKey('compass-button');
@@ -1970,7 +1970,11 @@ void main() {
       canvasRect.top + 12,
       reason: 'the compass floats over the canvas, not the app bar',
     );
-    expect(chipRect.right, canvasRect.right - 12);
+    final switchRect = tester.getRect(
+      find.byKey(const ValueKey('view-switch')),
+    );
+    expect(switchRect.right, canvasRect.right - 12);
+    expect(chipRect.right, switchRect.left - 8);
     expect(chipRect.left, greaterThan(canvasRect.left));
     expect(chipRect.bottom, lessThan(canvasRect.bottom));
     expect(
@@ -3616,9 +3620,7 @@ void main() {
       ) async {
         final origin = await pumpWithFace(tester);
         await activate(tester, origin);
-        final toggle = find.byTooltip('3D view: on');
-        await tester.ensureVisible(toggle);
-        await tester.tap(toggle);
+        await tester.tap(find.text('2D'));
         await tester.pump();
         expect(container.read(spaceViewProvider), isFalse);
         expect(container.read(activePlaneProvider), isNull);

@@ -94,7 +94,7 @@ import 'domain/tools/triangle_circle_tool.dart';
 import 'domain/tools/two_point_tool.dart';
 import 'domain/tools/visibility_tool.dart';
 import 'domain/tools/volume_tool.dart';
-import 'presentation/canvas/active_plane_chip.dart';
+import 'presentation/canvas/active_plane_chip.dart' show ScopeRefusalHint;
 import 'presentation/canvas/canvas_viewport.dart';
 import 'presentation/canvas/copy_style_hint.dart';
 import 'presentation/canvas/fit_viewport.dart';
@@ -106,7 +106,7 @@ import 'presentation/canvas/name_points_hint.dart';
 import 'presentation/canvas/region_pick_overlay.dart';
 import 'presentation/canvas/space_view.dart';
 import 'presentation/canvas/trace_stats_overlay.dart';
-import 'presentation/canvas/twist_gate.dart';
+import 'presentation/canvas/view_controls.dart';
 import 'presentation/panels/attributes_inspector.dart';
 import 'presentation/panels/delete_selection.dart';
 import 'presentation/panels/export_dialog.dart';
@@ -541,13 +541,18 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     if (!ref.read(constructionProvider).construction.kernel.isDefault) {
       return;
     }
-    if (!ref.read(spaceViewProvider)) {
-      _toggleSpaceView();
-    }
+    _enterSpaceView();
     ref.read(toolProvider.notifier).activate(create());
   }
 
-  /// The 2D/3D button (intent 004). On unlocks the camera and tilts it
+  /// Turns the 3D view on if it is off.
+  void _enterSpaceView() {
+    if (!ref.read(spaceViewProvider)) {
+      _toggleSpaceView();
+    }
+  }
+
+  /// The 2D | 3D switch (intents 004, 009). On unlocks the camera and tilts it
   /// to the oblique view; off looks straight down again. Either way the
   /// figure stays where it was on screen.
   void _toggleSpaceView() {
@@ -578,31 +583,6 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
             preset,
           ),
         );
-  }
-
-  /// The space view's two app-bar controls: the toggle, and while it is
-  /// on, the preset views beside it.
-  List<Widget> _spaceViewControls() {
-    final on = ref.watch(spaceViewProvider);
-    return [
-      IconButton(
-        tooltip: on ? '3D view: on' : '3D view',
-        isSelected: on,
-        icon: const Icon(Icons.view_in_ar_outlined),
-        selectedIcon: const Icon(Icons.view_in_ar),
-        onPressed: _toggleSpaceView,
-      ),
-      if (on)
-        PopupMenuButton<SpaceViewPreset>(
-          tooltip: 'Views',
-          icon: const Icon(Icons.switch_video_outlined),
-          onSelected: _applySpaceViewPreset,
-          itemBuilder: (context) => [
-            for (final preset in SpaceViewPreset.values)
-              PopupMenuItem(value: preset, child: Text(preset.label)),
-          ],
-        ),
-    ];
   }
 
   /// One-shot declutter (Phase 55): move every overlapped label to the
@@ -1357,7 +1337,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                     ),
                   ],
                 ),
-                const GeometryToolbar(),
+                GeometryToolbar(onSpaceTool: _enterSpaceView),
                 _textLabelsGroup(active: textLabelsActive),
                 IconButton(
                   tooltip: 'Fit construction to view',
@@ -1369,7 +1349,6 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                   icon: const Icon(Icons.filter_center_focus),
                   onPressed: _resetView,
                 ),
-                ..._spaceViewControls(),
                 _gridMenu(),
                 // The prover has no button of its own: "Prover" in this
                 // menu opens and closes its panel (intent 007).
@@ -1437,75 +1416,6 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  /// The compass (Phase 43b, relocated to the canvas corner in Phase 60
-  /// — the app-bar button was too easy to miss): a floating chip on the
-  /// canvas's top-right, the map-app convention, mounted only while the
-  /// view is rotated — it doubles as the "you are rotated" indicator,
-  /// and clicking it levels the view about the canvas center, keeping
-  /// pan and zoom (Reset/Fit both move the view; this is the way back
-  /// to straight that doesn't). The needle turns with the content,
-  /// pointing where world-up points on screen, over a live
-  /// signed-degrees readout.
-  ///
-  /// Its own [Consumer] over a rotation select, so twist frames rebuild
-  /// this one chip instead of the whole screen.
-  Widget _compassChip() {
-    return Positioned(
-      top: 12,
-      right: 12,
-      child: Consumer(
-        builder: (context, ref, _) {
-          final rotation = ref.watch(
-            viewportProvider.select((state) => state.rotation),
-          );
-          if (rotation == 0) {
-            return const SizedBox.shrink();
-          }
-          final degrees = (normalizeAngle(rotation) * 180 / math.pi).round();
-          final scheme = Theme.of(context).colorScheme;
-          return Material(
-            key: const ValueKey('compass-button'),
-            color: scheme.surfaceContainerHigh,
-            elevation: 3,
-            borderRadius: BorderRadius.circular(16),
-            child: Tooltip(
-              message: 'Straighten the view',
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: _levelView,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Screen angles are clockwise-positive; world-up on
-                      // screen sits at −rotation from straight up.
-                      Transform.rotate(
-                        angle: -rotation,
-                        child: Icon(
-                          Icons.navigation_outlined,
-                          size: 30,
-                          color: scheme.primary,
-                        ),
-                      ),
-                      Text(
-                        '$degrees°',
-                        style: Theme.of(context).textTheme.labelMedium,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
       ),
     );
   }
@@ -1888,11 +1798,15 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                           const CopyStyleHint(),
                           const LiftedPointHint(),
                           const ScopeRefusalHint(),
-                          const ActivePlaneChip(),
                           if (_showTraceOverlay) const TraceStatsOverlay(),
                           // Before the region-pick overlay, so an export
                           // pick owns the whole surface.
-                          _compassChip(),
+                          ViewControls(
+                            compact: compactPanels,
+                            onSpaceView: (_) => _toggleSpaceView(),
+                            onView: _applySpaceViewPreset,
+                            onStraighten: _levelView,
+                          ),
                           // The question builder (Phase 160), along the
                           // canvas's bottom on every layout: it is
                           // filled by tapping the figure, which a

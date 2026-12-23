@@ -17,9 +17,13 @@ import '../../domain/tools/plane_scope.dart';
 /// this chip names it. The chip is shown only while the active plane is
 /// not the base plane, which is where every document starts and needs no
 /// announcement. It is a 48 px target, and on a phone it is the way
-/// back.
+/// back. `ViewControls` places it.
 class ActivePlaneChip extends ConsumerWidget {
   const ActivePlaneChip({super.key});
+
+  /// Its two icons and the padding around them. Narrower than this there
+  /// is no chip; between this and its full width the name is cut short.
+  static const double _minWidth = 86;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -45,11 +49,12 @@ class ActivePlaneChip extends ConsumerWidget {
             : 'In a face of ${solid.attributes.name}',
       _ => name.isEmpty ? 'In a plane' : 'In plane $name',
     };
-    return Align(
-      alignment: Alignment.topLeft,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Tooltip(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < _minWidth) {
+          return const SizedBox.shrink();
+        }
+        return Tooltip(
           message: 'Back to the base plane',
           child: Material(
             color: theme.colorScheme.tertiaryContainer,
@@ -70,10 +75,14 @@ class ActivePlaneChip extends ConsumerWidget {
                         color: theme.colorScheme.onTertiaryContainer,
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        label,
-                        style: theme.textTheme.labelLarge!.copyWith(
-                          color: theme.colorScheme.onTertiaryContainer,
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelLarge!.copyWith(
+                            color: theme.colorScheme.onTertiaryContainer,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -88,8 +97,8 @@ class ActivePlaneChip extends ConsumerWidget {
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
