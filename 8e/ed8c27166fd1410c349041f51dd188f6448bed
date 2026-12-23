@@ -1,0 +1,25 @@
+intent/004-stereometry/intent.md
+  s_ef3dfe014255cd::t_7cc2bf3a5ac54f 79
+intent/004-stereometry/m5-round-solids/plan.md
+  s_ef3dfe014255cd::t_4099c6aa8771e4 1-96
+intent/004-stereometry/m5-round-solids/spec.md
+  s_ef3dfe014255cd::t_785e4f3b6998aa 1-194
+intent/README.md
+  s_ef3dfe014255cd::t_03cd97e35563e0 10,17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8eed8c27166fd1410c349041f51dd188f6448bed",
+  "prompts": {},
+  "sessions": {
+    "s_ef3dfe014255cd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_ef3dfe014255cd",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
