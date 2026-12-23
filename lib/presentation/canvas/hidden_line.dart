@@ -108,6 +108,102 @@ class FaceHider implements Hider {
   }
 }
 
+/// A sphere as a [Hider], whole: not its near half as a face, because
+/// ink inside it is hidden too, by the part of it in front.
+///
+/// On the screen it is a disc about [centre] of [radius] pixels; its
+/// centre is at camera [depth], and [scale] is the pixels in one unit
+/// of depth (a parallel projection has one scale). Under a point of the
+/// disc at distance ρ from the middle the sphere runs from depth
+/// `depth − h` to `depth + h`, with `h = √(radius² − ρ²) / scale`, and
+/// what it puts in front of a point at depth `d` there is the length of
+/// that stretch above `d`.
+class SphereHider implements Hider {
+  SphereHider({
+    required this.centre,
+    required this.radius,
+    required this.depth,
+    required this.scale,
+  });
+
+  final Offset centre;
+  final double radius;
+  final double depth;
+  final double scale;
+
+  @override
+  late final Rect bounds = Rect.fromCircle(center: centre, radius: radius);
+
+  /// The length of the sphere along the view in front of a point: zero
+  /// outside the disc and for a point on the near surface or nearer.
+  double inFrontOf(Offset point, double pointDepth) {
+    final reach = radius * radius - (point - centre).distanceSquared;
+    if (reach <= 0) {
+      return 0;
+    }
+    final h = math.sqrt(reach) / scale;
+    return math.max(0, depth + h - math.max(pointDepth, depth - h));
+  }
+
+  @override
+  bool hides(Offset point, double depth, double margin) =>
+      inFrontOf(point, depth) > margin;
+
+  @override
+  bool cutsAlong(
+    Offset a,
+    Offset b,
+    double depthA,
+    double depthB,
+    double margin,
+    List<double> cuts,
+  ) {
+    // The answer changes where the stroke crosses the outline on the
+    // screen, and where it passes through the near surface, taken the
+    // margin deeper. Each is a quadratic in the stroke's parameter. (A
+    // third place, where the sphere is thinner than the margin just
+    // inside its outline, is the outline to thirteen places.)
+    final from = a - centre;
+    final along = b - a;
+    final aa = along.distanceSquared;
+    final fa = from.dx * along.dx + from.dy * along.dy;
+    final ff = from.distanceSquared;
+    final before = cuts.length;
+    _addRoots(aa, fa, ff - radius * radius, cuts);
+    // Depth in pixels, so that the three coordinates share a unit.
+    final z0 = (depthA - (depth - margin)) * scale;
+    final dz = (depthB - depthA) * scale;
+    _addRoots(aa + dz * dz, fa + z0 * dz, ff + z0 * z0 - radius * radius, cuts);
+    // With no crossing at all the stroke is in one state throughout,
+    // and its start says which.
+    return cuts.length > before || hides(a, depthA, margin);
+  }
+
+  /// The roots in (0, 1) of `p·t² + 2·q·t + r`, added to [cuts].
+  static void _addRoots(double p, double q, double r, List<double> cuts) {
+    if (p <= 0) {
+      return;
+    }
+    final discriminant = q * q - p * r;
+    if (discriminant <= 0) {
+      return;
+    }
+    final root = math.sqrt(discriminant);
+    // The stable pair: no subtraction of near-equal numbers.
+    final big = q >= 0 ? -q - root : -q + root;
+    final t1 = big / p;
+    if (t1 > 0 && t1 < 1) {
+      cuts.add(t1);
+    }
+    if (big != 0) {
+      final t2 = r / big;
+      if (t2 > 0 && t2 < 1) {
+        cuts.add(t2);
+      }
+    }
+  }
+}
+
 Rect _boundsOf(List<Offset> points) {
   if (points.isEmpty) {
     return Rect.zero;
