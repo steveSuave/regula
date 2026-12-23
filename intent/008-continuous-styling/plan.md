@@ -73,3 +73,7 @@ Four stages. Each ends green on the full gate with a look in the browser at desk
 - Steps 4 to 6 landed together: the traits moved out of the inspector and gained planes and solids in the same change, so "no behaviour change" was held by the inspector tests for the other kinds and not by a commit of its own.
 - `Slider` drops a report equal to the last one, so "the first report is the start value" is false, and a fast flick to the end was taken for an arrow key and moved one step. Whether a pointer is down is what tells the two apart.
 - The arrow-key increment is the framework's, a twentieth of the track; the row replaces it with one step.
+
+**Stage B**, 2026-12-23.
+
+- The palette makes the panel about 180 px taller, so the lower rows are now built only when scrolled to. An open picker is kept alive when scrolled out of view, and scrolls itself into view when opened.

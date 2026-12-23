@@ -983,6 +983,8 @@ Sizes were three to five buttons because a button is one command and "a live sli
 - **No fill is `null` for a polygon and 0 for a plane or a solid**, because null already means the kind's own tint there. `style_traits.dart` is the one place that knows, with which kinds have a stroke, a dash and a fill.
 - **On a phone the panel clears while a control is dragged**, by opacity: taking a row out of the tree would end the gesture it owns.
 
+**Colour (stage B).** Auto stays null and first. The palette is the six old hues in five shades, the old values untouched since documents hold them; the shades are computed from the hue's own lightness. The picker is in the panel and not a dialog, so the figure is what previews it. It takes the pointer at touch-down, because both directions mean something in it and neither the panel's scroll nor the drawer's swipe may share them. Its state is hue, saturation and value and not the colour, since a grey has no hue: read back from the colour, a drag through black would throw the hue to red. Recent colours are a device preference, and one opening of the picker adds one, its last.
+
 ## Risks & de-risking
 
 Three spikes are scheduled first in their tracks, each killing the biggest unknown before architecture hardens on it:

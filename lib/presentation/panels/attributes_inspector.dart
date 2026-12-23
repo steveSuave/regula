@@ -14,6 +14,7 @@ import '../../domain/construction/objects/line_through_two_points.dart';
 import '../../domain/construction/objects/segment.dart';
 import '../../domain/construction/style_traits.dart';
 import '../canvas/measure_format.dart';
+import 'color_section.dart';
 import 'object_kind_label.dart';
 import 'style_slider.dart';
 
@@ -237,11 +238,11 @@ class AttributesInspector extends ConsumerWidget {
                   ),
                 ],
                 const SizedBox(height: 8),
-                _ColorRow(
-                  values: [
-                    for (final object in objects) object.attributes.colorArgb,
-                  ],
-                  onChanged: (argb) => _setForAll(
+                ColorSection(
+                  key: const ValueKey('color'),
+                  objects: objects,
+                  fadeWhileStyling: fadeWhileStyling,
+                  onPick: (argb) => _setForAll(
                     ref,
                     objects,
                     (attributes) => attributes.copyWith(colorArgb: argb),
@@ -532,79 +533,6 @@ const _fillRange = StyleRange(
   unit: '%',
   offLabel: 'None',
 );
-
-/// The colors the inspector offers, as (tooltip, raw ARGB) pairs; null
-/// is "Auto" — inherit the theme default, the portable choice that
-/// adapts when light/dark themes land in Phase 9.
-const _palette = <(String, int?)>[
-  ('Auto', null),
-  ('Red', 0xFFE53935),
-  ('Orange', 0xFFFB8C00),
-  ('Green', 0xFF43A047),
-  ('Blue', 0xFF1E88E5),
-  ('Purple', 0xFF8E24AA),
-  ('Gray', 0xFF616161),
-];
-
-/// The selection's color as a row of tappable swatches.
-///
-/// A swatch is highlighted only when the whole selection carries exactly
-/// its color — a mixed selection highlights nothing. The Auto swatch is
-/// drawn in the theme primary (what the canvas paints for `null`) with a
-/// reset glyph to tell it apart from the fixed blues and purples.
-class _ColorRow extends StatelessWidget {
-  const _ColorRow({required this.values, required this.onChanged});
-
-  final List<int?> values;
-  final ValueChanged<int?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final uniform = values.toSet().length == 1;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Color', style: Theme.of(context).textTheme.bodyMedium),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final (name, argb) in _palette)
-              Tooltip(
-                message: name,
-                child: InkWell(
-                  onTap: () => onChanged(argb),
-                  customBorder: const CircleBorder(),
-                  child: Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Color(argb ?? scheme.primary.toARGB32()),
-                      border: Border.all(
-                        color: uniform && argb == values.first
-                            ? scheme.onSurface
-                            : scheme.outlineVariant,
-                        width: uniform && argb == values.first ? 3 : 1,
-                      ),
-                    ),
-                    child: argb == null
-                        ? Icon(
-                            Icons.format_color_reset,
-                            size: 16,
-                            color: scheme.onPrimary,
-                          )
-                        : null,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
 
 /// The equal-mark tick-count presets (`ObjectAttributes.tickMarks`,
 /// carried as doubles for [_PresetSelector]). Labels are single

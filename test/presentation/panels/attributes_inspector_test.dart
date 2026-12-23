@@ -423,7 +423,9 @@ void main() {
 
     final strokeWidth = find.byKey(const ValueKey('stroke-width'));
     expect(strokeWidth, findsOneWidget);
-    expect(find.byKey(const ValueKey('point-size')), findsOneWidget);
+    expect(await styleRow(tester, 'point-size'), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(0, 600));
+    await tester.pump();
 
     await slideStyle(tester, 'stroke-width', toTheEnd);
     expect(s.attributes.strokeWidth, 12.0);

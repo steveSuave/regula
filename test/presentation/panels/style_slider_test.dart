@@ -308,8 +308,7 @@ void main() {
           of: find.byKey(const ValueKey('stroke-width')),
           matching: find.byType(Slider),
         );
-        await tester.ensureVisible(slider);
-        await tester.pump();
+        await styleRow(tester, 'stroke-width');
         final top = tester.getCenter(slider).dy;
         final gesture = await tester.startGesture(tester.getCenter(slider));
         // Long enough for touch-down to be reported to the slider.
