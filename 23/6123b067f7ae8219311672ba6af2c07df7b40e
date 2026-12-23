@@ -1,0 +1,21 @@
+lib/domain/projective/space/sphere3.dart
+  s_f74e8252ba7f7d::t_10a3166e90fc9c 1-93
+test/domain/projective/space/sphere3_test.dart
+  s_f74e8252ba7f7d::t_b8d1eacf980576 1-190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "236123b067f7ae8219311672ba6af2c07df7b40e",
+  "prompts": {},
+  "sessions": {
+    "s_f74e8252ba7f7d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_f74e8252ba7f7d",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
