@@ -1,0 +1,19 @@
+test/web/web_renderer_test.dart
+  s_e7c98e2fe5f080::t_360f4c3a627111 10,12-13,376-496
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1b283779353f2b4ae1817f6d222d62538c45fac4",
+  "prompts": {},
+  "sessions": {
+    "s_e7c98e2fe5f080": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_e7c98e2fe5f080",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
