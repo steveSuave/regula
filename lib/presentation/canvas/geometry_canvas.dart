@@ -1278,7 +1278,13 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
           context.size ?? Size.zero,
           target,
         ).faceAt(screen);
-        if (face != null) {
+        // A face in a sheet that exists (a cone's base, a cylinder's
+        // near end) activates that sheet's plane, the base plane
+        // included: what is drawn there next is drawn with the circle.
+        final sheet = face == null ? null : target.faceSheet(face);
+        if (sheet != null) {
+          ref.read(activePlaneProvider.notifier).set(sheet.plane?.id);
+        } else if (face != null) {
           ref
               .read(activePlaneProvider.notifier)
               .setFace(target, face, construction.objects);

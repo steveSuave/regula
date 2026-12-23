@@ -15,6 +15,8 @@ import '../../domain/construction/objects/circle_center.dart';
 import '../../domain/construction/objects/circle_center_point.dart';
 import '../../domain/construction/objects/circumcenter.dart';
 import '../../domain/construction/objects/compass_circle.dart';
+import '../../domain/construction/objects/cone.dart';
+import '../../domain/construction/objects/cylinder.dart';
 import '../../domain/construction/objects/diameter_circle.dart';
 import '../../domain/construction/objects/dihedral_angle.dart';
 import '../../domain/construction/objects/distance_measurement.dart';
@@ -70,6 +72,7 @@ import '../../domain/construction/objects/sector.dart';
 import '../../domain/construction/objects/segment.dart';
 import '../../domain/construction/objects/segment_ratio_point.dart';
 import '../../domain/construction/objects/slope_measurement.dart';
+import '../../domain/construction/objects/solid_end_circle.dart';
 import '../../domain/construction/objects/space_line_angle.dart';
 import '../../domain/construction/objects/sphere.dart';
 import '../../domain/construction/objects/sphere_section_circle.dart';
@@ -500,6 +503,21 @@ bool _decodeSettingFlag(Map<String, dynamic> json, String key) {
   return value;
 }
 
+/// The circle of a cylinder's far end, or a format error when [plane]
+/// is not one: the constructor's own check, said as a bad file.
+SolidEndCircle _solidEndCircle(
+  String id,
+  FacePlane plane,
+  ObjectAttributes attributes,
+) {
+  if (plane.solid is! Cylinder || plane.face != Cylinder.farEnd) {
+    throw FormatException(
+      'Object "$id": an end circle needs the far end of a cylinder',
+    );
+  }
+  return SolidEndCircle(id: id, plane: plane, attributes: attributes);
+}
+
 /// Whether [object] has a value with no sheet: the kinds of space, and
 /// the five planar kinds that follow their parents there.
 bool _needsNoSheet(GeoObject object) =>
@@ -564,6 +582,9 @@ const Set<String> _spaceTypes = {
   'Sphere',
   'LineSphereIntersectionPoint',
   'SphereSectionCircle',
+  'Cone',
+  'Cylinder',
+  'SolidEndCircle',
 };
 
 /// Whether an encoded [document] holds anything a planar reader would
@@ -725,6 +746,12 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
       {'branch': branch},
     ),
     SphereSectionCircle() => ('SphereSectionCircle', const {}),
+    // A cone's parents are its base circle and its apex, a cylinder's
+    // its base circle and the centre of its far end; the far end's
+    // circle has the face plane it is drawn in.
+    Cone() => ('Cone', const {}),
+    Cylinder() => ('Cylinder', const {}),
+    SolidEndCircle() => ('SolidEndCircle', const {}),
     SectionPolygon() => ('SectionPolygon', const {}),
     FacePlane(:final face) => ('FacePlane', {'face': face}),
     Prism() => ('Prism', const {}),
@@ -844,6 +871,23 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
       sphere: _typedParent<Sphere>(id, parents, 1),
       branch: _intParam(id, params, 'branch'),
       attributes: attributes,
+    ),
+    'Cone' => Cone(
+      id: id,
+      base: circle(0),
+      apex: point(1),
+      attributes: attributes,
+    ),
+    'Cylinder' => Cylinder(
+      id: id,
+      base: circle(0),
+      top: point(1),
+      attributes: attributes,
+    ),
+    'SolidEndCircle' => _solidEndCircle(
+      id,
+      _typedParent<FacePlane>(id, parents, 0),
+      attributes,
     ),
     'SphereSectionCircle' => SphereSectionCircle(
       id: id,

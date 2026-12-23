@@ -43,6 +43,13 @@ class SectionTool implements ToolInputPreview, ScopedTool {
     final hits = input.hits;
     final plane = hits.whereType<GeoPlane>().firstOrNull;
     final solid = hits.where(_isCut).cast<GeoSolid>().firstOrNull;
+    // A cone or a cylinder under the tap, with nothing this tool cuts
+    // on top of it: said, not passed over in silence. Its section is a
+    // conic and is not built yet.
+    final top = hits.where((o) => o is GeoPlane || o is GeoSolid).firstOrNull;
+    if (top is GeoRoundSolid && !_isCut(top)) {
+      return const ToolRefused(ScopeRefusal.noRoundSection);
+    }
     if (_plane == null && _solid == null) {
       // Nothing held: what is on top decides.
       switch (hits.where((o) => o is GeoPlane || _isCut(o)).firstOrNull) {

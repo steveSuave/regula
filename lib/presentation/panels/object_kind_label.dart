@@ -8,6 +8,8 @@ import '../../domain/construction/objects/centroid.dart';
 import '../../domain/construction/objects/circle_center.dart';
 import '../../domain/construction/objects/circumcenter.dart';
 import '../../domain/construction/objects/compass_circle.dart';
+import '../../domain/construction/objects/cone.dart';
+import '../../domain/construction/objects/cylinder.dart';
 import '../../domain/construction/objects/diameter_circle.dart';
 import '../../domain/construction/objects/dihedral_angle.dart';
 import '../../domain/construction/objects/distance_measurement.dart';
@@ -51,6 +53,7 @@ import '../../domain/construction/objects/sector.dart';
 import '../../domain/construction/objects/segment.dart';
 import '../../domain/construction/objects/segment_ratio_point.dart';
 import '../../domain/construction/objects/slope_measurement.dart';
+import '../../domain/construction/objects/solid_end_circle.dart';
 import '../../domain/construction/objects/space_line_angle.dart';
 import '../../domain/construction/objects/sphere.dart';
 import '../../domain/construction/objects/sphere_section_circle.dart';
@@ -78,6 +81,7 @@ String objectKindLabel(GeoObject object) => switch (object) {
   LinePlaneIntersectionPoint() => 'Line meets plane',
   LineSphereIntersectionPoint() => 'Line meets sphere',
   SphereSectionCircle() => 'Section of a sphere',
+  SolidEndCircle() => 'End of a cylinder',
   PerpendicularToPlaneLine() => 'Perpendicular to plane',
   PlaneIntersectionLine() => 'Planes meet',
   RaisedPoint() => 'Raised point',
@@ -147,6 +151,8 @@ String objectKindLabel(GeoObject object) => switch (object) {
   Pyramid() => 'Pyramid',
   Prism() => 'Prism',
   Sphere() => 'Sphere',
+  Cone() => 'Cone',
+  Cylinder() => 'Cylinder',
   GeoPlane() => 'Plane',
   GeoSolid() => 'Solid',
   GeoLocus() => 'Locus',
