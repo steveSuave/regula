@@ -985,6 +985,8 @@ Sizes were three to five buttons because a button is one command and "a live sli
 
 **Colour (stage B).** Auto stays null and first. The palette is the six old hues in five shades, the old values untouched since documents hold them; the shades are computed from the hue's own lightness. The picker is in the panel and not a dialog, so the figure is what previews it. It takes the pointer at touch-down, because both directions mean something in it and neither the panel's scroll nor the drawer's swipe may share them. Its state is hue, saturation and value and not the colour, since a grey has no hue: read back from the colour, a drag through black would throw the hue to red. Recent colours are a device preference, and one opening of the picker adds one, its last.
 
+**The marker's handle (stage C).** One selected angle shows a grip where its marker's rim meets its second arm; the bisector is the label's. It is a handle and not the arc itself, because dragging an angle already moves the points it is built on. It reads the pointer's travel along the arm as the screen shows it, one mapping for the plan view, a tilted plane and an angle of space, and falls back to the first arm when the second is seen end-on. A pointer nearer the vertex than the grip is the vertex's. **It sets a style, not geometry:** the invariant that a gesture sets only three stored numbers is about the construction's values, and a marker's radius, like a label's offset, is an attribute changed by a command.
+
 ## Risks & de-risking
 
 Three spikes are scheduled first in their tracks, each killing the biggest unknown before architecture hardens on it:

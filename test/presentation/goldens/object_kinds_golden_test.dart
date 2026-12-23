@@ -75,6 +75,7 @@ void main() {
     bool showAxes = false,
     bool showGrid = false,
     ViewportState? viewport,
+    bool markerHandle = false,
   }) async {
     final viewportState =
         viewport ??
@@ -88,6 +89,7 @@ void main() {
       defaultColor: theme.colorScheme.primary,
       selectionColor: theme.colorScheme.tertiary,
       selectedIds: selectedIds,
+      markerHandleEnabled: markerHandle,
       previewMarkers: previewMarkers,
       showAxes: showAxes,
       showGrid: showGrid,
@@ -1248,6 +1250,41 @@ void main() {
         rotation: 0.4,
         tilt: 2.2,
       ),
+    );
+  });
+
+  testWidgets('a selected angle with its marker handle — light', (
+    tester,
+  ) async {
+    final construction = Construction();
+    final a = FreePoint(id: 'a', position: const Vec2(8, 0));
+    final v = FreePoint(id: 'v', position: Vec2.zero);
+    final b = FreePoint(id: 'b', position: const Vec2(5, 5));
+    construction
+      ..add(a)
+      ..add(v)
+      ..add(b)
+      ..add(
+        VertexAngle(
+          id: 'g',
+          arm1: a,
+          vertex: v,
+          arm2: b,
+          attributes: const ObjectAttributes(
+            angleMarkerRadius: 110,
+            colorArgb: 0xFF00897B,
+            fillAlpha: 0.4,
+            strokeWidth: 3.5,
+          ),
+        ),
+      );
+    await expectSceneGolden(
+      tester,
+      construction: construction,
+      theme: AppTheme.light(),
+      golden: 'marker_handle_light',
+      selectedIds: {'g'},
+      markerHandle: true,
     );
   });
 }
