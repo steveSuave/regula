@@ -7,10 +7,11 @@ import '../../domain/math/vec2.dart';
 import '../../domain/math/vec3.dart';
 import 'canvas_viewport.dart';
 import 'fit_viewport.dart';
+import 'twist_gate.dart';
 
 export '../../domain/construction/space_content.dart' show hasSpaceContent;
 
-/// The camera positions the Views menu offers.
+/// The camera positions the views under the 2D | 3D switch offer.
 enum SpaceViewPreset {
   /// Straight down, level: the plan, which is the planar view.
   top('Top', 0, 0),
@@ -29,6 +30,18 @@ enum SpaceViewPreset {
   final String label;
   final double rotation;
   final double tilt;
+}
+
+/// The view whose angles [camera] has exactly, if any. The azimuth is
+/// compared round the turn, since an orbit may arrive the long way.
+SpaceViewPreset? viewAt(ViewportState camera) {
+  for (final view in SpaceViewPreset.values) {
+    if ((camera.tilt - view.tilt).abs() < 1e-9 &&
+        normalizeAngle(camera.rotation - view.rotation).abs() < 1e-9) {
+      return view;
+    }
+  }
+  return null;
 }
 
 /// The tilt the space view opens at: 60° from straight down, where a

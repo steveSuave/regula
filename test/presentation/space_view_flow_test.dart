@@ -19,7 +19,7 @@ import 'package:regula/presentation/canvas/space_view.dart';
 
 import '../editor_container.dart';
 
-/// Intent 004, milestone 1: the 2D/3D button and what hangs off it, end
+/// Intent 004, milestone 1: the 2D | 3D switch and what hangs off it, end
 /// to end, at a wide window and at a phone's.
 void main() {
   late ProviderContainer container;
@@ -64,6 +64,24 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Presses a half of the switch on the canvas (intent 009).
+  Future<void> press(WidgetTester tester, String label) async {
+    // A checked menu item's label ignores pointers; its row takes them.
+    await tester.tap(find.text(label), warnIfMissed: false);
+    await tester.pumpAndSettle();
+  }
+
+  /// Chooses a view: from the list, or on a phone from the menu.
+  Future<void> choose(WidgetTester tester, SpaceViewPreset view) async {
+    final menu = find.byTooltip('Views');
+    if (menu.evaluate().isNotEmpty) {
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+    }
+    await press(tester, view.label);
+  }
+
+  final views = find.byKey(const ValueKey('views'));
   ViewportState view() => container.read(viewportProvider);
   bool spaceView() => container.read(spaceViewProvider);
   const centre = Vec3(200.0, -175.0, 0.0);
@@ -74,47 +92,46 @@ void main() {
     ('phone', Size(400, 800)),
   ]) {
     group(name, () {
-      testWidgets('launches planar, with no Views menu', (tester) async {
+      testWidgets('launches planar, with the switch and no views', (
+        tester,
+      ) async {
         await pumpEditor(tester, screen);
         expect(spaceView(), isFalse);
         expect(view().tilt, 0);
-        expect(find.byTooltip('Views'), findsNothing);
-        expect(find.byTooltip('3D view'), findsOneWidget);
+        expect(views, findsNothing);
+        expect(find.text('2D'), findsOneWidget);
+        expect(find.text('3D'), findsOneWidget);
       });
 
-      testWidgets('the button tilts to the oblique view and back, the '
+      testWidgets('the switch tilts to the oblique view and back, the '
           'figure staying put', (tester) async {
         await pumpEditor(tester, screen);
         final planar = view();
         final before = centreOnScreen();
 
-        await tapInBar(tester, '3D view');
+        await press(tester, '3D');
         expect(spaceView(), isTrue);
         expect(view().tilt, obliqueTilt);
         expect(view().rotation, planar.rotation);
         expect(view().scale, planar.scale);
         expect((centreOnScreen() - before).distance, lessThan(1e-6));
-        expect(find.byTooltip('Views'), findsOneWidget);
+        expect(views, findsOneWidget);
 
-        await tapInBar(tester, '3D view: on');
+        await press(tester, '2D');
         expect(spaceView(), isFalse);
         expect(view().tilt, 0);
         expect(view().panZ, 0);
         expect(view().pan.x, closeTo(planar.pan.x, 1e-9));
         expect(view().pan.y, closeTo(planar.pan.y, 1e-9));
-        expect(find.byTooltip('Views'), findsNothing);
+        expect(views, findsNothing);
       });
 
-      testWidgets('each preset in the Views menu sets its angles', (
-        tester,
-      ) async {
+      testWidgets('each view sets its angles', (tester) async {
         await pumpEditor(tester, screen);
-        await tapInBar(tester, '3D view');
+        await press(tester, '3D');
         for (final preset in SpaceViewPreset.values) {
           final before = centreOnScreen();
-          await tapInBar(tester, 'Views');
-          await tester.tap(find.text(preset.label));
-          await tester.pumpAndSettle();
+          await choose(tester, preset);
           expect(view().rotation, preset.rotation, reason: preset.label);
           expect(view().tilt, preset.tilt, reason: preset.label);
           expect((centreOnScreen() - before).distance, lessThan(1e-6));
@@ -125,10 +142,8 @@ void main() {
       testWidgets('Fit frames the turned figure; Reset is the oblique '
           'view of the origin', (tester) async {
         await pumpEditor(tester, screen);
-        await tapInBar(tester, '3D view');
-        await tapInBar(tester, 'Views');
-        await tester.tap(find.text('Oblique'));
-        await tester.pumpAndSettle();
+        await press(tester, '3D');
+        await choose(tester, SpaceViewPreset.oblique);
 
         await tapInBar(tester, 'Fit construction to view');
         final size = tester.getSize(find.byType(GeometryCanvas));
@@ -182,7 +197,7 @@ void main() {
 
       testWidgets('File > New goes back to the planar view', (tester) async {
         await pumpEditor(tester, screen);
-        await tapInBar(tester, '3D view');
+        await press(tester, '3D');
         expect(view().tilt, obliqueTilt);
 
         await tapInBar(tester, 'File: new, open, save');
@@ -194,7 +209,7 @@ void main() {
         expect(spaceView(), isFalse);
         expect(view().tilt, 0);
         expect(view().panZ, 0);
-        expect(find.byTooltip('Views'), findsNothing);
+        expect(views, findsNothing);
       });
     });
   }

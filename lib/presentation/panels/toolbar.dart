@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../application/object_ids.dart';
 import '../../application/providers/construction_provider.dart';
-import '../../application/providers/space_view_provider.dart';
 import '../../application/providers/tool_provider.dart';
 import '../../domain/construction/geo_object.dart';
 import '../../domain/construction/objects/apollonius_circle.dart';
@@ -208,7 +207,12 @@ String unavailableLabel(String label, String reason) =>
     '${label.split(' (').first} ($reason)';
 
 class GeometryToolbar extends ConsumerWidget {
-  const GeometryToolbar({super.key});
+  const GeometryToolbar({required this.onSpaceTool, super.key});
+
+  /// Called when a tool of the Space group has been chosen, before it is
+  /// activated: the owner of the camera turns the 3D view on, since a
+  /// plane cannot be told from a parallelogram seen from straight above.
+  final VoidCallback onSpaceTool;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -280,7 +284,6 @@ class GeometryToolbar extends ConsumerWidget {
         tool is RightTriangleMacroTool ||
         tool is RegularPolygonMacroTool ||
         tool is RandomShapeStampTool;
-    final spaceTools = euclidean && ref.watch(spaceViewProvider);
     final spaceActive =
         tool is PlaneTool ||
         tool is PointAndPlaneTool ||
@@ -813,107 +816,110 @@ class GeometryToolbar extends ConsumerWidget {
             ),
           ],
         ),
-        // Planes and what they give (intent 004, milestone 2). Shown
-        // while the space view is on, in a Euclidean document: space is
-        // Euclidean, and seen from straight above a plane is a
-        // parallelogram.
-        if (spaceTools)
-          _ToolGroup(
-            icon: const Icon(Icons.layers_outlined),
-            tooltip: 'Space: planes, perpendiculars, parallels and solids',
-            active: spaceActive,
-            items: [
-              (
-                'Plane (three points, or a line and a point)',
-                _pick(() => PlaneTool(newId: newObjectId)),
-                AppAction.planeTool,
-              ),
-              (
-                'Perpendicular to a plane (point and plane)',
-                _pick(
-                  () => PointAndPlaneTool(
-                    newId: newObjectId,
-                    build: buildPerpendicularToPlane,
-                  ),
+        // Planes and what they give (intent 004, milestone 2). Always
+        // here, in 2D too: a group that came with the 3D view appeared
+        // far from the control that was pressed (intent 009). Disabled
+        // and not hidden in another geometry, because space is Euclidean.
+        _ToolGroup(
+          icon: const Icon(Icons.layers_outlined),
+          tooltip: euclidean
+              ? 'Space: planes, perpendiculars, parallels and solids'
+              : 'Space tools need Euclidean geometry',
+          enabled: euclidean,
+          onChosen: onSpaceTool,
+          active: spaceActive,
+          items: [
+            (
+              'Plane (three points, or a line and a point)',
+              _pick(() => PlaneTool(newId: newObjectId)),
+              AppAction.planeTool,
+            ),
+            (
+              'Perpendicular to a plane (point and plane)',
+              _pick(
+                () => PointAndPlaneTool(
+                  newId: newObjectId,
+                  build: buildPerpendicularToPlane,
                 ),
-                AppAction.perpendicularToPlaneTool,
               ),
-              (
-                'Plane perpendicular to a line (point and line)',
-                _pick(
-                  () => PointAndLineTool(
-                    newId: newObjectId,
-                    build: buildPerpendicularPlane,
-                    scope: ToolScope.space,
-                  ),
+              AppAction.perpendicularToPlaneTool,
+            ),
+            (
+              'Plane perpendicular to a line (point and line)',
+              _pick(
+                () => PointAndLineTool(
+                  newId: newObjectId,
+                  build: buildPerpendicularPlane,
+                  scope: ToolScope.space,
                 ),
-                AppAction.perpendicularPlaneTool,
               ),
-              (
-                'Parallel plane (point and plane)',
-                _pick(
-                  () => PointAndPlaneTool(
-                    newId: newObjectId,
-                    build: buildParallelPlane,
-                  ),
+              AppAction.perpendicularPlaneTool,
+            ),
+            (
+              'Parallel plane (point and plane)',
+              _pick(
+                () => PointAndPlaneTool(
+                  newId: newObjectId,
+                  build: buildParallelPlane,
                 ),
-                AppAction.parallelPlaneTool,
               ),
-              // Solids (milestone 3).
-              (
-                'Pyramid (base, close it, then the apex)',
-                _pick(() => PyramidTool(newId: newObjectId)),
-                AppAction.pyramidTool,
-              ),
-              (
-                'Prism (base, close it, then pull up)',
-                _pick(() => PrismTool(newId: newObjectId)),
-                AppAction.prismTool,
-              ),
-              (
-                'Cube (two corners)',
-                _pick(() => CubeTool(newId: newObjectId)),
-                AppAction.cubeTool,
-              ),
-              (
-                'Regular tetrahedron (two corners)',
-                _pick(() => RegularTetrahedronTool(newId: newObjectId)),
-                AppAction.regularTetrahedronTool,
-              ),
-              // Round solids (milestone 5).
-              (
-                'Sphere (centre, then a point on it)',
-                _pick(() => SphereTool(newId: newObjectId)),
-                AppAction.sphereTool,
-              ),
-              (
-                'Cone (a circle, then the apex)',
-                _pick(() => ConeTool(newId: newObjectId)),
-                AppAction.coneTool,
-              ),
-              (
-                'Cylinder (a circle, then the far centre)',
-                _pick(() => CylinderTool(newId: newObjectId)),
-                AppAction.cylinderTool,
-              ),
-              (
-                'Section (a plane and a solid)',
-                _pick(() => SectionTool(newId: newObjectId)),
-                AppAction.sectionTool,
-              ),
-              // Measurements that only space has (milestone 4).
-              (
-                'Distance between lines (two lines)',
-                _pick(() => LineDistanceTool(newId: newObjectId)),
-                AppAction.lineDistanceTool,
-              ),
-              (
-                'Volume (a solid)',
-                _pick(() => VolumeTool(newId: newObjectId)),
-                AppAction.volumeTool,
-              ),
-            ],
-          ),
+              AppAction.parallelPlaneTool,
+            ),
+            // Solids (milestone 3).
+            (
+              'Pyramid (base, close it, then the apex)',
+              _pick(() => PyramidTool(newId: newObjectId)),
+              AppAction.pyramidTool,
+            ),
+            (
+              'Prism (base, close it, then pull up)',
+              _pick(() => PrismTool(newId: newObjectId)),
+              AppAction.prismTool,
+            ),
+            (
+              'Cube (two corners)',
+              _pick(() => CubeTool(newId: newObjectId)),
+              AppAction.cubeTool,
+            ),
+            (
+              'Regular tetrahedron (two corners)',
+              _pick(() => RegularTetrahedronTool(newId: newObjectId)),
+              AppAction.regularTetrahedronTool,
+            ),
+            // Round solids (milestone 5).
+            (
+              'Sphere (centre, then a point on it)',
+              _pick(() => SphereTool(newId: newObjectId)),
+              AppAction.sphereTool,
+            ),
+            (
+              'Cone (a circle, then the apex)',
+              _pick(() => ConeTool(newId: newObjectId)),
+              AppAction.coneTool,
+            ),
+            (
+              'Cylinder (a circle, then the far centre)',
+              _pick(() => CylinderTool(newId: newObjectId)),
+              AppAction.cylinderTool,
+            ),
+            (
+              'Section (a plane and a solid)',
+              _pick(() => SectionTool(newId: newObjectId)),
+              AppAction.sectionTool,
+            ),
+            // Measurements that only space has (milestone 4).
+            (
+              'Distance between lines (two lines)',
+              _pick(() => LineDistanceTool(newId: newObjectId)),
+              AppAction.lineDistanceTool,
+            ),
+            (
+              'Volume (a solid)',
+              _pick(() => VolumeTool(newId: newObjectId)),
+              AppAction.volumeTool,
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -948,6 +954,8 @@ class _ToolGroup extends ConsumerWidget {
     required this.active,
     required this.items,
     this.unavailable = const {},
+    this.enabled = true,
+    this.onChosen,
   });
 
   /// Any widget, not an `IconData`: the Conics group's glyph is drawn
@@ -965,9 +973,17 @@ class _ToolGroup extends ConsumerWidget {
   /// explanation — see [euclideanOnlyMacros].
   final Map<AppAction, String> unavailable;
 
+  /// Whether the group opens at all; [tooltip] says why when it does not.
+  final bool enabled;
+
+  /// Called once a tool has been chosen, just before it is activated. A
+  /// menu dismissed or a dialog cancelled chooses nothing.
+  final VoidCallback? onChosen;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final button = PopupMenuButton<ToolPick>(
+      enabled: enabled,
       tooltip: active ? '$tooltip — double-click to deselect' : tooltip,
       // Skip the default grow-and-fade so the flyout is readable at once.
       popUpAnimationStyle: AnimationStyle.noAnimation,
@@ -980,6 +996,7 @@ class _ToolGroup extends ConsumerWidget {
       onSelected: (pick) async {
         final tool = await pick();
         if (tool != null) {
+          onChosen?.call();
           ref.read(toolProvider.notifier).activate(tool);
         }
       },

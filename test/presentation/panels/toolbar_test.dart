@@ -237,12 +237,10 @@ void main() {
   group('the Space group (intent 004)', () {
     const tooltip = 'Space: planes, perpendiculars, parallels and solids';
 
-    testWidgets('is offered only in the space view of a Euclidean document', (
-      tester,
-    ) async {
+    testWidgets('is there in 2D and 3D, and disabled with its reason in '
+        'another geometry', (tester) async {
       await pumpEditor(tester);
-      expect(find.byTooltip(tooltip), findsNothing);
-
+      expect(find.byTooltip(tooltip), findsOneWidget);
       container.read(spaceViewProvider.notifier).set(true);
       await tester.pump();
       expect(find.byTooltip(tooltip), findsOneWidget);
@@ -256,6 +254,36 @@ void main() {
           );
       await tester.pump();
       expect(find.byTooltip(tooltip), findsNothing);
+      expect(
+        find.byTooltip('Space tools need Euclidean geometry'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byIcon(Icons.layers_outlined));
+      await tester.pumpAndSettle();
+      expect(find.text('Sphere'), findsNothing);
+    });
+
+    testWidgets('a tool chosen in 2D turns the 3D view on; a menu '
+        'dismissed changes nothing', (tester) async {
+      await pumpEditor(tester);
+      final planar = container.read(viewportProvider);
+      await tester.tap(find.byIcon(Icons.layers_outlined));
+      await tester.pumpAndSettle();
+      expect(find.text('Sphere'), findsOneWidget);
+      await tester.tapAt(const Offset(5, 590));
+      await tester.pumpAndSettle();
+      expect(find.text('Sphere'), findsNothing);
+      expect(container.read(spaceViewProvider), isFalse);
+      expect(container.read(viewportProvider), planar);
+      expect(container.read(toolProvider).tool, isNull);
+
+      await tester.tap(find.byIcon(Icons.layers_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sphere'));
+      await tester.pumpAndSettle();
+      expect(container.read(spaceViewProvider), isTrue);
+      expect(container.read(viewportProvider).tilt, greaterThan(0));
+      expect(container.read(toolProvider).tool, isA<SphereTool>());
     });
 
     testWidgets('every row activates its tool and highlights the group', (

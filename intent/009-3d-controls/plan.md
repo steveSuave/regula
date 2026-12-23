@@ -1,6 +1,6 @@
 # Plan: the 3D controls are where you look for them
 
-Written 2026-12-23 from [spec](spec.md) · Status: draft, awaiting approval · Branch: `intent-009-3d-controls`
+Written 2026-12-23 from [spec](spec.md) · Status: approved 2026-12-23, in progress · Branch: `intent-009-3d-controls`
 
 Three stages. Each ends green on the full gate with a look in the browser at desktop and phone size, and merges to `main`, which deploys it.
 
@@ -51,4 +51,10 @@ Three stages. Each ends green on the full gate with a look in the browser at des
 
 ## Progress
 
-Not started.
+**Baseline** (2026-12-23, at `1ed0ca2f`): analyze clean, 4535 VM tests, 20 browser tests.
+
+**Stage A** done 2026-12-23: 4547 VM tests, 20 browser tests, a headless Chrome look at 1280 × 800 with a mouse and 400 × 800 with touch.
+
+- The switch is two ink wells and not a `SegmentedButton`, for a fixed 48 px target; large system text shrinks to fit it.
+- The Space group and the overlay went in as one commit, not two: both change the same lines of `main.dart`.
+- The canvas gives up the chip below 86 px of room for it, the compass when the row is under 160 px, and the switch under 96 px.
