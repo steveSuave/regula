@@ -1,0 +1,31 @@
+docs/DECISIONS.md
+  s_e4ab786e55a6ed::t_2e39e589af715d 988-989
+intent/008-continuous-styling/plan.md
+  s_e4ab786e55a6ed::t_12cbd2c348a450 80-84
+lib/presentation/canvas/geometry_canvas.dart
+  s_e4ab786e55a6ed::t_ef33ad376bf614 10,34,48,217-221,314,610-623,751-764,901-912,976-981,1059-1063,1081-1085,1194-1197
+lib/presentation/canvas/geometry_painter.dart
+  s_e4ab786e55a6ed::t_0424d89357cb1f 32,122,242-245,401,819-846,2339
+lib/presentation/canvas/marker_handle.dart
+  s_e4ab786e55a6ed::t_380ada795ed524 1-132
+test/presentation/canvas/marker_handle_test.dart
+  s_e4ab786e55a6ed::t_6502374e0e7e58 1-351
+test/presentation/goldens/object_kinds_golden_test.dart
+  s_e4ab786e55a6ed::t_3abf6d06738ce7 78,92,1255-1289
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "22181531f0c1ce59406ae0858c2a2966dab25a26",
+  "prompts": {},
+  "sessions": {
+    "s_e4ab786e55a6ed": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_e4ab786e55a6ed",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
