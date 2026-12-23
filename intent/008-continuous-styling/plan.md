@@ -77,3 +77,8 @@ Four stages. Each ends green on the full gate with a look in the browser at desk
 **Stage B**, 2026-12-23.
 
 - The palette makes the panel about 180 px taller, so the lower rows are now built only when scrolled to. An open picker is kept alive when scrolled out of view, and scrolls itself into view when opened.
+
+**Stage C**, 2026-12-23.
+
+- A long press on the grip is ignored too, or resting a finger there before dragging would deselect the angle and take the grip away.
+- Two fingers cancel a resize through the canvas's existing path; nothing new was needed.

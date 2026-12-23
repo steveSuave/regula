@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../application/providers/active_plane_provider.dart';
+import '../../application/providers/attribute_session_provider.dart';
 import '../../application/providers/command_stack_provider.dart';
 import '../../application/providers/construction_provider.dart';
 import '../../application/providers/document_settings_provider.dart';
@@ -30,6 +31,7 @@ import '../../domain/construction/text_template.dart';
 import '../../domain/math/vec2.dart';
 import '../../domain/math/vec3.dart';
 import '../../domain/projective/space/plane_frame.dart';
+import '../../domain/tools/attribute_session.dart';
 import '../../domain/tools/delete_tool.dart';
 import '../../domain/tools/text_tool.dart';
 import '../../domain/tools/tool.dart';
@@ -43,6 +45,7 @@ import 'geometry_painter.dart';
 import 'grid_layout.dart';
 import 'label_layout.dart';
 import 'lift_handle.dart';
+import 'marker_handle.dart';
 import 'screen_figure.dart';
 import 'space_hit_tester.dart';
 import 'space_view.dart';
@@ -211,6 +214,11 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
   /// the pointer went down, and the point's height then.
   ({LiftHandle handle, Offset start, double startHeight})? _lift;
 
+  /// The resizing of an angle's marker in progress: the handle as it was
+  /// grabbed, where the pointer went down, and the style session the
+  /// preview runs in (intent 008).
+  ({MarkerHandle handle, Offset start, AttributeSession session})? _marker;
+
   /// A slide of a point along an edge of space in progress: the edge's
   /// screen travel per unit of parameter and the pointer and parameter
   /// at the grab (intent 004, milestone 3).
@@ -303,6 +311,7 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
               tool,
               constructionState.construction,
             ),
+            markerHandleEnabled: tool == null,
             activePlaneId: activeNow?.id,
             activePlane: activeNow,
             showAxes: ref.watch(documentSettingsProvider).showAxes,
@@ -598,6 +607,20 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
       }
       return;
     }
+    // The marker handle next, for the same reason: labels, points and
+    // lines run close by it.
+    final marker = _markerHandleAt(viewport, screen);
+    if (marker != null) {
+      _marker = (
+        handle: marker,
+        start: screen,
+        session: ref.read(attributeSessionProvider.notifier).begin(
+          MarkerHandle,
+          [marker.angleId],
+        ),
+      );
+      return;
+    }
     // Null while the base plane is too close to edge-on to pick: then
     // nothing on it can be grabbed, and the drag falls through to orbit.
     final world = viewport.pickBasePlane(screen);
@@ -719,6 +742,20 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
     }
     final handle = LiftHandle.forSelection(
       construction,
+      ref.read(selectionProvider),
+      viewport,
+    );
+    return handle != null && handle.grabs(screen) ? handle : null;
+  }
+
+  /// The marker handle under [screen], if one is offered and grabbed
+  /// there: with no tool active, for a single selected angle.
+  MarkerHandle? _markerHandleAt(CanvasViewport viewport, Offset screen) {
+    if (ref.read(toolProvider).tool != null) {
+      return null;
+    }
+    final handle = MarkerHandle.forSelection(
+      ref.read(constructionProvider).construction,
       ref.read(selectionProvider),
       viewport,
     );
@@ -861,6 +898,18 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
           );
       return;
     }
+    final marker = _marker;
+    if (marker != null) {
+      // Against the handle as it was grabbed, like the lift.
+      final radius = marker.handle.radiusAt(screen, start: marker.start);
+      ref
+          .read(attributeSessionProvider.notifier)
+          .update(
+            marker.session,
+            (_, attributes) => attributes.copyWith(angleMarkerRadius: radius),
+          );
+      return;
+    }
     final labelDrag = _labelDrag;
     if (labelDrag != null) {
       setState(() => _labelDrag = labelDrag.movedTo(screen));
@@ -922,6 +971,12 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
     if (orbit != null) {
       _orbit = null;
       _settleOrbit(orbit);
+      return;
+    }
+    final marker = _marker;
+    if (marker != null) {
+      _marker = null;
+      ref.read(attributeSessionProvider.notifier).end(marker.session);
       return;
     }
     final labelDrag = _labelDrag;
@@ -1001,6 +1056,11 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
     _orbit = null;
     _lift = null;
     _slide = null;
+    final marker = _marker;
+    if (marker != null) {
+      _marker = null;
+      ref.read(attributeSessionProvider.notifier).cancel(marker.session);
+    }
     ref.read(toolProvider.notifier).cancelDrag();
     setState(() {
       _band = null;
@@ -1018,6 +1078,11 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
   /// before dragging toggles instead of starting the object drag / band —
   /// drags that begin moving within the timeout are unaffected.
   void _handleLongPress(CanvasViewport viewport, Offset screen) {
+    // A finger resting on the marker's grip before it drags must not
+    // deselect the angle, which would take the grip away.
+    if (_markerHandleAt(viewport, screen) != null) {
+      return;
+    }
     final world = viewport.pickBasePlane(screen);
     if (world == null && !ref.read(spaceViewProvider)) {
       return;
@@ -1126,8 +1191,10 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
     PointerDeviceKind? kind,
   ) {
     // A tap on the lift grip is not a tap on the canvas behind it: it
-    // must not clear the selection that put the grip there.
-    if (_liftHandleAt(viewport, screen) != null) {
+    // must not clear the selection that put the grip there. Nor is one on
+    // the marker's.
+    if (_liftHandleAt(viewport, screen) != null ||
+        _markerHandleAt(viewport, screen) != null) {
       return;
     }
     // The base plane seen too close to edge-on cannot be picked: a tap

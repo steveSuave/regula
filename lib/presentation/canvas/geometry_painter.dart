@@ -29,6 +29,7 @@ import 'hidden_line.dart';
 import 'label_layout.dart';
 import 'large_radius_arc.dart';
 import 'lift_handle.dart';
+import 'marker_handle.dart';
 import 'plane_patch.dart';
 import 'round_outline.dart';
 import 'screen_figure.dart';
@@ -118,6 +119,7 @@ class GeometryPainter extends CustomPainter {
     this.labelDragPreview,
     this.showHidden = false,
     this.liftHandleEnabled = false,
+    this.markerHandleEnabled = false,
     this.activePlaneId,
     this.activePlane,
     this.showAxes = false,
@@ -236,6 +238,10 @@ class GeometryPainter extends CustomPainter {
   /// document is Euclidean. The drop line of a lifted, selected point is
   /// drawn regardless.
   final bool liftHandleEnabled;
+
+  /// Whether a single selected angle shows its [MarkerHandle] (intent
+  /// 008). Off for exports and while a tool is active.
+  final bool markerHandleEnabled;
 
   /// The id of the active plane (intent 004, milestone 2), or null for
   /// the base plane: its patch is outlined in the selection colour, and
@@ -392,6 +398,7 @@ class GeometryPainter extends CustomPainter {
     }
 
     _drawLift(screen);
+    _drawMarkerHandle(screen);
     if (active is! GeoPlane) {
       _drawPreviewMarkers(canvas);
     }
@@ -807,6 +814,34 @@ class GeometryPainter extends CustomPainter {
       screen.drawLine(base + across * 4.5, tip, glyph);
       screen.drawLine(base - across * 4.5, tip, glyph);
     }
+  }
+
+  /// The grip that resizes the selected angle's marker: a dot in the
+  /// selection colour with a white rim, so it reads as something to hold
+  /// and not as a point of the figure.
+  void _drawMarkerHandle(Canvas screen) {
+    if (!markerHandleEnabled) {
+      return;
+    }
+    final grip = MarkerHandle.forSelection(
+      construction,
+      selectedIds,
+      viewport,
+    )?.grip;
+    if (grip == null) {
+      return;
+    }
+    screen
+      ..drawCircle(
+        grip,
+        MarkerHandle.gripRadius,
+        Paint()..color = const Color(0xFFFFFFFF),
+      )
+      ..drawCircle(
+        grip,
+        MarkerHandle.gripRadius - 1.5,
+        Paint()..color = selectionColor,
+      );
   }
 
   static const double _liftFootRadius = 3;
@@ -2301,6 +2336,7 @@ class GeometryPainter extends CustomPainter {
       oldDelegate.labelDragPreview != labelDragPreview ||
       oldDelegate.showHidden != showHidden ||
       oldDelegate.liftHandleEnabled != liftHandleEnabled ||
+      oldDelegate.markerHandleEnabled != markerHandleEnabled ||
       oldDelegate.activePlaneId != activePlaneId ||
       oldDelegate.showAxes != showAxes ||
       oldDelegate.showGrid != showGrid ||
