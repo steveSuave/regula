@@ -1,0 +1,41 @@
+docs/DECISIONS.md
+  s_5752d4a098fed7::t_fbbc1c00f0e84e 814
+intent/009-3d-controls/intent.md
+  s_5752d4a098fed7::t_e0550decd3b7a7 3
+intent/009-3d-controls/plan.md
+  s_5752d4a098fed7::t_7ff5d05eb19bb6 3,65-70
+intent/009-3d-controls/spec.md
+  s_5752d4a098fed7::t_0fe187951df521 3
+intent/README.md
+  s_5752d4a098fed7::t_156cbd039c8094 15,19
+lib/application/providers/camera_glide_provider.dart
+  s_5752d4a098fed7::t_451418246c9f83 1-44
+lib/application/providers/camera_glide_provider.g.dart
+  s_5752d4a098fed7::t_f6a37ad7429835 1-88
+lib/main.dart
+  s_5752d4a098fed7::t_df4780caa2089d 15,569-570,574,579,581-582,585,588
+lib/presentation/canvas/geometry_canvas.dart
+  s_5752d4a098fed7::t_600e13fc09cd5f 11,123-125,131,145-199,300-310,355,491,505-506
+lib/presentation/canvas/space_view.dart
+  s_5752d4a098fed7::t_faa053b1465583 4,97-114
+test/presentation/canvas/camera_glide_test.dart
+  s_5752d4a098fed7::t_0ba9eba2cd9c23 1-200
+test/presentation/canvas/space_view_test.dart
+  s_5752d4a098fed7::t_3afec75efc516c 5,103-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a0a421dd30c6408ae0b098ba19d590472d6c789e",
+  "prompts": {},
+  "sessions": {
+    "s_5752d4a098fed7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_5752d4a098fed7",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
