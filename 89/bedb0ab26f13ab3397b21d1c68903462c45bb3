@@ -1,0 +1,45 @@
+README.md
+  s_58ec67c31340e6::t_d33dd780777f84 96-100
+docs/DECISIONS.md
+  s_58ec67c31340e6::t_fe67539b8c6a6d 20,927-942
+lib/application/persistence/construction_codec.dart
+  s_58ec67c31340e6::t_ccda330a509293 40,74-75,510,564-566,718-727,835-853
+lib/main.dart
+  s_58ec67c31340e6::t_84b2fd394bc42e 81,1046-1047
+lib/presentation/panels/object_kind_label.dart
+  s_58ec67c31340e6::t_4e49a0e40d34c3 28,55-56,79-80,149
+lib/presentation/panels/toolbar.dart
+  s_58ec67c31340e6::t_8ec501afe0780c 75,288,881-886
+lib/presentation/shortcuts/shortcut_table.dart
+  s_58ec67c31340e6::t_4b2560d9ecf842 76-77,915-920
+test/application/persistence/construction_codec_test.dart
+  s_58ec67c31340e6::t_a602f7ad65ef57 53
+test/application/persistence/space_fixture_test.dart
+  s_58ec67c31340e6::t_e95ef37d854b99 18,28,331-468
+test/kitchen_sink.dart
+  s_58ec67c31340e6::t_d19ba1c926d2ef 39,72-73,728-797,806
+test/presentation/canvas/geometry_canvas_test.dart
+  s_58ec67c31340e6::t_cfa94a0f67c11d 41,52-53,71,73,4328-4482
+test/presentation/goldens/object_kinds_golden_test.dart
+  s_58ec67c31340e6::t_329f9bab2db5cb 1148-1166
+test/presentation/panels/toolbar_test.dart
+  s_58ec67c31340e6::t_6fa37cfaa935f4 57,388-406
+test/space_fixtures/sphere_meets.rgl
+  s_58ec67c31340e6::t_c0767cf79ad0f8 1-457
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "89bedb0ab26f13ab3397b21d1c68903462c45bb3",
+  "prompts": {},
+  "sessions": {
+    "s_58ec67c31340e6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_58ec67c31340e6",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
