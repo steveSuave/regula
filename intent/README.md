@@ -12,11 +12,11 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 006 | [The prover toggle moves to the geometry menu](006-prover-toggle-geometry-menu/intent.md) | done 2026-11-24 (express); [spec](006-prover-toggle-geometry-menu/spec.md), [plan](006-prover-toggle-geometry-menu/plan.md) | 003 |
 | 007 | [The geometry menu's Prover item opens the prover](007-prover-toggle-opens-panel/intent.md) | done 2026-11-24 (express); [spec](007-prover-toggle-opens-panel/spec.md), [plan](007-prover-toggle-opens-panel/plan.md) | 006 |
 | 008 | [Styling is continuous, and the colour is anyone's choice](008-continuous-styling/intent.md) | done 2026-12-23; [spec](008-continuous-styling/spec.md), [plan](008-continuous-styling/plan.md) | — |
-| 009 | [The 3D controls are where you look for them](009-3d-controls/intent.md) | in progress: stages A and B of three done 2026-12-23; [spec](009-3d-controls/spec.md), [plan](009-3d-controls/plan.md) | 004 |
+| 009 | [The 3D controls are where you look for them](009-3d-controls/intent.md) | done 2026-12-23; [spec](009-3d-controls/spec.md), [plan](009-3d-controls/plan.md) | 004 |
 
 ## Where the next session starts
 
-**Intent 009 (the 3D controls) is being built** on `intent-009-3d-controls`; its [plan](009-3d-controls/plan.md) says how far it has got. Intent 008 (continuous styling) closed 2026-12-23. Intent 004 (stereometry) closed 2026-12-23 with its fifth milestone, and what it left for later is listed below.
+**No intent is open.** Intents 008 (continuous styling) and 009 (the 3D controls) closed 2026-12-23. The next session drafts a new intent from the candidates below, for the user to accept. Intent 004 (stereometry) closed 2026-12-23 with its fifth milestone, and what it left for later is listed below.
 
 ## Candidates for the next intent
 

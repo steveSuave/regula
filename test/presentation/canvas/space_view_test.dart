@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:regula/application/providers/camera_glide_provider.dart';
 import 'package:regula/application/providers/viewport_provider.dart';
 import 'package:regula/domain/construction/geo_object.dart';
 import 'package:regula/domain/construction/object_attributes.dart';
@@ -98,5 +99,46 @@ void main() {
     expect(state.rotation, -math.pi / 6);
     final origin = CanvasViewport(state).worldToScreen(Vec2.zero);
     expect((origin - const Offset(400, 300)).distance, lessThan(1e-9));
+  });
+
+  group('glideCamera', () {
+    test('holds the pivot at every fraction, through edge-on, and ends on '
+        'the cameras themselves', () {
+      final from = start.orbitedAbout(pivot, rotation: 0.3, tilt: 0.2);
+      final to = start.orbitedAbout(pivot, rotation: -1.1, tilt: 2.9);
+      final glide = CameraGlide(from: from, to: to, pivot: pivot);
+      expect(glideCamera(glide, 0), same(from));
+      expect(glideCamera(glide, 1), same(to));
+      var tilt = from.tilt;
+      for (var i = 1; i < 200; i++) {
+        final shown = glideCamera(glide, i / 200);
+        expectSamePlace(start, shown);
+        expect(shown.scale, from.scale);
+        expect(shown.tilt, greaterThan(tilt));
+        tilt = shown.tilt;
+      }
+    });
+
+    test('turns the short way round', () {
+      final glide = CameraGlide(
+        from: start.orbitedAbout(pivot, rotation: 3, tilt: 1),
+        to: start.orbitedAbout(pivot, rotation: -3, tilt: 1),
+        pivot: pivot,
+      );
+      // Through a half turn, not back through level.
+      expect(glideCamera(glide, 0.5).rotation, closeTo(math.pi, 1e-9));
+    });
+  });
+
+  test('viewAt names a view at its exact angles, whole turns apart, and '
+      'nothing near it', () {
+    for (final view in SpaceViewPreset.values) {
+      ViewportState at(double rotation, double tilt) =>
+          ViewportState(rotation: rotation, tilt: tilt, scale: 3);
+      expect(viewAt(at(view.rotation, view.tilt)), view);
+      expect(viewAt(at(view.rotation + 2 * math.pi, view.tilt)), view);
+      expect(viewAt(at(view.rotation + 0.01, view.tilt)), isNull);
+      expect(viewAt(at(view.rotation, view.tilt + 0.01)), isNull);
+    }
   });
 }

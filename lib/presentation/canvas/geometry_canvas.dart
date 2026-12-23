@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../application/providers/active_plane_provider.dart';
 import '../../application/providers/attribute_session_provider.dart';
+import '../../application/providers/camera_glide_provider.dart';
 import '../../application/providers/command_stack_provider.dart';
 import '../../application/providers/construction_provider.dart';
 import '../../application/providers/document_settings_provider.dart';
@@ -119,12 +120,15 @@ class GeometryCanvas extends ConsumerStatefulWidget {
   /// thumb's travel across a phone (≈ 360 px) is a half turn.
   static const double orbitRadiansPerPixel = math.pi / 360;
 
+  /// How long the camera takes to be shown moving to a chosen view.
+  static const Duration glideDuration = Duration(milliseconds: 250);
+
   @override
   ConsumerState<GeometryCanvas> createState() => _GeometryCanvasState();
 }
 
 class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   /// Drives the proof-step emphasis's pulse (M-P4). Handed to the
   /// painter as its `repaint` listenable, so a tick repaints the canvas
   /// without rebuilding this widget — an animation frame changes
@@ -137,6 +141,61 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
     vsync: this,
     duration: const Duration(milliseconds: 900),
   );
+
+  /// The glide being shown, and its clock. Only the painter is given the
+  /// cameras in between: every handler below reads the destination.
+  CameraGlide? _glide;
+  late final AnimationController _glideClock;
+
+  @override
+  void initState() {
+    super.initState();
+    // Here and not lazily: most sessions never glide, and `dispose`
+    // must not be what creates it.
+    _glideClock =
+        AnimationController(vsync: this, duration: GeometryCanvas.glideDuration)
+          ..addListener(() => setState(() {}))
+          ..addStatusListener((status) {
+            if (status.isCompleted) {
+              _glide = null;
+            }
+          });
+  }
+
+  void _startGlide(CameraGlide glide) {
+    // iOS says "reduce motion"; Android and the web say both.
+    if (MediaQuery.disableAnimationsOf(context) ||
+        View.of(context)
+            .platformDispatcher
+            .accessibilityFeatures
+            .reduceMotion) {
+      _endGlide();
+      return;
+    }
+    _glide = CameraGlide(
+      // Asked for in mid-glide, it goes on from the camera on screen.
+      from: _shownCamera(glide.from),
+      to: glide.to,
+      pivot: glide.pivot,
+    );
+    _glideClock.forward(from: 0);
+  }
+
+  void _endGlide() {
+    if (_glide != null) {
+      _glideClock.stop();
+      setState(() => _glide = null);
+    }
+  }
+
+  /// The camera to draw while the camera is at [camera].
+  ViewportState _shownCamera(ViewportState camera) => switch (_glide) {
+    null => camera,
+    final glide => glideCamera(
+      glide,
+      Curves.easeInOut.transform(_glideClock.value),
+    ),
+  };
 
   /// Whether [tool] is the Show/Hide visibility variant, which turns on
   /// the hidden-object view: the painter dims them in and the tap hit
@@ -238,6 +297,17 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
           )
         : null;
     final viewport = CanvasViewport(ref.watch(viewportProvider));
+    ref.listen(cameraGlideProvider, (_, glide) {
+      if (glide != null) {
+        _startGlide(glide);
+      }
+    });
+    // Whatever moved the camera since — a scroll, Fit, a new document —
+    // is where it is now.
+    if (_glide case final glide? when glide.to != viewport.state) {
+      _glide = null;
+      _glideClock.stop();
+    }
     // The tool revision bumps on every accepted input, so in-progress
     // markers rebuild as the user collects.
     final tool = ref.watch(toolProvider).tool;
@@ -282,7 +352,7 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
         child: CustomPaint(
           painter: GeometryPainter(
             construction: constructionState.construction,
-            viewport: viewport,
+            viewport: CanvasViewport(_shownCamera(viewport.state)),
             revision: constructionState.revision,
             defaultColor: Theme.of(context).colorScheme.primary,
             selectionColor: Theme.of(context).colorScheme.tertiary,
@@ -418,6 +488,7 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
   void dispose() {
     _wheelRotateSettle?.cancel();
     _highlightPulse.dispose();
+    _glideClock.dispose();
     super.dispose();
   }
 
@@ -431,6 +502,8 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
   }
 
   void _handlePointerDown(PointerDownEvent event) {
+    // The press means what is under it at the camera it will act on.
+    _endGlide();
     _downPointers += 1;
     if (_downPointers == 1) {
       _firstDown = event.localPosition;

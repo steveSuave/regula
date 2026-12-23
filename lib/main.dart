@@ -12,6 +12,7 @@ import 'application/object_ids.dart';
 import 'application/persistence/file_io.dart';
 import 'application/providers/active_plane_provider.dart';
 import 'application/providers/attribute_session_provider.dart';
+import 'application/providers/camera_glide_provider.dart';
 import 'application/providers/command_stack_provider.dart';
 import 'application/providers/construction_provider.dart';
 import 'application/providers/document_settings_provider.dart';
@@ -565,23 +566,26 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       ref.read(activePlaneProvider.notifier).set(null);
     }
     ref
-        .read(viewportProvider.notifier)
-        .set(
+        .read(cameraGlideProvider.notifier)
+        .glideTo(
           on
               ? enterSpaceView(current, objects)
               : leaveSpaceView(current, objects),
+          pivot: figurePivot(objects),
         );
   }
 
   void _applySpaceViewPreset(SpaceViewPreset preset) {
+    final objects = ref.read(constructionProvider).construction.objects;
     ref
-        .read(viewportProvider.notifier)
-        .set(
+        .read(cameraGlideProvider.notifier)
+        .glideTo(
           presetSpaceView(
             CanvasViewport(ref.read(viewportProvider)),
-            ref.read(constructionProvider).construction.objects,
+            objects,
             preset,
           ),
+          pivot: figurePivot(objects),
         );
   }
 
