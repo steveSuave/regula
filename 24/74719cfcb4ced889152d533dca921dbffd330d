@@ -1,0 +1,25 @@
+intent/008-continuous-styling/intent.md
+  s_0d2076ad87dfe9::t_1f54337f152596 1-62
+intent/008-continuous-styling/plan.md
+  s_0d2076ad87dfe9::t_8202b97039e4c6 1-69
+intent/008-continuous-styling/spec.md
+  s_0d2076ad87dfe9::t_800281667ec2e4 1-74
+intent/README.md
+  s_0d2076ad87dfe9::t_6da3920aedf1c9 14,18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2474719cfcb4ced889152d533dca921dbffd330d",
+  "prompts": {},
+  "sessions": {
+    "s_0d2076ad87dfe9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_0d2076ad87dfe9",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
