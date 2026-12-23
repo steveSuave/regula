@@ -1377,6 +1377,7 @@ class GeometryPainter extends CustomPainter {
                 hiders,
                 margin: _hiddenMargin,
                 chords: curve.chords,
+                samples: curve.points,
               ),
               hiddenSliverPx / length,
             );

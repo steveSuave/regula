@@ -202,3 +202,5 @@ The plan's progress notes say why; DECISIONS has the settled form.
 - **A sphere's cut by the base plane exists**: `SphereSectionCircle.plane` is null for it, and the Section tool reaches it by a tap on bare ground with the sphere held.
 - **`spaceBounds` is not on `GeoSolid`.** Fit reads the round solids' balls in the presentation layer.
 - **A sphere's name hangs from its surface**, not from its centre.
+- **Curved ink is cut in two ways** (stage B): at exact points with bisection where the curve is known by parameter, and chord by chord where only its samples are. And a curve is drawn from its points only while part of it is hidden.
+- **Two older goldens moved** with requirement 10: the angle markers inside the pyramid of `space_measures_light` and `space_quantities_light`.

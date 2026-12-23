@@ -61,8 +61,15 @@ class InkCurve {
   /// that point is then drawn as one stroke.
   final bool closed;
 
-  /// The sample point at step [i], exactly.
-  InkPoint sample(int i) => at(i >= steps ? 1.0 : i / steps);
+  /// The sample points, exactly: one at each step, both ends included.
+  /// Worked out once, since the pass reads them three times over (the
+  /// curve's box, its states, its strokes).
+  late final List<InkPoint> points = [
+    for (var i = 0; i <= steps; i++) at(i >= steps ? 1.0 : i / steps),
+  ];
+
+  /// The sample point at step [i].
+  InkPoint sample(int i) => points[i];
 }
 
 /// The length on screen, in pixels, of one step of a curve drawn from

@@ -1,8 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
-
 /// A face that can hide what is behind it: its outline on the screen,
 /// and the camera depth of its plane under a screen point (larger is
 /// nearer the viewer, as `CanvasViewport.depthOf`).
@@ -326,6 +324,9 @@ typedef InkPoint = ({Offset point, double depth});
 /// Between two samples in the same state a curve given by parameter is
 /// taken to stay in it, so something narrower than a step, crossed
 /// between two samples, is missed. The steps are a few pixels.
+///
+/// [samples], when given, are the curve's points at its steps, both
+/// ends included, already worked out.
 List<(double, double)> hiddenAlongCurve(
   InkPoint Function(double u) at,
   int steps,
@@ -333,15 +334,20 @@ List<(double, double)> hiddenAlongCurve(
   required double margin,
   bool chords = false,
   double resolution = hiddenCurveResolutionPx,
+  List<InkPoint>? samples,
 }) {
+  // The point at step [i]: from [samples] when the caller has them.
+  InkPoint step(int i) =>
+      samples != null ? samples[i] : at(i >= steps ? 1.0 : i / steps);
+
   final hidden = <(double, double)>[];
   if (steps < 1 || hiders.isEmpty) {
     return hidden;
   }
   if (chords) {
-    var from = at(0);
+    var from = step(0);
     for (var i = 0; i < steps; i++) {
-      final to = at((i + 1) / steps);
+      final to = step(i + 1);
       for (final (a, b) in hiddenBehind(
         from.point,
         to.point,
@@ -396,12 +402,12 @@ List<(double, double)> hiddenAlongCurve(
     return (low + high) / 2;
   }
 
-  var previous = at(0);
+  var previous = step(0);
   var state = hiddenAt(previous);
   var since = 0.0;
   for (var i = 1; i <= steps; i++) {
     final u = i == steps ? 1.0 : i / steps;
-    final p = at(u);
+    final p = step(i);
     final next = hiddenAt(p);
     if (next != state) {
       final turn = change((i - 1) / steps, previous, state, u);
@@ -417,81 +423,6 @@ List<(double, double)> hiddenAlongCurve(
     hidden.add((since, 1));
   }
   return hidden;
-}
-
-/// Milestone 3's function, word for word, kept beside [hiddenBehind]
-/// until stage B of milestone 5 closes: the test that holds the two
-/// equal to the bit on flat faces is what lets the rewrite ship.
-@visibleForTesting
-List<(double, double)> hiddenIntervalsAsMilestone3(
-  Offset a,
-  Offset b,
-  double depthA,
-  double depthB,
-  Iterable<Occluder> faces, {
-  required double margin,
-}) {
-  final hidden = <(double, double)>[];
-  final along = b - a;
-  for (final face in faces) {
-    final loop = face.loop;
-    if (loop.length < 3) {
-      continue;
-    }
-    // How far the face is in front of the segment at each end, past the
-    // margin; linear in between.
-    final g0 = face.depth(a) - depthA - margin;
-    final g1 = face.depth(b) - depthB - margin;
-    if (g0 <= 0 && g1 <= 0) {
-      continue;
-    }
-    final cuts = <double>[0, 1];
-    if ((g0 > 0) != (g1 > 0)) {
-      cuts.add(g0 / (g0 - g1));
-    }
-    for (var i = 0; i < loop.length; i++) {
-      final p = loop[i];
-      final edge = loop[(i + 1) % loop.length] - p;
-      final denominator = along.dx * edge.dy - along.dy * edge.dx;
-      if (denominator == 0) {
-        continue;
-      }
-      final from = p - a;
-      final t = (from.dx * edge.dy - from.dy * edge.dx) / denominator;
-      final s = (from.dx * along.dy - from.dy * along.dx) / denominator;
-      if (t > 0 && t < 1 && s >= 0 && s <= 1) {
-        cuts.add(t);
-      }
-    }
-    cuts.sort();
-    for (var i = 0; i + 1 < cuts.length; i++) {
-      final from = cuts[i];
-      final to = cuts[i + 1];
-      if (to <= from) {
-        continue;
-      }
-      final middle = (from + to) / 2;
-      if (g0 + (g1 - g0) * middle > 0 && _inside(loop, a + along * middle)) {
-        hidden.add((from, to));
-      }
-    }
-  }
-  if (hidden.length < 2) {
-    return hidden;
-  }
-  hidden.sort((x, y) => x.$1.compareTo(y.$1));
-  final merged = <(double, double)>[hidden.first];
-  for (final (from, to) in hidden.skip(1)) {
-    final last = merged.last;
-    if (from <= last.$2) {
-      if (to > last.$2) {
-        merged[merged.length - 1] = (last.$1, to);
-      }
-    } else {
-      merged.add((from, to));
-    }
-  }
-  return merged;
 }
 
 /// [hidden] with every stretch shorter than [least] — hidden or seen —

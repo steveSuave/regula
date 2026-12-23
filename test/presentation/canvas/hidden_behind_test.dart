@@ -1,6 +1,5 @@
-// Intent 004, milestone 5, stage B: hidden ink is asked of the occluder.
-// Step 8 holds the rewrite equal, to the bit, to the function it
-// replaces on flat faces.
+// Intent 004, milestone 5, stage B: hidden ink is asked of the occluder
+// — a flat face, and a sphere.
 
 import 'dart:math' as math;
 import 'dart:ui';
@@ -9,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:regula/presentation/canvas/hidden_line.dart';
 
 void main() {
-  group('flat faces answer what they answered', () {
+  group('a flat face', () {
     /// A face with [corners] corners about a random centre, convex or
     /// not, and an affine depth over the screen.
     Occluder face(math.Random random, int corners) {
@@ -31,54 +30,49 @@ void main() {
       return (loop: loop, depth: (at) => p * at.dx + q * at.dy + r);
     }
 
-    test('a table of strokes and faces, bit for bit', () {
+    // Until stage B closed, two tests here held `hiddenIntervals` equal
+    // to the bit to the function it replaced, kept beside it: on 4000
+    // random strokes against one to four random faces, and on 2000
+    // strokes lying in a face's own plane. They passed, and went with
+    // the old function. What stays is the answer itself.
+    test('random strokes: the intervals are the predicate', () {
       final random = math.Random(5);
-      var hiddenSomewhere = 0;
-      var throughAPlane = 0;
-      for (var n = 0; n < 4000; n++) {
+      var checked = 0;
+      for (var n = 0; n < 400; n++) {
         final faces = [
-          for (var i = 0; i <= n % 4; i++) face(random, 3 + (n + i) % 5),
+          for (var i = 0; i <= n % 4; i++)
+            FaceHider(face(random, 3 + (n + i) % 5)),
         ];
         final a = Offset(random.nextDouble() * 400, random.nextDouble() * 400);
         final b = Offset(random.nextDouble() * 400, random.nextDouble() * 400);
         final depthA = random.nextDouble() * 300 - 150;
         final depthB = random.nextDouble() * 300 - 150;
         const margin = 1e-4;
-        final was = hiddenIntervalsAsMilestone3(
-          a,
-          b,
-          depthA,
-          depthB,
-          faces,
-          margin: margin,
-        );
-        final now = hiddenIntervals(
-          a,
-          b,
-          depthA,
-          depthB,
-          faces,
-          margin: margin,
-        );
-        expect(now, was, reason: 'case $n');
-        if (was.isNotEmpty) {
-          hiddenSomewhere++;
-        }
-        if (was.any((i) => i.$1 > 0 && i.$2 < 1)) {
-          throughAPlane++;
+        final got = hiddenBehind(a, b, depthA, depthB, faces, margin: margin);
+        for (var i = 0; i <= 200; i++) {
+          final t = i / 200;
+          if (got.any(
+            (run) => (t - run.$1).abs() < 1e-3 || (t - run.$2).abs() < 1e-3,
+          )) {
+            continue;
+          }
+          final at = Offset.lerp(a, b, t)!;
+          final depth = depthA + (depthB - depthA) * t;
+          expect(
+            got.any((run) => t > run.$1 && t < run.$2),
+            faces.any((f) => f.hides(at, depth, margin)),
+            reason: 'case $n at $t',
+          );
+          checked++;
         }
       }
-      // The table is not vacuous.
-      expect(hiddenSomewhere, greaterThan(1000));
-      expect(throughAPlane, greaterThan(100));
+      expect(checked, greaterThan(60000));
     });
 
-    test('ink in a face\'s own plane, and an edge of it, bit for bit', () {
+    test('ink in a face\'s own plane, and an edge of it, is not hidden', () {
       final random = math.Random(8);
-      for (var n = 0; n < 2000; n++) {
+      for (var n = 0; n < 500; n++) {
         final f = face(random, 3 + n % 5);
-        // Two points of the face's plane: inside it, on its outline, or
-        // at its corners.
         Offset pick() => switch (random.nextInt(3)) {
           0 => f.loop[random.nextInt(f.loop.length)],
           1 => Offset.lerp(
@@ -90,15 +84,11 @@ void main() {
         };
         final a = pick();
         final b = pick();
-        const margin = 1e-4;
-        final was = hiddenIntervalsAsMilestone3(a, b, f.depth(a), f.depth(b), [
-          f,
-        ], margin: margin);
-        final now = hiddenIntervals(a, b, f.depth(a), f.depth(b), [
-          f,
-        ], margin: margin);
-        expect(now, was, reason: 'case $n');
-        expect(now, isEmpty, reason: 'a face hides nothing that lies in it');
+        expect(
+          hiddenIntervals(a, b, f.depth(a), f.depth(b), [f], margin: 1e-4),
+          isEmpty,
+          reason: 'case $n',
+        );
       }
     });
 

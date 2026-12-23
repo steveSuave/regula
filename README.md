@@ -98,9 +98,10 @@ Document and workspace:
   take like any circle drawn in that plane; the Section tool makes the same
   cut, and with the sphere held a tap on bare ground cuts it by the base plane.
   Volume reads it
-- **Hidden edges** — in the 3D view, whatever straight line passes behind a face
-  of a solid is drawn dashed there, as in a textbook; hide the solid for the
-  wireframe
+- **Hidden lines** — in the 3D view, whatever passes behind a solid is drawn
+  dashed there, as in a textbook: edges and lines, and circles, arcs, conics,
+  loci and angle marks too, so a sphere's equator is dashed round the back; hide
+  the solid for the wireframe
 - **Measurements in space** — the Angle tool takes three points anywhere, two
   lines (skew included), a line and a plane, or two planes or faces for a
   dihedral angle, and marks each in its own plane; the Distance tool measures
