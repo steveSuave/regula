@@ -1,0 +1,27 @@
+lib/presentation/canvas/fit_viewport.dart
+  s_e3037ebaefe646::t_1ee2897688068d 7,222-238,245-246,255-258,283,304-314,348-349,353
+lib/presentation/canvas/geometry_painter.dart
+  s_e3037ebaefe646::t_3875c6205235e6 18,31,626-653,1151,1155-1168,1198-1209
+lib/presentation/canvas/round_outline.dart
+  s_e3037ebaefe646::t_9b695d64520444 1-60
+lib/presentation/canvas/screen_figure.dart
+  s_e3037ebaefe646::t_d67d52c3988d84 10,18,507-522
+test/presentation/canvas/round_solids_view_test.dart
+  s_e3037ebaefe646::t_a4828b43d78bd8 1-265
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0f65af25ee7f9d20d8b6b2cf16c1d7f1dc811776",
+  "prompts": {},
+  "sessions": {
+    "s_e3037ebaefe646": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_e3037ebaefe646",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
