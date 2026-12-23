@@ -1,0 +1,33 @@
+lib/domain/construction/geo_object.dart
+  s_d2fd0de4f54c67::t_d679c8d094d244 4,766-783
+lib/domain/construction/objects/line_sphere_intersection_point.dart
+  s_d2fd0de4f54c67::t_302ebc66774558 1-93
+lib/domain/construction/objects/sphere.dart
+  s_d2fd0de4f54c67::t_6f55c2ed3df316 1-73
+lib/domain/construction/objects/sphere_section_circle.dart
+  s_d2fd0de4f54c67::t_ce90804d1baacb 1-80
+lib/domain/construction/space_incidence.dart
+  s_d2fd0de4f54c67::t_a6b61951759fd2 8,86-87
+lib/domain/math/round_shape.dart
+  s_d2fd0de4f54c67::t_c6056316670070 1-26
+test/domain/construction/objects/sphere_kinds_test.dart
+  s_d2fd0de4f54c67::t_443169967fd7bd 1-425
+test/domain/projective/space/sphere3_test.dart
+  s_d2fd0de4f54c67::t_ff3ed683f4d49b 147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "19a2b1099ee3ef7790b0465ded2ce72d6b3dfb7a",
+  "prompts": {},
+  "sessions": {
+    "s_d2fd0de4f54c67": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_d2fd0de4f54c67",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
