@@ -1,0 +1,19 @@
+README.md
+  s_6c061d606de567::t_41d36bf2a38bf0 20-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5a7f76363038bb5f7e7e0f41e20fa05e2bf271a0",
+  "prompts": {},
+  "sessions": {
+    "s_6c061d606de567": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_6c061d606de567",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
