@@ -26,6 +26,8 @@ import 'package:regula/domain/construction/objects/bifocal_conic.dart';
 import 'package:regula/domain/construction/objects/chart_point.dart';
 import 'package:regula/domain/construction/objects/circle_center_point.dart';
 import 'package:regula/domain/construction/objects/compass_circle.dart';
+import 'package:regula/domain/construction/objects/cone.dart';
+import 'package:regula/domain/construction/objects/cylinder.dart';
 import 'package:regula/domain/construction/objects/dihedral_angle.dart';
 import 'package:regula/domain/construction/objects/distance_measurement.dart';
 import 'package:regula/domain/construction/objects/face_area_measurement.dart';
@@ -49,12 +51,14 @@ import 'package:regula/domain/construction/objects/reflected_point.dart';
 import 'package:regula/domain/construction/objects/sector.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/objects/segment_ratio_point.dart';
+import 'package:regula/domain/construction/objects/solid_end_circle.dart';
 import 'package:regula/domain/construction/objects/sphere.dart';
 import 'package:regula/domain/construction/objects/sphere_section_circle.dart';
 import 'package:regula/domain/construction/objects/three_point_circle.dart';
 import 'package:regula/domain/construction/objects/three_point_plane.dart';
 import 'package:regula/domain/construction/objects/vertex_angle.dart';
 import 'package:regula/domain/construction/objects/volume_measurement.dart';
+import 'package:regula/domain/math/round_shape.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/projective/ck_measure.dart';
@@ -68,6 +72,7 @@ import 'package:regula/domain/tools/line_distance_tool.dart';
 import 'package:regula/domain/tools/plane_tool.dart';
 import 'package:regula/domain/tools/point_tool.dart';
 import 'package:regula/domain/tools/regular_solid_tool.dart';
+import 'package:regula/domain/tools/round_solid_tool.dart';
 import 'package:regula/domain/tools/section_tool.dart';
 import 'package:regula/domain/tools/solid_tool.dart';
 import 'package:regula/domain/tools/sphere_tool.dart';
@@ -4322,6 +4327,265 @@ void main() {
         await tester.pump();
         expect(container.read(selectionProvider), {volume.id});
         expect(tester.takeException(), isNull);
+      });
+    });
+
+    group('a cone and a cylinder', () {
+      Construction construction() =>
+          container.read(constructionProvider).construction;
+
+      /// Three taps in the plan view with [tool]: a centre, a rim point
+      /// 60 away, and bare canvas. Then seen tilted.
+      Future<Offset> pumpWithSolid(
+        WidgetTester tester,
+        Tool tool, {
+        PointerDeviceKind kind = PointerDeviceKind.mouse,
+      }) async {
+        await pumpEditor(tester);
+        final origin = tester.getTopLeft(find.byType(GeometryCanvas));
+        container.read(toolProvider.notifier).activate(tool);
+        await tester.pump();
+        await tester.tapAt(origin + const Offset(380, 420), kind: kind);
+        await tester.pump();
+        await tester.tapAt(origin + const Offset(440, 420), kind: kind);
+        await tester.pump();
+        await tester.tapAt(origin + const Offset(200, 200), kind: kind);
+        await tester.pump();
+        await enter(tester, const ViewportState(tilt: 1.0));
+        return origin;
+      }
+
+      DiscSolidShape shapeOf(GeoObject solid) =>
+          (solid as GeoRoundSolid).shape! as DiscSolidShape;
+
+      for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+        testWidgets('three taps with the Cone tool make a right cone in '
+            'one undo step, and its apex is selected for its handle '
+            '($kind)', (tester) async {
+          await pumpWithSolid(tester, ConeTool(newId: newObjectId), kind: kind);
+          final cone = construction().objects.whereType<Cone>().single;
+          // Centre, rim, circle, apex, cone.
+          expect(construction().objects, hasLength(5));
+          final shape = cone.shape!;
+          expect(shape.radius, closeTo(60, 1e-9));
+          expect(shape.rise.x.abs() + shape.rise.y.abs(), lessThan(1e-9));
+          expect(shape.rise.z, closeTo(60, 1e-9));
+          expect(container.read(selectionProvider), {cone.apex.id});
+          expect(container.read(toolProvider).tool, isNull);
+          expect(container.read(spaceViewProvider), isTrue);
+          expect(tester.takeException(), isNull);
+          container.read(commandStackProvider.notifier).undo();
+          await tester.pump();
+          expect(construction().objects, isEmpty);
+          expect(tester.takeException(), isNull);
+        });
+
+        testWidgets('the Cylinder tool on a circle that is there: a tap '
+            'on the circle, a tap on nothing ($kind)', (tester) async {
+          await pumpEditor(tester);
+          final origin = tester.getTopLeft(find.byType(GeometryCanvas));
+          final o = FreePoint(id: 'o', position: const Vec2(400, -300));
+          final r = FreePoint(id: 'r', position: const Vec2(470, -300));
+          container
+              .read(commandStackProvider.notifier)
+              .execute(
+                MacroCommand([
+                  AddObjectCommand(o),
+                  AddObjectCommand(r),
+                  AddObjectCommand(
+                    CircleCenterPoint(id: 'ring', center: o, onCircle: r),
+                  ),
+                ]),
+              );
+          container
+              .read(toolProvider.notifier)
+              .activate(CylinderTool(newId: newObjectId));
+          await tester.pump();
+          // On the circle, a quarter of the way round from its rim
+          // point.
+          await tester.tapAt(
+            origin + camera().spaceToScreen(const Vec3(400, -230, 0)),
+            kind: kind,
+          );
+          await tester.pump();
+          await tester.tapAt(origin + const Offset(60, 60), kind: kind);
+          await tester.pump();
+          final cylinder = construction().objects.whereType<Cylinder>().single;
+          expect(cylinder.base.id, 'ring');
+          expect(shapeOf(cylinder).far, const Vec3(400, -300, 70));
+          expect(
+            construction().objects.whereType<SolidEndCircle>(),
+            hasLength(1),
+          );
+          expect(container.read(selectionProvider), {cylinder.top.id});
+          expect(tester.takeException(), isNull);
+          container.read(commandStackProvider.notifier).undo();
+          await tester.pump();
+          expect(construction().objects, hasLength(3));
+        });
+
+        testWidgets('with no tool, a tap on a cylinder\'s far end makes '
+            'that end the active plane, and a tap on its side does not '
+            '($kind)', (tester) async {
+          final origin = await pumpWithSolid(
+            tester,
+            CylinderTool(newId: newObjectId),
+            kind: kind,
+          );
+          final cylinder = construction().objects.whereType<Cylinder>().single;
+          final end = construction().objects.whereType<FacePlane>().single;
+          // Tall enough that its side is wider than a fingertip between
+          // the two ends' circles, which are objects and take a tap
+          // near them.
+          construction().setPointHeight(cylinder.top.id, 160);
+          await tester.pump();
+          final shape = shapeOf(cylinder);
+          await tester.tapAt(
+            origin + camera().spaceToScreen(shape.centre + shape.rise * 0.5),
+            kind: kind,
+          );
+          await tester.pump();
+          expect(container.read(selectionProvider), {cylinder.id});
+          expect(container.read(activePlaneProvider), isNull);
+          // On the far end, off its centre point.
+          await tester.tapAt(
+            origin +
+                camera().spaceToScreen(
+                  shape.far + shape.u * (0.6 * shape.radius),
+                ),
+            kind: kind,
+          );
+          await tester.pump();
+          expect(container.read(selectionProvider), {cylinder.id});
+          expect(container.read(activePlaneProvider), end.id);
+          expect(tester.takeException(), isNull);
+        });
+
+        testWidgets('the Volume tool reads a cone\'s volume from a tap on '
+            'its side ($kind)', (tester) async {
+          final origin = await pumpWithSolid(
+            tester,
+            ConeTool(newId: newObjectId),
+            kind: kind,
+          );
+          final cone = construction().objects.whereType<Cone>().single;
+          container
+              .read(toolProvider.notifier)
+              .activate(VolumeTool(newId: newObjectId));
+          await tester.pump();
+          final shape = shapeOf(cone);
+          await tester.tapAt(
+            origin +
+                camera().spaceToScreen(
+                  shape.centre +
+                      shape.rise * 0.15 +
+                      shape.u * (0.3 * shape.radius),
+                ),
+            kind: kind,
+          );
+          await tester.pump();
+          final volume = construction().objects
+              .whereType<VolumeMeasurement>()
+              .single;
+          expect(volume.value, closeTo(math.pi * 3600 * 60 / 3, 1e-6));
+          expect(tester.takeException(), isNull);
+        });
+      }
+
+      testWidgets('the Section tool on a cone says why it does nothing', (
+        tester,
+      ) async {
+        final origin = await pumpWithSolid(
+          tester,
+          ConeTool(newId: newObjectId),
+        );
+        final cone = construction().objects.whereType<Cone>().single;
+        container
+            .read(toolProvider.notifier)
+            .activate(SectionTool(newId: newObjectId));
+        await tester.pump();
+        final shape = shapeOf(cone);
+        await tester.tapAt(
+          origin +
+              camera().spaceToScreen(
+                shape.centre +
+                    shape.rise * 0.2 +
+                    shape.u * (0.5 * shape.radius),
+              ),
+        );
+        await tester.pump();
+        expect(find.textContaining('cannot cut a cone'), findsOneWidget);
+        expect(construction().objects, hasLength(5));
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('an arc under the Cone tool is refused, and the chip '
+          'says a whole circle is wanted', (tester) async {
+        await pumpEditor(tester);
+        final origin = tester.getTopLeft(find.byType(GeometryCanvas));
+        final p = FreePoint(id: 'p', position: const Vec2(460, -300));
+        final v = FreePoint(id: 'v', position: const Vec2(400, -240));
+        final q = FreePoint(id: 'q', position: const Vec2(340, -300));
+        container
+            .read(commandStackProvider.notifier)
+            .execute(
+              MacroCommand([
+                AddObjectCommand(p),
+                AddObjectCommand(v),
+                AddObjectCommand(q),
+                AddObjectCommand(Arc(id: 'arc', start: p, via: v, end: q)),
+              ]),
+            );
+        container
+            .read(toolProvider.notifier)
+            .activate(ConeTool(newId: newObjectId));
+        await tester.pump();
+        final onArc = Vec3(
+          400 + 60 * math.cos(math.pi / 4),
+          -300 + 60 * math.sin(math.pi / 4),
+          0,
+        );
+        await tester.tapAt(origin + camera().spaceToScreen(onArc));
+        await tester.pump();
+        expect(find.textContaining('whole circle'), findsOneWidget);
+        expect(construction().objects, hasLength(4));
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('every frame of a turn round a cone and a cylinder '
+          'paints: from above, level, below, and down the axis', (
+        tester,
+      ) async {
+        await pumpWithSolid(tester, CylinderTool(newId: newObjectId));
+        final o = FreePoint(id: 'co', position: const Vec2(-120, 40));
+        final r = FreePoint(id: 'cr', position: const Vec2(-80, 40));
+        final ring = CircleCenterPoint(id: 'cring', center: o, onCircle: r);
+        final apex = FreePoint(
+          id: 'ca',
+          position: const Vec2(-60, 90),
+          height: 110,
+        );
+        container
+            .read(commandStackProvider.notifier)
+            .execute(
+              MacroCommand([
+                AddObjectCommand(o),
+                AddObjectCommand(r),
+                AddObjectCommand(ring),
+                AddObjectCommand(apex),
+                AddObjectCommand(Cone(id: 'cone', base: ring, apex: apex)),
+              ]),
+            );
+        for (final tilt in [0.0, 1e-7, 0.4, math.pi / 2, 2.0, math.pi]) {
+          for (final rotation in [0.0, 1.3, -2.2]) {
+            await enter(tester, ViewportState(tilt: tilt, rotation: rotation));
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: 'tilt $tilt, rotation $rotation',
+            );
+          }
+        }
       });
     });
 

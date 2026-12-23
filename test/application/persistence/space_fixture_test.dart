@@ -26,6 +26,7 @@ void main() {
   cubeSectionFixture();
   pyramidAnglesFixture();
   sphereMeetsFixture();
+  roundSolidsFixture();
 
   final file = File('test/space_fixtures/pyramid_skeleton.rgl');
   Map<String, dynamic> read() =>
@@ -463,6 +464,179 @@ void sphereMeetsFixture() {
       }
       expect(at(c, 'smeet0').distanceTo(before.$1), lessThan(1e-9));
       expect(at(c, 'smeet1').distanceTo(before.$2), lessThan(1e-9));
+    });
+  });
+}
+
+/// Intent 004, milestone 5, stage C: two cones and a cylinder.
+void roundSolidsFixture() {
+  final file = File('test/space_fixtures/round_solids.rgl');
+  Map<String, dynamic> read() =>
+      jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+
+  Vec3 at(Construction c, String id) =>
+      (c.byId(id)! as GeoPoint).spacePosition!;
+
+  DiscSolidShape shapeOf(Construction c, String id) =>
+      (c.byId(id)! as GeoRoundSolid).shape! as DiscSolidShape;
+
+  group('round_solids.rgl', () {
+    test('is a version 4 document, and the encoder says so again', () {
+      final json = read();
+      expect(json['version'], 4);
+      final decoded = decodeDocument(json);
+      final again = encodeDocument(
+        decoded.construction,
+        viewport: decoded.viewport,
+        settings: decoded.settings,
+      );
+      expect(jsonEncode(again), jsonEncode(json));
+      for (final object in decoded.construction.objects) {
+        expect(object.isDefined, isTrue, reason: object.id);
+      }
+    });
+
+    test('is what the builder builds', () {
+      final built = encodeDocument(
+        buildRoundSolids(),
+        viewport: decodeDocument(read()).viewport,
+      );
+      expect(jsonEncode(built), jsonEncode(read()));
+    });
+
+    test('names its kinds, so that a reader without them refuses it by '
+        'name', () {
+      final types = [
+        for (final object in read()['objects'] as List)
+          (object as Map<String, dynamic>)['type'],
+      ];
+      expect(types, containsAll(['Cone', 'Cylinder', 'SolidEndCircle']));
+    });
+
+    test('a cone alone is enough to need version 4', () {
+      final json = read();
+      final kept = {'ko', 'kr', 'kc', 'ka', 'cone'};
+      final objects = [
+        for (final object in json['objects'] as List)
+          if (kept.contains((object as Map<String, dynamic>)['id'])) object,
+      ];
+      final small = decodeDocument({...json, 'objects': objects});
+      expect(
+        encodeDocument(small.construction, viewport: small.viewport)['version'],
+        4,
+      );
+    });
+
+    test('reads its volumes: a third of base times height, and base '
+        'times height', () {
+      final c = decodeDocument(read()).construction;
+      final cone = c.byId('cone')! as GeoSolid;
+      expect(cone.volume, closeTo(math.pi * 3600 * 150 / 3, 1e-6));
+      expect((c.byId('kvolume')! as GeoMeasurement).value, cone.volume);
+      final cylinder = c.byId('cyl')! as GeoSolid;
+      expect(cylinder.volume, closeTo(math.pi * 3600 * 140, 1e-6));
+      expect((c.byId('yvolume')! as GeoMeasurement).value, cylinder.volume);
+      // The one in the tilted plane: radius 45, height 90 along that
+      // plane's normal.
+      final tilted = shapeOf(c, 'tcone');
+      expect(tilted.radius, closeTo(45, 1e-9));
+      expect(tilted.height.abs(), closeTo(90, 1e-9));
+      expect(
+        (c.byId('tcone')! as GeoSolid).volume,
+        closeTo(math.pi * 2025 * 90 / 3, 1e-6),
+      );
+    });
+
+    test('the pulled cones are right, and stay right as their base '
+        'moves and its plane tilts', () {
+      final c = decodeDocument(read()).construction;
+      void expectRight(String id) {
+        final shape = shapeOf(c, id);
+        expect(
+          shape.rise.cross(shape.normal).norm,
+          lessThan(1e-9 * shape.rise.norm),
+          reason: id,
+        );
+      }
+
+      expectRight('cone');
+      expectRight('tcone');
+      c
+        ..moveFreePoint('ko', const Vec2(-300, 90))
+        ..setFreePointHeight('tp3', -60)
+        ..moveFreePoint('to', const Vec2(60, 120));
+      expectRight('cone');
+      expectRight('tcone');
+      expect(shapeOf(c, 'cone').far, const Vec3(-300, 90, 150));
+      // Lifting the apex is its height.
+      c.setPointHeight('ka', 40);
+      expect(
+        (c.byId('cone')! as GeoSolid).volume,
+        closeTo(
+          math.pi *
+              shapeOf(c, 'cone').radius *
+              shapeOf(c, 'cone').radius *
+              40 /
+              3,
+          1e-6,
+        ),
+      );
+    });
+
+    test('the cylinder\'s far circle follows its far centre, and the '
+        'point glued to it stays on the cylinder', () {
+      final c = decodeDocument(read()).construction;
+      void expectOnFarRim() {
+        final shape = shapeOf(c, 'cyl');
+        final glued = at(c, 'yglue');
+        expect(
+          glued.distanceTo(shape.far),
+          closeTo(shape.radius, 1e-9 * shape.radius),
+        );
+        expect(
+          (glued - shape.far).dot(shape.normal).abs(),
+          lessThan(1e-9 * shape.radius),
+        );
+      }
+
+      expectOnFarRim();
+      c
+        ..moveFreePoint('yt', const Vec2(-40, 200))
+        ..setFreePointHeight('yt', 220)
+        ..moveFreePoint('yr', const Vec2(80, 95));
+      expect(shapeOf(c, 'cyl').far, const Vec3(-40, 200, 220));
+      expect(shapeOf(c, 'cyl').radius, 95);
+      expectOnFarRim();
+      // Flat: the far circle lies on the base plane, and is still there.
+      c.setFreePointHeight('yt', 0);
+      expect((c.byId('cyl')! as GeoSolid).volume, 0);
+      expect(c.byId('yfar')!.isDefined, isTrue);
+      expectOnFarRim();
+    });
+
+    test('an end circle that is not the far end of a cylinder is a bad '
+        'file, said by name', () {
+      final json = read();
+      final objects = [
+        for (final object in json['objects'] as List)
+          switch (object as Map<String, dynamic>) {
+            {'id': 'yend'} => {
+              ...object,
+              'params': {'face': 0},
+            },
+            _ => object,
+          },
+      ];
+      expect(
+        () => decodeDocument({...json, 'objects': objects}),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            contains('yfar'),
+          ),
+        ),
+      );
     });
   });
 }

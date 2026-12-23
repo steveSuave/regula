@@ -1168,6 +1168,31 @@ void main() {
     );
   });
 
+  // Stage C: two cones and a leaning cylinder. Each as its two grazing
+  // generators and an even tint; the far half of each base dashed; a
+  // segment dashed where it is inside the cylinder or behind it; from
+  // above, and from below, where the bases are whole and the far ends
+  // are what is partly hidden.
+  for (final (name, tilt) in [('above', math.pi / 3), ('below', 2.0)]) {
+    testWidgets('cones and a cylinder from $name, oblique camera — light', (
+      tester,
+    ) async {
+      final construction = buildRoundSolids();
+      await expectSceneGolden(
+        tester,
+        construction: construction,
+        theme: AppTheme.light(),
+        golden: 'round_solids_${name}_light',
+        viewport: fittedViewport(
+          construction.objects,
+          canvasSize,
+          rotation: -math.pi / 6,
+          tilt: tilt,
+        ),
+      );
+    });
+  }
+
   // Stage B: what is behind is dashed, curves too. A sphere's equator
   // on its far side; a cube's edges behind the sphere, and inside
   // itself; the sphere's outline where the cube is in front of it; a

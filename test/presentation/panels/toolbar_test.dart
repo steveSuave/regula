@@ -50,6 +50,7 @@ import 'package:regula/domain/tools/regular_solid_tool.dart';
 import 'package:regula/domain/tools/rhombus_macro_tool.dart';
 import 'package:regula/domain/tools/right_trapezium_macro_tool.dart';
 import 'package:regula/domain/tools/right_triangle_macro_tool.dart';
+import 'package:regula/domain/tools/round_solid_tool.dart';
 import 'package:regula/domain/tools/scaled_compass_circle_tool.dart';
 import 'package:regula/domain/tools/section_tool.dart';
 import 'package:regula/domain/tools/slope_tool.dart';
@@ -402,6 +403,34 @@ void main() {
       await tester.tap(find.text('Sphere'));
       await tester.pumpAndSettle();
       expect(container.read(toolProvider).tool, isA<SphereTool>());
+    });
+
+    testWidgets('Cone and Cylinder: their chords turn the space view on '
+        'with the tool, and they are in the Space menu', (tester) async {
+      await pumpEditor(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyX);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyN);
+      await tester.pump();
+      expect(container.read(toolProvider).tool, isA<ConeTool>());
+      expect(container.read(spaceViewProvider), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyX);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyU);
+      await tester.pump();
+      expect(container.read(toolProvider).tool, isA<CylinderTool>());
+
+      for (final (label, isIt) in [
+        ('Cone', isA<ConeTool>()),
+        ('Cylinder', isA<CylinderTool>()),
+      ]) {
+        container.read(toolProvider.notifier).deactivate();
+        await tester.pump();
+        await tester.tap(find.byIcon(Icons.layers_outlined));
+        await tester.pump(kDoubleTapTimeout);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        expect(container.read(toolProvider).tool, isIt);
+      }
     });
 
     testWidgets('the Prism shortcut turns the space view on with the tool', (
