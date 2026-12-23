@@ -1,0 +1,31 @@
+test/application/persistence/construction_codec_test.dart
+  s_67d7721cbc3132::t_41bc75f09afe0e 54
+test/application/persistence/space_fixture_test.dart
+  s_67d7721cbc3132::t_bb0c0c27bcaa80 29,470-642
+test/kitchen_sink.dart
+  s_67d7721cbc3132::t_6a96de54e64d87 17-18,73,801-902
+test/presentation/canvas/geometry_canvas_test.dart
+  s_67d7721cbc3132::t_f40c01c320958a 29-30,54,61,75,4333-4591
+test/presentation/goldens/object_kinds_golden_test.dart
+  s_67d7721cbc3132::t_1ad927e9792736 1171-1195
+test/presentation/panels/toolbar_test.dart
+  s_67d7721cbc3132::t_7680bf080c0dc4 53,408-435
+test/space_fixtures/round_solids.rgl
+  s_67d7721cbc3132::t_49a950e1b38991 1-758
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ccd22932ae42fac0164bdb3131b18ec3fe0609bc",
+  "prompts": {},
+  "sessions": {
+    "s_67d7721cbc3132": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_67d7721cbc3132",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
