@@ -11,6 +11,7 @@ import 'application/export/png_exporter.dart';
 import 'application/object_ids.dart';
 import 'application/persistence/file_io.dart';
 import 'application/providers/active_plane_provider.dart';
+import 'application/providers/attribute_session_provider.dart';
 import 'application/providers/command_stack_provider.dart';
 import 'application/providers/construction_provider.dart';
 import 'application/providers/document_settings_provider.dart';
@@ -1801,6 +1802,11 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         _openProofSheet();
       }
     });
+    // On a phone the style panel covers the figure, so while a slider is
+    // dragged there the scrim and the panel's surface clear (intent 008).
+    final styling =
+        compactPanels &&
+        ref.watch(attributeSessionProvider.select((owner) => owner != null));
     final drawerWidth = math.min(
       AttributesInspector.panelWidth,
       MediaQuery.sizeOf(context).width * 0.85,
@@ -1816,11 +1822,17 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         // button only.
         drawerEnableOpenDragGesture: false,
         endDrawerEnableOpenDragGesture: false,
+        drawerScrimColor: styling ? Colors.transparent : null,
         drawer: compactPanels
             ? Drawer(width: drawerWidth, child: const ObjectTreePanel())
             : null,
         endDrawer: compactPanels
-            ? Drawer(width: drawerWidth, child: const AttributesInspector())
+            ? Drawer(
+                width: drawerWidth,
+                backgroundColor: styling ? Colors.transparent : null,
+                elevation: styling ? 0 : null,
+                child: const AttributesInspector(fadeWhileStyling: true),
+              )
             : null,
         appBar: AppBar(
           // The whole bar is [_appBarRow] in the title slot; no leading

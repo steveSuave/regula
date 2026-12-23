@@ -14,6 +14,7 @@ import '../../domain/construction/objects/locus.dart';
 import '../../domain/construction/objects/ray.dart';
 import '../../domain/construction/objects/sector.dart';
 import '../../domain/construction/objects/segment.dart';
+import '../../domain/construction/style_traits.dart';
 import '../../domain/math/circle_eq.dart';
 import '../../domain/math/round_shape.dart';
 import '../../domain/math/vec2.dart';
@@ -643,10 +644,8 @@ class GeometryPainter extends CustomPainter {
       final base = Color(
         object.attributes.colorArgb ?? defaultColor.toARGB32(),
       );
-      // Twice a face's tint: a view ray through a solid crosses its
-      // surface twice, and a polyhedron's two faces each tint it once.
       final alpha =
-          (object.attributes.fillAlpha ?? 2 * solidFaceAlpha) *
+          (object.attributes.fillAlpha ?? roundSolidAlpha) *
           (hidden ? _hiddenAlpha : 1.0);
       final region = _roundRegionPath(shape);
       patches.add((

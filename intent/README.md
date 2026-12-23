@@ -11,10 +11,11 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 005 | [CI is green again on Flutter stable](005-toolchain-3-50/intent.md) | part 1 done (workflows pinned to Flutter 3.47.2); part 2 (upgrade to Flutter 3.50 and `material_ui`): done and merged 2026-11-23 (Flutter 3.50.1, `material_ui`); [spec](005-toolchain-3-50/spec.md), [plan](005-toolchain-3-50/plan.md) | — |
 | 006 | [The prover toggle moves to the geometry menu](006-prover-toggle-geometry-menu/intent.md) | done 2026-11-24 (express); [spec](006-prover-toggle-geometry-menu/spec.md), [plan](006-prover-toggle-geometry-menu/plan.md) | 003 |
 | 007 | [The geometry menu's Prover item opens the prover](007-prover-toggle-opens-panel/intent.md) | done 2026-11-24 (express); [spec](007-prover-toggle-opens-panel/spec.md), [plan](007-prover-toggle-opens-panel/plan.md) | 006 |
+| 008 | [Styling is continuous, and the colour is anyone's choice](008-continuous-styling/intent.md) | in progress; [spec](008-continuous-styling/spec.md), [plan](008-continuous-styling/plan.md) approved 2026-12-23 | — |
 
 ## Where the next session starts
 
-**No intent is open.** Intent 004 (stereometry) closed 2026-12-23 with its fifth milestone. The next session drafts a new intent from the candidates below, for the user to accept; the first is the recommended one.
+**Intent 008 (continuous styling) is in progress**: its plan says how far it has got. Intent 004 (stereometry) closed 2026-12-23 with its fifth milestone, and what it left for later is listed below.
 
 ## Candidates for the next intent
 

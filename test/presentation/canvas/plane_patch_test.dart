@@ -11,6 +11,7 @@ import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/parallel_plane.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/objects/three_point_plane.dart';
+import 'package:regula/domain/construction/style_traits.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/projective/space/plane_frame.dart';

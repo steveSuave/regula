@@ -25,6 +25,7 @@ import 'package:regula/main.dart';
 import 'package:regula/presentation/panels/attributes_inspector.dart';
 
 import '../../editor_container.dart';
+import '../../slide.dart';
 import '../../wide_window.dart';
 
 void main() {
@@ -386,7 +387,7 @@ void main() {
     expect(container.read(commandStackProvider).canUndo, isFalse);
   });
 
-  testWidgets('point size selector: points get it, strokes do not', (
+  testWidgets('point size slider: points get it, strokes do not', (
     tester,
   ) async {
     await pumpEditor(tester);
@@ -402,9 +403,8 @@ void main() {
       reason: 'stroke width means nothing for a point-only selection',
     );
 
-    await tester.tap(find.descendant(of: pointSize, matching: find.text('8')));
-    await tester.pump();
-    expect(a.attributes.pointSize, 8.0);
+    await slideStyle(tester, 'point-size', toTheEnd);
+    expect(a.attributes.pointSize, 16.0);
 
     await tester.tap(find.byIcon(Icons.undo));
     await tester.pump();
@@ -425,11 +425,8 @@ void main() {
     expect(strokeWidth, findsOneWidget);
     expect(find.byKey(const ValueKey('point-size')), findsOneWidget);
 
-    await tester.tap(
-      find.descendant(of: strokeWidth, matching: find.text('6')),
-    );
-    await tester.pump();
-    expect(s.attributes.strokeWidth, 6.0);
+    await slideStyle(tester, 'stroke-width', toTheEnd);
+    expect(s.attributes.strokeWidth, 12.0);
     expect(
       a.attributes.strokeWidth,
       2.0,
@@ -440,7 +437,7 @@ void main() {
     expect(a.attributes.pointSize, 4.0);
   });
 
-  testWidgets('dash selector: strokes only, one command per tap, undo '
+  testWidgets('dash slider: strokes only, one command per slide, undo '
       'restores solid', (tester) async {
     await pumpEditor(tester);
     final a = addPoint('a', Vec2.zero);
@@ -460,21 +457,8 @@ void main() {
     await tester.pump();
     final dashStyle = find.byKey(const ValueKey('dash-style'));
     expect(dashStyle, findsOneWidget);
-    final segments = find.descendant(
-      of: dashStyle,
-      matching: find.byType(SegmentedButton<double>),
-    );
-    expect(
-      tester.getSize(segments).width,
-      lessThanOrEqualTo(AttributesInspector.panelWidth - 32),
-      reason: 'single-letter segments fit the panel inside its padding',
-    );
-
-    // Single-letter labels (Phase 25): 'M' is Medium, tooltip carries
-    // the word.
-    await tester.tap(find.descendant(of: dashStyle, matching: find.text('M')));
-    await tester.pump();
-    expect(s.attributes.dashPeriod, 8.0);
+    await slideStyle(tester, 'dash-style', toTheEnd);
+    expect(s.attributes.dashPeriod, 32.0);
 
     await tester.tap(find.byIcon(Icons.undo));
     await tester.pump();
@@ -519,7 +503,7 @@ void main() {
     expect(s.attributes.tickMarks, 0);
   });
 
-  testWidgets('marker-radius selector: angles only, one command over the '
+  testWidgets('marker-radius slider: angles only, one command over the '
       'angle slice, undo restores the default', (tester) async {
     await pumpEditor(tester);
     final a = addPoint('a', const Vec2(4, 0));
@@ -554,23 +538,8 @@ void main() {
 
     container.read(selectionProvider.notifier).selectMany(['s', 'ang']);
     await tester.pump();
-    final markerRadius = find.byKey(const ValueKey('marker-radius'));
-    await tester.scrollUntilVisible(
-      markerRadius,
-      100,
-      scrollable: find.descendant(
-        of: find.byType(AttributesInspector),
-        matching: find.byType(Scrollable),
-      ),
-    );
-
-    // 'XL' is scoped to the radius row anyway, matching the label-size
-    // test's precaution.
-    await tester.tap(
-      find.descendant(of: markerRadius, matching: find.text('XL')),
-    );
-    await tester.pump();
-    expect(angle.attributes.angleMarkerRadius, 36.0);
+    await slideStyle(tester, 'marker-radius', toTheEnd);
+    expect(angle.attributes.angleMarkerRadius, 120.0);
     expect(
       s.attributes.angleMarkerRadius,
       28.0,
@@ -671,7 +640,7 @@ void main() {
     );
   });
 
-  testWidgets('label-size selector: whole selection, one command, undo '
+  testWidgets('label-size slider: whole selection, one command, undo '
       'restores the default', (tester) async {
     await pumpEditor(tester);
     final a = addPoint('a', Vec2.zero);
@@ -685,27 +654,14 @@ void main() {
 
     container.read(selectionProvider.notifier).selectMany(['a', 's', 'd']);
     await tester.pump();
-    final labelSize = find.byKey(const ValueKey('label-size'));
-    await tester.scrollUntilVisible(
-      labelSize,
-      100,
-      scrollable: find.descendant(
-        of: find.byType(AttributesInspector),
-        matching: find.byType(Scrollable),
-      ),
-    );
-
-    // 'XL' is unique to this row today, but scope the tap anyway (the
-    // marker-radius row shares it when an angle is selected).
-    await tester.tap(find.descendant(of: labelSize, matching: find.text('XL')));
-    await tester.pump();
-    expect(a.attributes.labelFontSize, 22.0);
+    await slideStyle(tester, 'label-size', toTheEnd);
+    expect(a.attributes.labelFontSize, 48.0);
     expect(
       s.attributes.labelFontSize,
-      22.0,
+      48.0,
       reason: 'every kind carries a label — one command over all of it',
     );
-    expect(d.attributes.labelFontSize, 22.0);
+    expect(d.attributes.labelFontSize, 48.0);
 
     await tester.tap(find.byIcon(Icons.undo));
     await tester.pump();
@@ -719,8 +675,8 @@ void main() {
     );
   });
 
-  testWidgets('fill checkbox: angles + sectors, tristate over a mixed '
-      'selection, toggles fillAlpha null ↔ 0.25', (tester) async {
+  testWidgets('fill slider: angles + sectors, mixed says so, far left is '
+      'unfilled', (tester) async {
     await pumpEditor(tester);
     final a = addPoint('a', const Vec2(4, 0));
     final v = addPoint('v', Vec2.zero);
@@ -740,43 +696,25 @@ void main() {
     container.read(selectionProvider.notifier).select('a');
     await tester.pump();
     expect(
-      find.widgetWithText(CheckboxListTile, 'Fill'),
+      find.byKey(const ValueKey('fill')),
       findsNothing,
       reason: 'points have no filled form',
     );
 
     container.read(selectionProvider.notifier).selectMany(['ang', 'sec']);
     await tester.pump();
-    final fill = find.widgetWithText(CheckboxListTile, 'Fill');
-    await tester.scrollUntilVisible(
-      fill,
-      100,
-      scrollable: find.descendant(
-        of: find.byType(AttributesInspector),
-        matching: find.byType(Scrollable),
-      ),
-    );
-    // scrollUntilVisible stops once the tile is *built*, which can leave
-    // its center off-screen (the row list grew in Phase 28) — bring it
-    // fully in before tapping.
-    await tester.ensureVisible(fill);
-    await tester.pump();
+    final fill = await styleRow(tester, 'fill');
     expect(
-      tester.widget<CheckboxListTile>(fill).value,
-      isNull,
-      reason: 'one filled, one unfilled — the tristate dash',
+      find.descendant(of: fill, matching: find.text('Mixed')),
+      findsOneWidget,
+      reason: 'one filled, one unfilled',
     );
 
-    // Anything but all-on turns everything on…
-    await tester.tap(fill);
-    await tester.pump();
-    expect(angle.attributes.fillAlpha, 0.25);
-    expect(sector.attributes.fillAlpha, 0.25);
-    expect(tester.widget<CheckboxListTile>(fill).value, isTrue);
+    await slideStyle(tester, 'fill', toTheEnd);
+    expect(angle.attributes.fillAlpha, 1.0);
+    expect(sector.attributes.fillAlpha, 1.0);
 
-    // …and all-on turns everything off.
-    await tester.tap(fill);
-    await tester.pump();
+    await slideStyle(tester, 'fill', -toTheEnd);
     expect(angle.attributes.fillAlpha, isNull);
     expect(sector.attributes.fillAlpha, isNull);
 
@@ -784,13 +722,13 @@ void main() {
     await tester.pump();
     expect(
       angle.attributes.fillAlpha,
-      0.25,
-      reason: 'the all-off toggle was one command over both kinds',
+      1.0,
+      reason: 'sliding to none was one command over both kinds',
     );
-    expect(sector.attributes.fillAlpha, 0.25);
+    expect(sector.attributes.fillAlpha, 1.0);
   });
 
-  testWidgets('fill checkbox is withheld from a conic (Phase 120)', (
+  testWidgets('fill slider is withheld from a conic (Phase 120)', (
     tester,
   ) async {
     // A conic bounds nothing the painter can close — a hyperbola has no
@@ -810,7 +748,7 @@ void main() {
     container.read(selectionProvider.notifier).select('conic');
     await tester.pump();
     expect(
-      find.widgetWithText(CheckboxListTile, 'Fill'),
+      find.byKey(const ValueKey('fill')),
       findsNothing,
       reason: 'a conic is a curve, not a region',
     );
@@ -834,10 +772,10 @@ void main() {
 
     container.read(selectionProvider.notifier).select('tpc');
     await tester.pump();
-    expect(find.widgetWithText(CheckboxListTile, 'Fill'), findsOneWidget);
+    expect(find.byKey(const ValueKey('fill')), findsOneWidget);
   });
 
-  testWidgets('fill checkbox covers circles and polygons, not arcs '
+  testWidgets('fill slider covers circles and polygons, not arcs '
       '(Phase 37)', (tester) async {
     await pumpEditor(tester);
     final a = addPoint('a', Vec2.zero);
@@ -854,34 +792,23 @@ void main() {
     container.read(selectionProvider.notifier).select('arc');
     await tester.pump();
     expect(
-      find.widgetWithText(CheckboxListTile, 'Fill'),
+      find.byKey(const ValueKey('fill')),
       findsNothing,
       reason: 'an arc has no fill shape — the painter skips it',
     );
 
     container.read(selectionProvider.notifier).selectMany(['circ', 'poly']);
     await tester.pump();
-    final fill = find.widgetWithText(CheckboxListTile, 'Fill');
-    await tester.scrollUntilVisible(
-      fill,
-      100,
-      scrollable: find.descendant(
-        of: find.byType(AttributesInspector),
-        matching: find.byType(Scrollable),
-      ),
-    );
-    await tester.ensureVisible(fill);
-    await tester.pump();
+    final fill = await styleRow(tester, 'fill');
     expect(
-      tester.widget<CheckboxListTile>(fill).value,
-      isFalse,
+      find.descendant(of: fill, matching: find.text('None')),
+      findsOneWidget,
       reason: 'neither is filled yet',
     );
 
-    await tester.tap(fill);
-    await tester.pump();
-    expect(circle.attributes.fillAlpha, 0.25);
-    expect(polygon.attributes.fillAlpha, 0.25);
+    await slideStyle(tester, 'fill', toTheEnd);
+    expect(circle.attributes.fillAlpha, 1.0);
+    expect(polygon.attributes.fillAlpha, 1.0);
     expect(container.read(commandStackProvider).canUndo, isTrue);
 
     await tester.tap(find.byIcon(Icons.undo));

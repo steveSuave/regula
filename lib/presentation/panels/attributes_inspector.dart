@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../application/providers/attribute_session_provider.dart';
 import '../../application/providers/command_stack_provider.dart';
 import '../../application/providers/construction_provider.dart';
 import '../../application/providers/selection_provider.dart';
@@ -8,13 +9,13 @@ import '../../domain/commands/change_attributes_command.dart';
 import '../../domain/construction/geo_object.dart';
 import '../../domain/construction/object_attributes.dart';
 import '../../domain/construction/object_naming.dart';
-import '../../domain/construction/objects/arc.dart';
 import '../../domain/construction/objects/expression_text.dart';
-import '../../domain/construction/objects/five_point_conic.dart';
 import '../../domain/construction/objects/line_through_two_points.dart';
 import '../../domain/construction/objects/segment.dart';
+import '../../domain/construction/style_traits.dart';
 import '../canvas/measure_format.dart';
 import 'object_kind_label.dart';
+import 'style_slider.dart';
 
 /// Side panel showing the current selection's attributes.
 ///
@@ -39,12 +40,20 @@ import 'object_kind_label.dart';
 /// un-hiding until the object tree panel lands.
 ///
 /// Every edit is one [ChangeAttributesCommand] on the shared stack, so
-/// attribute changes undo exactly like geometry changes. Deletion is
+/// attribute changes undo exactly like geometry changes. Sizes and fill
+/// are sliders ([StyleSlider]), whose whole slide is one command; counts
+/// and modes stay buttons. Deletion is
 /// deliberately *not* here (Phase 41): it isn't styling, and compact
 /// mode hid the old button behind the palette icon — the app-bar
 /// delete button and the Del/Backspace shortcut are the delete paths.
 class AttributesInspector extends ConsumerWidget {
-  const AttributesInspector({super.key});
+  const AttributesInspector({super.key, this.fadeWhileStyling = false});
+
+  /// Whether everything but the control being dragged fades out during a
+  /// style gesture. On for the phone's drawer, which covers the figure
+  /// the user is trying to watch; its host clears the scrim and the
+  /// drawer's own surface by the same signal.
+  final bool fadeWhileStyling;
 
   static const double panelWidth = 280;
 
@@ -91,45 +100,13 @@ class AttributesInspector extends ConsumerWidget {
       for (final object in objects)
         if (object is GeoPoint) object,
     ];
-    // Measurements and texts are pure label text — the label pass reads
-    // font size and color only, so the stroke rows would be silent
-    // no-ops on them (the dash-for-angles reasoning below).
-    final strokes = [
-      for (final object in objects)
-        if (object is! GeoPoint &&
-            object is! GeoMeasurement &&
-            object is! GeoText)
-          object,
-    ];
-    // Angle markers deliberately never dash (Phase 17), so the dash row
-    // targets the strokes that do — showing it for an angle-only
-    // selection would be a silent no-op.
-    final dashables = [
-      for (final object in strokes)
-        if (object is! GeoAngle) object,
-    ];
+    final strokes = objects.where(hasStroke).toList();
+    final dashables = objects.where(hasDash).toList();
     final angles = [
       for (final object in objects)
         if (object is GeoAngle) object,
     ];
-    // The kinds the painter can fill (Phase 37): angle markers, polygons,
-    // and circle-carrier kinds — sectors as pie wedges, full circles as
-    // discs. Arcs excluded: their fill shape is ambiguous, the painter
-    // skips them. Conic-valued kinds are excluded for the same reason
-    // (Phase 120): a hyperbola bounds nothing and a clipped ellipse would
-    // have to be closed along the viewport edges, so the row would be a
-    // silent no-op. By *kind*, not by the current value — an undefined
-    // circle must keep its fill row, and a conic that happens to be
-    // circle-shaped today need not gain one.
-    final fillables = [
-      for (final object in objects)
-        if (object is GeoAngle ||
-            object is GeoPolygon ||
-            (object is GeoCircle &&
-                object is! Arc &&
-                object is! FivePointConic))
-          object,
-    ];
+    final fillables = objects.where(hasFill).toList();
     // The kinds with a measurable value (Phase 35): segment lengths and
     // angle degrees.
     final measurables = [
@@ -174,11 +151,11 @@ class AttributesInspector extends ConsumerWidget {
       width: panelWidth,
       child: Row(
         children: [
-          const VerticalDivider(width: 1, thickness: 1),
+          if (!fadeWhileStyling) const VerticalDivider(width: 1, thickness: 1),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.all(16),
-              children: [
+              children: _faded(context, ref, [
                 Text(
                   single != null
                       ? (single.attributes.name.isEmpty
@@ -272,36 +249,28 @@ class AttributesInspector extends ConsumerWidget {
                 ),
                 if (strokes.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  _WidthSelector(
+                  StyleSlider(
                     key: const ValueKey('stroke-width'),
                     label: 'Stroke width',
-                    options: const [1, 2, 4, 6],
-                    values: [
-                      for (final object in strokes)
-                        object.attributes.strokeWidth,
-                    ],
-                    onChanged: (width) => _setForAll(
-                      ref,
-                      strokes,
-                      (attributes) => attributes.copyWith(strokeWidth: width),
-                    ),
+                    range: _strokeRange,
+                    objects: strokes,
+                    read: (object) => object.attributes.strokeWidth,
+                    write: (_, attributes, value) =>
+                        attributes.copyWith(strokeWidth: value!),
                   ),
                 ],
                 if (dashables.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  _PresetSelector(
+                  StyleSlider(
                     key: const ValueKey('dash-style'),
                     label: 'Line style',
-                    presets: _dashPresets,
-                    values: [
-                      for (final object in dashables)
-                        object.attributes.dashPeriod,
-                    ],
-                    onChanged: (period) => _setForAll(
-                      ref,
-                      dashables,
-                      (attributes) => attributes.copyWith(dashPeriod: period),
-                    ),
+                    range: _dashRange,
+                    objects: dashables,
+                    read: (object) => object.attributes.dashPeriod > 0
+                        ? object.attributes.dashPeriod
+                        : null,
+                    write: (_, attributes, value) =>
+                        attributes.copyWith(dashPeriod: value ?? 0),
                   ),
                 ],
                 if (tickables.isNotEmpty) ...[
@@ -345,67 +314,53 @@ class AttributesInspector extends ConsumerWidget {
                 ],
                 if (points.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  _WidthSelector(
+                  StyleSlider(
                     key: const ValueKey('point-size'),
                     label: 'Point size',
-                    options: const [3, 4, 6, 8],
-                    values: [
-                      for (final object in points) object.attributes.pointSize,
-                    ],
-                    onChanged: (size) => _setForAll(
-                      ref,
-                      points,
-                      (attributes) => attributes.copyWith(pointSize: size),
-                    ),
+                    range: _pointRange,
+                    objects: points,
+                    read: (object) => object.attributes.pointSize,
+                    write: (_, attributes, value) =>
+                        attributes.copyWith(pointSize: value!),
                   ),
                 ],
                 if (angles.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  _PresetSelector(
+                  StyleSlider(
                     key: const ValueKey('marker-radius'),
                     label: 'Marker size',
-                    presets: _radiusPresets,
-                    values: [
-                      for (final object in angles)
-                        object.attributes.angleMarkerRadius,
-                    ],
-                    onChanged: (radius) => _setForAll(
-                      ref,
-                      angles,
-                      (attributes) =>
-                          attributes.copyWith(angleMarkerRadius: radius),
-                    ),
+                    range: _markerRange,
+                    objects: angles,
+                    read: (object) => object.attributes.angleMarkerRadius,
+                    write: (_, attributes, value) =>
+                        attributes.copyWith(angleMarkerRadius: value!),
                   ),
                 ],
                 const SizedBox(height: 12),
-                _PresetSelector(
+                StyleSlider(
                   key: const ValueKey('label-size'),
                   label: 'Label size',
-                  presets: _labelSizePresets,
-                  values: [
-                    for (final object in objects)
-                      object.attributes.labelFontSize,
-                  ],
-                  onChanged: (size) => _setForAll(
-                    ref,
-                    objects,
-                    (attributes) => attributes.copyWith(labelFontSize: size),
-                  ),
+                  range: _labelRange,
+                  objects: objects,
+                  read: (object) => object.attributes.labelFontSize,
+                  write: (_, attributes, value) =>
+                      attributes.copyWith(labelFontSize: value!),
                 ),
                 if (fillables.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  _AttributeToggle(
+                  const SizedBox(height: 12),
+                  StyleSlider(
+                    key: const ValueKey('fill'),
                     label: 'Fill',
-                    values: [
-                      for (final object in fillables)
-                        object.attributes.fillAlpha != null,
-                    ],
-                    onChanged: (value) => _setForAll(
-                      ref,
-                      fillables,
-                      (attributes) => attributes.copyWith(
-                        fillAlpha: value ? _fillAlphaOn : null,
-                      ),
+                    range: _fillRange,
+                    objects: fillables,
+                    read: (object) => switch (shownFill(object)) {
+                      final double alpha => alpha * 100,
+                      null => null,
+                    },
+                    write: (object, attributes, value) => withFill(
+                      object,
+                      attributes,
+                      value == null ? null : value / 100,
                     ),
                   ),
                 ],
@@ -425,12 +380,40 @@ class AttributesInspector extends ConsumerWidget {
                           : Text(objectKindLabel(object)),
                     ),
                 ],
-              ],
+              ]),
             ),
           ),
         ],
       ),
     );
+  }
+
+  /// [rows] with every one but the owner of the style gesture in progress
+  /// faded out, and that one on a surface of its own; [rows] as they are
+  /// where nothing fades.
+  ///
+  /// By opacity and never by leaving a row out: the slider being dragged
+  /// has to stay where it is in the tree, or its gesture ends.
+  List<Widget> _faded(BuildContext context, WidgetRef ref, List<Widget> rows) {
+    if (!fadeWhileStyling) {
+      return rows;
+    }
+    final owner = ref.watch(attributeSessionProvider);
+    final surface = Theme.of(context).colorScheme.surfaceContainerLow;
+    return [
+      for (final row in rows)
+        AnimatedOpacity(
+          key: row.key == null ? null : ValueKey(('fade', row.key)),
+          duration: const Duration(milliseconds: 120),
+          opacity: owner == null || row.key == owner ? 1 : 0,
+          child: row is StyleSlider
+              ? ColoredBox(
+                  color: row.key == owner ? surface : Colors.transparent,
+                  child: row,
+                )
+              : row,
+        ),
+    ];
   }
 
   /// Commits a rename as one command; unchanged names (and objects that
@@ -531,9 +514,24 @@ class _AttributeToggle extends StatelessWidget {
   }
 }
 
-/// The fill opacity the Fill checkbox turns on (the alpha byte 64 of the
-/// DECISIONS, as the attribute's 0–1 scale); off is null — unfilled.
-const double _fillAlphaOn = 0.25;
+/// What each slider offers. Off, where there is one, is the far left:
+/// a dash period of 0 is a solid line, and no fill is no fill.
+const _strokeRange = StyleRange(min: 0.5, max: 12, step: 0.1);
+const _dashRange = StyleRange(min: 4, max: 32, step: 0.5, offLabel: 'Solid');
+const _pointRange = StyleRange(min: 1, max: 16, step: 0.1);
+const _labelRange = StyleRange(min: 6, max: 48, step: 0.5);
+const _markerRange = StyleRange(
+  min: minMarkerRadius,
+  max: maxMarkerRadius,
+  step: markerRadiusStep,
+);
+const _fillRange = StyleRange(
+  min: 1,
+  max: 100,
+  step: 1,
+  unit: '%',
+  offLabel: 'None',
+);
 
 /// The colors the inspector offers, as (tooltip, raw ARGB) pairs; null
 /// is "Auto" — inherit the theme default, the portable choice that
@@ -608,83 +606,10 @@ class _ColorRow extends StatelessWidget {
   }
 }
 
-/// One width attribute over (a slice of) the selection, as a row of
-/// discrete choices — discrete so each tap is exactly one command on the
-/// undo stack, where a live slider would emit one per frame.
-///
-/// Nothing is highlighted when the values are mixed, or uniform but not
-/// among [options] (possible once saved files arrive).
-class _WidthSelector extends StatelessWidget {
-  const _WidthSelector({
-    super.key,
-    required this.label,
-    required this.options,
-    required this.values,
-    required this.onChanged,
-  });
-
-  final String label;
-  final List<double> options;
-  final List<double> values;
-  final ValueChanged<double> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final uniform = values.toSet().length == 1;
-    final selected = uniform && options.contains(values.first)
-        ? {values.first}
-        : const <double>{};
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: Theme.of(context).textTheme.bodyMedium),
-        const SizedBox(height: 8),
-        SegmentedButton<double>(
-          segments: [
-            for (final option in options)
-              ButtonSegment(value: option, label: Text('${option.round()}')),
-          ],
-          selected: selected,
-          // Allowing empty lets `selected` model the mixed state; a tap
-          // on the already-selected segment then arrives as an empty set,
-          // which is a no-op rather than a "no width".
-          emptySelectionAllowed: true,
-          showSelectedIcon: false,
-          style: const ButtonStyle(visualDensity: VisualDensity.compact),
-          onSelectionChanged: (selection) {
-            if (selection.isNotEmpty) {
-              onChanged(selection.first);
-            }
-          },
-        ),
-      ],
-    );
-  }
-}
-
-/// The line-style presets: a dash period of 0 is solid; the rest dash at
-/// that period in logical pixels (dash = gap = period / 2). Segment
-/// labels are single characters — the four full words overflow the
-/// 280-px panel (Phase 25) — with the word in the tooltip.
-const _dashPresets = <(String, String, double)>[
-  ('–', 'Solid', 0),
-  ('S', 'Fine', 4),
-  ('M', 'Medium', 8),
-  ('L', 'Coarse', 16),
-];
-
-/// The angle-marker radius presets in logical pixels, same single-letter
-/// convention as [_dashPresets].
-const _radiusPresets = <(String, String, double)>[
-  ('S', 'Small', 12),
-  ('M', 'Medium', 20),
-  ('L', 'Large', 28),
-  ('XL', 'Extra large', 36),
-];
-
 /// The equal-mark tick-count presets (`ObjectAttributes.tickMarks`,
-/// carried as doubles for [_PresetSelector]), same single-character
-/// convention as [_dashPresets].
+/// carried as doubles for [_PresetSelector]). Labels are single
+/// characters, the word being in the tooltip: full words overflow the
+/// 280-px panel (Phase 25).
 const _tickPresets = <(String, String, double)>[
   ('–', 'None', 0),
   ('1', 'One tick', 1),
@@ -694,7 +619,7 @@ const _tickPresets = <(String, String, double)>[
 
 /// The Phase 44 line-extent presets (`ObjectAttributes.lineClip`, carried
 /// as doubles for [_PresetSelector]), same single-letter convention as
-/// [_dashPresets] with the full wording in the tooltip. The 'D' segment
+/// [_tickPresets] with the full wording in the tooltip. The 'D' segment
 /// is offered only while a `LineThroughTwoPoints` is selected; on other
 /// kinds mode 1 draws infinite (see `lineClipSpan`).
 const _extentPresets = <(String, String, double)>[
@@ -716,20 +641,9 @@ const _decimalsPresets = <(String, String, double)>[
   ('5', '5 decimals', 5),
 ];
 
-/// The label font-size presets in logical pixels, same single-letter
-/// convention as [_dashPresets]. Every kind carries a label, so the row
-/// targets the whole selection.
-const _labelSizePresets = <(String, String, double)>[
-  ('S', 'Small', 9),
-  ('M', 'Medium', 12),
-  ('L', 'Large', 16),
-  ('XL', 'Extra large', 22),
-];
-
-/// A labelled-segment preset row — the discrete-choice sibling of
-/// [_WidthSelector], so each tap is exactly one command. Single-character
-/// segment labels with the full word in the tooltip (full words overflow
-/// the 280-px panel); backs the dash-style and marker-radius selectors.
+/// A labelled-segment preset row, for counts and modes: each tap is
+/// exactly one command. Single-character segment labels with the full
+/// word in the tooltip (full words overflow the 280-px panel).
 ///
 /// Nothing is highlighted when the values are mixed, or uniform but not
 /// among the presets (possible once saved files arrive).
@@ -765,8 +679,9 @@ class _PresetSelector extends StatelessWidget {
               ButtonSegment(value: value, label: Text(short), tooltip: word),
           ],
           selected: selected,
-          // Same empty-selection idiom as _WidthSelector: a tap on the
-          // already-selected segment arrives empty and is a no-op.
+          // Allowing empty lets `selected` model the mixed state; a tap
+          // on the already-selected segment then arrives as an empty set
+          // and is a no-op.
           emptySelectionAllowed: true,
           showSelectedIcon: false,
           style: ButtonStyle(

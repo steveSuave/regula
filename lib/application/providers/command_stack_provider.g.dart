@@ -63,7 +63,7 @@ final class CommandStackNotifierProvider
 }
 
 String _$commandStackNotifierHash() =>
-    r'c994ec334a92a4a062c08d17c1e04e61b08ac24a';
+    r'e14a8f7695f458880932bb0107ad2bb45d0e2c73';
 
 /// Riverpod wrapper around [CommandStack]: all user actions funnel through
 /// [execute], and the UI watches the state for undo/redo button enablement.
