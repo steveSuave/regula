@@ -1,0 +1,25 @@
+intent/010-space-hide-delete/intent.md
+  s_35d0900f940fe5::t_2a7478371ae952 1,3,16-19,25,40,51,53-54
+intent/010-space-hide-delete/plan.md
+  s_35d0900f940fe5::t_870f341124a0f9 1-38
+intent/010-space-hide-delete/spec.md
+  s_35d0900f940fe5::t_fb24a28f909694 1-48
+intent/README.md
+  s_35d0900f940fe5::t_41c0155e80da76 16,20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "087098c532e6977e129cd51f6f3e5ca18e01eece",
+  "prompts": {},
+  "sessions": {
+    "s_35d0900f940fe5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_35d0900f940fe5",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
