@@ -1,0 +1,51 @@
+docs/DECISIONS.md
+  s_fcfa8e5f1e112e::t_8d58ef32893180 1017-1025
+lib/application/persistence/deflate.dart
+  s_fcfa8e5f1e112e::t_824ef6a30e5812 1-21
+lib/application/persistence/deflate_io.dart
+  s_fcfa8e5f1e112e::t_ba831d876ae8d9 1-13
+lib/application/persistence/deflate_web.dart
+  s_fcfa8e5f1e112e::t_7dd339ed9d0de9 1-35
+lib/application/persistence/document_link.dart
+  s_fcfa8e5f1e112e::t_ab8282b10abd77 1-60
+lib/application/persistence/link_arrival.dart
+  s_fcfa8e5f1e112e::t_6d105cd381d6af 1-21
+lib/application/persistence/link_arrival_none.dart
+  s_fcfa8e5f1e112e::t_1063dec2b96c13 1-6
+lib/application/persistence/link_arrival_web.dart
+  s_fcfa8e5f1e112e::t_bad0f6fb2a1e27 1-72
+lib/application/providers/arriving_link_provider.dart
+  s_fcfa8e5f1e112e::t_83125b54b646be 1-28
+lib/application/providers/arriving_link_provider.g.dart
+  s_fcfa8e5f1e112e::t_4437028fff8fcc 1-124
+lib/main.dart
+  s_fcfa8e5f1e112e::t_18f4f73822955a 1,16,19,23,144-148,164-165,280-282,300-308,420,422-491,495-502,504-542,544-556,560-584,1534-1538
+test/application/persistence/deflate_test.dart
+  s_fcfa8e5f1e112e::t_13dfdee2b967e3 1-25
+test/application/persistence/document_link_test.dart
+  s_fcfa8e5f1e112e::t_e2fa2296693d2f 1-94
+test/deflate_vector.dart
+  s_fcfa8e5f1e112e::t_0fe9c14a99f3f8 1-4
+test/presentation/link_flow_test.dart
+  s_fcfa8e5f1e112e::t_10601cb22e06d0 1-224
+test/web/deflate_web_test.dart
+  s_fcfa8e5f1e112e::t_2dc68b368fbad0 1-56
+test/web/link_arrival_web_test.dart
+  s_fcfa8e5f1e112e::t_ba6d1ff94b7aa4 1-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "06250e7d9ab337e6a3786ab1ea1904a8b3bf6761",
+  "prompts": {},
+  "sessions": {
+    "s_fcfa8e5f1e112e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_fcfa8e5f1e112e",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
