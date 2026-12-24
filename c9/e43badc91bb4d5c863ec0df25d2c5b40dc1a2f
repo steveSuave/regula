@@ -1,0 +1,21 @@
+intent/012-keep-and-share/intent.md
+  s_294d7eb95ed060::t_b72264ceb0203d 1-74
+intent/README.md
+  s_294d7eb95ed060::t_960b73331fdc60 18,22-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c9e43badc91bb4d5c863ec0df25d2c5b40dc1a2f",
+  "prompts": {},
+  "sessions": {
+    "s_294d7eb95ed060": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_294d7eb95ed060",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
