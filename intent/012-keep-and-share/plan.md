@@ -78,3 +78,22 @@ The fragment, on the real app in three variants (link at load, link pasted into 
 | Default plus an observer registered before `runApp` | As default | The observer gets `c=…`, no error | Closes the menu |
 
 The third is chosen. **Gotcha for step 10:** the pasted link survives as a forward history entry, and that Back left the address on `#c=…`.
+
+**Steps 2 to 6, done 2026-12-24**, on the branch. Gate: analyze clean, VM suite 4,652, browser suite 24.
+
+Departures from the table of files:
+
+- No `document_store_provider.dart`: `main()` hands the store to `restoreDocument` and to the keeper, and a test passes its own. `restore_document.dart` is the file that was missing from the table.
+- A store that refuses a write is also **cleared**. Left alone, it would bring back an older figure at the next refresh, which is not "as it does today".
+
+**Step 7, partly done 2026-12-24.** Release build, headless Chrome, a mouse at 1280×800 and touch at 400×800:
+
+| Look | Result |
+|---|---|
+| Three points drawn, refresh | Same figure, empty undo |
+| `cube_section.rgl` planted in the slot, turned by a drag, refresh | Pixel-identical, camera included |
+| Refresh in the middle of a drag, inside the 300 ms | The dragged position is kept |
+| `provoleas2.json` planted, pinched by touch, refresh | Pixel-identical |
+| A truncated copy | Empty canvas and the notice; the copy is set aside |
+
+**Still to look at, by the user:** a duplicated tab and a restored tab, in a real Chrome and a real Firefox. The Chrome extension cannot reach the browser's own tab commands. Safari has not been looked at. Then merge.
