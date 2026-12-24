@@ -1,0 +1,23 @@
+intent/012-keep-and-share/plan.md
+  s_fdd8c50cce4825::t_37c6891a8a3de9 3,18,44,108-131
+intent/012-keep-and-share/spec.md
+  s_fdd8c50cce4825::t_f8f18a2bb15ba0 79,84-85,89
+intent/README.md
+  s_fdd8c50cce4825::t_ec7083c433b637 18,22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a2a95b8e87f85a84966413e0b89311dd212dd7b1",
+  "prompts": {},
+  "sessions": {
+    "s_fdd8c50cce4825": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_fdd8c50cce4825",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
