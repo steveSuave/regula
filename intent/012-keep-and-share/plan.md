@@ -1,6 +1,6 @@
 # Plan: A construction survives a refresh, and can be sent as a link
 
-Written 2026-12-24 from [spec](spec.md) · Status: built 2026-12-24, not merged · Branch: `intent-012-keep-and-share`
+Written 2026-12-24 from [spec](spec.md) · Status: built and merged 2026-12-24 · Branch: `intent-012-keep-and-share`
 
 Two stages. Each is merged to `main` when complete, which deploys it. Stage 1 is the intent; stage 2 is its best-effort part and is dropped, with the reason recorded here, if step 1 or step 8 shows it is not simple.
 
@@ -126,6 +126,6 @@ Departures:
 | A broken link | The dialog; nothing changes |
 | Open, broken link and Forward in Firefox | The same |
 
-**Not done:** sending a link through a mail client and a chat client, which needs a person and the deployed address; Safari; the merge.
+**Not done:** sending a link through a mail client and a chat client, which needs a person and the deployed address; Safari.
 
 **Seen, and left as the spec has it:** a link carries the sender's pan and zoom, so a figure drawn on a wide screen can open mostly outside a phone's. File > Open does the same, and Fit brings it back.
