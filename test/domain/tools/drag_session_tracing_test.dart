@@ -6,6 +6,7 @@ import 'package:regula/domain/construction/objects/fixed_radius_circle.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/intersection_point.dart';
 import 'package:regula/domain/construction/objects/line_through_two_points.dart';
+import 'package:regula/domain/construction/objects/perpendicular_line.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/projective/tracing/drag_path.dart';
@@ -385,5 +386,125 @@ void main() {
       expect(e0.branchIndex, 1);
       session.cancel();
     });
+  });
+
+  group('a slot that coasts does not hold the anchor', () {
+    // The reported document, reduced. E slides on the y-axis; the
+    // perpendicular at E meets a circle of radius 200 about the origin in
+    // F and G, which coalesce at E = (0, ±200) and are a conjugate pair
+    // beyond. J is the meet of lines IF and GH, I and H being the
+    // circle's own two points on the axis — so while F and G are complex
+    // J has no candidates and its slot coasts.
+    late Construction figure;
+    late PointOnObject e;
+    late IntersectionPoint f;
+    late IntersectionPoint g;
+
+    void build({required bool withJ}) {
+      figure = Construction();
+      final a = FreePoint(id: 'A', position: const Vec2(0, -300));
+      final b = FreePoint(id: 'B', position: const Vec2(0, 300));
+      final o = FreePoint(id: 'O', position: Vec2.zero);
+      final axis = LineThroughTwoPoints(id: 'axis', point1: a, point2: b);
+      final circle = FixedRadiusCircle(id: 'k', center: o, radius: 200);
+      e = PointOnObject(id: 'E', curve: axis, parameter: 0);
+      final across = PerpendicularLine(id: 'd', through: e, reference: axis);
+      f = IntersectionPoint(
+        id: 'F',
+        curve1: circle,
+        curve2: across,
+        branchIndex: 0,
+      );
+      g = IntersectionPoint(
+        id: 'G',
+        curve1: circle,
+        curve2: across,
+        branchIndex: 1,
+      );
+      final h = IntersectionPoint(
+        id: 'H',
+        curve1: circle,
+        curve2: axis,
+        branchIndex: 1,
+      );
+      final i = IntersectionPoint(
+        id: 'I',
+        curve1: circle,
+        curve2: axis,
+        branchIndex: 0,
+      );
+      final lineIF = LineThroughTwoPoints(id: 'e', point1: i, point2: f);
+      final lineGH = LineThroughTwoPoints(id: 'f', point1: g, point2: h);
+      figure
+        ..add(a)
+        ..add(b)
+        ..add(o)
+        ..add(axis)
+        ..add(circle)
+        ..add(e)
+        ..add(across)
+        ..add(f)
+        ..add(g)
+        ..add(h)
+        ..add(i)
+        ..add(lineIF)
+        ..add(lineGH);
+      if (withJ) {
+        figure.add(
+          IntersectionPoint(
+            id: 'J',
+            curve1: lineGH,
+            curve2: lineIF,
+            branchIndex: 0,
+          ),
+        );
+      }
+    }
+
+    /// Slides E from where it is to height [y] in [frames] even steps,
+    /// as one gesture.
+    void slide(double y, int frames) {
+      final from = e.position!;
+      final session = DragSession.start(figure, e, from)!;
+      for (var k = 1; k <= frames; k++) {
+        session.update(Vec2(0, from.y + (y - from.y) * k / frames));
+      }
+      session.end()?.apply(figure);
+    }
+
+    for (final withJ in [false, true]) {
+      test('out of the circle and back trades F and G once, however many '
+          'frames the trip took (${withJ ? 'with' : 'without'} J)', () {
+        // A round trip closes one loop about the tangency, so F and G
+        // trade (§"A round trip is honest"), and a second trip trades
+        // them back. With J in the figure the pass used to report
+        // `closing: 0` for every frame that ended outside — J coasting —
+        // and the session, reading zero as "the roots met", held its path
+        // anchor inside the circle while F and G's adopted branches moved
+        // on. Every later frame outside then re-walked the tangency from
+        // the stale anchor and traded them again: the outcome was the
+        // parity of the number of frames spent outside.
+        for (final outward in [1, 2, 3, 4, 7]) {
+          for (final inward in [1, 2, 3, 6]) {
+            build(withJ: withJ);
+            slide(150, 1);
+            final side = f.position!.x.sign;
+            expect(g.position!.x.sign, -side);
+            for (var trip = 1; trip <= 3; trip++) {
+              slide(280, outward);
+              expect(f.position, isNull, reason: 'complex outside');
+              slide(150, inward);
+              final reason = 'trip $trip, $outward frames out, $inward in';
+              expect(
+                f.position!.x.sign,
+                trip.isOdd ? -side : side,
+                reason: reason,
+              );
+              expect(g.position!.x.sign, -f.position!.x.sign, reason: reason);
+            }
+          }
+        }
+      });
+    }
   });
 }

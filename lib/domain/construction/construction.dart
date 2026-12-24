@@ -269,7 +269,9 @@ class Construction {
   /// completed detours, and `closing`: how far the tightest candidate
   /// pair closed over the pass, as a ratio of end separation to start.
   /// Zero means they met — an end state no later pass can seed identity
-  /// from, so a caller must not anchor its next path there.
+  /// from, so a caller must not anchor its next path there. A pass that
+  /// ends with a slot coasting reports [coastingClosing]: as cautious as
+  /// a ratio gets, and still an end to anchor on.
   ///
   /// [onStep] fires after each *accepted* step's
   /// recompute at a real parameter — the arc's interior steps are
@@ -992,19 +994,24 @@ class Construction {
         // exchange (Phase 134). Ratio rather than a threshold, so it
         // carries no world scale of its own.
         //
-        // A pass that ends *coasting* reports 0 outright. Coasting sets
-        // the separation to infinity — the candidates went away, so
-        // there is no pair left to measure — and that reads as a ratio
-        // saying "nothing to fear" where in fact the carrier itself has
-        // collapsed, which is the loudest warning the walk can give.
+        // A pass that ends *coasting* reports the smallest ratio there
+        // is. Coasting sets the separation to infinity — the candidates
+        // went away, so there is no pair left to measure — and that reads
+        // as a ratio saying "nothing to fear" where in fact the carrier
+        // itself has collapsed, which is the loudest warning the walk can
+        // give.
         //
         // Exactly zero is its own statement: the roots have closed all
         // the way, so no pass can seed identity from this state — the
-        // caller must not anchor its next path here.
-        closing:
-            seeded.any((o) => o.tracedBranch.matchedIndex < 0) ||
-                sepCurr <= doubleRootEpsilon
+        // caller must not anchor its next path here. Coasting is *not*
+        // that statement and used to make it: a slot whose candidates are
+        // gone is re-seeded from the gesture's memory, the other slots
+        // have had their branches adopted, and an anchor held behind them
+        // sends every later frame back over the same crossing.
+        closing: sepCurr <= doubleRootEpsilon
             ? 0.0
+            : seeded.any((o) => o.tracedBranch.matchedIndex < 0)
+            ? coastingClosing
             : sepStart.isFinite && sepStart > 0
             ? (sepCurr / sepStart).clamp(0.0, 1.0)
             : 1.0,
