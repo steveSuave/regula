@@ -949,6 +949,65 @@ void main() {
     });
   });
 
+  group('Locus: the traced point passes through infinity', () {
+    test('a circle-driven sweep of a whole line is cut at both passes, and '
+        'keeps the edge across its own seam', () {
+      // P turns once round a circle about the origin; A sits inside it,
+      // so line PA turns through every direction and meets m in a point
+      // that covers the whole of m — out through infinity each time PA
+      // comes parallel to m, twice a turn. The sweep is gapless and its
+      // host is a full circle, the case the painter closes into a loop.
+      final o = FreePoint(id: 'o', position: Vec2.zero);
+      final rim = FreePoint(id: 'r', position: const Vec2(2, 0));
+      final host = CircleCenterPoint(id: 'k', center: o, onCircle: rim);
+      final driver = PointOnObject(id: 'drv', curve: host, parameter: 1);
+      final a = FreePoint(id: 'a', position: const Vec2(0.5, 0.2));
+      final pa = LineThroughTwoPoints(id: 'pa', point1: driver, point2: a);
+      final m1 = FreePoint(id: 'm1', position: const Vec2(0, 5));
+      final m2 = FreePoint(id: 'm2', position: const Vec2(1, 5.3));
+      final m = LineThroughTwoPoints(id: 'm', point1: m1, point2: m2);
+      final traced = IntersectionPoint(
+        id: 'T',
+        curve1: pa,
+        curve2: m,
+        branchIndex: 0,
+      );
+      final locus = Locus(id: 'loc', driver: driver, traced: traced);
+
+      final samples = locus.samples!;
+      final runs = <List<Vec2>>[[]];
+      for (final s in samples) {
+        if (s == null) {
+          runs.add([]);
+        } else {
+          runs.last.add(s);
+        }
+      }
+      // Two strokes, one per pass-to-pass stretch, and the null that ends
+      // the second is what keeps the painter from closing the loop.
+      expect(samples.last, isNull);
+      runs.removeLast();
+      expect(runs, hasLength(2));
+      for (final run in runs) {
+        expect(run.length, greaterThan(20));
+        // Each stroke goes from one far end of m to the other...
+        final ends = (run.first.x, run.last.x);
+        expect(ends.$1.abs(), greaterThan(100));
+        expect(ends.$2.abs(), greaterThan(100));
+        expect(ends.$1.sign, isNot(ends.$2.sign));
+        // ...monotonically, which a chord back across would not be.
+        final direction = (run.last.x - run.first.x).sign;
+        for (var i = 1; i < run.length; i++) {
+          expect((run[i].x - run[i - 1].x) * direction, isNonNegative);
+          expect(
+            run[i].y,
+            closeTo(5 + 0.3 * run[i].x, 1e-6 * (1 + run[i].x.abs())),
+          );
+        }
+      }
+    });
+  });
+
   group('Locus as a parent', () {
     test('is rejected as a PointOnObject host', () {
       final locus = _circleLocus(sampleCount: 4);

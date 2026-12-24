@@ -205,8 +205,24 @@ void main() {
     // G is fixed (it does not depend on the driver), so read it off the
     // construction rather than re-deriving it.
     final samples = locus.samples!;
-    expect(samples, isNot(contains(null)), reason: 'one closed component');
-    final points = samples.cast<Vec2>();
+    // One closed component of the projective plane — and a line closes
+    // through its point at infinity, which is the one place the polyline
+    // must not be joined: the two far ends are opposite ends of the
+    // screen. So exactly one cut. The host is a full circle, a sweep the
+    // painter would close into a loop, so the list is turned to start
+    // just after the cut and the null that ends it is what says "open":
+    // the trace comes in from one end of the line and leaves by the other.
+    expect(samples.indexOf(null), samples.length - 1, reason: 'one cut');
+    final back = samples.first! - c;
+    final out = samples[samples.length - 2]! - c;
+    expect(out.norm, greaterThan(50));
+    expect(back.norm, greaterThan(50));
+    expect(
+      (out.x * back.x + out.y * back.y) / (out.norm * back.norm),
+      closeTo(-1, 1e-3),
+      reason: 'the two ends of the cut are the two ends of the line',
+    );
+    final points = [for (final p in samples) ?p];
     expect(points.length, greaterThan(64));
 
     // 2(G − C)·H + |C|² − |G|² = ½|CG|², written as a residual scaled by
@@ -221,11 +237,6 @@ void main() {
         reason: 'sample $p left the constant-power line',
       );
     }
-    expect(points.first, points.last, reason: 'the sweep closes');
-    // The line runs to infinity where D, F, G go collinear, so the trace
-    // must actually get out there — a run that stopped short would pass
-    // the residual test trivially.
-    expect(points.map((p) => p.norm).reduce(math.max), greaterThan(50));
   });
 
   test('no-locus.rgl (the driver is one of the two roots): the walk holds '
@@ -377,5 +388,57 @@ void main() {
     final points = locus.samples!.cast<Vec2>();
     expect(points.first, points.last, reason: 'the walk closes the eight');
     expect(points.length, greaterThan(50));
+  });
+
+  test('locus-hyperbola-chords.rgl: a rectangular hyperbola, and no chord '
+      'between its far ends', () {
+    // The user's report was "what appear as the two asymptotes". C and E
+    // ride line AB; circle c is centred on C; F, G are c ∩ (perpendicular
+    // at E), H, I are c ∩ AB, and the traced J is IF ∩ GH. With C as
+    // origin, AB as the v axis and r the radius, E = (0, t) gives
+    // J = (∓r√(r² − t²)/t, r²/t): the hyperbola v² − w² = r², whole, the
+    // fold at t = ±r being each vertex. At t = 0 — E on C — J is at
+    // infinity, and it comes back on the *other* branch. Every sample was
+    // already on the curve; the polyline simply joined the last sample
+    // before infinity to the first one after, 50 000 world units apart on
+    // opposite sides, and that segment lies along the asymptote. Twice,
+    // once for each sheet of F/G: an X through the centre.
+    final document = construction('locus-hyperbola-chords.rgl');
+    Vec2 at(String name) => document.objects
+        .whereType<GeoPoint>()
+        .singleWhere((p) => p.attributes.name == name)
+        .position!;
+    final c = at('C');
+    final along = (at('B') - at('A')) * (1 / (at('B') - at('A')).norm);
+    final r = (at('D') - c).norm;
+    final locus = document.objects.whereType<Locus>().single;
+
+    double v(Vec2 p) => (p.x - c.x) * along.x + (p.y - c.y) * along.y;
+    double w(Vec2 p) => -(p.x - c.x) * along.y + (p.y - c.y) * along.x;
+    final runs = components(locus);
+    expect(runs, hasLength(3), reason: 'two passes through infinity');
+    var farthest = 0.0;
+    final quadrants = <(bool, bool)>{};
+    for (final run in runs) {
+      expect(run.length, greaterThan(20));
+      for (final p in run) {
+        expect(
+          (v(p) * v(p) - w(p) * w(p)) / (r * r),
+          closeTo(1, 1e-6),
+          reason: 'sample $p is off the hyperbola',
+        );
+        expect(
+          v(p).sign,
+          v(run.first).sign,
+          reason: 'a stroke stays on one branch',
+        );
+        farthest = math.max(farthest, v(p).abs());
+        if (w(p).abs() > r) {
+          quadrants.add((v(p) > 0, w(p) > 0));
+        }
+      }
+    }
+    expect(quadrants, hasLength(4), reason: 'all four arms are drawn');
+    expect(farthest, greaterThan(20 * r), reason: 'and run well out');
   });
 }
