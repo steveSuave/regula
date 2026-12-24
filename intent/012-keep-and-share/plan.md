@@ -1,6 +1,6 @@
 # Plan: A construction survives a refresh, and can be sent as a link
 
-Written 2026-12-24 from [spec](spec.md) · Status: **not approved, no code** · Branch: `intent-012-keep-and-share`
+Written 2026-12-24 from [spec](spec.md) · Status: approved 2026-12-24, in progress · Branch: `intent-012-keep-and-share`
 
 Two stages. Each is merged to `main` when complete, which deploys it. Stage 1 is the intent; stage 2 is its best-effort part and is dropped, with the reason recorded here, if step 1 or step 8 shows it is not simple.
 
@@ -15,7 +15,7 @@ Two stages. Each is merged to `main` when complete, which deploys it. Stage 1 is
 | `lib/application/providers/document_store_provider.dart`, `startup_notice_provider.dart` | The store for tests to override; what startup has to tell the user |
 | `lib/main.dart` | `main()` restores before `runApp`; Open and New go through `apply_document`; the notice; flush on `hidden` |
 | `pubspec.yaml` | `web` as a direct dependency |
-| Stage 2: `lib/application/persistence/document_link.dart`, `deflate.dart`, `deflate_web.dart`, `deflate_io.dart`, `link_arrival_web.dart` / `_none.dart` | The payload, the two compressors, the fragment and `hashchange` |
+| Stage 2: `lib/application/persistence/document_link.dart`, `deflate.dart`, `deflate_web.dart`, `deflate_io.dart`, `link_arrival_web.dart` / `_none.dart` | The payload, the two compressors, the fragment at startup and the pushed route |
 | Stage 2: `lib/main.dart`, `lib/presentation/shortcuts/shortcut_table.dart` | File > Copy link; the arrival question |
 | `test/application/persistence/` | One test file per source file above |
 | `test/presentation/keep_document_flow_test.dart`, stage 2 `link_flow_test.dart` | A second container over the same store, standing in for a refresh; the arrival question |
@@ -41,14 +41,14 @@ Two stages. Each is merged to `main` when complete, which deploys it. Stage 1 is
 
 8. **The payload**, tests first: every fixture round-trips through deflate and base64url on the VM; the fixed vector; the 8,000 cap; garbage in gives a `FormatException`. The browser's compressor against the same vector in `test/web/`.
 9. **Copy link** in the File menu, with the refusal of requirement 14.
-10. **Arrival**: at startup and on `hashchange`, in the form step 1 chose. Flow tests: into an empty tab it opens without a question; into a tab with work it asks, and both answers are checked; the payload is gone from the address afterwards; a bad payload shows the file dialog and changes nothing.
+10. **Arrival**: at startup and through the route observer, as step 1 chose. A pasted link must not stay in the history. Flow tests: into an empty tab it opens without a question; into a tab with work it asks, and both answers are checked; the payload is gone from the address afterwards; a bad payload shows the file dialog and changes nothing.
 11. **Gate, then a look**: copy a link from one headless tab, open it in a second; paste it into the address bar of a tab that holds work; send one through a mail client and a chat client and open what arrives. DECISIONS, merge, check the runs, close the intent.
 
 ## Risks
 
 | Risk | Answer |
 |---|---|
-| Flutter's URL handling fights the fragment | Step 1 measures it before stage 2 is designed any further. The fallbacks are in the spec |
+| Flutter's URL handling fights the fragment | Measured in step 1: it does, and the spec says how the link lives with it |
 | A browser does not copy `sessionStorage` into a duplicated tab | Step 7 looks in Chrome and Firefox. Safari is checked if a machine is at hand, and recorded as not looked at if not |
 | `pagehide` or `hidden` does not fire before a refresh in some browser | The 300 ms write has usually happened already. Step 7 refreshes inside the window to see what is lost |
 | Moving the provider-setting out of `main.dart` changes Open | Step 4 is its own commit with no new behaviour, checked by the existing tests |
@@ -57,4 +57,24 @@ Two stages. Each is merged to `main` when complete, which deploys it. Stage 1 is
 
 ## Progress
 
-Nothing yet.
+**Step 1, done 2026-12-24.** Baseline: analyze clean, VM suite 4,610, browser suite 20.
+
+Encoding (`encodeDocument` plus `jsonEncode`, release wasm, headless Chrome, 200 runs; the browser's clock is coarse, about 0.1 ms):
+
+| Fixture | Objects | First | Median | p95 |
+|---|---|---|---|---|
+| `v1/kitchen-sink-v1.json` | 56 | 1.3 ms | 0.1 ms | 0.4 ms |
+| `provoleas2.json` | 27 | 0.2 ms | 0.1 ms | 0.2 ms |
+| `locus-hyperbola-chords.rgl` | 17 | 0.1 ms | under 0.1 ms | 0.1 ms |
+
+A write at rest is affordable. The `sessionStorage` call itself was not timed.
+
+The fragment, on the real app in three variants (link at load, link pasted into the running tab, then Back with the File menu open):
+
+| Variant | At load | Pasted | Back |
+|---|---|---|---|
+| Flutter's default | `main()` sees it, then the address is clean | Throws a null check error | Closes the menu |
+| `urlStrategy = null` | Payload stays in the address | No error | Menu stays open, the page moves |
+| Default plus an observer registered before `runApp` | As default | The observer gets `c=…`, no error | Closes the menu |
+
+The third is chosen. **Gotcha for step 10:** the pasted link survives as a forward history entry, and that Back left the address on `#c=…`.
