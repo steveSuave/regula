@@ -18,7 +18,7 @@ enum VisibilityMode { hide, showHide }
 /// Every tap is exactly one `ChangeAttributesCommand` = one undo step;
 /// empty-canvas taps do nothing. The tool is stateless — there is
 /// nothing to collect, so [reset] is a no-op and no previews render.
-class VisibilityTool implements Tool {
+class VisibilityTool implements ScopedTool {
   VisibilityTool.hide() : mode = VisibilityMode.hide;
 
   VisibilityTool.showHide() : mode = VisibilityMode.showHide;
@@ -44,6 +44,9 @@ class VisibilityTool implements Tool {
   /// tool is active: the canvas draws them dimmed and includes them in
   /// hit testing. Show/Hide's whole point; Hide leaves them untouchable.
   bool get revealsHidden => mode == VisibilityMode.showHide;
+
+  @override
+  ToolScope get scope => ToolScope.tapped;
 
   @override
   bool get hasPartialInput => false;

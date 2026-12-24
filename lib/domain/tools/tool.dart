@@ -265,6 +265,13 @@ enum ToolScope {
   /// as it is: the Point tool, whose glued point lives on its host and
   /// needs no plane (intent 004, milestone 3).
   planeAndSpaceLines,
+
+  /// The tool acts on the object tapped and builds nothing, so no plane
+  /// has a say: hide, delete, name, copy a style (intent 010). It is
+  /// handed the tap as it is, like [space]; unlike a tool of space it
+  /// never wants a point of the plane, so a tap it can do nothing with
+  /// is not the plane's fault and is not explained by it.
+  tapped,
 }
 
 /// Optional capability: a tool whose commit leaves something for the

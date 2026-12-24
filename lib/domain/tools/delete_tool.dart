@@ -16,8 +16,11 @@ import 'tool.dart';
 /// no toolbar entry, the `VisibilityTool` precedent); `Esc`/`V` or
 /// pressing the button again deactivate. The tool is stateless — there
 /// is nothing to collect, so [reset] is a no-op and no previews render.
-class DeleteTool implements Tool {
+class DeleteTool implements ScopedTool {
   const DeleteTool();
+
+  @override
+  ToolScope get scope => ToolScope.tapped;
 
   @override
   bool get hasPartialInput => false;

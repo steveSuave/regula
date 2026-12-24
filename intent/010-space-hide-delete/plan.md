@@ -1,6 +1,6 @@
 # Plan: Hide, Delete and Name Points work on objects of space
 
-Written 2026-12-24 from [spec](spec.md) · Status: drafted, awaiting approval · Branch: `intent-010-space-hide-delete`
+Written 2026-12-24 from [spec](spec.md) · Status: approved 2026-12-24, in progress · Branch: `intent-010-space-hide-delete`
 
 One stage, merged to `main` when complete, which deploys it.
 
@@ -35,4 +35,9 @@ One stage, merged to `main` when complete, which deploys it.
 
 ## Progress
 
-Nothing built yet.
+**Baseline** (2026-12-24, at `087098c5`): analyze clean, 4559 VM tests, 20 browser tests.
+
+**Steps 2 to 4** done 2026-12-24: 4604 VM tests, 20 browser tests. No existing test had to change.
+
+- The new tests are two files of their own, not additions to seven: `test/application/providers/tapped_scope_test.dart` puts every tool through one table of taps, and `test/presentation/tapped_tools_space_test.dart` does the canvas at 1280 and 400 px wide. All of them failed before the change.
+- From the front, a corner behind an edge is over it on screen, and a point wins the tap. Hide then takes the point. That is the hit test's order, which the intent leaves alone.

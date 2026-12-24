@@ -35,7 +35,8 @@ typedef ScopedInput = ({ToolInput? input, ScopeRefusal? refusal});
 ///   space — a polygon over lifted points, a solid's faces.
 ///
 /// No tool is changed for this, and none can build across sheets by
-/// accident. A [ToolScope.space] tool is handed everything untouched.
+/// accident. A [ToolScope.space] tool is handed everything untouched, and
+/// so is a [ToolScope.tapped] one, which builds nothing at all.
 ///
 /// The scope holds the adapters a tool's collected inputs depend on
 /// until the tool commits or resets, so it has the tool's lifetime: the
@@ -45,6 +46,9 @@ class PlaneScope {
 
   /// The input [tool] should be given for [input], or a refusal.
   ScopedInput adapt(ToolInput input, Tool tool, String Function() newId) {
+    if (tool is ScopedTool && tool.scope == ToolScope.tapped) {
+      return (input: input, refusal: null);
+    }
     // The active plane may be a face's plane that nothing has been
     // built in yet, and so not in the construction (intent 004,
     // milestone 3). It rides in the commit of the first thing that

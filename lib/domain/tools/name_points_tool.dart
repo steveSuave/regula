@@ -24,7 +24,7 @@ import 'tool.dart';
 /// any undo/redo (which resets in-progress tools) restarts a partial
 /// string. Recovery is re-tapping in order: eviction makes that
 /// idempotent.
-class NamePointsTool implements Tool {
+class NamePointsTool implements ScopedTool {
   NamePointsTool.alphabet({this.startLetter = 'A'})
     : letters = null,
       assert(startLetter != null, 'alphabet mode needs a start letter');
@@ -73,6 +73,9 @@ class NamePointsTool implements Tool {
     }
     return _cursor < letters.length ? letters[_cursor] : null;
   }
+
+  @override
+  ToolScope get scope => ToolScope.tapped;
 
   /// The naming cursor is sequence progress, not input awaiting
   /// completion — every tap commits by itself, so two-stage cancel has

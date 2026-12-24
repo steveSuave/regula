@@ -1,6 +1,6 @@
 # Spec: Hide, Delete and Name Points work on objects of space
 
-Written 2026-12-24 from [intent](intent.md) · Status: drafted, awaiting approval with the plan
+Written 2026-12-24 from [intent](intent.md) · Status: approved 2026-12-24
 
 ## Requirements
 
@@ -38,7 +38,7 @@ The canvas does not change. `_tapDelete` already asks about the first hit, and t
 | 2D documents behave as now | There every hit is on the base sheet and already passes untouched. Existing tests stay as they are |
 | Building tools unchanged | Their scopes and their branch of `PlaneScope` are not edited |
 
-## Decision to confirm with the plan
+## Decision confirmed with the plan
 
 - **Copy Style moves to the new scope.** It is not in the intent. The change is one line, and it removes the same wrong message.
 
