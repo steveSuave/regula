@@ -257,6 +257,91 @@ class Locus extends GeoLocus {
 
   (List<Vec2?>, List<Vec2>) _sweep(_SweepDomain domain) {
     final walker = _TracedSweep(_chain, domain, traced, _absolute);
+    final (samples, core) = _trace(walker, domain);
+    final host = driver.curve;
+    return (
+      _cutAtInfinity(
+        samples,
+        walker.balance,
+        loop: host is GeoCircle && host.angularExtent == null,
+      ),
+      core,
+    );
+  }
+
+  /// Splits [samples] wherever the traced point passed through infinity
+  /// between two consecutive ones.
+  ///
+  /// A sample is the traced point's *projection*, and the projection
+  /// forgets which way round the projective plane a step went: the two
+  /// far ends of a hyperbola's arm are neighbours on the curve and
+  /// opposite corners of the plane, and a polyline through both draws the
+  /// chord between them — a straight line along the asymptote, right
+  /// across the figure, that no position of the traced point is on. The
+  /// walk is right to step across (in the balanced chordal metric the
+  /// step is as small as any other); it is the join that is wrong. The
+  /// rule reads the same metric: lift both samples onto the balanced
+  /// sphere `(x − cx, y − cy, scale)`. A step is short on the projective
+  /// plane, so the two lifts are either near each other or near
+  /// *antipodal*, and antipodal means the continuous lift changed the
+  /// sign of `w` on the way — the point crossed the line at infinity.
+  /// That is a negative dot product, and it needs no threshold.
+  ///
+  /// When [loop] (a gapless sweep of a full circle, which the painter
+  /// closes with an edge of its own) the closing pair is tested as well,
+  /// and a loop that is cut anywhere is rotated to start after a cut, so
+  /// the edge the painter no longer adds is in the list instead.
+  static List<Vec2?> _cutAtInfinity(
+    List<Vec2?> samples,
+    ({double cx, double cy, double scale})? balance, {
+    required bool loop,
+  }) {
+    if (balance == null || samples.length < 2) {
+      return samples;
+    }
+    bool crosses(Vec2 a, Vec2 b) =>
+        (a.x - balance.cx) * (b.x - balance.cx) +
+            (a.y - balance.cy) * (b.y - balance.cy) +
+            balance.scale * balance.scale <
+        0;
+    final closing = loop && !samples.contains(null);
+    final ordered = <Vec2?>[...samples, if (closing) samples.first];
+    final cuts = <int>[
+      for (var i = 0; i + 1 < ordered.length; i++)
+        if (ordered[i] != null &&
+            ordered[i + 1] != null &&
+            crosses(ordered[i]!, ordered[i + 1]!))
+          i,
+    ];
+    if (cuts.isEmpty) {
+      return samples;
+    }
+    if (closing) {
+      // Start just after the first cut and go once round: every other
+      // cut becomes an interior gap, and the trailing null is what tells
+      // the painter this is no longer a loop even when there is only one.
+      final n = samples.length;
+      final start = cuts.first + 1;
+      return [
+        for (var k = 0; k < n; k++) ...[
+          samples[(start + k) % n],
+          if (cuts.contains((start + k) % n)) null,
+        ],
+      ];
+    }
+    final out = <Vec2?>[];
+    var next = 0;
+    for (var i = 0; i < samples.length; i++) {
+      out.add(samples[i]);
+      if (next < cuts.length && cuts[next] == i) {
+        out.add(null);
+        next++;
+      }
+    }
+    return out;
+  }
+
+  (List<Vec2?>, List<Vec2>) _trace(_TracedSweep walker, _SweepDomain domain) {
     // A full-line domain is RP¹ — cyclic only for chains that stay
     // defined at the driver's point at infinity; otherwise the wrap
     // splits into two open edges (the pre-117 grid-edge behaviour,
