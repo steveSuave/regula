@@ -1,0 +1,21 @@
+intent/012-keep-and-share/plan.md
+  s_fe9bcedbff9780::t_db520fea6c04e9 3,129
+intent/README.md
+  s_fe9bcedbff9780::t_85fb70466d1ae6 18,22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "02d5d44691f44a4b63d4a4ecbc41557b009c7363",
+  "prompts": {},
+  "sessions": {
+    "s_fe9bcedbff9780": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_fe9bcedbff9780",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
