@@ -73,3 +73,17 @@ const double tangentPolishEpsilon = 1e-12;
 /// never enters a computed value, only how solver output is counted and
 /// filtered (`IntersectionPoint.candidateCount`, the I/J filter).
 const double doubleRootEpsilon = 1e-6;
+
+/// The `closing` ratio a traced pass reports when it ends with a slot
+/// *coasting* — its candidates gone, no pair left to measure.
+///
+/// Positive, so the end state is still one a drag anchors on, and far
+/// below any real ratio, so the next pass opens at its most cautious
+/// step. It must not be zero. Zero says the roots *met*, an end no pass
+/// can seed identity from, and a caller holds its path anchor there; a
+/// coasting slot is seeded from the gesture's memory instead, and holding
+/// the anchor on its account while the other slots' branches have been
+/// adopted makes every later frame re-walk the same crossing from a
+/// state that is no longer the anchor's — see DECISIONS §"A coasting
+/// slot does not hold the anchor".
+const double coastingClosing = 1e-12;
