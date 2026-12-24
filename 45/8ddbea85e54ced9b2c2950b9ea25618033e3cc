@@ -1,0 +1,21 @@
+intent/011-drag-identity/intent.md
+  s_fdcf54081ffc18::t_2c30933225bef3 1-54
+intent/README.md
+  s_fdcf54081ffc18::t_0d4862680a3fdc 17,21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "458ddbea85e54ced9b2c2950b9ea25618033e3cc",
+  "prompts": {},
+  "sessions": {
+    "s_fdcf54081ffc18": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_fdcf54081ffc18",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
