@@ -1,0 +1,33 @@
+lib/domain/projective/tolerances.dart
+  s_288b6f9728858b::t_1a54c8e7d59cde 76-89
+docs/DECISIONS.md
+  s_33df1b4a644e10::t_c77afa34c96b9a 14,172-183
+lib/domain/construction/construction.dart
+  s_33df1b4a644e10::t_a3f0138bf6e2b8 272-274,997-1002,1006-1011,1013-1014
+test/domain/tools/drag_session_tracing_test.dart
+  s_33df1b4a644e10::t_dc4bbddd4141e4 9,390-509
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ba735af0f9aad3fc591546e9d494721a858dad99",
+  "prompts": {},
+  "sessions": {
+    "s_288b6f9728858b": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "83ba70a5-3334-47a7-b22b-a8b1c3ed6a56",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    },
+    "s_33df1b4a644e10": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_33df1b4a644e10",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
