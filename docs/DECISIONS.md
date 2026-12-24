@@ -1004,6 +1004,16 @@ Sizes were three to five buttons because a button is one command and "a live sli
 
 **Copy style (stage D).** A tool, one command per tap, started from the panel. It carries an `ObjectStyle` taken when it starts and not the source object, so nothing that later happens to the source can change or break it. What it copies is how a thing looks (colour, sizes, dashes, fill), each only where both kinds have it; what says something about one object (names, what is shown, equal marks, extent) stays. Its scope is space: restyling builds nothing in the active plane, so a solid, a plane or a lifted edge must reach it, and a tool of the default scope is never handed one.
 
+### One slot per tab (intent 012, stage 1; 2026-12-24)
+
+In the browser a tab keeps its construction in `sessionStorage`, under one key, `regula.document`. That store is per tab: the browser keeps it across a refresh, copies it into a duplicated tab and brings it back with a restored one. So there are no document ids, nothing in the address, no detection of a duplicate, and nothing to clean up. `localStorage` or IndexedDB keyed by an id was rejected: a duplicated tab would share the id and the two would write over each other, and closed tabs would leave copies that something has to list or delete.
+
+What is stored is the codec's document, with its own `version` and migrations, inside a wrapper that adds the space view's camera, which a file leaves out on purpose. There is no second format for a construction.
+
+- **Nothing is written inside a gesture.** `DocumentKeeper` writes 300 ms after the last change, and at once when the page is hidden or left.
+- **Restoring happens before `runApp` and never throws.** An unreadable copy is set aside and offered for download, so the next load does not meet it again.
+- **A store that refuses a write is cleared and not tried again**, so a refresh gives an empty construction, as without a store, and never an older figure than the one that was on screen.
+
 ## Risks & de-risking
 
 Three spikes are scheduled first in their tracks, each killing the biggest unknown before architecture hardens on it:

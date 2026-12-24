@@ -10,7 +10,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'application/export/png_exporter.dart';
 import 'application/object_ids.dart';
 import 'application/persistence/apply_document.dart';
+import 'application/persistence/construction_codec.dart';
+import 'application/persistence/document_keeper.dart';
+import 'application/persistence/document_store.dart';
 import 'application/persistence/file_io.dart';
+import 'application/persistence/restore_document.dart';
+import 'application/persistence/stored_document.dart';
 import 'application/providers/active_plane_provider.dart';
 import 'application/providers/attribute_session_provider.dart';
 import 'application/providers/camera_glide_provider.dart';
@@ -22,6 +27,7 @@ import 'application/providers/preferences_provider.dart';
 import 'application/providers/question_draft_provider.dart';
 import 'application/providers/selection_provider.dart';
 import 'application/providers/space_view_provider.dart';
+import 'application/providers/startup_notice_provider.dart';
 import 'application/providers/theme_provider.dart';
 import 'application/providers/tool_provider.dart';
 import 'application/providers/viewport_provider.dart';
@@ -141,11 +147,20 @@ Future<void> main() async {
   // Loaded once here so settings providers can read stored values
   // synchronously (see preferences_provider.dart).
   final preferences = await SharedPreferences.getInstance();
+  // Built here and not by a ProviderScope, so that the tab's construction
+  // is on it before the first frame (intent 012).
+  final container = ProviderContainer(
+    overrides: [sharedPreferencesProvider.overrideWithValue(preferences)],
+  );
+  final store = platformDocumentStore();
+  restoreDocument(container, store);
+  final keeper = DocumentKeeper(container, store);
+  // A refresh inside the keeper's rest would lose the last change. Neither
+  // event is certain to come in every browser, so both are listened for.
+  AppLifecycleListener(onHide: keeper.flush);
+  onPageLeft(keeper.flush);
   runApp(
-    ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(preferences)],
-      child: const MainApp(),
-    ),
+    UncontrolledProviderScope(container: container, child: const MainApp()),
   );
 }
 
@@ -265,6 +280,40 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   /// style button — both live outside the Scaffold's own context.
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showStartupNotice());
+  }
+
+  /// Says what restoring the tab's construction left to say.
+  void _showStartupNotice() {
+    if (!mounted) {
+      return;
+    }
+    switch (ref.read(startupNoticeProvider.notifier).take()) {
+      case null:
+        break;
+      case StoredDocument(:final decoded):
+        _reportRepair(decoded);
+      case UnreadableDocument(:final text):
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text(
+              'The construction this tab was keeping could not be read.',
+            ),
+            // Long enough to be found: this is the only way to the copy.
+            duration: const Duration(minutes: 1),
+            showCloseIcon: true,
+            action: SnackBarAction(
+              label: 'Download it',
+              onPressed: () => saveUnreadableDocument(text),
+            ),
+          ),
+        );
+    }
+  }
+
   /// World origin at the canvas center, 100 % — where File > New puts the
   /// view. (The app still *launches* with the origin at the top-left; the
   /// canvas has no laid-out size before the first frame. Revisit with the
@@ -315,6 +364,31 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     );
   }
 
+  /// Tells the user what reading [decoded] had to repair, if anything.
+  void _reportRepair(DecodedDocument decoded) {
+    // The reader may have moved intersection points the file had
+    // stacked on one crossing, and may have found some it could not
+    // move. Both are invisible on the canvas — a re-pointed crossing
+    // looks exactly like the one the user tapped — so they are said
+    // out loud, in the same place a geometry switch says its own
+    // re-addressing (Phase 126e). The kernel needs no separate apply:
+    // it rides on `decoded.construction`, which the codec built with
+    // it, and reading `decoded.kernel` here would be a second source.
+    final repair = decodeRepairMessage(
+      decoded,
+      // Named rather than counted (Phase 131): the unrepairable half is
+      // a defect the user has to *act* on, and "2 points are stacked"
+      // is not something anyone can act on.
+      names: {
+        for (final object in decoded.construction.objects)
+          object.id: object.attributes.name,
+      },
+    );
+    if (repair != null) {
+      showIntersectionReport(context, repair);
+    }
+  }
+
   Future<void> _openConstruction() async {
     try {
       final decoded = await openConstructionFile();
@@ -338,27 +412,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         settings: decoded.settings,
         inSpace: inSpace,
       );
-      // The reader may have moved intersection points the file had
-      // stacked on one crossing, and may have found some it could not
-      // move. Both are invisible on the canvas — a re-pointed crossing
-      // looks exactly like the one the user tapped — so they are said
-      // out loud, in the same place a geometry switch says its own
-      // re-addressing (Phase 126e). The kernel needs no separate apply:
-      // it rides on `decoded.construction`, which the codec built with
-      // it, and reading `decoded.kernel` here would be a second source.
-      final repair = decodeRepairMessage(
-        decoded,
-        // Named rather than counted (Phase 131): the unrepairable half is
-        // a defect the user has to *act* on, and "2 points are stacked"
-        // is not something anyone can act on.
-        names: {
-          for (final object in decoded.construction.objects)
-            object.id: object.attributes.name,
-        },
-      );
-      if (repair != null && mounted) {
-        showIntersectionReport(context, repair);
-      }
+      _reportRepair(decoded);
     } on FormatException catch (error) {
       if (!mounted) {
         return;

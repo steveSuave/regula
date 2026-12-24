@@ -46,6 +46,17 @@ Future<void> saveConstructionFile(
   );
 }
 
+/// Hands the user a stored construction this build could not read, as it
+/// was found.
+Future<void> saveUnreadableDocument(String text) async {
+  await FilePicker.saveFile(
+    dialogTitle: 'Save unreadable construction',
+    fileName: 'regula-unreadable.json',
+    mimeType: _constructionMimeType,
+    bytes: utf8.encode(text),
+  );
+}
+
 /// File name offered for a PNG export.
 const String defaultExportPngFileName = 'construction.png';
 
