@@ -1,6 +1,6 @@
 # Spec: Hide, Delete and Name Points work on objects of space
 
-Written 2026-12-24 from [intent](intent.md) · Status: approved 2026-12-24
+Written 2026-12-24 from [intent](intent.md) · Status: done with the plan, 2026-12-24
 
 ## Requirements
 

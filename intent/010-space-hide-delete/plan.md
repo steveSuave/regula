@@ -1,6 +1,6 @@
 # Plan: Hide, Delete and Name Points work on objects of space
 
-Written 2026-12-24 from [spec](spec.md) · Status: approved 2026-12-24, in progress · Branch: `intent-010-space-hide-delete`
+Written 2026-12-24 from [spec](spec.md) · Status: done 2026-12-24 · Branch: `intent-010-space-hide-delete`
 
 One stage, merged to `main` when complete, which deploys it.
 
@@ -41,3 +41,10 @@ One stage, merged to `main` when complete, which deploys it.
 
 - The new tests are two files of their own, not additions to seven: `test/application/providers/tapped_scope_test.dart` puts every tool through one table of taps, and `test/presentation/tapped_tools_space_test.dart` does the canvas at 1280 and 400 px wide. All of them failed before the change.
 - From the front, a corner behind an edge is over it on screen, and a point wins the tap. Hide then takes the point. That is the hit test's order, which the intent leaves alone.
+
+**Step 5, the look**, done 2026-12-24 on the release build:
+
+- In Chrome with a mouse: a ball, a pyramid, a plane and an edge to a lifted point hidden and brought back; a lifted polygon deleted in front of a flat one, which stayed; the dialog naming the wall that a corner carries, cancelled; two points named while that wall was the active plane; an edge and the ball hidden in the Front view; no message on an empty tap there; no console errors.
+- In headless Chrome at 400 × 800 with touch: the ball and the pyramid hidden, and an empty tap.
+- A plane tapped to work in is also selected, so switching Hide on hides it at once, as it does any selection. Unchanged by this intent.
+- Not looked at on a real phone.

@@ -1,6 +1,6 @@
 # Intent: Hide, Delete and Name Points work on objects of space
 
-Author: SLevantis, drafted with Claude · Status: accepted 2026-12-24, with planes and with Name Points; [spec](spec.md) and [plan](plan.md) drafted
+Author: SLevantis, drafted with Claude · Status: done 2026-12-24, accepted the same day with planes and with Name Points in
 
 ## Problem
 
