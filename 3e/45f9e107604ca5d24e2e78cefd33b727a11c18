@@ -1,0 +1,27 @@
+docs/DECISIONS.md
+  s_9878231dda7cd0::t_1e84afe40de2ea 76
+lib/domain/construction/objects/locus.dart
+  s_9878231dda7cd0::t_f2f8d8ace5e4d9 260-344
+test/application/persistence/locus_fixture_regression_test.dart
+  s_9878231dda7cd0::t_1d15243d07c2b1 208-225,392-443
+test/domain/construction/objects/locus_test.dart
+  s_9878231dda7cd0::t_51192725f549ff 952-1010
+test/fixtures/locus-hyperbola-chords.rgl
+  s_9878231dda7cd0::t_9e0aa1fd005c61 1-491
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3e45f9e107604ca5d24e2e78cefd33b727a11c18",
+  "prompts": {},
+  "sessions": {
+    "s_9878231dda7cd0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_9878231dda7cd0",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
