@@ -7,7 +7,7 @@ import 'tool.dart';
 ///
 /// It carries the style as it was when the tool was made, not the object:
 /// a source since restyled or deleted changes nothing. It takes whatever
-/// is tapped, on any plane or none, so its scope is space. Each tap that
+/// is tapped, on any plane or none ([ToolScope.tapped]). Each tap that
 /// changes something is one command, and a tap on an object that already
 /// looks so is none.
 class CopyStyleTool implements ScopedTool {
@@ -16,7 +16,7 @@ class CopyStyleTool implements ScopedTool {
   final ObjectStyle style;
 
   @override
-  ToolScope get scope => ToolScope.space;
+  ToolScope get scope => ToolScope.tapped;
 
   @override
   bool get hasPartialInput => false;

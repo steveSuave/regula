@@ -285,11 +285,15 @@ class ToolNotifier extends _$ToolNotifier {
         state = ActiveToolState(tool, state.revision + 1);
       case ToolIgnored():
         // An unplaced tap the tool could do nothing with wanted a point
-        // of the plane: the same reason, said the same way.
-        if (!input.placed) {
+        // of the plane: the same reason, said the same way. Not so a
+        // tool that only acts on what is tapped: it wanted an object.
+        final wantedPoint =
+            !input.placed &&
+            !(tool is ScopedTool && tool.scope == ToolScope.tapped);
+        if (wantedPoint) {
           _lastRefusal = ScopeRefusal.planeEdgeOn;
         }
-        if (hadRefusal || !input.placed) {
+        if (hadRefusal || wantedPoint) {
           state = ActiveToolState(tool, state.revision + 1);
         }
     }
