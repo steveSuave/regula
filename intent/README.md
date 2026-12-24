@@ -13,11 +13,11 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 007 | [The geometry menu's Prover item opens the prover](007-prover-toggle-opens-panel/intent.md) | done 2026-11-24 (express); [spec](007-prover-toggle-opens-panel/spec.md), [plan](007-prover-toggle-opens-panel/plan.md) | 006 |
 | 008 | [Styling is continuous, and the colour is anyone's choice](008-continuous-styling/intent.md) | done 2026-12-23; [spec](008-continuous-styling/spec.md), [plan](008-continuous-styling/plan.md) | — |
 | 009 | [The 3D controls are where you look for them](009-3d-controls/intent.md) | done 2026-12-23; [spec](009-3d-controls/spec.md), [plan](009-3d-controls/plan.md) | 004 |
-| 010 | [Hide and Delete work on objects of space](010-space-hide-delete/intent.md) | draft 2026-12-24, awaiting acceptance | 004 |
+| 010 | [Hide, Delete and Name Points work on objects of space](010-space-hide-delete/intent.md) | accepted 2026-12-24; [spec](010-space-hide-delete/spec.md) and [plan](010-space-hide-delete/plan.md) drafted, awaiting approval | 004 |
 
 ## Where the next session starts
 
-**Intent 010 (Hide and Delete on objects of space) is a draft**, awaiting the user's acceptance and answers to its two questions. Its spec comes after that. Intents 004, 008 and 009 closed 2026-12-23; what 004 left for later is listed below.
+**Intent 010 (Hide, Delete and Name Points on objects of space) is accepted**, and its plan awaits the user's approval. No code before that. Intents 004, 008 and 009 closed 2026-12-23; what 004 left for later is listed below.
 
 ## Candidates for the next intent
 
