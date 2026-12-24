@@ -1014,6 +1014,15 @@ What is stored is the codec's document, with its own `version` and migrations, i
 - **Restoring happens before `runApp` and never throws.** An unreadable copy is set aside and offered for download, so the next load does not meet it again.
 - **A store that refuses a write is cleared and not tried again**, so a refresh gives an empty construction, as without a store, and never an older figure than the one that was on screen.
 
+### A link is a file in the fragment (intent 012, stage 2; 2026-12-24)
+
+File > Copy link puts the document File > Save would write into the app's own address: compact JSON, raw deflate, unpadded base64url, as `#c=<payload>`. In the fragment, because a fragment is never sent to the server and GitHub Pages rewrites no paths. The address changes only when the user asks for a link, never while drawing.
+
+- **A link is read as a file from a stranger is**: `decodeDocument`, one `FormatException`, the same repair report. It is decoded before the user is asked whether it may replace their construction.
+- **8,000 characters is the limit both ways.** Longer addresses get cut off in chat and mail clients, so none is made; and none is read, because a small payload can inflate to a very large one.
+- **Flutter never hears of a link.** It would remember the fragment as a route name, write it back into the address at the next Back, and push a route this app does not have. `listenForLinks` is called before the binding exists, so that its `popstate` listener is the first and can stop the event. `setUrlStrategy(null)` was rejected: Back would then leave the page instead of closing an open menu or dialog.
+- **Compression is the platform's own**, `CompressionStream` or `dart:io`, behind a conditional import, held together by one fixed vector read on both sides.
+
 ## Risks & de-risking
 
 Three spikes are scheduled first in their tracks, each killing the biggest unknown before architecture hardens on it:

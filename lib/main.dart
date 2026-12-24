@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer' as developer;
 import 'dart:math' as math;
 
@@ -12,11 +13,14 @@ import 'application/object_ids.dart';
 import 'application/persistence/apply_document.dart';
 import 'application/persistence/construction_codec.dart';
 import 'application/persistence/document_keeper.dart';
+import 'application/persistence/document_link.dart';
 import 'application/persistence/document_store.dart';
 import 'application/persistence/file_io.dart';
+import 'application/persistence/link_arrival.dart';
 import 'application/persistence/restore_document.dart';
 import 'application/persistence/stored_document.dart';
 import 'application/providers/active_plane_provider.dart';
+import 'application/providers/arriving_link_provider.dart';
 import 'application/providers/attribute_session_provider.dart';
 import 'application/providers/camera_glide_provider.dart';
 import 'application/providers/command_stack_provider.dart';
@@ -137,6 +141,11 @@ bool get isMobileTarget =>
         defaultTargetPlatform == TargetPlatform.iOS);
 
 Future<void> main() async {
+  // Before the binding: a link has to be out of the address by the time
+  // Flutter reads it for a route. Kept here until there is a container.
+  final arrivals = <String>[];
+  var arrive = arrivals.add;
+  listenForLinks((payload) => arrive(payload));
   WidgetsFlutterBinding.ensureInitialized();
   _armTraceDiagnostics();
   if (isMobileTarget) {
@@ -152,6 +161,8 @@ Future<void> main() async {
   final container = ProviderContainer(
     overrides: [sharedPreferencesProvider.overrideWithValue(preferences)],
   );
+  arrive = container.read(arrivingLinkProvider.notifier).arrive;
+  arrivals.forEach(arrive);
   final store = platformDocumentStore();
   restoreDocument(container, store);
   final keeper = DocumentKeeper(container, store);
@@ -266,6 +277,9 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   /// route, so this is what keeps a second sheet from stacking on it.
   bool _proofSheetOpen = false;
 
+  /// Whether [_openArrivingLinks] is at work.
+  bool _openingLinks = false;
+
   /// The last drag-selected export region (canvas screen coordinates) and
   /// the last-used export options — kept so the dialog reopens where the
   /// user left it, both after a region pick and across separate exports.
@@ -283,7 +297,15 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _showStartupNotice());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _showStartupNotice();
+      _openArrivingLinks();
+    });
+    ref.listenManual(arrivingLinkProvider, (_, payload) {
+      if (payload != null) {
+        _openArrivingLinks();
+      }
+    });
   }
 
   /// Says what restoring the tab's construction left to say.
@@ -395,43 +417,170 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       if (decoded == null || !mounted) {
         return;
       }
-      // The file carries no camera. A planar document opens in the
-      // planar view; one with anything off the base plane opens in the
-      // space view, tilted to the oblique preset about its figure, since
-      // seen from straight above its heights are invisible.
-      final inSpace = hasSpaceContent(decoded.construction.objects);
-      applyDocument(
-        ProviderScope.containerOf(context, listen: false),
-        construction: decoded.construction,
-        viewport: inSpace
-            ? enterSpaceView(
-                CanvasViewport(decoded.viewport),
-                decoded.construction.objects,
-              )
-            : decoded.viewport,
-        settings: decoded.settings,
-        inSpace: inSpace,
-      );
-      _reportRepair(decoded);
+      _showDecoded(decoded);
     } on FormatException catch (error) {
+      await _showOpenError('Could not open file', error);
+    }
+  }
+
+  /// Puts a document that came from outside, a file or a link, on screen.
+  void _showDecoded(DecodedDocument decoded) {
+    // The file carries no camera. A planar document opens in the
+    // planar view; one with anything off the base plane opens in the
+    // space view, tilted to the oblique preset about its figure, since
+    // seen from straight above its heights are invisible.
+    final inSpace = hasSpaceContent(decoded.construction.objects);
+    applyDocument(
+      ProviderScope.containerOf(context, listen: false),
+      construction: decoded.construction,
+      viewport: inSpace
+          ? enterSpaceView(
+              CanvasViewport(decoded.viewport),
+              decoded.construction.objects,
+            )
+          : decoded.viewport,
+      settings: decoded.settings,
+      inSpace: inSpace,
+    );
+    _reportRepair(decoded);
+  }
+
+  Future<void> _showOpenError(String title, FormatException error) async {
+    if (!mounted) {
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(error.message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Opens the links that have reached this tab, one at a time: a second
+  /// one may be pasted while the question about the first is up.
+  Future<void> _openArrivingLinks() async {
+    if (_openingLinks) {
+      return;
+    }
+    _openingLinks = true;
+    try {
+      while (mounted) {
+        final payload = ref.read(arrivingLinkProvider.notifier).take();
+        if (payload == null) {
+          return;
+        }
+        await _openLink(payload);
+      }
+    } finally {
+      _openingLinks = false;
+    }
+  }
+
+  Future<void> _openLink(String payload) async {
+    try {
+      // Read before the question, so that nobody is asked to give up a
+      // construction for a link that turns out to be broken.
+      final decoded = await decodeLinkPayload(payload);
       if (!mounted) {
         return;
       }
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Could not open file'),
-          content: Text(error.message),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('OK'),
+      if (!ref.read(constructionProvider).construction.isEmpty) {
+        final replace = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Open the link'),
+            content: const Text(
+              'Replace the construction in this tab with the one from the '
+              'link? This cannot be undone.',
             ),
-          ],
-        ),
-      );
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Keep mine'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Replace'),
+              ),
+            ],
+          ),
+        );
+        if (replace != true || !mounted) {
+          return;
+        }
+      }
+      _showDecoded(decoded);
+    } on FormatException catch (error) {
+      await _showOpenError('Could not open link', error);
     }
   }
+
+  /// File > Copy link.
+  Future<void> _copyLink(Uri page) async {
+    final link = await encodeDocumentLink(
+      encodeDocument(
+        ref.read(constructionProvider).construction,
+        viewport: ref.read(viewportProvider),
+        settings: ref.read(documentSettingsProvider),
+      ),
+      page: page,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (link == null) {
+      _say(
+        'This construction is too large for a link. Use File > Save and '
+        'send the file.',
+      );
+      return;
+    }
+    try {
+      await Clipboard.setData(ClipboardData(text: link));
+      if (mounted) {
+        _say('Link copied. It holds the whole construction.');
+      }
+    } on Exception {
+      // Some browsers only allow a copy in the very instant of a tap, and
+      // making the link took longer. The button here is such a tap.
+      if (mounted) {
+        await _offerLink(link);
+      }
+    }
+  }
+
+  void _say(String message) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+
+  Future<void> _offerLink(String link) => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Link to this construction'),
+      content: SingleChildScrollView(child: SelectableText(link)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Close'),
+        ),
+        TextButton(
+          onPressed: () {
+            unawaited(Clipboard.setData(ClipboardData(text: link)));
+            Navigator.pop(context);
+          },
+          child: const Text('Copy'),
+        ),
+      ],
+    ),
+  );
 
   Future<void> _saveConstruction() => saveConstructionFile(
     ref.read(constructionProvider).construction,
@@ -1382,6 +1531,11 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                       value: _saveConstruction,
                       child: const Text('Save…'),
                     ),
+                    if (ref.read(pageAddressProvider) case final page?)
+                      PopupMenuItem(
+                        value: () => _copyLink(page),
+                        child: const Text('Copy link'),
+                      ),
                     PopupMenuItem(
                       value: _exportPng,
                       child: const Text('Export as PNG…'),
