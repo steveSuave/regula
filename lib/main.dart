@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'application/export/png_exporter.dart';
 import 'application/object_ids.dart';
+import 'application/persistence/apply_document.dart';
 import 'application/persistence/file_io.dart';
 import 'application/providers/active_plane_provider.dart';
 import 'application/providers/attribute_session_provider.dart';
@@ -18,7 +19,6 @@ import 'application/providers/construction_provider.dart';
 import 'application/providers/document_settings_provider.dart';
 import 'application/providers/experimental_prover_provider.dart';
 import 'application/providers/preferences_provider.dart';
-import 'application/providers/prover_provider.dart';
 import 'application/providers/question_draft_provider.dart';
 import 'application/providers/selection_provider.dart';
 import 'application/providers/space_view_provider.dart';
@@ -307,44 +307,37 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         return;
       }
     }
-    ref.read(constructionProvider.notifier).replace(Construction());
     // A new document starts as the planar figure it is (intent 004).
-    ref.read(spaceViewProvider.notifier).set(false);
-    ref.read(viewportProvider.notifier).set(_centeredViewport());
-    ref.read(documentSettingsProvider.notifier).reset();
-    // The prover's held engine is about the document that just went
-    // away; without this the panel shows its facts marked stale, and
-    // *Keep going* would extend a run about a construction that no
-    // longer exists (Phase 156).
-    ref.read(proverProvider.notifier).clear();
+    applyDocument(
+      ProviderScope.containerOf(context, listen: false),
+      construction: Construction(),
+      viewport: _centeredViewport(),
+    );
   }
 
   Future<void> _openConstruction() async {
     try {
       final decoded = await openConstructionFile();
-      if (decoded == null) {
+      if (decoded == null || !mounted) {
         return;
       }
-      ref.read(constructionProvider.notifier).replace(decoded.construction);
       // The file carries no camera. A planar document opens in the
       // planar view; one with anything off the base plane opens in the
       // space view, tilted to the oblique preset about its figure, since
       // seen from straight above its heights are invisible.
       final inSpace = hasSpaceContent(decoded.construction.objects);
-      ref.read(spaceViewProvider.notifier).set(inSpace);
-      ref
-          .read(viewportProvider.notifier)
-          .set(
-            inSpace
-                ? enterSpaceView(
-                    CanvasViewport(decoded.viewport),
-                    decoded.construction.objects,
-                  )
-                : decoded.viewport,
-          );
-      ref.read(documentSettingsProvider.notifier).set(decoded.settings);
-      // Same as File > New: the held run is about the replaced document.
-      ref.read(proverProvider.notifier).clear();
+      applyDocument(
+        ProviderScope.containerOf(context, listen: false),
+        construction: decoded.construction,
+        viewport: inSpace
+            ? enterSpaceView(
+                CanvasViewport(decoded.viewport),
+                decoded.construction.objects,
+              )
+            : decoded.viewport,
+        settings: decoded.settings,
+        inSpace: inSpace,
+      );
       // The reader may have moved intersection points the file had
       // stacked on one crossing, and may have found some it could not
       // move. Both are invisible on the canvas — a re-pointed crossing
