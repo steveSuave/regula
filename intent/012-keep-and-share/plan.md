@@ -96,4 +96,13 @@ Departures from the table of files:
 | `provoleas2.json` planted, pinched by touch, refresh | Pixel-identical |
 | A truncated copy | Empty canvas and the notice; the copy is set aside |
 
-**Still to look at, by the user:** a duplicated tab and a restored tab, in a real Chrome and a real Firefox. The Chrome extension cannot reach the browser's own tab commands. Safari has not been looked at. Then merge.
+Tabs, in a separate Chrome with a throwaway profile, where a small extension calls the browser's own `chrome.tabs.duplicate` and `chrome.sessions.restore` (loaded with `Extensions.loadUnpacked` over `--remote-debugging-pipe`):
+
+| Look | Result |
+|---|---|
+| Duplicate a tab with three points | Opens with the same three |
+| Draw in the copy, then in the original | Neither changes the other |
+| Close the copy, reopen the closed tab | Comes back with its own four points |
+| Quit Chrome, start it with its last session | Both tabs come back, each with its own figure |
+
+**Not looked at:** Firefox (not installed on this machine) and Safari. Left: the merge.
