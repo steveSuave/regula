@@ -1,0 +1,21 @@
+intent/010-space-hide-delete/intent.md
+  s_283963633ed2f0::t_d37700e2e202a5 1-51
+intent/README.md
+  s_283963633ed2f0::t_d573077bc39e10 16,20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b5fcbbb1f7338dad329e30b9ae55776875b5bc92",
+  "prompts": {},
+  "sessions": {
+    "s_283963633ed2f0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_283963633ed2f0",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
