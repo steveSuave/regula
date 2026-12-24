@@ -1,0 +1,43 @@
+docs/DECISIONS.md
+  s_78d1dc7af7efce::t_78488c02b8bd2b 853
+intent/010-space-hide-delete/plan.md
+  s_78d1dc7af7efce::t_5d498735e3ad51 3,38-43
+intent/010-space-hide-delete/spec.md
+  s_78d1dc7af7efce::t_552fcd848e76f3 3,41
+intent/README.md
+  s_78d1dc7af7efce::t_d2c1fd97de5ab9 16,20
+lib/application/providers/tool_provider.dart
+  s_78d1dc7af7efce::t_967fcc8a7e842b 288-293,296
+lib/domain/tools/copy_style_tool.dart
+  s_78d1dc7af7efce::t_ffb6bd983eb249 10,19
+lib/domain/tools/delete_tool.dart
+  s_78d1dc7af7efce::t_7c3c15515466ef 19,22-24
+lib/domain/tools/name_points_tool.dart
+  s_78d1dc7af7efce::t_183a69c5866516 27,77-79
+lib/domain/tools/plane_scope.dart
+  s_78d1dc7af7efce::t_4d62515c3501ec 38-39,49-51
+lib/domain/tools/tool.dart
+  s_78d1dc7af7efce::t_d6802899161f85 268-274
+lib/domain/tools/visibility_tool.dart
+  s_78d1dc7af7efce::t_7d519dfe04e9e6 21,48-50
+test/application/providers/tapped_scope_test.dart
+  s_78d1dc7af7efce::t_eb777a8a4f8a3a 1-193
+test/presentation/tapped_tools_space_test.dart
+  s_78d1dc7af7efce::t_46eaa506641673 1-300
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9d3398a012e9cf598043435ca12c098967ebef04",
+  "prompts": {},
+  "sessions": {
+    "s_78d1dc7af7efce": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_78d1dc7af7efce",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
