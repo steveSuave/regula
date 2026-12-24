@@ -1,6 +1,6 @@
 # Intent: A construction survives a refresh, and can be sent as a link
 
-Author: SLevantis, drafted with Claude · Status: drafted 2026-12-24, **not accepted**
+Author: SLevantis, drafted with Claude · Status: accepted 2026-12-24, with the default taken on each open question
 
 ## Problem
 
@@ -71,4 +71,4 @@ Each has a default that the spec takes unless the answer here is different.
 3. **How long is a stored construction kept after its tab is gone?** Default: the browser's own tab restore is the only way back, and nothing else is offered. The alternative is a "Recent" list, which this intent leaves out.
 4. **Does File > New still ask before discarding?** Default: yes, unchanged.
 5. **Does the URL change as the user draws?** Default: no. The address stays the app's plain address during work, and a link exists only when the user asks for one. A URL that always holds the construction would make every bookmark and every copied address a share, at the price of a 2 KB address that changes with each command.
-6. **What does a link do in a tab that already holds a construction?** It can only arrive as a fresh page load, so the default is that it opens as that tab's document and the link's payload is then taken out of the address, so that a refresh brings back the user's later work and not the link's original.
+6. **What does a link do in a tab that already holds a construction?** The default is that it opens as that tab's document and the link's payload is then taken out of the address, so that a refresh brings back the user's later work and not the link's original.

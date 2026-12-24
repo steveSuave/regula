@@ -1,0 +1,60 @@
+# Plan: A construction survives a refresh, and can be sent as a link
+
+Written 2026-12-24 from [spec](spec.md) · Status: **not approved, no code** · Branch: `intent-012-keep-and-share`
+
+Two stages. Each is merged to `main` when complete, which deploys it. Stage 1 is the intent; stage 2 is its best-effort part and is dropped, with the reason recorded here, if step 1 or step 8 shows it is not simple.
+
+## Files that change
+
+| File | Change |
+|---|---|
+| `lib/application/persistence/document_store.dart`, `document_store_web.dart`, `document_store_none.dart` | The store and its two implementations, by conditional import |
+| `lib/application/persistence/stored_document.dart` | The wrapper: encode, and a decode that returns a document, or the reason it could not |
+| `lib/application/persistence/document_keeper.dart` | Listens, waits 300 ms, writes; `flush` |
+| `lib/application/persistence/apply_document.dart` | Sets the four providers and clears the prover: the body of today's `_openConstruction` |
+| `lib/application/providers/document_store_provider.dart`, `startup_notice_provider.dart` | The store for tests to override; what startup has to tell the user |
+| `lib/main.dart` | `main()` restores before `runApp`; Open and New go through `apply_document`; the notice; flush on `hidden` |
+| `pubspec.yaml` | `web` as a direct dependency |
+| Stage 2: `lib/application/persistence/document_link.dart`, `deflate.dart`, `deflate_web.dart`, `deflate_io.dart`, `link_arrival_web.dart` / `_none.dart` | The payload, the two compressors, the fragment and `hashchange` |
+| Stage 2: `lib/main.dart`, `lib/presentation/shortcuts/shortcut_table.dart` | File > Copy link; the arrival question |
+| `test/application/persistence/` | One test file per source file above |
+| `test/presentation/keep_document_flow_test.dart`, stage 2 `link_flow_test.dart` | A second container over the same store, standing in for a refresh; the arrival question |
+| `test/web/document_store_web_test.dart`, stage 2 `deflate_web_test.dart` | The real `sessionStorage`; the browser's compressor against the fixed vector |
+| `docs/DECISIONS.md` | "One slot per tab", and the link's form, each in the commit that makes it true |
+| `intent/README.md` | Status |
+
+## Order of work
+
+**Stage 1: keeping**
+
+1. **Baseline and two measurements.** Analyze, VM suite, browser suite, counts recorded here. Then, on a release build in headless Chrome, before any design rests on them:
+   - what the app does when loaded at `…/#c=abc`: the address afterwards, the console, and whether `hashchange` reaches the page. This picks between the spec's three forms for the link;
+   - `encodeDocument` plus `jsonEncode` on the largest fixture, in milliseconds, in wasm. This confirms a write is affordable at the end of a gesture.
+2. **The store**, with its browser test: write, read, clear, a write that throws.
+3. **The wrapper**, tests first: every fixture round-trips; `view` missing or malformed reads as planar; truncated text, a wrong shape and a future `version` each return a reason and throw nothing.
+4. **`apply_document`**, extracted with no change in behaviour. The existing Open and New tests are the check.
+5. **The keeper**, tests first with `fake_async`: no write during a run of changes, one write 300 ms after it, `flush` writes at once, a throwing store is tried once.
+6. **Startup**: `main()` restores; the unreadable copy is moved aside and the notice offers the download. Flow tests: draw, rebuild the app over the same store, same figure and camera and an empty undo stack; File > New then a rebuild gives the empty construction; a planted bad copy gives the notice once.
+7. **Gate, then a look** on the release build in headless Chrome, desktop with a mouse and phone size with touch: draw and refresh; open a fixture of space, turn it, refresh; refresh during a drag. Duplicating and restoring a tab cannot be driven headlessly, so they are looked at in a real Chrome and a real Firefox, through the extension if it is connected and otherwise by the user. DECISIONS, merge, check the runs.
+
+**Stage 2: the link**
+
+8. **The payload**, tests first: every fixture round-trips through deflate and base64url on the VM; the fixed vector; the 8,000 cap; garbage in gives a `FormatException`. The browser's compressor against the same vector in `test/web/`.
+9. **Copy link** in the File menu, with the refusal of requirement 14.
+10. **Arrival**: at startup and on `hashchange`, in the form step 1 chose. Flow tests: into an empty tab it opens without a question; into a tab with work it asks, and both answers are checked; the payload is gone from the address afterwards; a bad payload shows the file dialog and changes nothing.
+11. **Gate, then a look**: copy a link from one headless tab, open it in a second; paste it into the address bar of a tab that holds work; send one through a mail client and a chat client and open what arrives. DECISIONS, merge, check the runs, close the intent.
+
+## Risks
+
+| Risk | Answer |
+|---|---|
+| Flutter's URL handling fights the fragment | Step 1 measures it before stage 2 is designed any further. The fallbacks are in the spec |
+| A browser does not copy `sessionStorage` into a duplicated tab | Step 7 looks in Chrome and Firefox. Safari is checked if a machine is at hand, and recorded as not looked at if not |
+| `pagehide` or `hidden` does not fire before a refresh in some browser | The 300 ms write has usually happened already. Step 7 refreshes inside the window to see what is lost |
+| Moving the provider-setting out of `main.dart` changes Open | Step 4 is its own commit with no new behaviour, checked by the existing tests |
+| The first frame after a restore shows an empty canvas | The restore is done on the container before `runApp`. Step 6's flow test reads the first frame |
+| `CompressionStream` is missing in a browser that runs the wasm build | Any browser with wasm GC has it. If one does not, Copy link is hidden there and an arriving link says it cannot be read |
+
+## Progress
+
+Nothing yet.
