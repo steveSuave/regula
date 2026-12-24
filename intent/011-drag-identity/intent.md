@@ -1,6 +1,6 @@
 # Intent: A drag carries the same identity with or without a locus
 
-Author: SLevantis, drafted with Claude · Status: draft 2026-12-24, not yet accepted
+Author: SLevantis, drafted with Claude · Status: taken forward to a spec and a plan on 2026-12-24 at the user's word; its three open questions are answered in the spec by Claude, to confirm or change when the plan is approved
 
 ## Problem
 
@@ -52,3 +52,7 @@ Three things are behind this, and they are one subject: what identity a drag car
 - **Is outcome 3 in, or only its decision?** Following J through the complex region removes the coasting altogether, but it changes what a static solve and a traced pass agree on. The alternative is to record that such a point is dropped and leave the code as it is.
 - **With a locus present, should the traced point be allowed to change arm?** In the reported document a trade of F and G puts J on the mirrored arm of its own hyperbola. The locus is the same curve either way, so nothing drawn changes but J.
 - **One intent or two?** Outcome 2 is small and safe on its own. Outcome 1 is the hard one and may end in "the exclusion stays".
+
+## What the spec found (2026-12-24)
+
+The constraint above expected outcome 1 to risk stranding. Re-measured with the exclusion switched off, nothing strands on `no-locus.rgl` in 200 gesture sequences and one existing test fails, the one that pins the exclusion. See the [spec](spec.md).

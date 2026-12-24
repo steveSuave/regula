@@ -14,11 +14,11 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 008 | [Styling is continuous, and the colour is anyone's choice](008-continuous-styling/intent.md) | done 2026-12-23; [spec](008-continuous-styling/spec.md), [plan](008-continuous-styling/plan.md) | — |
 | 009 | [The 3D controls are where you look for them](009-3d-controls/intent.md) | done 2026-12-23; [spec](009-3d-controls/spec.md), [plan](009-3d-controls/plan.md) | 004 |
 | 010 | [Hide, Delete and Name Points work on objects of space](010-space-hide-delete/intent.md) | done 2026-12-24; [spec](010-space-hide-delete/spec.md), [plan](010-space-hide-delete/plan.md) | 004 |
-| 011 | [A drag carries the same identity with or without a locus](011-drag-identity/intent.md) | draft 2026-12-24, not yet accepted | — |
+| 011 | [A drag carries the same identity with or without a locus](011-drag-identity/intent.md) | spec and plan drafted 2026-12-24, **plan not approved, no code**; [spec](011-drag-identity/spec.md), [plan](011-drag-identity/plan.md) | — |
 
 ## Where the next session starts
 
-**Intent 011 is drafted and waits for acceptance** ([intent](011-drag-identity/intent.md)): what identity a drag carries from frame to frame, with or without a locus. It has three open questions to answer at acceptance; its spec is not written until then. Intent 010 closed 2026-12-24. Two fixes shipped the same day outside an intent, both recorded in DECISIONS: a locus is cut where its point passes through infinity (`3e45f9e1`), and a coasting slot does not hold the drag anchor (`ba735af0`). The candidates below are still open.
+**Intent 011 has a spec and a plan, and the plan waits for approval** ([intent](011-drag-identity/intent.md), [spec](011-drag-identity/spec.md), [plan](011-drag-identity/plan.md)): what identity a drag carries from frame to frame, with or without a locus. No code is written. The spec answers the intent's three questions itself, so the user confirms or changes those with the plan. The next session starts at the plan's step 1 once it is approved. Intent 010 closed 2026-12-24. Two fixes shipped the same day outside an intent, both recorded in DECISIONS: a locus is cut where its point passes through infinity (`3e45f9e1`), and a coasting slot does not hold the drag anchor (`ba735af0`). The candidates below are still open.
 
 ## Candidates for the next intent
 

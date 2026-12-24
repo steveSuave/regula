@@ -1,0 +1,94 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:regula/application/persistence/construction_codec.dart';
+import 'package:regula/domain/construction/construction.dart';
+import 'package:regula/domain/construction/geo_object.dart';
+import 'package:regula/domain/math/vec2.dart';
+import 'package:regula/domain/tools/drag_session.dart';
+
+void main() {
+  test('round trips at session level, no locus', () {
+    Construction load() {
+      final json = jsonDecode(File('test/fixtures/locus-hyperbola-chords.rgl')
+          .readAsStringSync()) as Map<String, dynamic>;
+      (json['objects'] as List).removeWhere((o) => o['type'] == 'Locus');
+      return decodeDocument(json).construction;
+    }
+
+    String run(int mode, int frames, double jitter, int seed, double reach) {
+      final c = load();
+      GeoPoint pt(String n) => c.objects
+          .whereType<GeoPoint>()
+          .firstWhere((o) => o.attributes.name == n);
+      final a = pt('A').position!, b = pt('B').position!;
+      final u = (b - a) * (1 / (b - a).norm);
+      final n = Vec2(-u.y, u.x);
+      final cc = pt('C').position!;
+      final r = (pt('D').position! - cc).norm;
+      final rng = math.Random(seed);
+      final e = pt('E');
+      final t0 = (e.position! - cc).x * u.x + (e.position! - cc).y * u.y;
+      double side(String name) {
+        final p = pt(name).position! - cc;
+        return (p.x * n.x + p.y * n.y).sign;
+      }
+
+      final side0 = side('F');
+      DragSession? session;
+      final log = StringBuffer();
+      var lastT = t0;
+      var inward = 0;
+      void leg(double from, double to, bool start, bool end) {
+        if (start) session = DragSession.start(c, e, e.position!)!;
+        final cuts = [for (var i = 0; i < frames - 1; i++) rng.nextDouble()]
+          ..sort();
+        for (final s in [...cuts, 1.0]) {
+          final t = from + (to - from) * s + (rng.nextDouble() - 0.5) * jitter;
+          session!.update(cc + u * t + n * ((rng.nextDouble() - 0.5) * 30));
+          if (lastT > r && t <= r) inward++;
+          lastT = t;
+        }
+        if (end) {
+          session!.end()?.apply(c);
+          session = null;
+        }
+      }
+
+      var byParity = true;
+      for (var trip = 0; trip < 6; trip++) {
+        final out = reach * r;
+        leg(t0, out, mode == 0 || mode == 1 || trip == 0, mode == 0);
+        leg(out, t0, mode == 0, mode != 2 || trip == 5);
+        final same = side('F') == side0;
+        if (side('G') == side('F')) return 'F AND G ON ONE SIDE';
+        log.write(same ? '=' : 'X');
+        if (same != inward.isEven) byParity = false;
+      }
+      return jitter == 0
+          ? (log.toString() == 'X=X=X=' ? 'trades every trip' : 'IRREGULAR $log')
+          : (byParity ? 'parity of crossings' : 'IRREGULAR');
+    }
+
+    for (final jitter in [0.0, 2.0]) {
+      final tally = <String, int>{};
+      for (final mode in [0, 1, 2]) {
+        for (final frames in [3, 8, 20, 60]) {
+          for (final reach in [1.02, 1.1, 1.4, 2.5]) {
+            for (var seed = 0; seed < 6; seed++) {
+              final got = run(mode, frames, jitter, seed, reach);
+              final key = 'jitter=$jitter mode$mode ${got.split(' ').take(1).join()}';
+              tally[key] = (tally[key] ?? 0) + 1;
+              if (got.startsWith('IRREGULAR') && (tally[key] ?? 0) <= 2) {
+                print('mode=$mode frames=$frames reach=$reach seed=$seed $got');
+              }
+            }
+          }
+        }
+      }
+      print(tally);
+    }
+  });
+}

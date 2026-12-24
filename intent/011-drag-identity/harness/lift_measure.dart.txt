@@ -1,0 +1,155 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:regula/application/persistence/construction_codec.dart';
+import 'package:regula/domain/construction/construction.dart';
+import 'package:regula/domain/construction/geo_object.dart';
+import 'package:regula/domain/construction/objects/intersection_point.dart';
+import 'package:regula/domain/construction/objects/locus.dart';
+import 'package:regula/domain/construction/objects/point_on_object.dart';
+import 'package:regula/domain/math/vec2.dart';
+import 'package:regula/domain/projective/tracing/tracing_flags.dart';
+import 'package:regula/domain/tools/drag_session.dart';
+
+Construction load(String f) => decodeDocument(
+      jsonDecode(File('test/fixtures/$f').readAsStringSync())
+          as Map<String, dynamic>,
+    ).construction;
+
+void main() {
+
+
+  for (final lift in [false, true]) {
+    test('no-locus.rgl stranding, lift=$lift', () {
+      TracingFlags.xLift = lift;
+      const steps = [0.02, 0.05, 0.1, 0.25, 0.5, 1.0];
+      var stuck = 0, bails = 0, frames = 0, detours = 0;
+      var endsOnAxis = 0, ends = 0, indexMoved = 0;
+      final sw = Stopwatch()..start();
+      for (var trial = 0; trial < 200; trial++) {
+        final rng = math.Random(100 + trial);
+        final c = load('no-locus.rgl');
+        final f = c.objects.whereType<PointOnObject>().single;
+        final locus = c.objects.whereType<Locus>().single;
+        final g = locus.traced as IntersectionPoint;
+        final index0 = g.branchIndex;
+        void slideTo(double target, double step) {
+          final session = DragSession.start(c, f, f.position!)!;
+          var at = f.parameter;
+          final dir = target > at ? 1.0 : -1.0;
+          while (dir * (target - at) > 1e-9) {
+            at += dir * step;
+            if (dir * (at - target) > 0) at = target;
+            session.update(Vec2(at, 0));
+            frames++;
+            final st = session.traceStats;
+            if (st?.bailed ?? false) bails++;
+            detours += st?.detours ?? 0;
+          }
+          session.end()?.apply(c);
+          ends++;
+          final p = g.position;
+          if (p != null && p.y.abs() < 1e-9) endsOnAxis++;
+        }
+
+        for (var k = 0; k < 6; k++) {
+          slideTo(-14 + rng.nextDouble() * 20, steps[rng.nextInt(steps.length)]);
+        }
+        slideTo(-4, 0.25);
+        if (g.branchIndex != index0) indexMoved++;
+        if (!locus.samples!.any((p) => p != null && p.y.abs() > 1e-9)) stuck++;
+      }
+      print('no-locus lift=$lift: stuck $stuck/200, G on the driver root at '
+          '$endsOnAxis/$ends gesture ends, index moved in $indexMoved trials, '
+          'detours $detours, bails $bails/$frames frames, '
+          '${sw.elapsedMilliseconds} ms');
+    });
+
+    test('hyperbola with locus, lift=$lift', () {
+      TracingFlags.xLift = lift;
+      final tally = <String, int>{};
+      var bails = 0, frames = 0;
+      final sw = Stopwatch()..start();
+      for (final mode in [0, 2]) {
+        for (final nf in [3, 8, 20]) {
+          for (final reach in [1.02, 1.4, 2.5]) {
+            for (var seed = 0; seed < 4; seed++) {
+              final c = load('locus-hyperbola-chords.rgl');
+              GeoPoint pt(String n) => c.objects
+                  .whereType<GeoPoint>()
+                  .firstWhere((o) => o.attributes.name == n);
+              final a = pt('A').position!, b = pt('B').position!;
+              final u = (b - a) * (1 / (b - a).norm);
+              final n = Vec2(-u.y, u.x);
+              final cc = pt('C').position!;
+              final r = (pt('D').position! - cc).norm;
+              final rng = math.Random(seed);
+              final e = pt('E');
+              final locus = c.objects.whereType<Locus>().single;
+              final t0 =
+                  (e.position! - cc).x * u.x + (e.position! - cc).y * u.y;
+              double side(String name) {
+                final p = pt(name).position! - cc;
+                return (p.x * n.x + p.y * n.y).sign;
+              }
+
+              final side0 = side('F');
+              DragSession? session;
+              void leg(double from, double to, bool start, bool end) {
+                if (start) session = DragSession.start(c, e, e.position!)!;
+                final cuts = [
+                  for (var i = 0; i < nf - 1; i++) rng.nextDouble(),
+                ]..sort();
+                for (final s in [...cuts, 1.0]) {
+                  session!.update(cc + u * (from + (to - from) * s));
+                  frames++;
+                  if (session!.traceStats?.bailed ?? false) bails++;
+                }
+                if (end) {
+                  session!.end()?.apply(c);
+                  session = null;
+                }
+              }
+
+              final log = StringBuffer();
+              var locusOk = true;
+              for (var trip = 0; trip < 4; trip++) {
+                leg(t0, reach * r, mode == 0 || trip == 0, mode == 0);
+                leg(reach * r, t0, mode == 0, mode == 0 || trip == 3);
+                if (mode == 0 || trip == 3) {
+                  log.write(side('F') == side0 ? '=' : 'X');
+                  if (side('G') == side('F')) log.write('!');
+                  // the settled locus: three strokes, on the hyperbola,
+                  // and through J.
+                  final s = locus.samples!;
+                  final j = pt('J').position!;
+                  var runs = 1;
+                  var nearest = double.infinity;
+                  for (final p in s) {
+                    if (p == null) {
+                      runs++;
+                      continue;
+                    }
+                    final d = p - cc;
+                    final v = d.x * u.x + d.y * u.y, w = d.x * n.x + d.y * n.y;
+                    if (((v * v - w * w) / (r * r) - 1).abs() > 1e-4) {
+                      locusOk = false;
+                    }
+                    nearest = math.min(nearest, p.distanceTo(j));
+                  }
+                  if (runs != 3 || nearest > 1e-6) locusOk = false;
+                }
+              }
+              final key = 'mode$mode $log locus${locusOk ? 'OK' : 'BAD'}';
+              tally[key] = (tally[key] ?? 0) + 1;
+            }
+          }
+        }
+      }
+      print('hyperbola lift=$lift: $tally bails $bails/$frames, '
+          '${sw.elapsedMilliseconds} ms');
+    });
+  }
+}
