@@ -1,0 +1,29 @@
+intent/011-drag-identity/harness/lift_measure.dart.txt
+  s_a593e6242c0c32::t_4cbe101b7d6a14 1-155
+intent/011-drag-identity/harness/round_trip_sim.dart.txt
+  s_a593e6242c0c32::t_f88007bee09ff0 1-94
+intent/011-drag-identity/intent.md
+  s_a593e6242c0c32::t_f5ffb6c4110214 3,55-58
+intent/011-drag-identity/plan.md
+  s_a593e6242c0c32::t_4cea7daf90b130 1-50
+intent/011-drag-identity/spec.md
+  s_a593e6242c0c32::t_5f1f0e6829f113 1-62
+intent/README.md
+  s_a593e6242c0c32::t_3348c2d1d4ce71 17,21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2d5ef0e417d54e0c87a2ccd8ef17812dcbdbbbc8",
+  "prompts": {},
+  "sessions": {
+    "s_a593e6242c0c32": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_a593e6242c0c32",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
