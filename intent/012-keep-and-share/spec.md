@@ -76,17 +76,17 @@ An unreadable copy is moved to `regula.document.rejected`, so the keeper's next 
 `https://…/regula/#c=<payload>`, where the payload is the compact document, raw-deflated, in base64url. It is in the **fragment** because the fragment is never sent to the server, and GitHub Pages has no rewrite rules for a path.
 
 - **Compression** is the browser's `CompressionStream('deflate-raw')` on the web and `dart:io`'s `ZLibCodec(raw: true)` elsewhere, behind the same conditional import. Both read each other's output, and one fixed vector is checked on both sides. *Rejected: `package:archive`*, a new dependency and more wasm for what the platform has.
-- **Arriving.** The fragment is read once at startup, and from the route Flutter pushes in a running tab (below). Decoding and the question of requirement 13 happen after the first frame. The payload must end up in neither the address nor the history.
+- **Arriving.** The fragment is read once at startup, and from `popstate` in a running tab (below). Decoding and the question of requirement 13 happen after the first frame. The payload must end up in neither the address nor the history.
 - **The length cap** is on the whole URL. From the intent's measurement, 8,000 characters is around 200 objects.
 
 **Flutter's own URL handling, measured 2026-12-24** (plan, step 1). `main()` still sees the whole fragment; Flutter takes it out of the address, and out of the history, when the app starts. A link pasted into a running tab is pushed as a route, and with no routes in `MaterialApp` that throws. So:
 
-- **At startup** the payload is read in `main()`, before `runApp`.
-- **In a running tab** a `WidgetsBindingObserver`, registered before `runApp` so that it is asked before `WidgetsApp`, takes a route that starts with `c=` and returns true. No `hashchange` listener is needed.
+- **At startup** the payload is read in `main()`, before the Flutter binding exists.
+- **In a running tab** a `popstate` listener, registered before the Flutter binding exists so that it runs first, takes the payload and stops the event. A `WidgetsBindingObserver` was tried first: it avoids the error, but Flutter has by then remembered the fragment and writes it back into the address.
 
 *Rejected: `setUrlStrategy(null)`*, this spec's first fallback. The payload then stays in the address, and the browser's Back no longer closes an open menu or dialog: it leaves the page.
 
-A pasted link stays behind as a forward history entry, and a Back that closes a menu can land the address on it. Step 10 has to clear that for requirement 12 to hold.
+The history entry the browser made for a pasted link cannot be deleted. It is emptied, marked, and stepped back from.
 
 ## Intent constraints → how each is met
 
