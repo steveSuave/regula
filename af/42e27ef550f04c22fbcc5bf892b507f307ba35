@@ -1,0 +1,21 @@
+intent/013-circle-segment/intent.md
+  s_14370476f30741::t_b407768fbf7568 1-42
+intent/README.md
+  s_14370476f30741::t_e82d3ac3702db2 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "af42e27ef550f04c22fbcc5bf892b507f307ba35",
+  "prompts": {},
+  "sessions": {
+    "s_14370476f30741": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_14370476f30741",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
