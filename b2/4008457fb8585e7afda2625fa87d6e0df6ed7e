@@ -1,0 +1,27 @@
+README.md
+  s_ab33af58a25f0e::t_b09fce9544ea36 112-113
+intent/015-round-sections/plan.md
+  s_ab33af58a25f0e::t_ee0457b69c5bb5 3,97-99
+intent/README.md
+  s_ab33af58a25f0e::t_e32515ca586f6b 21,37
+test/application/persistence/space_fixture_test.dart
+  s_ab33af58a25f0e::t_94bca505639334 35,736-812
+test/space_fixtures/solid_meets.rgl
+  s_ab33af58a25f0e::t_8546a804277eda 1-572
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b24008457fb8585e7afda2625fa87d6e0df6ed7e",
+  "prompts": {},
+  "sessions": {
+    "s_ab33af58a25f0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_ab33af58a25f0e",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
