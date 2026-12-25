@@ -1,0 +1,41 @@
+README.md
+  s_6d1b49c35a9894::t_496e764af97717 69-70
+docs/DECISIONS.md
+  s_6d1b49c35a9894::t_89d7063b2710a9 1017-1018
+intent/016-palette-ranges/intent.md
+  s_6d1b49c35a9894::t_5ec48198d1c65a 1-19
+intent/016-palette-ranges/plan.md
+  s_6d1b49c35a9894::t_a7a2efb0144fba 1-14
+intent/016-palette-ranges/spec.md
+  s_6d1b49c35a9894::t_27fcda02464db0 1-21
+intent/README.md
+  s_6d1b49c35a9894::t_8120658127ba3e 22
+lib/domain/construction/object_attributes.dart
+  s_6d1b49c35a9894::t_8dc01d4ecc354e 32,63
+lib/domain/construction/object_attributes.freezed.dart
+  s_6d1b49c35a9894::t_d96f24f722aff5 25,45,293,319
+lib/presentation/panels/attributes_inspector.dart
+  s_6d1b49c35a9894::t_56df6ef4f6788a 46-48,233,236-240,246-247,289,292-298,526-530,546-550,553,562
+lib/presentation/panels/style_slider.dart
+  s_6d1b49c35a9894::t_bfdc286af3afeb 15-16,24-30,40-42,44-54,89,93-94,232-251
+test/presentation/panels/attributes_inspector_test.dart
+  s_6d1b49c35a9894::t_210aaa28736493 431,463,470,494-495,584
+test/presentation/panels/style_slider_test.dart
+  s_6d1b49c35a9894::t_445d2f22f210fb 10,26-27,32,49,58-74,141,204,236-291
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "42d663885f0e870cac8901ef0af025584363609b",
+  "prompts": {},
+  "sessions": {
+    "s_6d1b49c35a9894": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_6d1b49c35a9894",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
