@@ -1,6 +1,6 @@
 # Intent: a plane cuts a cone and a cylinder
 
-Author: SLevantis, drafted with Claude · Status: **draft 2026-12-25, not accepted**
+Author: SLevantis, drafted with Claude · Status: accepted 2026-12-25
 
 ## Problem
 
@@ -64,7 +64,7 @@ The conic sections are the best-known cuts there are, and the app already draws 
 - **Cone**, the same, cut through its axis: a triangle of area r².
 - Each stays right while a point of the plane is dragged, and the ellipse of the cylinder passes through "one side cut straight" and back.
 
-## Questions for acceptance
+## Answered at acceptance (2026-12-25)
 
-1. **Is the line's meet (outcome 7) in?** It is a separate piece of work that shares the tool and the solids. Suggested: yes, as a second stage that can ship after the sections.
-2. **Can points go on the curved edge from the start (outcome 6)?** Without it the section can be looked at and measured but not built on. It is the part with the most risk, since a point must stay on the piece of curve that is there. Suggested: yes.
+- **The line's meet (outcome 7) is in**, as a second stage that can ship after the sections.
+- **Points go on the curved edge from the start (outcome 6).**

@@ -1,0 +1,65 @@
+# Plan: a plane cuts a cone and a cylinder
+
+Written 2026-12-25 from [spec](spec.md) · Status: **drafted, not approved, no code** · Branch: `intent-015-round-sections`
+
+Two stages. Each ends green on the full gate, with a look, and merges to `main`.
+
+- **Stage A — sections.** The cut, the object, the drawing, the area, the glued point, the tool.
+- **Stage B — a line's meets.**
+
+## Files that change
+
+| File | Change | Stage |
+|---|---|---|
+| `lib/domain/projective/space/round_section.dart` | new: `RoundCut`, its edges and pieces, `cutDiscSolid(shape, frame)`, the conic, the area, the name | A |
+| `lib/domain/construction/objects/round_section.dart` | new: `RoundSection` | A |
+| `lib/domain/construction/geo_object.dart` | `GeoCircle.sweep`, null by default, and the interface it returns | A |
+| `objects/point_on_object.dart`, `objects/locus.dart`, `construction.dart`, `lib/domain/tools/drag_session.dart` | ask `sweep` first | A |
+| `objects/area_measurement.dart`, `length_measurement.dart`, `text_evaluator.dart`, `style_traits.dart`, `lib/domain/prover/hypotheses.dart` | an arm each | A |
+| `lib/domain/tools/section_tool.dart`, `intersection_tool.dart`, `point_resolution.dart`, `distance_tool.dart` | the cut; the base plane; no glue without a curved edge; no length | A |
+| `lib/domain/tools/tool.dart`, `active_plane_chip.dart` | `ScopeRefusal.noRoundSection` and its sentence go | A |
+| `lib/application/persistence/construction_codec.dart` | `RoundSection`; then `LineSolidIntersectionPoint` | A, B |
+| `geometry_painter.dart`, `screen_figure.dart`, `canvas_hit_tester.dart`, `curve_ink.dart`, `fit_viewport.dart`, `plane_patch.dart`, `label_anchor.dart` | an arm each, over one shared polyline | A |
+| `object_kind_label.dart`, `object_tree_panel.dart` | the names; the Conics header | A, B |
+| `lib/domain/math/round_shape.dart` | `DiscSolidShape.meetLine`; `span` untouched | B |
+| `objects/line_solid_intersection_point.dart`, `space_incidence.dart` | new kind; its `liesIn` rule | B |
+| `README.md`, `docs/DECISIONS.md` | the cones-and-cylinders bullet; a section of its own, and "Section refuses a cone and a cylinder" replaced | A, B |
+
+## Order of work
+
+**Stage A**
+
+1. **The kernel's cut.** `cutDiscSolid` with arcs, loop, conic, area and name. Tests: the three acceptance fixtures; each row of the intent's table, right and oblique; seeded random solids and planes, holding every edge point to the plane and the surface, the loop to `DiscSolidShape.contains`, the area to a count, and the arcs' points to the conic; the four rounding-scale questions, each from both sides (1e-15 is the exact case, 1e-6 is not); a touch and a miss give null.
+2. **The object, saved.** `RoundSection`, the codec, the measurement and text arms, `hasFill`, the prover arm, the label and tree. Tests: a drag of the plane through every shape and back; undefined and returned; the round trip; `len` and `radius` refuse; an older reader's refusal is the unknown type.
+3. **The parameter.** `GeoCircle.sweep` and its five readers. Tests at `DragSession` and command level: glue by a tap; slide to each end and back; drag a point of the plane with a glued point on it, commit, undo and redo to the bit; one arc to two and back; through the apex and back; a locus driven along a whole ellipse and along one arc; an intersection on the section traced through a drag. The existing suites for circle and conic hosts pass unedited.
+4. **The picture.** The shared polyline and the presentation arms. Tests: each site in the spec's table; edges dashed behind their own solid and behind another; no drawn point outside the solid's outline, at small and deep zoom. New golden `round_sections_light`; no other golden moves. A browser case for the fill and the dashes.
+5. **The tools.** Section, Intersection's plane arm, `resolvePoint`, Distance, and the refusal removed. Tests: both orders; the base plane; the repeated cut; the solid's own base plane; a tap on a triangle's side with the Point tool. Widget tests with mouse and at phone size with touch.
+6. **Stage A closes.** Fixture `test/space_fixtures/round_sections.rgl`, README, DECISIONS, the look, the gate, merge.
+
+**Stage B**
+
+7. **`meetLine` and the kind.** Tests: against `span` on seeded random lines; through the side twice, side and end, both ends; along a line of the side, across an end; a touch; a parameter origin 1e6 away; the codec; `liesIn`.
+8. **The Intersection tool's arm**, sharing the sphere's choice of branch. Tests as the sphere's: nearer meet first, then the other, then nothing; mouse and touch.
+9. **Stage B closes.** README, DECISIONS, the look, the gate, merge; candidates and status in `intent/README.md`.
+
+Commits are one a step, or two where a step has a domain and a presentation half. Nothing reaches a user before step 5, so a half-taught kind is never on `main`.
+
+## Risks
+
+| Risk | What is done about it |
+|---|---|
+| A reader of `GeoCircle` is missed and takes the whole conic | The spec's table; `GeoCircle` is read in 66 files, and step 2 begins by reading each and writing here which need nothing |
+| The change to the drag engine moves an existing drag | `sweep` is null for every existing kind and is asked in one place per file; the old suites pass unedited |
+| A glued point jumps between two arcs | The clamp goes to the nearest arc by angle; tested both ways through the change |
+| A sharp hyperbola draws or dashes coarsely | Flatness splitting; hidden-ink steps measured in pixels along the curve; a golden and a test at 1e-3 and 1e-6 from the apex |
+| Frame time with several sections | Measured on the fixture with hidden ink on, beside the sphere's 50 µs a circle, and recorded here |
+
+## Proof
+
+- **The gate**, at the end of each step: analyze, the VM suite, the browser suite; goldens and the wasm build at the end of each stage. The parts are independent and run side by side.
+- `git diff main --stat -- test/fixtures test/v1_oracle` is empty.
+- **The look**: the release build in a separate headless Chrome, at 1280 with a mouse and 400×800 with touch: a cylinder cut at a slant, its plane dragged until an end cuts it, and back; a cone cut to each of its five shapes; a point slid along an edge to its end; the area; an orbit; in stage B, a line through each solid. What was not seen is written down.
+
+## Progress and gotchas
+
+Nothing built yet.
