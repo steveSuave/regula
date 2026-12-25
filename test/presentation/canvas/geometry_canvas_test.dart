@@ -4529,33 +4529,6 @@ void main() {
         });
       }
 
-      testWidgets('the Section tool on a cone says why it does nothing', (
-        tester,
-      ) async {
-        final origin = await pumpWithSolid(
-          tester,
-          ConeTool(newId: newObjectId),
-        );
-        final cone = construction().objects.whereType<Cone>().single;
-        container
-            .read(toolProvider.notifier)
-            .activate(SectionTool(newId: newObjectId));
-        await tester.pump();
-        final shape = shapeOf(cone);
-        await tester.tapAt(
-          origin +
-              camera().spaceToScreen(
-                shape.centre +
-                    shape.rise * 0.2 +
-                    shape.u * (0.5 * shape.radius),
-              ),
-        );
-        await tester.pump();
-        expect(find.textContaining('cannot cut a cone'), findsOneWidget);
-        expect(construction().objects, hasLength(5));
-        expect(tester.takeException(), isNull);
-      });
-
       testWidgets('an arc under the Cone tool is refused, and the chip '
           'says a whole circle is wanted', (tester) async {
         await pumpEditor(tester);

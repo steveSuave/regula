@@ -8,7 +8,6 @@ import '../construction/objects/line_plane_intersection_point.dart';
 import '../construction/objects/line_sphere_intersection_point.dart';
 import '../construction/objects/plane_intersection_line.dart';
 import '../construction/objects/sphere.dart';
-import '../construction/objects/sphere_section_circle.dart';
 import '../construction/space_incidence.dart';
 import '../math/vec2.dart';
 import '../projective/absolute.dart';
@@ -16,6 +15,7 @@ import '../projective/space/plane_frame.dart';
 import 'plane_scope.dart';
 import 'point_coincidence.dart';
 import 'point_resolution.dart';
+import 'solid_cut.dart';
 import 'tool.dart';
 
 /// Collects two distinct curves (lines and/or circles; segments, rays,
@@ -57,7 +57,8 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
   @override
   ToolScope get scope => ToolScope.space;
 
-  /// A [GeoLine], [GeoCircle] or [GeoPlane] (enforced in [onInput]).
+  /// A [GeoLine], [GeoCircle], [GeoPlane] or [GeoRoundSolid] (enforced in
+  /// [onInput]).
   GeoObject? _first;
 
   @override
@@ -78,7 +79,7 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
         (hit is! GeoLine &&
             hit is! GeoCircle &&
             hit is! GeoPlane &&
-            hit is! Sphere)) {
+            hit is! GeoRoundSolid)) {
       return const ToolIgnored();
     }
     final first = _first;
@@ -89,22 +90,17 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
     if (identical(first, hit)) {
       return const ToolIgnored();
     }
-    // A sphere meets a line in two points and a plane in a circle
-    // (intent 004, milestone 5).
-    if (first is Sphere || hit is Sphere) {
+    // A sphere meets a line in two points (intent 004, milestone 5), and
+    // any round solid meets a plane in what the Section tool builds.
+    if (first is GeoRoundSolid || hit is GeoRoundSolid) {
       final meet = switch ((first, hit)) {
         (final GeoLine l, final Sphere s) ||
         (final Sphere s, final GeoLine l) => _lineSphereMeet(input, l, s),
-        (final GeoPlane p, final Sphere s) ||
-        (final Sphere s, final GeoPlane p) =>
-          input.objects.any(
-                (o) =>
-                    o is SphereSectionCircle &&
-                    identical(o.plane, p) &&
-                    identical(o.sphere, s),
-              )
-              ? null
-              : SphereSectionCircle(id: newId(), plane: p, sphere: s),
+        (final GeoPlane p, final GeoRoundSolid s) ||
+        (
+          final GeoRoundSolid s,
+          final GeoPlane p,
+        ) => newSolidCut(newId, input.objects, p, s),
         // Two spheres meet in a circle, and a circle with a sphere in
         // two points of the circle's plane. Neither is offered.
         _ => null,

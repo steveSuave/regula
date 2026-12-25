@@ -4,6 +4,7 @@ import '../construction/geo_object.dart';
 import '../construction/objects/distance_measurement.dart';
 import '../construction/objects/length_measurement.dart';
 import '../construction/objects/point_plane_distance_measurement.dart';
+import '../construction/objects/round_section.dart';
 import 'plane_target.dart';
 import 'tool.dart';
 import 'two_point_tool.dart';
@@ -45,7 +46,10 @@ class DistanceTool extends TwoPointTool {
 
   @override
   ToolResult onInput(ToolInput input) {
-    if (input.hit case final GeoCircle subject when collectedVertices.isEmpty) {
+    // A section of a cone or a cylinder is a region with no length to
+    // give (intent 015): on it the first tap is a point, as the second is.
+    if (input.hit case final GeoCircle subject
+        when collectedVertices.isEmpty && subject is! RoundSection) {
       return ToolCommitted(
         AddObjectCommand(LengthMeasurement(id: newId(), subject: subject)),
       );

@@ -81,3 +81,7 @@ Commits are one a step, or two where a step has a domain and a presentation half
   - The oracle for the dashes is the outward normal: on a convex solid a point of the side is seen exactly where it faces the viewer. Held at 1e-3 and 1e-6 from the apex too.
   - The hit test in the plan view asks the cut for its nearest point and not a polyline, since it has no scale to flatten at.
   - **Frame time**, three sections on 1280×800, unoptimised in the test VM: 0.95 ms with them and 0.48 without; 0.93 and 0.14 at 200 times the zoom. A recompute is 3 µs.
+- **Step 5, the tools.** `newSolidCut` (`solid_cut.dart`) is the one answer of Section and Intersection to a plane and a solid, for polygons and spheres too; the refusal and its sentence are gone. Tests: both tools in both orders, the repeated cut, the base plane, the solid's own planes; and on the canvas, at 1280×800 with a mouse and 400×800 by touch: the cut, a point put on the curve and slid past its end, a free point on the straight edge, the area.
+  - **A cylinder's far end is refused too**, while its circle is drawn there: the kernel gives a circle for a plane in an end, and it would lie on the one that is there. The spec named only the base.
+  - **Intersection reads only what is on top**, as it always has, so with a cone held the plane is tapped where its patch shows past the cone. Section takes it from under the cone.
+  - The DECISIONS section went in here, with the code that makes it true, and not in step 6.
