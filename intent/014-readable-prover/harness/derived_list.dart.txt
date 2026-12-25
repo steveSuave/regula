@@ -1,0 +1,69 @@
+// ignore_for_file: avoid_print
+import 'dart:convert';
+import 'dart:io';
+import 'package:regula/application/persistence/construction_codec.dart';
+import 'package:regula/domain/construction/geo_object.dart';
+import 'package:regula/domain/prover/carriers.dart';
+import 'package:regula/domain/prover/diagram_filter.dart';
+import 'package:regula/domain/prover/fact.dart';
+import 'package:regula/domain/prover/fact_database.dart';
+import 'package:regula/domain/prover/fact_naming.dart';
+import 'package:regula/domain/prover/hypotheses.dart';
+import 'package:regula/domain/prover/predicate.dart';
+import 'package:regula/domain/prover/proof.dart';
+import 'package:regula/domain/prover/prover.dart';
+import 'package:regula/domain/prover/rule_engine.dart';
+
+void main(List<String> args) {
+  for (final path in args) {
+    final objects = List<GeoObject>.of(decodeDocument(
+      jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>).construction.objects);
+    final filter = DiagramFilter.probe(objects);
+    final db = FactDatabase();
+    seedHypotheses(db, hypotheses(objects), filter);
+    final p = Prover(database: db, filter: filter);
+    p.run(maxApplications: 30000);
+    final givens = [for (final f in db.facts) if (db.derivationOf(f)!.isHypothesis) f];
+    final derived = [for (final f in db.facts) if (!db.derivationOf(f)!.isHypothesis) f];
+    final all = CarrierIndex.over(db.facts), seed = CarrierIndex.over(givens);
+    bool onlyMidp(Fact f) {
+      final d = db.derivationOf(f)!;
+      return d.premises.isNotEmpty && d.premises.every((q) =>
+        q.kind == PredicateKind.midp && db.derivationOf(q)!.isHypothesis);
+    }
+    String ln(CarrierIndex c, GeoPoint a, GeoPoint b) =>
+      (c.lineThrough(a, b).points.map((x) => x.id).toList()..sort()).join('+');
+    final kinds = <String, int>{}, rules = <String, int>{}, depth = <int, int>{};
+    var trivial = 0, midp = 0, sameLine = 0, dup = 0;
+    final seen = <String>{};
+    for (final f in derived) {
+      kinds.update(f.kind.name, (n) => n + 1, ifAbsent: () => 1);
+      final q = f.points;
+      if (all.isTrivial(f)) { trivial++; continue; }
+      if (f.kind == PredicateKind.coll || f.kind == PredicateKind.cong) {
+        if (onlyMidp(f)) { midp++; continue; }
+      }
+      if (f.kind == PredicateKind.coll && seed.sameLine(q[0], q[1], q[1], q[2])) { sameLine++; continue; }
+      if (f.kind == PredicateKind.para || f.kind == PredicateKind.perp) {
+        final k = '${f.kind.name}:${([ln(all, q[0], q[1]), ln(all, q[2], q[3])]..sort()).join('|')}';
+        if (!seen.add(k)) { dup++; continue; }
+      }
+      if (f.kind == PredicateKind.eqangle) {
+        final l = [for (var i = 0; i < 8; i += 2) ln(all, q[i], q[i + 1])];
+        final v = [
+          [l[0], l[1], l[2], l[3]], [l[2], l[3], l[0], l[1]], [l[1], l[0], l[3], l[2]], [l[3], l[2], l[1], l[0]],
+          [l[0], l[2], l[1], l[3]], [l[1], l[3], l[0], l[2]], [l[2], l[0], l[3], l[1]], [l[3], l[1], l[2], l[0]],
+        ].map((x) => x.join('|')).toList()..sort();
+        if (!seen.add('ea:${v.first}')) { dup++; continue; }
+      }
+      rules.update(db.derivationOf(f)!.rule ?? '?', (n) => n + 1, ifAbsent: () => 1);
+      final len = Proof.of(f, db).steps.where((s) => !s.isGiven).length;
+      depth.update(len > 5 ? 6 : len, (n) => n + 1, ifAbsent: () => 1);
+    }
+    print('${path.split('/').last}: given ${givens.length} derived ${derived.length} complete ${p.isComplete}');
+    print('  kinds $kinds');
+    print('  trivial-today $trivial | midpoint coll/cong $midp | coll already given $sameLine | respelling $dup | left ${derived.length - trivial - midp - sameLine - dup}');
+    print('  left by rule $rules; by derived-step count (6=more) $depth');
+    for (final f in derived.take(6)) print('    ${readFact(f)}  <- ${db.derivationOf(f)!.rule}');
+  }
+}

@@ -1,0 +1,70 @@
+// ignore_for_file: avoid_print
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'package:regula/application/persistence/construction_codec.dart';
+import 'package:regula/domain/construction/geo_object.dart';
+import 'package:regula/domain/prover/carriers.dart';
+import 'package:regula/domain/prover/diagram_filter.dart';
+import 'package:regula/domain/prover/fact.dart';
+import 'package:regula/domain/prover/fact_database.dart';
+import 'package:regula/domain/prover/fact_naming.dart';
+import 'package:regula/domain/prover/hypotheses.dart';
+import 'package:regula/domain/prover/predicate.dart';
+import 'package:regula/domain/prover/proof.dart';
+import 'package:regula/domain/prover/prover.dart';
+import 'package:regula/domain/prover/rule_engine.dart';
+
+double? mag(List<GeoPoint> p, int o) {
+  for (var i = o; i < o + 2; i++) for (var j = o + 2; j < o + 4; j++) {
+    if (identical(p[i], p[j])) {
+      final a = p[i == o ? o + 1 : o], b = p[j == o + 2 ? o + 3 : o + 2];
+      if (identical(a, b)) return null;
+      final u = a.position! - p[i].position!, w = b.position! - p[i].position!;
+      return math.acos(((u.x * w.x + u.y * w.y) / (u.norm * w.norm)).clamp(-1.0, 1.0));
+    }
+  }
+  return null;
+}
+String cls(List<GeoPoint> p) {
+  final a = mag(p, 0), b = mag(p, 4);
+  if (a == null || b == null) return 'lines';
+  return (a - b).abs() < 1e-6 ? 'true' : 'FALSE';
+}
+void main(List<String> args) {
+  final today = <String, int>{}, best = <String, int>{};
+  var steps = 0, triv = 0, midp = 0, proofs = 0;
+  for (final path in args) {
+    final objects = List<GeoObject>.of(decodeDocument(
+      jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>).construction.objects);
+    final filter = DiagramFilter.probe(objects);
+    final db = FactDatabase();
+    seedHypotheses(db, hypotheses(objects), filter);
+    Prover(database: db, filter: filter).run(maxApplications: 30000);
+    final all = CarrierIndex.over(db.facts);
+    final t = <String, int>{}, b = <String, int>{};
+    for (final f in db.facts) {
+      if (db.derivationOf(f)!.isHypothesis || all.isTrivial(f)) continue;
+      final pr = Proof.of(f, db);
+      proofs++;
+      for (final s in pr.steps) {
+        if (s.isGiven) continue;
+        steps++;
+        if (all.isTrivial(s.fact)) triv++;
+        else if (s.rule == 'midp_coll' || s.rule == 'midp_cong') midp++;
+      }
+      if (f.kind != PredicateKind.eqangle) continue;
+      final c = cls(f.points);
+      t.update(c, (n) => n + 1, ifAbsent: () => 1);
+      final o = orbitArguments(f.kind, f.points).map(cls).toSet();
+      final w = o.contains('true') ? 'true' : 'none';
+      b.update(w, (n) => n + 1, ifAbsent: () => 1);
+      if (w == 'none') print('  none: ${readFact(f)} classes $o');
+    }
+    print('${path.split('/').last}: today $t; best spelling $b');
+    t.forEach((k, v) => today.update(k, (n) => n + v, ifAbsent: () => v));
+    b.forEach((k, v) => best.update(k, (n) => n + v, ifAbsent: () => v));
+  }
+  print('ALL today $today best $best');
+  print('derivation steps over $proofs proofs: $steps, trivial $triv, midpoint restatement $midp');
+}

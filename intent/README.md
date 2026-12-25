@@ -17,8 +17,11 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 011 | [A drag carries the same identity with or without a locus](011-drag-identity/intent.md) | spec and plan drafted 2026-12-24, **plan not approved, no code**; [spec](011-drag-identity/spec.md), [plan](011-drag-identity/plan.md) | — |
 | 012 | [A construction survives a refresh, and can be sent as a link](012-keep-and-share/intent.md) | built and merged 2026-12-24, both stages; a link through a mail and a chat client, and Safari, still to be looked at; [spec](012-keep-and-share/spec.md), [plan](012-keep-and-share/plan.md) | — |
 | 013 | [A circle segment tool](013-circle-segment/intent.md) | done 2026-12-25 (express); [spec](013-circle-segment/spec.md), [plan](013-circle-segment/plan.md) | — |
+| 014 | [A proof you can follow on the figure](014-readable-prover/intent.md) | accepted 2026-12-25; [spec](014-readable-prover/spec.md) written, **no plan, no code** | 003, 007 |
 
 ## Where the next session starts
+
+**Intent 014 has a spec and no plan** ([intent](014-readable-prover/intent.md), [spec](014-readable-prover/spec.md)): the prover's statements drawn on the figure, a shorter list, and proofs that can be walked. It waits for the user to decide to build it; the first step then is `plan.md`, for approval.
 
 **Intent 012 is built and merged** ([intent](012-keep-and-share/intent.md), [spec](012-keep-and-share/spec.md), [plan](012-keep-and-share/plan.md)): a tab keeps its construction, and File > Copy link sends one. Looked at in Chrome and Firefox. Left, and both need a person: send one link through a mail and a chat client, and look at Safari.
 
@@ -46,8 +49,7 @@ Open items from the old checklist that are not intents yet. Each becomes an inte
 |---|---|
 | Android emulator smoke; iOS simulator smoke and `flutter build ios` | An AVD with a system image, and a complete Xcode install with CocoaPods, exist on the machine. Milestone 1 of intent 004 wanted them and found neither (2026-11-24); its touch evidence is a headless Chrome run |
 | The Newclid comparison (old Phase 176) | Newclid ships past 3.0.1, or fixes either crash class (`LengthEquationPredicate is not implemented`; the pydantic error on degenerate `simtri`). Check with `pip index versions newclid` |
-| Prover carries (old Phase 186): `readFact` on a listed `eqangle` can read magnitude-false; the re-glance on old `entails`-based zeros; `regular_hexagon#2`'s quiescence asterisk | The prover comes back out from behind intent 003's flag |
-| The proof sheet cannot be resized with a mouse (no drag, no wheel), so a narrow desktop window gets only its initial half; touch works. Found in intent 003's browser look | The prover comes back out from behind intent 003's flag, or a user reports it |
+| Prover carries (old Phase 186): the re-glance on old `entails`-based zeros; `regular_hexagon#2`'s quiescence asterisk | The prover comes back out from behind intent 003's flag |
 
 Dropped: hand-written SVG export (a stretch item since V1 Phase 19).
 
