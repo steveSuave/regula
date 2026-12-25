@@ -1,0 +1,81 @@
+README.md
+  s_22c12a3808b2c8::t_ed159370602c48 45
+docs/DECISIONS.md
+  s_22c12a3808b2c8::t_b4321c9d80399f 1036-1042
+intent/013-circle-segment/plan.md
+  s_22c12a3808b2c8::t_fb98b773803531 3,13-19
+intent/013-circle-segment/spec.md
+  s_22c12a3808b2c8::t_053f55732f635d 11
+intent/README.md
+  s_22c12a3808b2c8::t_b43e79ae59a389 19
+lib/application/persistence/construction_codec.dart
+  s_22c12a3808b2c8::t_3a3a0d155c5184 16,733-734,1297-1303
+lib/domain/construction/objects/circle_segment.dart
+  s_22c12a3808b2c8::t_3d7d0eb2e28531 1-26
+lib/domain/construction/objects/length_measurement.dart
+  s_22c12a3808b2c8::t_d9035933aa6e09 6,85-89
+lib/domain/construction/style_traits.dart
+  s_22c12a3808b2c8::t_f6a6ae263526da 4,39-40,51
+lib/domain/construction/text_evaluator.dart
+  s_22c12a3808b2c8::t_01d431ebb377cc 8,121-122,130-131,139
+lib/domain/tools/transform_object_tool.dart
+  s_22c12a3808b2c8::t_6ed30b131de218 5,11,525-533
+lib/main.dart
+  s_22c12a3808b2c8::t_d853231782a5ad 1386-1389
+lib/presentation/canvas/canvas_hit_tester.dart
+  s_22c12a3808b2c8::t_a7fe608c2bed69 6,272-276
+lib/presentation/canvas/curve_ink.dart
+  s_22c12a3808b2c8::t_b04d70bee2b613 6,193-200
+lib/presentation/canvas/geometry_painter.dart
+  s_22c12a3808b2c8::t_8b9c1196ac7159 12,100-103,1133-1135,1146,1954-1955,1966,1980,1987,1989-1991,1993,1996-1997,2002-2008,2050-2051,2062,2083-2090,2092,2101-2103,2108-2109,2148-2149,2193,2199-2200,2202-2228,2230-2246
+lib/presentation/canvas/large_radius_arc.dart
+  s_22c12a3808b2c8::t_5125fd731c1adb 117-119,121,127-210
+lib/presentation/canvas/screen_figure.dart
+  s_22c12a3808b2c8::t_d4c7bde3a3e194 7,358-367
+lib/presentation/panels/object_kind_label.dart
+  s_22c12a3808b2c8::t_ce4f798c2ead95 9,120
+lib/presentation/panels/toolbar.dart
+  s_22c12a3808b2c8::t_3d2cdd0223d471 10,15,146-158,177,597-601
+lib/presentation/shortcuts/shortcut_table.dart
+  s_22c12a3808b2c8::t_3d29b97f73a0d8 103,817-823
+test/circle_segment_pixels.dart
+  s_22c12a3808b2c8::t_97430bf92903e6 1-135
+test/domain/construction/objects/circle_segment_test.dart
+  s_22c12a3808b2c8::t_75a88b18c04893 1-100
+test/domain/construction/text_evaluator_test.dart
+  s_22c12a3808b2c8::t_770a12a2ce51c2 7,62-72
+test/domain/tools/transform_object_tool_test.dart
+  s_22c12a3808b2c8::t_0a765d51f2be14 8,13,642-673
+test/presentation/canvas/canvas_hit_tester_test.dart
+  s_22c12a3808b2c8::t_1c9c2c288f0025 11,649-677
+test/presentation/canvas/circle_segment_fill_test.dart
+  s_22c12a3808b2c8::t_dee30daef779d4 1-3
+test/presentation/canvas/geometry_canvas_test.dart
+  s_22c12a3808b2c8::t_c8b254c7fffa83 28,958-991
+test/presentation/canvas/geometry_painter_test.dart
+  s_22c12a3808b2c8::t_2aba063326202b 12,83,291-293,314
+test/presentation/canvas/hidden_curves_test.dart
+  s_22c12a3808b2c8::t_1602e13ef0c1c2 15,327-341
+test/presentation/panels/object_kind_label_test.dart
+  s_22c12a3808b2c8::t_e39aecbca2b30b 6,134-137
+test/presentation/panels/toolbar_test.dart
+  s_22c12a3808b2c8::t_aeaf1348734ab5 998-1000
+test/web/circle_segment_web_test.dart
+  s_22c12a3808b2c8::t_dbb767c7e65a46 1-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c8764e01e30d2c624f1b60683b2e5f5e218ac3ce",
+  "prompts": {},
+  "sessions": {
+    "s_22c12a3808b2c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_22c12a3808b2c8",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
