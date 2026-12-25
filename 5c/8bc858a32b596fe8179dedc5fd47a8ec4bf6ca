@@ -1,0 +1,29 @@
+README.md
+  s_9442889f00d48a::t_5dd343a6a27e5e 109-112
+intent/015-round-sections/plan.md
+  s_9442889f00d48a::t_3472afda130af5 88-92
+intent/README.md
+  s_9442889f00d48a::t_494922baffb8e6 21,25,39
+test/application/persistence/space_fixture_test.dart
+  s_9442889f00d48a::t_08ef8c853b1811 11,16-17,24,34,648-734
+test/kitchen_sink.dart
+  s_9442889f00d48a::t_fd811e68acdae3 995-996
+test/space_fixtures/round_sections.rgl
+  s_9442889f00d48a::t_37593e17c650d2 1-782
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5c8bc858a32b596fe8179dedc5fd47a8ec4bf6ca",
+  "prompts": {},
+  "sessions": {
+    "s_9442889f00d48a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_9442889f00d48a",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
