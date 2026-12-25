@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:regula/domain/construction/geo_object.dart';
 import 'package:regula/domain/construction/object_attributes.dart';
 import 'package:regula/domain/construction/objects/circle_center_point.dart';
+import 'package:regula/domain/construction/objects/circle_segment.dart';
 import 'package:regula/domain/construction/objects/distance_measurement.dart';
 import 'package:regula/domain/construction/objects/expression_text.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
@@ -56,6 +57,17 @@ void main() {
     test('len of a segment and a circle', () {
       expect(eval('len(s)', {'s': segment}), 5);
       expect(eval('len(k)', {'k': circle}), closeTo(6 * math.pi, 1e-12));
+    });
+
+    test('len and area of a circle segment: arc plus chord, the region', () {
+      final half = CircleSegment(
+        id: 'half',
+        start: point('h1', 3, 0),
+        via: point('h2', 0, 3),
+        end: point('h3', -3, 0),
+      );
+      expect(eval('len(k)', {'k': half}), closeTo(3 * math.pi + 6, 1e-9));
+      expect(eval('area(k)', {'k': half}), closeTo(4.5 * math.pi, 1e-9));
     });
 
     test('angle(A, B, C) is the angle at the middle point, degrees, 0-180', () {

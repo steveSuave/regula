@@ -8,6 +8,7 @@ import 'package:regula/domain/construction/geo_object.dart';
 import 'package:regula/domain/construction/object_attributes.dart';
 import 'package:regula/domain/construction/objects/arc.dart';
 import 'package:regula/domain/construction/objects/circle_center_point.dart';
+import 'package:regula/domain/construction/objects/circle_segment.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/intersection_point.dart';
 import 'package:regula/domain/construction/objects/line_through_two_points.dart';
@@ -643,6 +644,35 @@ void main() {
         ['v'],
         reason: 'endpoints out → arc out',
       );
+    });
+
+    test('circle segment: hit on its arc and its chord, not inside', () {
+      const hidden = ObjectAttributes(visible: false);
+      final construction = Construction();
+      final s = FreePoint(
+        id: 's',
+        position: const Vec2(5, 0),
+        attributes: hidden,
+      );
+      final v = FreePoint(
+        id: 'v',
+        position: const Vec2(0, 5),
+        attributes: hidden,
+      );
+      final e = FreePoint(
+        id: 'e',
+        position: const Vec2(-5, 0),
+        attributes: hidden,
+      );
+      construction
+        ..add(s)
+        ..add(v)
+        ..add(e)
+        ..add(CircleSegment(id: 'k', start: s, via: v, end: e));
+      expect(hit(construction, const Vec2(0, 5))?.id, 'k', reason: 'arc');
+      expect(hit(construction, const Vec2(1, 0.1))?.id, 'k', reason: 'chord');
+      expect(hit(construction, const Vec2(0, 2.5)), isNull, reason: 'inside');
+      expect(hit(construction, const Vec2(0, -5)), isNull, reason: 'far side');
     });
 
     test('sector counts its center and rim extremes', () {

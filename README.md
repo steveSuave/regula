@@ -42,7 +42,7 @@ Construction:
 - **Lines** — line, segment, ray, perpendicular, parallel, angle and
   perpendicular bisectors, tangents, polar, radical axis
 - **Circles** — center + rim point, by diameter, by radius, through three points,
-  compass (transferred radius), arc, sector, nine-point, inscribed, Apollonius
+  compass (transferred radius), arc, sector, circle segment, nine-point, inscribed, Apollonius
 - **Conics** — through five points, parabola from focus and directrix, ellipse and
   hyperbola from their foci, or from a given eccentricity
 - **Intersections** — of any pair of the above, with branch identity preserved

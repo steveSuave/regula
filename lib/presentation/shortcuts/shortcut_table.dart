@@ -100,6 +100,7 @@ enum AppAction {
   harmonicConjugateTool,
   arcTool,
   sectorTool,
+  circleSegmentTool,
   tangentTool,
   polarLineTool,
   radicalAxisTool,
@@ -813,6 +814,13 @@ final List<ShortcutBinding> shortcutTable = [
   ),
   _g(LogicalKeyboardKey.keyA, AppAction.arcTool, 'Arc (three points)', 'G A'),
   _g(LogicalKeyboardKey.keyS, AppAction.sectorTool, 'Sector', 'G S'),
+  _g(
+    LogicalKeyboardKey.keyS,
+    AppAction.circleSegmentTool,
+    'Circle segment (chord and arc)',
+    'G ⇧ S',
+    shift: true,
+  ),
   _g(
     LogicalKeyboardKey.keyL,
     AppAction.reflectAboutLineTool,

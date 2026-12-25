@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../../math/vec2.dart';
 import '../../projective/absolute.dart';
 import '../geo_object.dart';
+import 'circle_segment.dart';
 import 'sector.dart';
 
 /// The live length of a circular curve, displayed as canvas text on its
@@ -81,7 +82,11 @@ class LengthMeasurement extends GeoMeasurement {
     }
     final (start, sweep) = extent;
     final arcLength = circle.radius * sweep;
-    _value = subject is Sector ? 2 * circle.radius + arcLength : arcLength;
+    _value = switch (curve) {
+      Sector() => 2 * circle.radius + arcLength,
+      CircleSegment() => 2 * circle.radius * math.sin(sweep / 2) + arcLength,
+      _ => arcLength,
+    };
     _anchor = circle.pointAt(start + sweep / 2);
   }
 }

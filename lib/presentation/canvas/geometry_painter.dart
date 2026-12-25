@@ -9,6 +9,7 @@ import '../../domain/construction/geo_object.dart';
 import '../../domain/construction/liftable.dart';
 import '../../domain/construction/line_clip.dart';
 import '../../domain/construction/objects/arc.dart';
+import '../../domain/construction/objects/circle_segment.dart';
 import '../../domain/construction/objects/face_plane.dart';
 import '../../domain/construction/objects/locus.dart';
 import '../../domain/construction/objects/ray.dart';
@@ -95,6 +96,10 @@ Path outsideDiscPath(Size size, Offset centre, double radius) => Path()
   }
   return (centre: viewport.worldToScreen(Vec2.zero), radius: radius);
 }
+
+/// How the outline of an arc's branch is closed: not at all, by a
+/// `Sector`'s two radii, or by a `CircleSegment`'s chord.
+enum _ArcClosing { none, radii, chord }
 
 /// Paints the construction in insertion order (first added = bottom).
 ///
@@ -1125,6 +1130,9 @@ class GeometryPainter extends CustomPainter {
           object.startAngle!,
           object.sweep!,
           paint,
+          closing: object is CircleSegment
+              ? _ArcClosing.chord
+              : _ArcClosing.none,
           dashPeriod: dashPeriod,
         );
       case Sector():
@@ -1135,7 +1143,7 @@ class GeometryPainter extends CustomPainter {
           object.startAngle!,
           object.sweep!,
           paint,
-          closeToCenter: true,
+          closing: _ArcClosing.radii,
           dashPeriod: dashPeriod,
         );
       case GeoCircle():
@@ -1943,8 +1951,8 @@ class GeometryPainter extends CustomPainter {
   }
 
   /// Draws the branch of a circle carrier given by a start angle and a
-  /// signed sweep — an arc, or with [closeToCenter] a sector's pie wedge
-  /// (the two radii close the outline). World angles are counter-clockwise
+  /// signed sweep, closed as [closing] says: an arc, a sector's pie wedge
+  /// or a circle segment. World angles are counter-clockwise
   /// with y up; `worldToScreenAngle` folds in the view rotation and the
   /// y-flip. Sweeps only negate — the rotation term cancels in the
   /// difference.
@@ -1955,7 +1963,7 @@ class GeometryPainter extends CustomPainter {
     double startAngle,
     double sweep,
     Paint paint, {
-    bool closeToCenter = false,
+    _ArcClosing closing = _ArcClosing.none,
     double dashPeriod = 0,
   }) {
     final center = _flat.worldToScreen(circle.center);
@@ -1969,28 +1977,35 @@ class GeometryPainter extends CustomPainter {
         startAngle,
         sweep,
         paint,
-        closeToCenter: closeToCenter,
+        closing: closing,
         dashPeriod: dashPeriod,
       );
       return;
     }
     final rect = Rect.fromCircle(center: center, radius: radius);
     final screenStart = _flat.worldToScreenAngle(startAngle);
-    if (dashPeriod > 0) {
+    if (dashPeriod > 0 || closing == _ArcClosing.chord) {
       // The same screen-angle mapping as the solid branch below; with
-      // [closeToCenter] the path walks center → arc start → arc → back,
-      // so the radii dash too.
+      // [_ArcClosing.radii] the path walks center → arc start → arc →
+      // back, so the radii dash too, and with [_ArcClosing.chord] it
+      // closes straight from the arc's end to its start.
       final path = Path();
-      if (closeToCenter) {
+      if (closing == _ArcClosing.radii) {
         path.moveTo(center.dx, center.dy);
       }
-      path.arcTo(rect, screenStart, -sweep, !closeToCenter);
-      if (closeToCenter) {
+      path.arcTo(rect, screenStart, -sweep, closing != _ArcClosing.radii);
+      if (closing != _ArcClosing.none) {
         path.close();
       }
       canvas.drawPath(path, paint, dashPeriod: dashPeriod);
     } else {
-      canvas.drawArc(rect, screenStart, -sweep, closeToCenter, paint);
+      canvas.drawArc(
+        rect,
+        screenStart,
+        -sweep,
+        closing == _ArcClosing.radii,
+        paint,
+      );
     }
   }
 
@@ -2032,8 +2047,8 @@ class GeometryPainter extends CustomPainter {
 
   /// [_drawCarrierBranch]'s fallback past [largeRadiusThreshold]: the
   /// arc's stretches inside the visible window as sampled polylines,
-  /// plus — for a sector — the two straight radii, whose far endpoints
-  /// rasterize fine (same contract as infinite lines). The sector's
+  /// plus the straight edges [closing] asks for, whose far endpoints
+  /// rasterize fine (same contract as infinite lines). The
   /// outline becomes disjoint contours here, so its dash phase differs
   /// from the small-radius closed walk; invisible at these sizes.
   void _drawLargeCarrierBranch(
@@ -2044,7 +2059,7 @@ class GeometryPainter extends CustomPainter {
     double startAngle,
     double sweep,
     Paint paint, {
-    required bool closeToCenter,
+    required _ArcClosing closing,
     required double dashPeriod,
   }) {
     final window = visibleAngularWindowIn(
@@ -2065,9 +2080,16 @@ class GeometryPainter extends CustomPainter {
         addSampledArc(path, center, radius, piece.start, piece.end);
       }
     }
-    if (closeToCenter) {
+    if (closing == _ArcClosing.chord) {
+      final from = _rimPoint(center, radius, screenStart);
+      final to = _rimPoint(center, radius, screenStart + screenSweep);
+      path
+        ..moveTo(to.dx, to.dy)
+        ..lineTo(from.dx, from.dy);
+    }
+    if (closing == _ArcClosing.radii) {
       for (final angle in [screenStart, screenStart + screenSweep]) {
-        final rim = center + Offset(math.cos(angle), math.sin(angle)) * radius;
+        final rim = _rimPoint(center, radius, angle);
         path
           ..moveTo(center.dx, center.dy)
           ..lineTo(rim.dx, rim.dy);
@@ -2076,11 +2098,15 @@ class GeometryPainter extends CustomPainter {
     canvas.drawPath(path, paint, dashPeriod: dashPeriod);
   }
 
+  static Offset _rimPoint(Offset center, double radius, double angle) =>
+      center + Offset(math.cos(angle), math.sin(angle)) * radius;
+
   /// Fills the interior of a fillable kind — a sector's pie wedge, an
   /// angle marker's wedge/square, a polygon's region, or a full circle's
   /// disc — with [fill], drawn under the stroke pass. Other kinds have no
   /// filled form and are skipped; an arc's fill shape is ambiguous
-  /// (wedge? circular segment?), so arcs deliberately don't fill.
+  /// (wedge? circle segment?), so arcs deliberately don't fill and a
+  /// `CircleSegment` is the kind that does.
   void _drawFill(SheetCanvas canvas, Size size, GeoObject object, Paint fill) {
     if (object is GeoPolygon && drawnInSpace(object)) {
       _fillInSpace(canvas, size, object, fill);
@@ -2119,6 +2145,8 @@ class GeometryPainter extends CustomPainter {
             fill,
           );
         }
+      case CircleSegment():
+        _fillCircleSegment(canvas, size, object, fill);
       case Arc():
         break;
       case GeoCircle():
@@ -2162,35 +2190,61 @@ class GeometryPainter extends CustomPainter {
     double radius,
     Paint fill,
   ) {
-    final window = visibleAngularWindowIn(
+    final polygon = visibleDiscPolygon(
       center: center,
       radius: radius,
       frame: _frame(size),
       margin: _frameMargin(1),
     );
-    if (window == null) {
-      final frame = _frame(size);
-      final dist = (frame.center - center).distance;
-      if (radius > dist) {
-        canvas.drawRect(frame, fill);
-      }
+    if (polygon.isNotEmpty) {
+      canvas.drawPath(Path()..addPolygon(polygon, true), fill);
+    }
+  }
+
+  /// Fills the region between a [CircleSegment]'s arc and its chord.
+  ///
+  /// Past [largeRadiusThreshold] it is the disc's visible part cut by the
+  /// chord. A counter-clockwise arc lies to the right of its chord however
+  /// far it goes round, so the side is the sign of the sweep; a point
+  /// sampled off the arc could not say, the arc of three points nearly on
+  /// a line rising less than a pixel over the chord.
+  void _fillCircleSegment(
+    SheetCanvas canvas,
+    Size size,
+    CircleSegment object,
+    Paint fill,
+  ) {
+    final circle = object.circle!;
+    final center = _flat.worldToScreen(circle.center);
+    final radius = _flat.worldToScreenLength(circle.radius);
+    if (radius <= largeRadiusThreshold) {
+      _drawCarrierBranch(
+        canvas,
+        size,
+        circle,
+        object.startAngle!,
+        object.sweep!,
+        fill,
+        closing: _ArcClosing.chord,
+      );
       return;
     }
-    final path = Path();
-    if (window.halfWidth >= math.pi - 1e-9) {
-      addSampledArc(path, center, radius, 0, 2 * math.pi);
-    } else {
-      addSampledArc(
-        path,
-        center,
-        radius,
-        window.center - window.halfWidth,
-        window.center + window.halfWidth,
-      );
-      path.lineTo(center.dx, center.dy);
+    final polygon = clipToSide(
+      visibleDiscPolygon(
+        center: center,
+        radius: radius,
+        frame: _frame(size),
+        margin: _frameMargin(1),
+      ),
+      _flat.worldToScreen(object.startPosition!),
+      _flat.worldToScreen(object.endPosition!),
+      // Right of the chord in the world is right of it on the screen,
+      // where y runs down and right is the positive side.
+      side: object.sweep!,
+    );
+    if (polygon.isNotEmpty) {
+      canvas.drawPath(Path()..addPolygon(polygon, true), fill);
     }
-    path.close();
-    canvas.drawPath(path, fill);
   }
 
   /// A huge sector's pie wedge as a fillable polygon: center → rim walk

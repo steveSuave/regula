@@ -1,6 +1,7 @@
 import 'geo_object.dart';
 import 'object_attributes.dart';
 import 'objects/arc.dart';
+import 'objects/circle_segment.dart';
 import 'objects/five_point_conic.dart';
 
 /// Which styles mean something for which kinds, and how fill is read and
@@ -35,8 +36,8 @@ bool hasStroke(GeoObject object) =>
 /// Whether [object]'s stroke can be dashed. Angle markers never dash.
 bool hasDash(GeoObject object) => hasStroke(object) && object is! GeoAngle;
 
-/// Whether the painter can fill [object]: angle markers, polygons, discs
-/// and sectors, planes and solids. Arcs are excluded, their fill shape
+/// Whether the painter can fill [object]: angle markers, polygons, discs,
+/// sectors and circle segments, planes and solids. Arcs are excluded, their fill shape
 /// being ambiguous, and so are conics: a hyperbola bounds nothing, and a
 /// clipped ellipse would have to be closed along the viewport's edges.
 ///
@@ -47,6 +48,7 @@ bool hasFill(GeoObject object) =>
     object is GeoPolygon ||
     object is GeoPlane ||
     object is GeoSolid ||
+    object is CircleSegment ||
     (object is GeoCircle && object is! Arc && object is! FivePointConic);
 
 /// The fill opacity [object] is drawn with, or null for none.

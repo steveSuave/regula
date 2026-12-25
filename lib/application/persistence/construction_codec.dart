@@ -13,6 +13,7 @@ import '../../domain/construction/objects/chart_line.dart';
 import '../../domain/construction/objects/chart_point.dart';
 import '../../domain/construction/objects/circle_center.dart';
 import '../../domain/construction/objects/circle_center_point.dart';
+import '../../domain/construction/objects/circle_segment.dart';
 import '../../domain/construction/objects/circumcenter.dart';
 import '../../domain/construction/objects/compass_circle.dart';
 import '../../domain/construction/objects/cone.dart';
@@ -729,6 +730,8 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
       'RatioApolloniusCircle',
       {'ratio': '$ratio'},
     ),
+    // Before Arc, which it is.
+    CircleSegment() => ('CircleSegment', const {}),
     Arc() => ('Arc', const {}),
     Sector() => ('Sector', const {}),
     Polygon() => ('Polygon', const {}),
@@ -1285,6 +1288,13 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
       attributes: attributes,
     ),
     'Arc' => Arc(
+      id: id,
+      start: point(0),
+      via: point(1),
+      end: point(2),
+      attributes: attributes,
+    ),
+    'CircleSegment' => CircleSegment(
       id: id,
       start: point(0),
       via: point(1),

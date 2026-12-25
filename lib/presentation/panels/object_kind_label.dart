@@ -6,6 +6,7 @@ import '../../domain/construction/objects/area_measurement.dart';
 import '../../domain/construction/objects/bifocal_conic.dart';
 import '../../domain/construction/objects/centroid.dart';
 import '../../domain/construction/objects/circle_center.dart';
+import '../../domain/construction/objects/circle_segment.dart';
 import '../../domain/construction/objects/circumcenter.dart';
 import '../../domain/construction/objects/compass_circle.dart';
 import '../../domain/construction/objects/cone.dart';
@@ -116,6 +117,7 @@ String objectKindLabel(GeoObject object) => switch (object) {
   // "45/2°", never "22.5°".
   FixedAngleLine(:final turn) => 'Line at ${turn * Rational.whole(180)}°',
   GeoLine() => 'Line',
+  CircleSegment() => 'Circle segment',
   Arc() => 'Arc',
   Sector() => 'Sector',
   CompassCircle() => 'Compass circle',

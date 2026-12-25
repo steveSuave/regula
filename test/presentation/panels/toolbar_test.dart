@@ -995,6 +995,9 @@ void main() {
     Future<void> pickCircleItem(String name) async {
       await tester.tap(find.byIcon(Icons.circle_outlined));
       await tester.pumpAndSettle();
+      // The menu is longer than the test window.
+      await tester.ensureVisible(find.text(name));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(name));
       await tester.pumpAndSettle();
     }

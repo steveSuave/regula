@@ -1383,6 +1383,10 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         tools.activate(ThreePointTool(newId: newObjectId, build: buildArc));
       case AppAction.sectorTool:
         tools.activate(ThreePointTool(newId: newObjectId, build: buildSector));
+      case AppAction.circleSegmentTool:
+        tools.activate(
+          ThreePointTool(newId: newObjectId, build: buildCircleSegment),
+        );
       case AppAction.reflectAboutLineTool:
         tools.activate(
           TransformObjectTool.reflectAboutLine(newId: newObjectId),

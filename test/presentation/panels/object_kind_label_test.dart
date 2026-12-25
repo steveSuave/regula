@@ -3,6 +3,7 @@ import 'package:regula/domain/construction/objects/arc.dart';
 import 'package:regula/domain/construction/objects/centroid.dart';
 import 'package:regula/domain/construction/objects/circle_center.dart';
 import 'package:regula/domain/construction/objects/circle_center_point.dart';
+import 'package:regula/domain/construction/objects/circle_segment.dart';
 import 'package:regula/domain/construction/objects/cone.dart';
 import 'package:regula/domain/construction/objects/cylinder.dart';
 import 'package:regula/domain/construction/objects/face_plane.dart';
@@ -130,6 +131,10 @@ void main() {
       'Circle',
     );
     expect(objectKindLabel(Arc(id: 'arc', start: a, via: c, end: b)), 'Arc');
+    expect(
+      objectKindLabel(CircleSegment(id: 'cs', start: a, via: b, end: c)),
+      'Circle segment',
+    );
     expect(
       objectKindLabel(Sector(id: 'sec', center: a, start: b, end: c)),
       'Sector',

@@ -1033,6 +1033,13 @@ Three spikes are scheduled first in their tracks, each killing the biggest unkno
 
 Standing risks: test-suite coupling to old branch orderings (mitigated by the canonical-order compatibility rule; dynamic-behaviour breaks quarantined to Phases 116–117 with STATUS notes); parameterization at infinity (pinned — see §Parameterization: parameters stay real in the affine chart; stereographic parameterization for general conics; hyperbola branches as clamped extents); scope creep from CK/prover/3D (milestone-gated; never started mid-kernel-track).
 
+### A circle segment is an arc that is closed (intent 013; 2026-12-25)
+
+- **`CircleSegment extends Arc`.** The region between a chord and its arc has the arc's carrier, extent, incidence, area and glued points, so it is the arc, and only what closes the outline is its own. The price is that a switch over kinds must ask for it before `Arc`: a site that forgets still compiles, and leaves the outline open.
+- **The chord is an edge, not a carrier**, like a `Sector`'s radii and a `Polygon`'s sides. An `IntersectionPoint` addresses a crossing of two carriers, and a kind has one. Making such edges usable means giving them objects of their own; proposed with intent 013 and dropped for now.
+- **It is filled when created and an image keeps the fill**, because over a circle already drawn an unfilled one looks like a chord.
+- **Past `largeRadiusThreshold` the fill is the disc's visible part cut by the chord**, and the side comes from the sign of the sweep. Three points nearly on a line give an arc under a pixel off its chord, where no sampled point can say which side it is on. The cut is our own arithmetic, not a path boolean (§"A green suite is not evidence about the renderer").
+
 ### A green suite is not evidence about the renderer (Phase 126d)
 
 Web is the compile target, and the VM test harness uses a different `dart:ui` implementation. Phase 126d shipped a defect a user found in a browser with every test passing: `Path.combine(PathOperation.difference, rect, oval)` returns the rect *unbroken* on the web renderer when the oval is entirely contained, and the correct annulus on the VM. So anything whose correctness rests on the rasterizer rather than on our own arithmetic (path booleans, fill rules, blend modes, text metrics) belongs in `test/web/` behind `@TestOn('browser')`, which a plain `flutter test` skips. Better still is a formulation with no platform-dependent step at all (an even-odd fill needs no boolean op), pinned on both.
