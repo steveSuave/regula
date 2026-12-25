@@ -1,0 +1,47 @@
+docs/DECISIONS.md
+  s_296d43c4cacbef::t_aa822df3622d67 986-988
+intent/015-round-sections/plan.md
+  s_296d43c4cacbef::t_607aa564f3ffa0 93-96
+lib/application/persistence/construction_codec.dart
+  s_296d43c4cacbef::t_2701b134782693 43,532,593,756-759,888-894
+lib/domain/construction/objects/line_solid_intersection_point.dart
+  s_296d43c4cacbef::t_23e8ceed029cc5 1-96
+lib/domain/construction/space_incidence.dart
+  s_296d43c4cacbef::t_30d6fb4d504261 9,88-90
+lib/domain/math/round_shape.dart
+  s_296d43c4cacbef::t_5e083391a365b3 67-71,184-324
+lib/domain/tools/intersection_tool.dart
+  s_296d43c4cacbef::t_7ac0a11e4311ef 8,13,15,96-97,100-101,244,252,254-255,257-264,271,290-302,305-316,333-361
+lib/presentation/panels/object_kind_label.dart
+  s_296d43c4cacbef::t_9d444d268135d2 31,88-89
+test/application/persistence/construction_codec_test.dart
+  s_296d43c4cacbef::t_b3541038945cd9 56
+test/domain/construction/objects/line_solid_intersection_point_test.dart
+  s_296d43c4cacbef::t_4240039bddd0d0 1-279
+test/domain/math/round_shape_test.dart
+  s_296d43c4cacbef::t_a2cacb22f59881 286-485
+test/domain/tools/round_solid_tool_test.dart
+  s_296d43c4cacbef::t_9d26452328dccb 21,65,75,442-538
+test/kitchen_sink.dart
+  s_296d43c4cacbef::t_ba2fce50696abc 41,905-966
+test/presentation/panels/object_tree_panel_test.dart
+  s_296d43c4cacbef::t_bf9675e9b49558 12,16-17,678-718
+test/presentation/round_section_flow_test.dart
+  s_296d43c4cacbef::t_19b8d72ed9ff0a 19,22,214-259
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9a895430a582754f09257d282f448d70ae3e5307",
+  "prompts": {},
+  "sessions": {
+    "s_296d43c4cacbef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_296d43c4cacbef",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
