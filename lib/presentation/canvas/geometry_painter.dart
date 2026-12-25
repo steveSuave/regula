@@ -13,6 +13,7 @@ import '../../domain/construction/objects/circle_segment.dart';
 import '../../domain/construction/objects/face_plane.dart';
 import '../../domain/construction/objects/locus.dart';
 import '../../domain/construction/objects/ray.dart';
+import '../../domain/construction/objects/round_section.dart';
 import '../../domain/construction/objects/sector.dart';
 import '../../domain/construction/objects/segment.dart';
 import '../../domain/construction/style_traits.dart';
@@ -23,6 +24,7 @@ import '../../domain/projective/conic_matrix.dart';
 import '../../domain/projective/conic_shape.dart';
 import '../../domain/projective/space/plane_frame.dart';
 import 'canvas_viewport.dart';
+import 'clip_runs.dart';
 import 'curve_ink.dart';
 import 'fit_viewport.dart';
 import 'grid_layout.dart';
@@ -1146,6 +1148,8 @@ class GeometryPainter extends CustomPainter {
           closing: _ArcClosing.radii,
           dashPeriod: dashPeriod,
         );
+      case RoundSection():
+        _drawRoundSection(canvas, size, object, paint, dashPeriod);
       case GeoCircle():
         final circle = object.circle;
         if (circle == null) {
@@ -1681,54 +1685,10 @@ class GeometryPainter extends CustomPainter {
     Size size,
     GeoLocus object,
   ) {
-    final samples = object.samples!;
-    final box = _visibleBox(size, _conicClipMargin);
-    final runs = <List<Vec2>>[];
-    List<Vec2>? run;
-    Vec2? runEnd;
-    var trimmed = false;
-    var hasGap = false;
-    void endRun() {
-      if (run != null) {
-        runs.add(run!);
-      }
-      run = null;
-      runEnd = null;
-    }
-
-    Vec2? previous;
-    for (final sample in samples) {
-      if (sample == null) {
-        endRun();
-        hasGap = true;
-        previous = null;
-        continue;
-      }
-      if (previous == null) {
-        previous = sample;
-        continue;
-      }
-      final from = previous;
-      previous = sample;
-      final piece = _clipSegmentToBox(from, sample, box.min, box.max);
-      if (piece == null) {
-        // Wholly outside: the stroke resumes where the curve comes back.
-        endRun();
-        trimmed = true;
-        continue;
-      }
-      final (start, end) = piece;
-      if (start != from || end != sample) {
-        trimmed = true;
-      }
-      if (run == null || runEnd != start) {
-        endRun();
-        run = [start];
-      }
-      run!.add(end);
-      runEnd = end;
-    }
-    endRun();
+    final (:runs, :trimmed, :hasGap) = clipRuns(
+      object.samples!,
+      _visibleBox(size, _conicClipMargin),
+    );
     final host = object is Locus ? object.driver.curve : null;
     // Only an untrimmed, gapless sweep is a closed loop; a clipped one
     // has ends because the canvas gave it ends, and joining them would
@@ -1742,46 +1702,35 @@ class GeometryPainter extends CustomPainter {
     return (runs: runs, closed: closed);
   }
 
-  /// The part of the segment [a]→[b] inside the box [min]..[max], or null
-  /// when none of it is (Liang–Barsky).
-  ///
-  /// An endpoint the box does not cut is returned **as itself**, not
-  /// recomputed from its parameter, so an unclipped segment survives bit
-  /// for bit. A non-finite endpoint is refused rather than clamped: it
-  /// has no position to clip toward, and it is exactly what must never
-  /// reach a `Path`.
-  static (Vec2, Vec2)? _clipSegmentToBox(Vec2 a, Vec2 b, Vec2 min, Vec2 max) {
-    if (!a.x.isFinite || !a.y.isFinite || !b.x.isFinite || !b.y.isFinite) {
-      return null;
+  /// Paints the edges of a section of a cone or a cylinder (intent 015),
+  /// clipped to the visible box as a locus is: at a deep zoom the outline
+  /// is hundreds of thousands of pixels long, and a dashed one would be
+  /// that many pixels of dashes.
+  void _drawRoundSection(
+    SheetCanvas canvas,
+    Size size,
+    RoundSection object,
+    Paint paint,
+    double dashPeriod,
+  ) {
+    final outline = roundSectionOutline(object.cut!, _flat);
+    final (:runs, :trimmed, hasGap: _) = clipRuns([
+      ...outline,
+      outline.first,
+    ], _visibleBox(size, _conicClipMargin));
+    if (!trimmed) {
+      canvas.drawPath(_loopPath(outline), paint, dashPeriod: dashPeriod);
+      return;
     }
-    final dx = b.x - a.x;
-    final dy = b.y - a.y;
-    var t0 = 0.0;
-    var t1 = 1.0;
-    for (final (p, q) in [
-      (-dx, a.x - min.x),
-      (dx, max.x - a.x),
-      (-dy, a.y - min.y),
-      (dy, max.y - a.y),
-    ]) {
-      if (p == 0) {
-        // Parallel to this edge: in or out for the whole segment.
-        if (q < 0) return null;
-        continue;
+    for (final run in runs) {
+      final from = _flat.worldToScreen(run.first);
+      final path = Path()..moveTo(from.dx, from.dy);
+      for (final point in run.skip(1)) {
+        final to = _flat.worldToScreen(point);
+        path.lineTo(to.dx, to.dy);
       }
-      final r = q / p;
-      if (p < 0) {
-        if (r > t1) return null;
-        if (r > t0) t0 = r;
-      } else {
-        if (r < t0) return null;
-        if (r < t1) t1 = r;
-      }
+      canvas.drawPath(path, paint, dashPeriod: dashPeriod);
     }
-    return (
-      t0 == 0 ? a : Vec2(a.x + t0 * dx, a.y + t0 * dy),
-      t1 == 1 ? b : Vec2(a.x + t1 * dx, a.y + t1 * dy),
-    );
   }
 
   /// Paints a conic with no centre-and-radius form — an ellipse,
@@ -1829,8 +1778,10 @@ class GeometryPainter extends CustomPainter {
 
   /// The closed screen-space outline over a polygon's vertex loop —
   /// shared by the stroke, fill and halo passes.
-  Path _polygonPath(GeoPolygon object) {
-    final vertices = object.polygonVertices!;
+  Path _polygonPath(GeoPolygon object) => _loopPath(object.polygonVertices!);
+
+  /// The closed screen path through [vertices], world points in order.
+  Path _loopPath(List<Vec2> vertices) {
     final first = _flat.worldToScreen(vertices.first);
     final path = Path()..moveTo(first.dx, first.dy);
     for (final vertex in vertices.skip(1)) {
@@ -2149,6 +2100,12 @@ class GeometryPainter extends CustomPainter {
         _fillCircleSegment(canvas, size, object, fill);
       case Arc():
         break;
+      // Its edges are drawn as conics are and it does bound a region.
+      case RoundSection():
+        canvas.drawPath(
+          _loopPath(roundSectionOutline(object.cut!, _flat)),
+          fill,
+        );
       case GeoCircle():
         final circle = object.circle;
         if (circle == null) {

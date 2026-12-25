@@ -2,7 +2,9 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import '../../domain/math/round_shape.dart';
+import '../../domain/math/vec2.dart';
 import '../../domain/math/vec3.dart';
+import '../../domain/projective/space/round_section.dart';
 import 'canvas_viewport.dart';
 import 'hidden_line.dart';
 
@@ -117,6 +119,16 @@ List<(Vec3, Vec3)> outlineGenerators(DiscSolidShape shape, Vec3 view) {
       },
   ];
 }
+
+/// The outline of a section of a cone or a cylinder (intent 015) as a
+/// closed loop of points of its plane, the first not repeated: what is
+/// stroked, filled, measured against and laid out around. [flat] is the
+/// planar frame it is drawn in, and no part of the loop strays from the
+/// true outline by more than a tenth of a pixel there.
+List<Vec2> roundSectionOutline(RoundCut cut, CanvasViewport flat) =>
+    cut.outline(flat.screenToWorldLength(roundSectionFlatnessPx));
+
+const double roundSectionFlatnessPx = 0.1;
 
 /// Points round the rim of the base, or of a cylinder's far end with
 /// [far], evenly spaced from the frame's first axis.

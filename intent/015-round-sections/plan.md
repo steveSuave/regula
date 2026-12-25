@@ -75,3 +75,9 @@ Commits are one a step, or two where a step has a domain and a presentation half
   - **A slide stays on its own arc of two**: the nearest point and the stop at an end are both asked of the arc the point began on.
   - A step to an end is taken from the angle itself and stays on its turn. An end's own number can be a whole turn away, and a traced slide to it would go round through the part that is not there.
   - A text about a section hangs from its centre of mass, which goes smoothly through a change of shape; a mean of the corners would jump.
+- **Step 4, the picture.** `roundSectionOutline` (a tenth of a pixel) is the one polyline of the stroke, the halo, the fill and the screen ink; `RoundCut.farthest` gives exact extents to fit, the patch and the marquee; the label hangs from the centre of mass, with the area's text. 18 domain and view tests by shape and zoom, four pixel cases and a dash case run in the VM and in Chrome, and the golden `round_sections_light`; the other 44 goldens did not move.
+  - **Hidden ink does not step by θ** as the spec had it, but by pieces split until each is a step long. The samples are then even along the edge by construction, and the tip of a sharp hyperbola is one of them. Pieces out of view are dropped before they are split, so the work is bounded at any zoom.
+  - **The stroke is clipped to the view**, as a locus is; its clipper moved out of the painter to `clip_runs.dart` and is shared.
+  - The oracle for the dashes is the outward normal: on a convex solid a point of the side is seen exactly where it faces the viewer. Held at 1e-3 and 1e-6 from the apex too.
+  - The hit test in the plan view asks the cut for its nearest point and not a polyline, since it has no scale to flatten at.
+  - **Frame time**, three sections on 1280×800, unoptimised in the test VM: 0.95 ms with them and 0.48 without; 0.93 and 0.14 at 200 times the zoom. A recompute is 3 µs.

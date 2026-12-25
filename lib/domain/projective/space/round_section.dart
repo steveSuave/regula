@@ -98,6 +98,38 @@ class ConicPiece {
     return pointAt((low + high) / 2);
   }
 
+  /// The point of the piece farthest in [direction]: an end, or where the
+  /// piece turns back, the roots of the derivative's numerator.
+  Vec2 farthest(Vec2 direction) {
+    var best = end.dot(direction) > start.dot(direction) ? end : start;
+    // As `a s² + b s t + c t²` with s = 1 − t.
+    final p = start.dot(direction);
+    final q = control.dot(direction);
+    final r = end.dot(direction);
+    final a = weight * (q - p);
+    final b = r - p;
+    final c = weight * (r - q);
+    final disc = b * b - 4 * a * c;
+    if (disc < 0) {
+      return best;
+    }
+    final h = -(b + (b < 0 ? -1 : 1) * math.sqrt(disc)) / 2;
+    // The two roots t/s, as h/c and a/h, neither losing digits.
+    for (final (t, s) in [(h, c), (a, h)]) {
+      if (s + t == 0) {
+        continue;
+      }
+      final at = t / (s + t);
+      if (at > 0 && at < 1) {
+        final point = pointAt(at);
+        if (point.dot(direction) > best.dot(direction)) {
+          best = point;
+        }
+      }
+    }
+    return best;
+  }
+
   /// The area between the piece and its chord, positive when the piece
   /// turns counter-clockwise.
   double get signedCap =>
@@ -330,6 +362,29 @@ class RoundCut {
     return twice.abs() <= 1e-9 * size * size
         ? origin + mean / points.length.toDouble()
         : origin + moment / (3 * twice);
+  }
+
+  /// The point of the region farthest in [direction], which need not have
+  /// length one: four of them are its box in any frame.
+  Vec2 farthest(Vec2 direction) {
+    var best = edges.first.start;
+    void offer(Vec2 p) {
+      if (p.dot(direction) > best.dot(direction)) {
+        best = p;
+      }
+    }
+
+    for (final edge in edges) {
+      switch (edge) {
+        case CutChord():
+          offer(edge.end);
+        case CutArc(:final pieces):
+          for (final piece in pieces) {
+            offer(piece.farthest(direction));
+          }
+      }
+    }
+    return best;
   }
 
   /// The boundary as one closed loop of points, the first not repeated,

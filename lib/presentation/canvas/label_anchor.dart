@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../../domain/construction/geo_object.dart';
 import '../../domain/construction/objects/arc.dart';
 import '../../domain/construction/objects/ray.dart';
+import '../../domain/construction/objects/round_section.dart';
 import '../../domain/construction/objects/sector.dart';
 import '../../domain/construction/objects/segment.dart';
 import '../../domain/math/vec2.dart';
@@ -18,6 +19,7 @@ import '../../domain/projective/conic_shape.dart';
 ///   stable point an unbounded carrier has);
 /// - circles: the top of the rim; other conics: a deterministic point of
 ///   the curve; arcs and sectors: the middle of the drawn branch;
+/// - sections of a cone or a cylinder: the centre of mass;
 /// - polygons: the vertex average (inside for convex regions, stable
 ///   under drags either way);
 /// - measurements: their anchor — the label *is* the object;
@@ -33,6 +35,9 @@ Vec2 labelAnchor(GeoObject object) => switch (object) {
   GeoLine() => object.line!.pointOnLine,
   Arc() => object.circle!.pointAt(object.startAngle! + object.sweep! / 2),
   Sector() => object.circle!.pointAt(object.startAngle! + object.sweep! / 2),
+  // A region: its middle, which moves smoothly while its shape changes.
+  // A corner has a name of its own as often as not.
+  RoundSection() => object.cut!.centre,
   GeoCircle() => switch (object.circle) {
     final circle? => circle.pointAt(math.pi / 2),
     // A conic with no centre and radius has no "top of the rim"; the

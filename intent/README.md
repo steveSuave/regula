@@ -18,11 +18,11 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 012 | [A construction survives a refresh, and can be sent as a link](012-keep-and-share/intent.md) | built and merged 2026-12-24, both stages; a link through a mail and a chat client, and Safari, still to be looked at; [spec](012-keep-and-share/spec.md), [plan](012-keep-and-share/plan.md) | — |
 | 013 | [A circle segment tool](013-circle-segment/intent.md) | done 2026-12-25 (express); [spec](013-circle-segment/spec.md), [plan](013-circle-segment/plan.md) | — |
 | 014 | [A proof you can follow on the figure](014-readable-prover/intent.md) | accepted 2026-12-25; [spec](014-readable-prover/spec.md) written, **no plan, no code** | 003, 007 |
-| 015 | [A plane cuts a cone and a cylinder](015-round-sections/intent.md) | **in progress** on `intent-015-round-sections`: steps 1 to 3 of 9 done 2026-12-25; [spec](015-round-sections/spec.md), [plan](015-round-sections/plan.md) | 004 |
+| 015 | [A plane cuts a cone and a cylinder](015-round-sections/intent.md) | **in progress** on `intent-015-round-sections`: steps 1 to 4 of 9 done 2026-12-25; [spec](015-round-sections/spec.md), [plan](015-round-sections/plan.md) | 004 |
 
 ## Where the next session starts
 
-**Intent 015 is being built** ([intent](015-round-sections/intent.md), [spec](015-round-sections/spec.md), [plan](015-round-sections/plan.md)): the plane section of a cone and a cylinder, and a line's meet with either. The section exists, is saved and takes glued points, but nothing draws it properly or makes one yet. The next session starts at the plan's step 4, on the branch `intent-015-round-sections`.
+**Intent 015 is being built** ([intent](015-round-sections/intent.md), [spec](015-round-sections/spec.md), [plan](015-round-sections/plan.md)): the plane section of a cone and a cylinder, and a line's meet with either. The section exists, is saved, takes glued points and is drawn, but no tool makes one yet. The next session starts at the plan's step 5, on the branch `intent-015-round-sections`.
 
 **Intent 014 has a spec and no plan** ([intent](014-readable-prover/intent.md), [spec](014-readable-prover/spec.md)): the prover's statements drawn on the figure, a shorter list, and proofs that can be walked. It waits for the user to decide to build it; the first step then is `plan.md`, for approval.
 

@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import '../../domain/construction/geo_object.dart';
+import '../../domain/construction/objects/round_section.dart';
+import '../../domain/math/vec2.dart';
 import '../../domain/math/vec3.dart';
 
 /// How much of a plane is drawn (intent 004, milestone 2).
@@ -70,6 +72,13 @@ List<Vec3>? planePatch(
       continue;
     }
     switch (object) {
+      case RoundSection(:final cut?):
+        for (final axis in [across, up]) {
+          final along = Vec2(axis.dot(frame.u), axis.dot(frame.v));
+          reached
+            ..add(frame.lift(cut.farthest(along)))
+            ..add(frame.lift(cut.farthest(along * -1)));
+        }
       case GeoCircle(:final circle?):
         final centre = frame.lift(circle.center);
         reached

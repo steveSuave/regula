@@ -497,6 +497,32 @@ void main() {
     });
   });
 
+  test('the farthest point in a direction: what a fine walk of the outline '
+      'finds, for every shape', () {
+    final cone = _cone(3, const Vec3(1, 0, 4));
+    final cylinder = _cylinder(3, const Vec3(1, 0, 4));
+    for (final (solid, origin, normal) in [
+      (cone, const Vec3(0, 0, 1), const Vec3(0.3, 0, 1)),
+      (cone, const Vec3(0.5, 0, 0), const Vec3(1, 0.2, 0.3)),
+      (cone, const Vec3(1.001, 0, 4), const Vec3(1, 0, 0)),
+      (cone, const Vec3(1, 0, 4), const Vec3(1, 0, 0)),
+      (cylinder, const Vec3(0.5, 0, 2), const Vec3(0.4, 0, 1)),
+      (cylinder, const Vec3(0.5, 0, 2), const Vec3(3, 0, 1)),
+    ]) {
+      final cut = cutDiscSolid(solid, _plane(origin, normal))!;
+      final outline = cut.outline(1e-7);
+      for (var i = 0; i < 48; i++) {
+        final angle = i * math.pi / 24;
+        final direction = Vec2(math.cos(angle), math.sin(angle)) * 2.5;
+        final most = outline.map(direction.dot).reduce(math.max);
+        final found = cut.farthest(direction);
+        expect(found.dot(direction), closeTo(most, 1e-5));
+        expect(found.dot(direction), greaterThanOrEqualTo(most - 1e-12));
+        expect(outline.map(found.distanceTo).reduce(math.min), lessThan(5e-3));
+      }
+    }
+  });
+
   test('a polyline is within its flatness of the curve, near the apex '
       'too', () {
     final cone = _cone(100, const Vec3(0, 0, 150));

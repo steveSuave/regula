@@ -1195,6 +1195,28 @@ void main() {
     });
   }
 
+  // Intent 015: a cone cut parallel to a line of its side, a parabola
+  // closed by the base, and through its apex, a triangle; a leaning
+  // cylinder cut aslant, an ellipse. Each filled, its edges dashed where
+  // they are behind their own solid.
+  testWidgets('sections of a cone and a cylinder, oblique camera — light', (
+    tester,
+  ) async {
+    final construction = buildRoundSections();
+    await expectSceneGolden(
+      tester,
+      construction: construction,
+      theme: AppTheme.light(),
+      golden: 'round_sections_light',
+      viewport: fittedViewport(
+        construction.objects,
+        canvasSize,
+        rotation: -math.pi / 6,
+        tilt: math.pi / 3,
+      ),
+    );
+  });
+
   // Stage B: what is behind is dashed, curves too. A sphere's equator
   // on its far side; a cube's edges behind the sphere, and inside
   // itself; the sphere's outline where the cube is in front of it; a
