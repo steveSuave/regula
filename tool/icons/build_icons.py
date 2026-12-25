@@ -17,8 +17,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CHROME = os.environ.get(
     'CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
 
-RED, YELLOW, BLUE, CREAM, INK = (
-    '#D13B2E', '#F6BC2E', '#1565C0', '#FBF1DC', '#1B1B1B')
+RULER, SEGMENT, CIRCLE, GROUND, CHORD = (
+    '#B5482F', '#8DBDE0', '#1C6462', '#F7E8D8', '#2A211C')
 CX, CY, R = 256, 226, 160  # the circle, in a 512 box
 RULER_WIDTH = 356
 CHORD_ANGLE = 60  # between the ruler and the chord, in degrees
@@ -34,22 +34,23 @@ def figure(bold, ruler):
     ex, ey = CX + 2 * R * sin(a) * cos(a), ty - 2 * R * sin(a) ** 2
     mx, my = CX + mark * cos(a), ty - mark * sin(a)
     parts = [
-        f'<path fill="{YELLOW}" d="M{CX} {ty}A{R} {R} 0 0 0 {ex:.2f} {ey:.2f}Z"/>',
-        f'<path fill="{BLUE}" d="M{CX} {ty}L{mx:.2f} {my:.2f}'
+        f'<path fill="{SEGMENT}" d="M{CX} {ty}'
+        f'A{R} {R} 0 0 0 {ex:.2f} {ey:.2f}Z"/>',
+        f'<path fill="{CIRCLE}" d="M{CX} {ty}L{mx:.2f} {my:.2f}'
         f'A{mark} {mark} 0 0 0 {CX - mark} {ty}Z"/>',
-        f'<circle cx="{CX}" cy="{CY}" r="{R}" fill="none" stroke="{BLUE}" '
+        f'<circle cx="{CX}" cy="{CY}" r="{R}" fill="none" stroke="{CIRCLE}" '
         f'stroke-width="{stroke}"/>',
-        f'<path d="M{CX} {ty}L{ex:.2f} {ey:.2f}" stroke="{INK}" '
+        f'<path d="M{CX} {ty}L{ex:.2f} {ey:.2f}" stroke="{CHORD}" '
         f'stroke-width="{stroke}" stroke-linecap="round"/>',
         f'<rect x="{CX - RULER_WIDTH / 2:g}" y="{ty}" width="{RULER_WIDTH}" '
-        f'height="{ruler}" rx="6" fill="{RED}"/>',
+        f'height="{ruler}" rx="6" fill="{RULER}"/>',
     ]
     if not bold:
         for i in range(-4, 5):
             length = round(ruler * (.54 if i % 2 == 0 else .33))
             parts.append(
                 f'<rect x="{CX + i * 36 - 4}" y="{ty + ruler - length}" '
-                f'width="8" height="{length + 1}" fill="{CREAM}"/>')
+                f'width="8" height="{length + 1}" fill="{GROUND}"/>')
     lift = 6 + (54 - ruler) / 2
     return f'<g transform="translate(0 {lift:g})">{"".join(parts)}</g>'
 
@@ -62,7 +63,7 @@ def svg(bold=False, ruler=30, corner=112, scale=1.0, crop=0):
         f'<svg xmlns="http://www.w3.org/2000/svg" '
         f'viewBox="{crop} {crop} {side} {side}">'
         f'<rect x="{crop}" y="{crop}" width="{side}" height="{side}" '
-        f'rx="{corner}" fill="{CREAM}"/>'
+        f'rx="{corner}" fill="{GROUND}"/>'
         f'<g transform="translate({shift:g} {shift:g}) scale({scale:g})">'
         f'{figure(bold, ruler)}</g></svg>\n')
 
@@ -82,7 +83,7 @@ def rasterize(source, folder, name):
 
 
 def write(master, path, size, opaque=False):
-    flat = ['-background', CREAM, '-alpha', 'remove', '-alpha', 'off']
+    flat = ['-background', GROUND, '-alpha', 'remove', '-alpha', 'off']
     subprocess.run(
         ['magick', master, '-resize', f'{size}x{size}',
          *(flat if opaque else []), '-strip',
