@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../../domain/construction/geo_object.dart';
 import '../../domain/construction/line_clip.dart';
 import '../../domain/construction/objects/arc.dart';
+import '../../domain/construction/objects/circle_segment.dart';
 import '../../domain/construction/objects/ray.dart';
 import '../../domain/construction/objects/sector.dart';
 import '../../domain/construction/objects/segment.dart';
@@ -268,6 +269,11 @@ class CanvasHitTester {
     GeoPoint() => object.position!.distanceTo(point),
     // An arc measures to its branch of the carrier: on the far branch
     // the nearest visible geometry is an endpoint (cf. segment/ray).
+    // A circle segment's adds the chord.
+    CircleSegment() => math.min(
+      _arcDistance(object, point),
+      _clampedDistance(object.startPosition!, object.endPosition!, point, 1),
+    ),
     Arc() => _arcDistance(object, point),
     // A sector's visible geometry is its wedge outline: the arc branch
     // plus the two straight radius edges.

@@ -5,6 +5,7 @@ import '../math/polygon_math.dart';
 import '../math/vec2.dart';
 import 'geo_object.dart';
 import 'objects/arc.dart';
+import 'objects/circle_segment.dart';
 import 'objects/sector.dart';
 import 'objects/segment.dart';
 import 'text_template.dart';
@@ -117,7 +118,8 @@ double? _distance(Vec2? p, Vec2? q) =>
     (p == null || q == null) ? null : p.distanceTo(q);
 
 /// `LengthMeasurement` semantics: circumference for a full circle, arc
-/// length for an arc, full perimeter (both radii) for a sector.
+/// length for an arc, full perimeter for a sector (both
+/// radii) and for a circle segment (its chord).
 double? _circleLength(GeoCircle curve) {
   final circle = curve.conic?.toCircleEq();
   if (circle == null) {
@@ -125,6 +127,8 @@ double? _circleLength(GeoCircle curve) {
   }
   return switch (curve) {
     Sector(:final sweep?) => 2 * circle.radius + circle.radius * sweep,
+    CircleSegment(:final sweep?) =>
+      circle.radius * (sweep.abs() + 2 * math.sin(sweep.abs() / 2)),
     Arc(:final sweep?) => circle.radius * sweep.abs(),
     Sector() || Arc() => null,
     _ => 2 * math.pi * circle.radius,
@@ -132,7 +136,7 @@ double? _circleLength(GeoCircle curve) {
 }
 
 /// `AreaMeasurement` semantics: disc for a full circle, wedge for a
-/// sector, the chord's circular segment for an arc.
+/// sector, the region the chord cuts off for an arc and a circle segment.
 double? _circleArea(GeoCircle curve) {
   final circle = curve.conic?.toCircleEq();
   if (circle == null) {

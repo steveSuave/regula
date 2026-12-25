@@ -7,10 +7,12 @@ import '../../application/object_ids.dart';
 import '../../application/providers/construction_provider.dart';
 import '../../application/providers/tool_provider.dart';
 import '../../domain/construction/geo_object.dart';
+import '../../domain/construction/object_attributes.dart';
 import '../../domain/construction/objects/apollonius_circle.dart';
 import '../../domain/construction/objects/arc.dart';
 import '../../domain/construction/objects/centroid.dart';
 import '../../domain/construction/objects/circle_center_point.dart';
+import '../../domain/construction/objects/circle_segment.dart';
 import '../../domain/construction/objects/circumcenter.dart';
 import '../../domain/construction/objects/compass_circle.dart';
 import '../../domain/construction/objects/diameter_circle.dart';
@@ -141,6 +143,19 @@ GeoObject buildArc(String id, GeoPoint a, GeoPoint b, GeoPoint c) =>
 GeoObject buildSector(String id, GeoPoint a, GeoPoint b, GeoPoint c) =>
     Sector(id: id, center: a, start: b, end: c);
 
+/// Filled from the start, as a polygon is: over a circle that is already
+/// drawn, an unfilled one would look like a chord and nothing more.
+GeoObject buildCircleSegment(String id, GeoPoint a, GeoPoint b, GeoPoint c) =>
+    CircleSegment(
+      id: id,
+      start: a,
+      via: b,
+      end: c,
+      attributes: const ObjectAttributes(
+        fillAlpha: PolygonTool.defaultFillAlpha,
+      ),
+    );
+
 GeoObject buildApolloniusCircle(
   String id,
   GeoPoint a,
@@ -159,6 +174,7 @@ const _circleBuilders = {
   buildCompassCircle,
   buildArc,
   buildSector,
+  buildCircleSegment,
   buildApolloniusCircle,
 };
 const _twoPointCircleBuilders = {buildCircle, buildDiameterCircle};
@@ -577,6 +593,11 @@ class GeometryToolbar extends ConsumerWidget {
               'Sector (center, rim, then angle)',
               _threePoint(buildSector),
               AppAction.sectorTool,
+            ),
+            (
+              'Circle segment (start, via, end)',
+              _threePoint(buildCircleSegment),
+              AppAction.circleSegmentTool,
             ),
             (
               'Nine-point circle (Euler circle)',

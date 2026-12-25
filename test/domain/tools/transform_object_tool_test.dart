@@ -5,10 +5,12 @@ import 'package:regula/domain/commands/add_object_command.dart';
 import 'package:regula/domain/commands/macro_command.dart';
 import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/geo_object.dart';
+import 'package:regula/domain/construction/object_attributes.dart';
 import 'package:regula/domain/construction/objects/apollonius_circle.dart';
 import 'package:regula/domain/construction/objects/arc.dart';
 import 'package:regula/domain/construction/objects/central_reflection_point.dart';
 import 'package:regula/domain/construction/objects/circle_center_point.dart';
+import 'package:regula/domain/construction/objects/circle_segment.dart';
 import 'package:regula/domain/construction/objects/compass_circle.dart';
 import 'package:regula/domain/construction/objects/diameter_circle.dart';
 import 'package:regula/domain/construction/objects/five_point_conic.dart';
@@ -635,6 +637,38 @@ void main() {
       expect((image.arm1 as RotatedPoint).point, a1);
       expect((image.arm2 as RotatedPoint).point, a2);
       expect(image.angle!.sweep, closeTo(angle.angle!.sweep, 1e-12));
+    });
+
+    test('circle segment: reflects as one, on its own side, with its '
+        'fill', () {
+      final s = FreePoint(id: 's', position: const Vec2(1, 0));
+      final v = FreePoint(id: 'v', position: const Vec2(0, 1));
+      final e = FreePoint(id: 'e', position: const Vec2(-1, 0));
+      final segment = CircleSegment(
+        id: 'seg',
+        start: s,
+        via: v,
+        end: e,
+        attributes: const ObjectAttributes(fillAlpha: 0.4),
+      );
+      final p = FreePoint(id: 'p', position: const Vec2(5, 0));
+      final q = FreePoint(id: 'q', position: const Vec2(5, 1));
+      final mirror = LineThroughTwoPoints(id: 'm', point1: p, point2: q);
+      final construction = Construction();
+      for (final object in [s, v, e, segment, p, q, mirror]) {
+        construction.add(object);
+      }
+
+      final tool = TransformObjectTool.reflectAboutLine(newId: newId);
+      tool.onInput(ToolInput(const Vec2(0, 1), hit: segment));
+      final result = tool.onInput(
+        ToolInput(const Vec2(5, 3), hit: mirror),
+      ) as ToolCommitted;
+      (result.command as MacroCommand).apply(construction);
+      final image = construction.objects.last as CircleSegment;
+      expect(image.circle!.center.closeTo(const Vec2(10, 0)), isTrue);
+      expect(image.sweep, closeTo(-segment.sweep!, 1e-9));
+      expect(image.attributes.fillAlpha, 0.4);
     });
 
     test('sector: rotates fine, but reflect-about-line ignores the tap', () {

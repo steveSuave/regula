@@ -12,6 +12,7 @@ import 'package:regula/domain/construction/geo_object.dart';
 import 'package:regula/domain/construction/objects/arc.dart';
 import 'package:regula/domain/construction/objects/bifocal_conic.dart';
 import 'package:regula/domain/construction/objects/circle_center_point.dart';
+import 'package:regula/domain/construction/objects/circle_segment.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/prism.dart';
 import 'package:regula/domain/construction/objects/sector.dart';
@@ -321,6 +322,21 @@ void main() {
       expectAt(curve.at(0), const Vec3(80, -30, 0));
       expectAt(curve.at(0.5), Vec3(via.position!.x, via.position!.y, 0));
       expectAt(curve.at(1), const Vec3(20, 30, 0));
+    });
+
+    test('a circle segment is its arc and its chord', () {
+      final via = FreePoint(
+        id: 'v',
+        position: Vec2(20 + 60 / math.sqrt2, -30 + 60 / math.sqrt2),
+      );
+      final segment = CircleSegment(id: 's', start: p, via: via, end: q);
+      final curves = _curves(camera, segment)!;
+      expect(curves, hasLength(2));
+      expectAt(curves[0].at(0), const Vec3(80, -30, 0));
+      expectAt(curves[0].at(1), const Vec3(20, 30, 0));
+      expect(curves[1].steps, 1);
+      expectAt(curves[1].at(0), const Vec3(20, 30, 0));
+      expectAt(curves[1].at(1), const Vec3(80, -30, 0));
     });
 
     test('a sector is its two radii and its rim', () {

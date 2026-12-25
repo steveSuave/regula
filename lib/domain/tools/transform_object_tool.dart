@@ -2,11 +2,13 @@ import '../commands/add_object_command.dart';
 import '../commands/command.dart';
 import '../commands/macro_command.dart';
 import '../construction/geo_object.dart';
+import '../construction/object_attributes.dart';
 import '../construction/objects/apollonius_circle.dart';
 import '../construction/objects/arc.dart';
 import '../construction/objects/bifocal_conic.dart';
 import '../construction/objects/central_reflection_point.dart';
 import '../construction/objects/circle_center_point.dart';
+import '../construction/objects/circle_segment.dart';
 import '../construction/objects/compass_circle.dart';
 import '../construction/objects/diameter_circle.dart';
 import '../construction/objects/five_point_conic.dart';
@@ -519,6 +521,15 @@ class TransformObjectTool implements ToolInputPreview {
         focus2: img(c.focus2),
         point: img(c.point),
         difference: c.difference,
+      ),
+      // Before Arc, which it is. The fill comes along: without one the
+      // image on a drawn circle would look like a chord.
+      final CircleSegment s => CircleSegment(
+        id: newId(),
+        start: img(s.start),
+        via: img(s.via),
+        end: img(s.end),
+        attributes: ObjectAttributes(fillAlpha: s.attributes.fillAlpha),
       ),
       final Arc a => Arc(
         id: newId(),

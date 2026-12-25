@@ -4,6 +4,7 @@ import 'dart:ui';
 import '../../domain/construction/geo_object.dart';
 import '../../domain/construction/line_clip.dart';
 import '../../domain/construction/objects/arc.dart';
+import '../../domain/construction/objects/circle_segment.dart';
 import '../../domain/construction/objects/ray.dart';
 import '../../domain/construction/objects/sector.dart';
 import '../../domain/construction/objects/segment.dart';
@@ -354,7 +355,16 @@ ScreenInk screenInkOf(
         }
       }
     case Arc():
-      chords(_branchPoints(flat, object, object.startAngle!, object.sweep!));
+      final points = _branchPoints(
+        flat,
+        object,
+        object.startAngle!,
+        object.sweep!,
+      );
+      chords(points);
+      if (object is CircleSegment) {
+        capsule(points.last, points.first);
+      }
     case Sector():
       final points = _branchPoints(
         flat,

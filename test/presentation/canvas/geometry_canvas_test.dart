@@ -25,6 +25,7 @@ import 'package:regula/domain/construction/objects/arc.dart';
 import 'package:regula/domain/construction/objects/bifocal_conic.dart';
 import 'package:regula/domain/construction/objects/chart_point.dart';
 import 'package:regula/domain/construction/objects/circle_center_point.dart';
+import 'package:regula/domain/construction/objects/circle_segment.dart';
 import 'package:regula/domain/construction/objects/compass_circle.dart';
 import 'package:regula/domain/construction/objects/cone.dart';
 import 'package:regula/domain/construction/objects/cylinder.dart';
@@ -953,6 +954,40 @@ void main() {
       isTrue,
       reason: 'the drawn branch passes the via point',
     );
+
+    await tester.tap(find.byIcon(Icons.undo));
+    await tester.pump();
+    expect(objectCount(), 0);
+  });
+
+  testWidgets('circle segment via the circles menu: the middle tap picks the '
+      'side, and it starts filled', (tester) async {
+    await pumpEditor(tester);
+    final origin = tester.getTopLeft(find.byType(GeometryCanvas));
+
+    await tester.tap(find.byIcon(Icons.circle_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Circle segment'));
+    await tester.pumpAndSettle();
+
+    for (final tap in const [
+      Offset(300, 200),
+      Offset(200, 100),
+      Offset(100, 200),
+    ]) {
+      await tester.tapAt(origin + tap);
+      await tester.pump();
+    }
+    expect(objectCount(), 4, reason: '3 free points + the region');
+    final segment = container
+        .read(constructionProvider)
+        .construction
+        .objects
+        .whereType<CircleSegment>()
+        .single;
+    expect(segment.circle!.radius, closeTo(100, 1e-9));
+    expect(segment.sweep, closeTo(math.pi, 1e-9));
+    expect(segment.attributes.fillAlpha, 0.25);
 
     await tester.tap(find.byIcon(Icons.undo));
     await tester.pump();

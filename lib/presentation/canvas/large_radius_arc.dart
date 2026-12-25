@@ -114,16 +114,97 @@ void addSampledArc(
   double end, {
   bool startWithMove = true,
 }) {
-  final span = end - start;
-  final chord = math.sqrt(8 * radius * maxSagitta);
-  final segments = (span * radius / chord).ceil().clamp(2, maxArcSegments);
-  for (var i = 0; i <= segments; i++) {
-    final angle = start + span * i / segments;
-    final point = center + Offset(math.cos(angle), math.sin(angle)) * radius;
-    if (i == 0 && startWithMove) {
+  var first = startWithMove;
+  for (final point in sampledArc(center, radius, start, end)) {
+    if (first) {
       path.moveTo(point.dx, point.dy);
+      first = false;
     } else {
       path.lineTo(point.dx, point.dy);
     }
   }
+}
+
+/// The points [addSampledArc] walks.
+List<Offset> sampledArc(
+  Offset center,
+  double radius,
+  double start,
+  double end,
+) {
+  final span = end - start;
+  final chord = math.sqrt(8 * radius * maxSagitta);
+  final segments = (span * radius / chord).ceil().clamp(2, maxArcSegments);
+  return [
+    for (var i = 0; i <= segments; i++)
+      center +
+          Offset(
+                math.cos(start + span * i / segments),
+                math.sin(start + span * i / segments),
+              ) *
+              radius,
+  ];
+}
+
+/// A convex polygon that covers exactly the disc's pixels within [frame]:
+/// the frame itself when it sits inside the disc, empty when it sits
+/// outside, otherwise the pie slice over the visible window (every point
+/// of the frame lies inside the tangent cone the window comes from).
+List<Offset> visibleDiscPolygon({
+  required Offset center,
+  required double radius,
+  required Rect frame,
+  required double margin,
+}) {
+  final window = visibleAngularWindowIn(
+    center: center,
+    radius: radius,
+    frame: frame,
+    margin: margin,
+  );
+  if (window == null) {
+    return radius > (frame.center - center).distance
+        ? [frame.topLeft, frame.topRight, frame.bottomRight, frame.bottomLeft]
+        : const [];
+  }
+  if (window.halfWidth >= math.pi - 1e-9) {
+    return sampledArc(center, radius, 0, 2 * math.pi);
+  }
+  return [
+    ...sampledArc(
+      center,
+      radius,
+      window.center - window.halfWidth,
+      window.center + window.halfWidth,
+    ),
+    center,
+  ];
+}
+
+/// The part of the convex [polygon] on one side of the line through [a]
+/// and [b]: where the cross product of `b - a` with the way from [a] to
+/// the point has the sign of [side]. Empty when nothing is there.
+List<Offset> clipToSide(
+  List<Offset> polygon,
+  Offset a,
+  Offset b, {
+  required double side,
+}) {
+  final along = b - a;
+  double height(Offset p) =>
+      (along.dx * (p.dy - a.dy) - along.dy * (p.dx - a.dx)) * side.sign;
+  final kept = <Offset>[];
+  for (var i = 0; i < polygon.length; i++) {
+    final p = polygon[i];
+    final q = polygon[(i + 1) % polygon.length];
+    final hp = height(p);
+    final hq = height(q);
+    if (hp >= 0) {
+      kept.add(p);
+    }
+    if ((hp > 0 && hq < 0) || (hp < 0 && hq > 0)) {
+      kept.add(Offset.lerp(p, q, hp / (hp - hq))!);
+    }
+  }
+  return kept;
 }

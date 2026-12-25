@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import '../../domain/construction/geo_object.dart';
 import '../../domain/construction/objects/arc.dart';
+import '../../domain/construction/objects/circle_segment.dart';
 import '../../domain/construction/objects/sector.dart';
 import '../../domain/math/circle_eq.dart';
 import '../../domain/math/round_shape.dart';
@@ -189,7 +190,14 @@ List<InkCurve>? curveInkOf(
       if (tooLarge(circle)) {
         return null;
       }
-      return [arc(circle, object.startAngle!, object.sweep!)];
+      return [
+        arc(circle, object.startAngle!, object.sweep!),
+        if (object is CircleSegment)
+          through([
+            flat.worldToScreen(object.endPosition!),
+            flat.worldToScreen(object.startPosition!),
+          ]),
+      ];
     case Sector():
       final circle = object.circle!;
       if (tooLarge(circle)) {
