@@ -12,7 +12,8 @@ import '../../domain/tools/attribute_session.dart';
 /// [step], and, with an [offLabel], "off" below [min].
 ///
 /// The steps are finer than the eye reads. They exist so that two
-/// objects can be given the same value.
+/// objects can be given the same value. A [StyleRange.count] is the
+/// exception: its steps are the values, and the track marks each one.
 class StyleRange {
   const StyleRange({
     required this.min,
@@ -20,7 +21,13 @@ class StyleRange {
     required this.step,
     this.unit = 'px',
     this.offLabel,
-  });
+  }) : isCount = false;
+
+  /// Whole numbers from [min] to [max], each a stop on the track.
+  const StyleRange.count({required this.min, required this.max, this.offLabel})
+    : step = 1,
+      unit = '',
+      isCount = true;
 
   final double min;
   final double max;
@@ -30,9 +37,21 @@ class StyleRange {
   /// What the far left is called, or null when the style has no off.
   final String? offLabel;
 
+  /// Whether the values are counted and not measured.
+  final bool isCount;
+
   /// Where the track starts: with an off, some room below [min], so that
-  /// off is a stretch to slide into and not a single pixel.
-  double get trackMin => offLabel == null ? min : min - (max - min) * 0.08;
+  /// off is a stretch to slide into and not a single pixel. A count's off
+  /// is a stop like the others, one step below [min].
+  double get trackMin => offLabel == null
+      ? min
+      : isCount
+      ? min - step
+      : min - (max - min) * 0.08;
+
+  /// The number of gaps between a count's stops; null for a measure, whose
+  /// track is unmarked.
+  int? get divisions => isCount ? ((max - trackMin) / step).round() : null;
 
   /// Where the thumb stands for [value], null being off. A stored value
   /// outside the range stands at the nearest end.
@@ -67,12 +86,12 @@ class StyleRange {
       return offLabel ?? '';
     }
     final digits = value.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
-    return '$digits $unit';
+    return unit.isEmpty ? digits : '$digits $unit';
   }
 }
 
-/// One size over (a slice of) the selection, as a labelled slider with
-/// its number (intent 008).
+/// One size or count over (a slice of) the selection, as a labelled
+/// slider with its number (intent 008).
 ///
 /// The figure follows the thumb, and one slide is one command: the
 /// gesture runs in an `AttributeSession`. The session opens on the first
@@ -210,17 +229,26 @@ class _StyleSliderState extends ConsumerState<StyleSlider> {
           onPointerDown: (_) => _pointerDown = true,
           onPointerUp: (_) => _pointerDown = false,
           onPointerCancel: (_) => _pointerDown = false,
-          child: Slider(
-            min: range.trackMin,
-            max: range.max,
-            value: range.positionOf(value),
-            allowedInteraction: SliderInteraction.slideOnly,
-            semanticFormatterCallback: (position) =>
-                '${widget.label} ${range.format(range.valueAt(position))}',
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            onChangeStart: _start,
-            onChanged: _change,
-            onChangeEnd: (_) => _end(),
+          child: SliderTheme(
+            // The stock stops are a pixel wide and all but invisible.
+            data: SliderTheme.of(context).copyWith(
+              tickMarkShape: const RoundSliderTickMarkShape(tickMarkRadius: 3),
+              activeTickMarkColor: theme.colorScheme.primary,
+              inactiveTickMarkColor: theme.colorScheme.onSurfaceVariant,
+            ),
+            child: Slider(
+              min: range.trackMin,
+              max: range.max,
+              divisions: range.divisions,
+              value: range.positionOf(value),
+              allowedInteraction: SliderInteraction.slideOnly,
+              semanticFormatterCallback: (position) =>
+                  '${widget.label} ${range.format(range.valueAt(position))}',
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              onChangeStart: _start,
+              onChanged: _change,
+              onChangeEnd: (_) => _end(),
+            ),
           ),
         ),
       ],

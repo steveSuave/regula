@@ -29,7 +29,7 @@ abstract class ObjectAttributes with _$ObjectAttributes {
     /// while the name is hidden. Meaningless for kinds without a value.
     @Default(false) bool showValue,
 
-    /// Decimal digits (0–5) for the value part of a label — a
+    /// Decimal digits (0–10) for the value part of a label — a
     /// measurement's value, a segment's shown length, an angle's
     /// degrees, a text's `{…}` slots. Null = the kind default: 2 for
     /// lengths, areas, and text slots, 1 for angles (the pre-Phase-72
@@ -60,7 +60,7 @@ abstract class ObjectAttributes with _$ObjectAttributes {
     /// it does not scale with zoom.
     @Default(0.0) double dashPeriod,
 
-    /// Number of equal-length tick marks (0–3) drawn as short strokes
+    /// Number of equal-length tick marks (0–4) drawn as short strokes
     /// perpendicular to the segment at its midpoint — the classic
     /// congruence notation. Like stroke widths, tick geometry is in
     /// logical pixels and does not scale with zoom. Segments only;

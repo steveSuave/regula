@@ -428,7 +428,7 @@ void main() {
     await tester.pump();
 
     await slideStyle(tester, 'stroke-width', toTheEnd);
-    expect(s.attributes.strokeWidth, 12.0);
+    expect(s.attributes.strokeWidth, 8.0);
     expect(
       a.attributes.strokeWidth,
       2.0,
@@ -460,14 +460,14 @@ void main() {
     final dashStyle = find.byKey(const ValueKey('dash-style'));
     expect(dashStyle, findsOneWidget);
     await slideStyle(tester, 'dash-style', toTheEnd);
-    expect(s.attributes.dashPeriod, 32.0);
+    expect(s.attributes.dashPeriod, 64.0);
 
     await tester.tap(find.byIcon(Icons.undo));
     await tester.pump();
     expect(s.attributes.dashPeriod, 0.0);
   });
 
-  testWidgets('equal-marks selector: segments only, one command per tap, '
+  testWidgets('equal-marks slider: segments only, one command per slide, '
       'undo restores no marks', (tester) async {
     await pumpEditor(tester);
     final a = addPoint('a', Vec2.zero);
@@ -491,9 +491,8 @@ void main() {
     final tickMarks = find.byKey(const ValueKey('tick-marks'));
     expect(tickMarks, findsOneWidget);
 
-    await tester.tap(find.descendant(of: tickMarks, matching: find.text('2')));
-    await tester.pump();
-    expect(s.attributes.tickMarks, 2);
+    await slideStyle(tester, 'tick-marks', toTheEnd);
+    expect(s.attributes.tickMarks, 4);
     expect(
       line.attributes.tickMarks,
       0,
@@ -582,15 +581,7 @@ void main() {
 
     container.read(selectionProvider.notifier).selectMany(['a', 's', 'l']);
     await tester.pump();
-    final extent = find.byKey(const ValueKey('line-extent'));
-    await tester.scrollUntilVisible(
-      extent,
-      100,
-      scrollable: find.descendant(
-        of: find.byType(AttributesInspector),
-        matching: find.byType(Scrollable),
-      ),
-    );
+    final extent = await styleRow(tester, 'line-extent');
 
     await tester.tap(find.descendant(of: extent, matching: find.text('P')));
     await tester.pump();

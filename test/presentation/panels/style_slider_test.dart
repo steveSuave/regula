@@ -7,6 +7,7 @@ import 'package:regula/application/providers/command_stack_provider.dart';
 import 'package:regula/application/providers/construction_provider.dart';
 import 'package:regula/application/providers/selection_provider.dart';
 import 'package:regula/domain/construction/object_attributes.dart';
+import 'package:regula/domain/construction/objects/expression_text.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/polygon.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
@@ -22,13 +23,13 @@ import '../../wide_window.dart';
 
 void main() {
   group('StyleRange', () {
-    const plain = StyleRange(min: 0.5, max: 12, step: 0.1);
-    const dash = StyleRange(min: 4, max: 32, step: 0.5, offLabel: 'Solid');
+    const plain = StyleRange(min: 0.5, max: 8, step: 0.1);
+    const dash = StyleRange(min: 4, max: 64, step: 0.5, offLabel: 'Solid');
 
     test('values are clean multiples of the step', () {
       expect(plain.valueAt(2.3049), 2.3);
       expect(plain.valueAt(0.5), 0.5);
-      expect(plain.valueAt(12), 12);
+      expect(plain.valueAt(8), 8);
       expect(dash.valueAt(7.8), 8);
     });
 
@@ -45,7 +46,7 @@ void main() {
       expect(dash.stepFrom(null, up: false), isNull);
       expect(dash.stepFrom(8, up: true), 8.5);
       expect(plain.stepFrom(0.5, up: false), 0.5);
-      expect(plain.stepFrom(12, up: true), 12);
+      expect(plain.stepFrom(8, up: true), 8);
     });
 
     test('numbers read without trailing zeros', () {
@@ -53,6 +54,23 @@ void main() {
       expect(plain.format(10), '10 px');
       expect(plain.format(2.5), '2.5 px');
       expect(dash.format(null), 'Solid');
+    });
+
+    test('a count stops at every whole number, off being one of them', () {
+      const marks = StyleRange.count(min: 1, max: 4, offLabel: 'None');
+      const digits = StyleRange.count(min: 0, max: 10);
+      expect(marks.divisions, 4);
+      expect(marks.trackMin, 0);
+      expect(
+        [for (var i = 0.0; i <= 4; i++) marks.valueAt(i)],
+        [null, 1, 2, 3, 4],
+      );
+      expect(marks.stepFrom(1, up: false), isNull);
+      expect(digits.divisions, 10);
+      expect(digits.valueAt(0), 0);
+      expect(digits.format(0), '0');
+      expect(digits.format(10), '10');
+      expect(plain.divisions, isNull);
     });
   });
 
@@ -120,7 +138,7 @@ void main() {
       expect(seen.length, greaterThan(5), reason: 'continuous, not presets');
       await gesture.up();
       await tester.pump();
-      expect(s.attributes.strokeWidth, greaterThan(4));
+      expect(s.attributes.strokeWidth, greaterThan(3));
 
       container.read(commandStackProvider.notifier).undo();
       await tester.pump();
@@ -183,7 +201,7 @@ void main() {
         findsOneWidget,
       );
       await slideStyle(tester, 'dash-style', toTheEnd);
-      expect(s.attributes.dashPeriod, 32);
+      expect(s.attributes.dashPeriod, 64);
     });
 
     testWidgets('a plane shows its own tint, and None is stored as 0; a '
@@ -213,6 +231,62 @@ void main() {
       expect(polygon.attributes.fillAlpha, isNull);
       container.read(commandStackProvider.notifier).undo();
       expect(polygon.attributes.fillAlpha, 0.35);
+    });
+
+    testWidgets('equal marks go through every count and back to None', (
+      tester,
+    ) async {
+      await pumpEditor(tester);
+      container.read(selectionProvider.notifier).select('s');
+      await openPanel(tester);
+      final row = await styleRow(tester, 'tick-marks');
+      expect(numberIn(row, 'None'), findsOneWidget);
+      final slider = find.descendant(of: row, matching: find.byType(Slider));
+      final gesture = await tester.startGesture(tester.getCenter(slider));
+      final seen = <int>{};
+      for (var i = 0; i < 60; i++) {
+        await gesture.moveBy(const Offset(6, 0));
+        await tester.pump();
+        seen.add(s.attributes.tickMarks);
+      }
+      await gesture.up();
+      await tester.pump();
+      expect(seen, {0, 1, 2, 3, 4});
+      expect(numberIn(row, '4'), findsOneWidget);
+      await slideStyle(tester, 'tick-marks', -toTheEnd);
+      expect(s.attributes.tickMarks, 0);
+      container.read(commandStackProvider.notifier).undo();
+      expect(s.attributes.tickMarks, 4);
+    });
+
+    testWidgets('decimals start at the kind\'s own count, and a text follows '
+        'the slide', (tester) async {
+      await pumpEditor(tester);
+      final text = ExpressionText(
+        id: 't',
+        content: '{1/3}',
+        anchor: Vec2.zero,
+        references: const [],
+      );
+      container.read(constructionProvider).construction.add(text);
+      container.read(selectionProvider.notifier).selectMany(['s', 't']);
+      await openPanel(tester);
+      final row = await styleRow(tester, 'value-decimals');
+      expect(numberIn(row, '2'), findsOneWidget);
+      expect(text.renderedText, '0.33');
+
+      await slideStyle(tester, 'value-decimals', toTheEnd);
+      expect(s.attributes.valueDecimals, 10);
+      expect(text.renderedText, '0.3333333333');
+      await slideStyle(tester, 'value-decimals', -toTheEnd);
+      expect(s.attributes.valueDecimals, 0);
+      expect(text.renderedText, '0');
+
+      container.read(commandStackProvider.notifier)
+        ..undo()
+        ..undo();
+      expect(s.attributes.valueDecimals, isNull);
+      expect(text.renderedText, '0.33');
     });
 
     testWidgets('an arrow key is one step and one command', (tester) async {

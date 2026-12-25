@@ -43,9 +43,9 @@ import 'style_slider.dart';
 /// un-hiding until the object tree panel lands.
 ///
 /// Every edit is one [ChangeAttributesCommand] on the shared stack, so
-/// attribute changes undo exactly like geometry changes. Sizes and fill
-/// are sliders ([StyleSlider]), whose whole slide is one command; counts
-/// and modes stay buttons. Deletion is
+/// attribute changes undo exactly like geometry changes. Sizes, fill and
+/// counts are sliders ([StyleSlider]), whose whole slide is one command;
+/// the extent, a mode, stays buttons. Deletion is
 /// deliberately *not* here (Phase 41): it isn't styling, and compact
 /// mode hid the old button behind the palette icon — the app-bar
 /// delete button and the Del/Backspace shortcut are the delete paths.
@@ -230,24 +230,21 @@ class AttributesInspector extends ConsumerWidget {
                   ),
                 if (valued.isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  _PresetSelector(
+                  StyleSlider(
                     key: const ValueKey('value-decimals'),
                     label: 'Decimals',
-                    presets: _decimalsPresets,
-                    values: [
-                      for (final object in valued)
+                    range: _decimalsRange,
+                    objects: valued,
+                    // The effective count, so a fresh length shows 2 and a
+                    // fresh angle 1 until one is chosen.
+                    read: (object) =>
                         (object.attributes.valueDecimals ??
                                 (object is GeoAngle
                                     ? defaultAngleDecimals
                                     : defaultLengthDecimals))
                             .toDouble(),
-                    ],
-                    onChanged: (count) => _setForAll(
-                      ref,
-                      valued,
-                      (attributes) =>
-                          attributes.copyWith(valueDecimals: count.toInt()),
-                    ),
+                    write: (_, attributes, value) =>
+                        attributes.copyWith(valueDecimals: value!.toInt()),
                   ),
                 ],
                 const SizedBox(height: 8),
@@ -289,20 +286,16 @@ class AttributesInspector extends ConsumerWidget {
                 ],
                 if (tickables.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  _PresetSelector(
+                  StyleSlider(
                     key: const ValueKey('tick-marks'),
                     label: 'Equal marks',
-                    presets: _tickPresets,
-                    values: [
-                      for (final object in tickables)
-                        object.attributes.tickMarks.toDouble(),
-                    ],
-                    onChanged: (count) => _setForAll(
-                      ref,
-                      tickables,
-                      (attributes) =>
-                          attributes.copyWith(tickMarks: count.toInt()),
-                    ),
+                    range: _tickRange,
+                    objects: tickables,
+                    read: (object) => object.attributes.tickMarks > 0
+                        ? object.attributes.tickMarks.toDouble()
+                        : null,
+                    write: (_, attributes, value) =>
+                        attributes.copyWith(tickMarks: value?.toInt() ?? 0),
                   ),
                 ],
                 if (clippables.isNotEmpty) ...[
@@ -530,8 +523,11 @@ class _AttributeToggle extends StatelessWidget {
 
 /// What each slider offers. Off, where there is one, is the far left:
 /// a dash period of 0 is a solid line, and no fill is no fill.
-const _strokeRange = StyleRange(min: 0.5, max: 12, step: 0.1);
-const _dashRange = StyleRange(min: 4, max: 32, step: 0.5, offLabel: 'Solid');
+///
+/// Strokes start at 0.5: under a device pixel a line gets fainter and not
+/// thinner, and at 0.2 it is 15 % ink on a 1x screen.
+const _strokeRange = StyleRange(min: 0.5, max: 8, step: 0.1);
+const _dashRange = StyleRange(min: 4, max: 64, step: 0.5, offLabel: 'Solid');
 const _pointRange = StyleRange(min: 1, max: 16, step: 0.1);
 const _labelRange = StyleRange(min: 6, max: 48, step: 0.5);
 const _markerRange = StyleRange(
@@ -547,20 +543,14 @@ const _fillRange = StyleRange(
   offLabel: 'None',
 );
 
-/// The equal-mark tick-count presets (`ObjectAttributes.tickMarks`,
-/// carried as doubles for [_PresetSelector]). Labels are single
-/// characters, the word being in the tooltip: full words overflow the
-/// 280-px panel (Phase 25).
-const _tickPresets = <(String, String, double)>[
-  ('–', 'None', 0),
-  ('1', 'One tick', 1),
-  ('2', 'Two ticks', 2),
-  ('3', 'Three ticks', 3),
-];
+/// `ObjectAttributes.tickMarks`, 0 being None.
+const _tickRange = StyleRange.count(min: 1, max: 4, offLabel: 'None');
+
+/// `ObjectAttributes.valueDecimals`.
+const _decimalsRange = StyleRange.count(min: 0, max: 10);
 
 /// The Phase 44 line-extent presets (`ObjectAttributes.lineClip`, carried
-/// as doubles for [_PresetSelector]), same single-letter convention as
-/// [_tickPresets] with the full wording in the tooltip. The 'D' segment
+/// as doubles for [_PresetSelector]). The 'D' segment
 /// is offered only while a `LineThroughTwoPoints` is selected; on other
 /// kinds mode 1 draws infinite (see `lineClipSpan`).
 const _extentPresets = <(String, String, double)>[
@@ -569,20 +559,7 @@ const _extentPresets = <(String, String, double)>[
   ('P', 'Span of the incident points', 2),
 ];
 
-/// The value-decimals presets (`ObjectAttributes.valueDecimals`, carried
-/// as doubles for [_PresetSelector]). The row shows each object's
-/// *effective* count, so a fresh length highlights 2 and a fresh angle 1
-/// (the kind defaults) until an explicit choice is made.
-const _decimalsPresets = <(String, String, double)>[
-  ('0', 'No decimals', 0),
-  ('1', '1 decimal', 1),
-  ('2', '2 decimals', 2),
-  ('3', '3 decimals', 3),
-  ('4', '4 decimals', 4),
-  ('5', '5 decimals', 5),
-];
-
-/// A labelled-segment preset row, for counts and modes: each tap is
+/// A labelled-segment preset row, for modes: each tap is
 /// exactly one command. Single-character segment labels with the full
 /// word in the tooltip (full words overflow the 280-px panel).
 ///
