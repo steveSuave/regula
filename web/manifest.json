@@ -3,7 +3,7 @@
     "short_name": "regula",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#FBF1DC",
+    "background_color": "#F7E8D8",
     "theme_color": "#1565C0",
     "description": "Dynamic geometry: points, lines, circles, conics and solids that stay true as you drag.",
     "orientation": "portrait-primary",
