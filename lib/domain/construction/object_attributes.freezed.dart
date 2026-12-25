@@ -22,7 +22,7 @@ mixin _$ObjectAttributes {
 /// length, an angle's degrees). Independent of [labelVisible], which
 /// governs only the *name* part: a value-showing label paints even
 /// while the name is hidden. Meaningless for kinds without a value.
- bool get showValue;/// Decimal digits (0–5) for the value part of a label — a
+ bool get showValue;/// Decimal digits (0–10) for the value part of a label — a
 /// measurement's value, a segment's shown length, an angle's
 /// degrees, a text's `{…}` slots. Null = the kind default: 2 for
 /// lengths, areas, and text slots, 1 for angles (the pre-Phase-72
@@ -42,7 +42,7 @@ mixin _$ObjectAttributes {
  double get strokeWidth;/// Dash period in logical pixels for stroked kinds: 0 = solid,
 /// > 0 = dashed with dash = gap = period / 2. Like stroke widths,
 /// it does not scale with zoom.
- double get dashPeriod;/// Number of equal-length tick marks (0–3) drawn as short strokes
+ double get dashPeriod;/// Number of equal-length tick marks (0–4) drawn as short strokes
 /// perpendicular to the segment at its midpoint — the classic
 /// congruence notation. Like stroke widths, tick geometry is in
 /// logical pixels and does not scale with zoom. Segments only;
@@ -290,7 +290,7 @@ class _ObjectAttributes implements ObjectAttributes {
 /// governs only the *name* part: a value-showing label paints even
 /// while the name is hidden. Meaningless for kinds without a value.
 @override@JsonKey() final  bool showValue;
-/// Decimal digits (0–5) for the value part of a label — a
+/// Decimal digits (0–10) for the value part of a label — a
 /// measurement's value, a segment's shown length, an angle's
 /// degrees, a text's `{…}` slots. Null = the kind default: 2 for
 /// lengths, areas, and text slots, 1 for angles (the pre-Phase-72
@@ -316,7 +316,7 @@ class _ObjectAttributes implements ObjectAttributes {
 /// > 0 = dashed with dash = gap = period / 2. Like stroke widths,
 /// it does not scale with zoom.
 @override@JsonKey() final  double dashPeriod;
-/// Number of equal-length tick marks (0–3) drawn as short strokes
+/// Number of equal-length tick marks (0–4) drawn as short strokes
 /// perpendicular to the segment at its midpoint — the classic
 /// congruence notation. Like stroke widths, tick geometry is in
 /// logical pixels and does not scale with zoom. Segments only;

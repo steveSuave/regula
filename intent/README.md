@@ -19,6 +19,7 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 013 | [A circle segment tool](013-circle-segment/intent.md) | done 2026-12-25 (express); [spec](013-circle-segment/spec.md), [plan](013-circle-segment/plan.md) | — |
 | 014 | [A proof you can follow on the figure](014-readable-prover/intent.md) | accepted 2026-12-25; [spec](014-readable-prover/spec.md) written, **no plan, no code** | 003, 007 |
 | 015 | [A plane cuts a cone and a cylinder](015-round-sections/intent.md) | done 2026-12-25, both stages; [spec](015-round-sections/spec.md), [plan](015-round-sections/plan.md) | 004 |
+| 016 | [The style sliders' ranges, and counts on sliders](016-palette-ranges/intent.md) | done 2026-12-25 (express); [spec](016-palette-ranges/spec.md), [plan](016-palette-ranges/plan.md) | 008 |
 
 ## Where the next session starts
 
