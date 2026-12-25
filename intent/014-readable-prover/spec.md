@@ -1,6 +1,6 @@
 # Spec: a proof you can follow on the figure
 
-Written 2026-12-25 from [intent](intent.md) · Status: written; the plan is not, and no code exists
+Written 2026-12-25 from [intent](intent.md) · Status: written, amended the same day (what counts as obvious); the plan is not written, and no code exists
 
 ## What was measured first
 
@@ -8,13 +8,17 @@ The prover was run on the fixtures at the provider's budget of 30 000 applicatio
 
 | Question | Answer |
 |---|---|
-| Derived facts on seven fixtures, and how many are obvious or repeated | 217; 73 trivial today, 10 restate a midpoint, 30 repeat a fact about the same lines, 104 left |
+| Derived facts on seven fixtures, and how many are obvious or repeated | 217; 127 folded by requirements 6 and 7, 90 left |
+| What the 127 are | 73 trivial today; 33 a given said through other points of the same lines; 14 collinear by the givens; 5 equal lengths one tool states; 2 repeats of another derived fact |
+| Derived collinearities that say something new | 0 of 14, and only 5 of them restate a midpoint |
 | Listed equal-angles facts whose three-point sentence is false by size today | 13 of 69 |
 | Of those, how many have another spelling of the same fact that is true by size | 7 |
 | The other 6 | every spelling names two angles that add up to 180° |
-| Steps in the proofs of all 144 non-trivial facts that say nothing new | 102 of 354: 84 restate a midpoint, 18 are trivial |
+| Steps before the goal, in the proofs of the 90, that say nothing new by the same rule | 48 of 83 |
 
-So the falsehood the intent warns about is there now, in words, and drawing arcs would make it plain. It has an exact cure: see "Angles" below.
+So the falsehood the intent warns about, two "equal" angles of different size, is there now, in words, and drawing arcs would make it plain. It has an exact cure: see "Angles" below.
+
+Figures of one tool each, 27 of them, show where the obvious facts come from. A midpoint, a central reflection and a ratio of exactly ½ give equal halves, and the first two a collinearity. A harmonic conjugate gives two collinearities, and a circumcenter its third pair of equal radii. Equal radii or distances of any tool give base angles. The others tried give nothing alone: what they state is given, and givens are not listed. More appear when tools share lines.
 
 ## Requirements
 
@@ -45,8 +49,14 @@ So the falsehood the intent warns about is there now, in words, and drawing arcs
 
 ### Stage 2: the list
 
-6. **Obvious facts are folded.** A fact is obvious when `CarrierIndex.isTrivial` says so today, or when it is the `coll(m,a,b)` or `cong(m,a,m,b)` of a midpoint `midp(m,a,b)` that is *given*. This is decided by what the fact says, not by which rule reached it first.
-7. **A relation between the same lines is listed once.** Two `para`, `perp` or `eqangle` facts whose lines are the same, by the run's carriers, are repeats. The row shown is the one whose proof has the fewest steps, the earlier on a tie.
+6. **Obvious facts are folded.** A fact is obvious when it only restates what the tools were told, with no theorem used:
+   - **trivial**: `CarrierIndex.isTrivial` says so today;
+   - **collinear or concyclic**: the points are already on one line, or one circle, by the givens, counting each given midpoint as on its segment;
+   - **parallel, perpendicular or equal angles**: the lines are those of a given of the same kind, named by other points. Which points share a line is read from the givens, as above, and never from what the run derived: a collinearity that took a theorem must not hide what follows from it;
+   - **equal lengths**: it follows from the equal lengths that *one* object states, by "both equal to the same length", a given midpoint stating its two halves. An equality that needs two objects stays listed: that is how two circles prove a triangle equilateral.
+
+   This is decided by what the fact says, not by which rule reached it first, and it names no tool, so a new tool needs no entry.
+7. **A relation between the same lines is listed once.** Of the facts left, two `para`, `perp` or `eqangle` facts whose lines are the same, by the run's carriers, are repeats. The row shown is the one whose proof has the fewest steps, the earlier on a tie.
 8. **Both go in one folded group at the end, "Obvious and repeated"**, with its count and one line saying what is in it. It replaces "Trivial". Every row in it still opens its proof.
 9. **The selection filters first, repeats are found second**, so selecting the points of a hidden spelling shows that spelling.
 10. **The panel opens on "Took the most steps"**: up to five results whose proofs have at least two steps, most steps first. The groups by kind follow, folded as today and ordered inside the same way, and hold every result, the top five included. With no such result the section is absent.
@@ -138,7 +148,7 @@ It stops being a modal route and becomes a panel over the bottom of the editor's
 
 ## Acceptance
 
-- **Counts:** the list on `perp-true-unproved` shows 5 results outside the folded group (45 derived), and on `provoleas2` 31 (91 derived). The seven fixtures together show 104.
+- **Counts:** the list on `perp-true-unproved` shows 2 results outside the folded group (45 derived), and on `provoleas2` 24 (91 derived). The seven fixtures together show 90. A test builds each one-tool figure of the harness and pins what it lists.
 - **Angles:** on every fixture, each equal-angles fact outside the folded group reads true by size or as adding up to 180°, and its two arcs agree with its sentence. The same holds at sampled positions along a drag that carries a point across a line.
 - **Marks:** a unit test per statement kind for what is drawn, one test in `test/web/`, and goldens in light and dark.
 - **Certificates:** existing tests of `Proof`, `render()` and `verify()` pass unchanged.
@@ -147,14 +157,15 @@ It stops being a modal route and becomes a panel over the bottom of the editor's
 
 ## Decided at acceptance (2026-12-25)
 
-- One-step results stay listed, below longer ones.
+- One-step results stay listed, below longer ones. Base angles of an isosceles triangle are among them, 29 of the 90: a theorem, not a restatement.
 - The panel opens on a short list, with the groups below it.
 - One intent in three stages: marks, list, walk. Each ships by itself.
 
 ## Areas of concern
 
 - **Most steps is a stand-in for most interesting.** It is cheap and explainable, and may rank badly on some figures. The top section is the only thing that rests on it.
-- **Not everything dull is caught.** A collinearity derived from several others, or a circle through five points listed as five foursomes, stays. Merging those needs a list row that is not one fact, and is left out.
+- **Not everything dull is caught.** Base angles stay by decision, and a circle through five points, when that is a result, is listed as five foursomes. Merging those needs a list row that is not one fact, and is left out.
+- **A figure may have no result of two steps.** Once the obvious steps are not counted, that is so on `perp-true-unproved`, and the panel then opens on folded groups only (requirement 10). The plan should say whether a short list opens unfolded.
 - **Clutter.** A step in full, two or three cited steps faintly, and the figure's own marks can crowd a small screen. The browser look decides how faint is faint enough.
 - **Removing the modal sheet touches `main.dart`'s phone layout**, which intents 003, 006 and 007 each pinned with tests. It is the riskiest part of stage 3.
 - **The invented point** is built against the document's objects but is not one of them, so nothing recomputes it during a drag today. Stage 1 has to, or its ghost would sit still while the figure moves.

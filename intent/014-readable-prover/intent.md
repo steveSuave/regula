@@ -27,7 +27,7 @@ So on `perp-true-unproved` the reader is offered 25 results outside Trivial, and
 
 ## Proposed outcome
 
-1. **The list opens on what is worth reading.** Restatements of how a point was built are folded away with today's trivial facts, and one relation between the same lines is listed once, whatever points name them. Results that took more steps come before one-step ones.
+1. **The list opens on what is worth reading.** Restatements of what the tools were told, a midpoint's or any other's, are folded away with today's trivial facts, and one relation between the same lines is listed once, whatever points name them. Results that took more steps come before one-step ones.
 2. **Reading a statement draws the statement.** Each kind has its mark on the figure, in the notation of a geometry book:
    - equal angles: an arc in each angle, with its two arms, even where no line is drawn there;
    - equal lengths: both segments with matching ticks;
@@ -68,5 +68,6 @@ So on `perp-true-unproved` the reader is offered 25 results outside Trivial, and
 ## Answered at acceptance (2026-12-25)
 
 - **One-step results stay listed**, below the results that took more steps. On `tangent-chase` they are 38 of the 40 found, so hiding them would empty the list.
+- **Obvious is not only midpoints** (asked and settled the same day). Every collinearity derived on the fixtures is obvious, and a given comes back through other points of its lines. With the wider rule in the spec, 90 facts are left where the table above says 104. Base angles of isosceles triangles stay listed.
 - **The panel opens on a short list** of the results that took the most steps, with the groups by kind below it.
 - **One intent, three stages**: the marks on the figure (2, 3, 7), the list (1), then the walk (4, 5, 6, 8). The walk depends on the marks.
