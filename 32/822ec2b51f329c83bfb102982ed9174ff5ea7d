@@ -1,0 +1,35 @@
+docs/DECISIONS.md
+  s_1b35cdc198e164::t_1e43234a2ed45c 20,986,991-1004
+intent/015-round-sections/plan.md
+  s_1b35cdc198e164::t_4183365f673879 84-87
+intent/README.md
+  s_1b35cdc198e164::t_cc6c480a43f7d8 21,25
+lib/domain/tools/distance_tool.dart
+  s_1b35cdc198e164::t_d25f25f619633c 7,49-52
+lib/domain/tools/intersection_tool.dart
+  s_1b35cdc198e164::t_6a4fd47edbf935 18,60-61,82,93-95,99-103
+lib/domain/tools/section_tool.dart
+  s_1b35cdc198e164::t_882b69711ff948 4,7-10,22-23,43,45,55-57,60-64,67-71
+lib/domain/tools/solid_cut.dart
+  s_1b35cdc198e164::t_fedee3f190c362 1-77
+test/domain/tools/round_solid_tool_test.dart
+  s_1b35cdc198e164::t_d9a8d3b427db24 7,12,17,20-22,24,30-32,337-340,347-399,401-432,434-477,481
+test/presentation/round_section_flow_test.dart
+  s_1b35cdc198e164::t_e10a93c95b2221 1-236
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "32822ec2b51f329c83bfb102982ed9174ff5ea7d",
+  "prompts": {},
+  "sessions": {
+    "s_1b35cdc198e164": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_1b35cdc198e164",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
