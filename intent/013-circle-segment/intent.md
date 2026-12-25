@@ -1,6 +1,6 @@
 # Intent: a circle segment tool
 
-Author: SLevantis, drafted with Claude · Status: draft, waiting for acceptance · 2026-12-25
+Author: SLevantis, drafted with Claude · Status: accepted 2026-12-25 (express)
 
 ## Problem
 
@@ -14,7 +14,7 @@ The app's icon is the tangent-chord theorem, and its yellow piece is a circle se
 1. **A "Circle segment" tool in the Circles menu**, beside Arc and Sector, with a shortcut of its own.
 2. **Three taps, as for Arc: one end of the chord, a point the arc passes through, the other end.** The middle point picks the side, so the small and the large piece are both one gesture. It works on an empty canvas, and tapping three times on a circle that is already there cuts the segment from that circle.
 3. **One object, a region**: drawn as its arc and its chord, selected by a tap on either, with fill, colour, width and dash like a sector's.
-4. **It is lightly filled when created.** On a circle that is already drawn, an unfilled one would look like a chord and nothing more.
+4. **It is lightly filled when created**, as a polygon is. On a circle that is already drawn, an unfilled one would look like a chord and nothing more.
 5. **Area gives the region's area. Length gives its perimeter**, arc plus chord, as it gives a sector's perimeter with both radii.
 6. **It does what an arc does elsewhere**: intersections, points glued to its arc, transforms, a sheet in space, save and load, Copy link.
 
@@ -36,7 +36,8 @@ The app's icon is the tangent-chord theorem, and its yellow piece is a circle se
 - **The figure never lies**: when the three points fall on a line there is no segment, and it comes back when they leave it.
 - **Named so it is not mistaken for Segment**, the piece of a line, in the menu, the object tree and the code.
 
-## To confirm at acceptance
+## Answered at acceptance (2026-12-25)
 
-- **The three-tap gesture** (outcome 2). The alternative is to tap a circle, then two points on it: closer to the icon, but it needs a circle first and a rule for which side is meant.
-- **Filled when created** (outcome 4). Sectors and polygons start unfilled.
+- **The gesture is three taps**, not a circle and two points on it.
+- **It is filled when created, at a polygon's 25%.** The draft said polygons start unfilled; they start filled, and only sectors do not.
+- **The straight edges of regions stay as they are**: no intersecting with or gluing to a chord, a sector's radii or a polygon's sides. An intent for that was proposed and dropped for now.
