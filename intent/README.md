@@ -20,28 +20,30 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 014 | [A proof you can follow on the figure](014-readable-prover/intent.md) | accepted 2026-12-25; [spec](014-readable-prover/spec.md) written, **no plan, no code** | 003, 007 |
 | 015 | [A plane cuts a cone and a cylinder](015-round-sections/intent.md) | done 2026-12-25, both stages; [spec](015-round-sections/spec.md), [plan](015-round-sections/plan.md) | 004 |
 | 016 | [The style sliders' ranges, and counts on sliders](016-palette-ranges/intent.md) | done 2026-12-25 (express); [spec](016-palette-ranges/spec.md), [plan](016-palette-ranges/plan.md) | 008 |
+| 017 | [The measurements a solid geometry problem still asks for](017-space-measurements/intent.md) | draft 2026-12-25, **waiting for acceptance** | 004 |
+| 018 | [The rough edges of working in 3D](018-space-rough-edges/intent.md) | draft 2026-12-25, **waiting for acceptance** | 004, 010 |
+| 019 | [More ways to a sphere, and more that meets one](019-more-spheres/intent.md) | draft 2026-12-25, **waiting for acceptance** | 004 |
+| 020 | [A section is something to build on](020-section-edges/intent.md) | draft 2026-12-25, **waiting for acceptance** | 015 |
+| 021 | [A plane cuts a solid in two](021-cut-solid/intent.md) | draft 2026-12-25, **waiting for acceptance** | 015; shares a question with 020 |
+| 022 | [A point that slides on a sphere](022-point-on-sphere/intent.md) | draft 2026-12-25, **waiting for acceptance**, and for a decision on an invariant | 004 |
 
 ## Where the next session starts
+
+**Intents 017 to 022 are drafts, and each waits for the user** to accept, correct or drop it. Together they are what intents 004 and 015 left for later in 3D. Each ends with its open questions; a spec follows acceptance. They are independent, except that 020 and 021 both have to name a section's corners.
 
 **Intent 014 has a spec and no plan** ([intent](014-readable-prover/intent.md), [spec](014-readable-prover/spec.md)): the prover's statements drawn on the figure, a shorter list, and proofs that can be walked. It waits for the user to decide to build it; the first step then is `plan.md`, for approval.
 
 **Intent 012 is built and merged** ([intent](012-keep-and-share/intent.md), [spec](012-keep-and-share/spec.md), [plan](012-keep-and-share/plan.md)): a tab keeps its construction, and File > Copy link sends one. Looked at in Chrome and Firefox. Left, and both need a person: send one link through a mail and a chat client, and look at Safari.
 
-**Intent 011 has a spec and a plan, and the plan waits for approval** ([intent](011-drag-identity/intent.md), [spec](011-drag-identity/spec.md), [plan](011-drag-identity/plan.md)): what identity a drag carries from frame to frame, with or without a locus. No code is written. The spec answers the intent's three questions itself, so the user confirms or changes those with the plan. The next session starts at the plan's step 1 once it is approved. Intent 010 closed 2026-12-24. Two fixes shipped the same day outside an intent, both recorded in DECISIONS: a locus is cut where its point passes through infinity (`3e45f9e1`), and a coasting slot does not hold the drag anchor (`ba735af0`). The candidates below are still open.
+**Intent 011 has a spec and a plan, and the plan waits for approval** ([intent](011-drag-identity/intent.md), [spec](011-drag-identity/spec.md), [plan](011-drag-identity/plan.md)): what identity a drag carries from frame to frame, with or without a locus. No code is written. The spec answers the intent's three questions itself, so the user confirms or changes those with the plan. The next session starts at the plan's step 1 once it is approved. Intent 010 closed 2026-12-24. Two fixes shipped the same day outside an intent, both recorded in DECISIONS: a locus is cut where its point passes through infinity (`3e45f9e1`), and a coasting slot does not hold the drag anchor (`ba735af0`).
 
 ## Candidates for the next intent
 
-What intent 004 left for later. None is an intent yet: each needs an `intent.md` accepted before a spec. The full list, with the reasons each waited, is under "Not in this milestone" and "Still open" in the [milestone 5 spec](004-stereometry/m5-round-solids/spec.md).
+Not an intent yet: it needs an `intent.md` accepted before a spec. What intent 004 left for later in 3D became intents 017 to 022 on 2026-12-25.
 
 | Candidate | What exists today |
 |---|---|
-| **More of a round section**, left out of [intent 015](015-round-sections/intent.md): its perimeter, its straight edges as lines to glue to or intersect, cutting the solid in two and hiding a part | The region, its area, and points on its curved edge |
-| **Surface area**: a sphere's, a cone's and a cylinder's lateral and total, and the polyhedra's | Area reads one face of a polyhedron, or a circle. Nothing reads a whole surface |
-| **More spheres**: through four points, on a diameter, of a stated radius, inscribed and circumscribed; the tangent plane at a point; sphere ∩ sphere | A sphere is a centre and a point on it |
-| **A point glued to a sphere's surface** | Not possible: it is two stored numbers, and the invariant names three kinds, each one real. Needs a decision before a spec |
-| **The delete dialog lists scaffolding** | Deleting a solid that was worked in, by a tap or the Delete key, can ask about a face's plane or an adapter: real dependents, but objects the user never made and the object tree does not list (`confirmCascadeDelete`) |
 | **More styling**, left out of intent 008 | Line patterns (dotted, dash-dot); a style for new objects; separate outline, fill and label colours; the size of equal marks, and marks on angles; point shapes |
-| **Smaller carries**: a base for a cone or cylinder through a point that lies in the active plane only by construction; the lift chip counting a cone whose base's centre was lifted; labels that land on each other (a volume on a centre); a section in more than one loop; a size control for a plane's patch | Each is recorded in the milestone plans' progress notes |
 
 ## Parked
 
@@ -52,6 +54,7 @@ Open items from the old checklist that are not intents yet. Each becomes an inte
 | Android emulator smoke; iOS simulator smoke and `flutter build ios` | An AVD with a system image, and a complete Xcode install with CocoaPods, exist on the machine. Milestone 1 of intent 004 wanted them and found neither (2026-11-24); its touch evidence is a headless Chrome run |
 | The Newclid comparison (old Phase 176) | Newclid ships past 3.0.1, or fixes either crash class (`LengthEquationPredicate is not implemented`; the pydantic error on degenerate `simtri`). Check with `pip index versions newclid` |
 | Prover carries (old Phase 186): the re-glance on old `entails`-based zeros; `regular_hexagon#2`'s quiescence asterisk | The prover comes back out from behind intent 003's flag |
+| Heights in the numeric probe: `MutableRoots` moves free points in their planes and glued points along their hosts, and leaves heights as they are | The prover takes objects of space, or the probe is caught calling two points of space the same when they are not |
 
 Dropped: hand-written SVG export (a stretch item since V1 Phase 19).
 
