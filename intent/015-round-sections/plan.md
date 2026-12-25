@@ -1,6 +1,6 @@
 # Plan: a plane cuts a cone and a cylinder
 
-Written 2026-12-25 from [spec](spec.md) · Status: **drafted, not approved, no code** · Branch: `intent-015-round-sections`
+Written 2026-12-25 from [spec](spec.md) · Status: approved 2026-12-25, in progress · Branch: `intent-015-round-sections`
 
 Two stages. Each ends green on the full gate, with a look, and merges to `main`.
 
@@ -62,4 +62,9 @@ Commits are one a step, or two where a step has a domain and a presentation half
 
 ## Progress and gotchas
 
-Nothing built yet.
+- **Step 1, the kernel's cut.** `RoundCut`, `cutDiscSolid`, `discSolidConic` in `round_section.dart`; 28 tests. The oracle for the area is `DiscSolidShape.span` along 4000 parallel lines of the plane, which shares nothing with the cut: 600 random solids and planes, bases in any plane, and where there is no cut, no line of the plane goes in.
+  - **The harness had a wrong coefficient**, −4/35 for −6/35, in the cap ratio's series at the parabola. It was too small to move any figure the spec quotes. The Dart sums the series from its recurrence, 16 terms within 0.1 of the parabola, and is held to the circle's closed form to 1e-14.
+  - The rounding scale is `sectionLoops`' own: 1e-12 of the coordinates' extent, not of the solid's size alone, since that is where the last bit of a height comes from.
+  - The section's point at a complex θ, the nearest θ and the clamp are left to step 3, with their first reader.
+  - Gotcha: the harness runs from a file, not from stdin, which its worker processes cannot read again. It hangs otherwise.
+  - The gate in three parts side by side (`test/domain`; the rest of the VM suite; `test/web`) takes 75 seconds.

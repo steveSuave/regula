@@ -1,0 +1,559 @@
+import 'dart:math' as math;
+
+import '../../math/round_shape.dart';
+import '../../math/vec2.dart';
+import '../../math/vec3.dart';
+import '../complex.dart';
+import '../conic_matrix.dart';
+import 'plane_frame.dart';
+import 'section.dart';
+
+/// What the section of a cone or a cylinder is called. Only the name
+/// asks: nothing in the geometry tells these apart but the two straight
+/// ones, where the section has no curved edge.
+enum RoundCutKind {
+  circle,
+  ellipse,
+  parabola,
+  hyperbola,
+  triangle,
+  parallelogram,
+}
+
+/// A piece of a conic as a rational quadratic: from [start] to [end],
+/// leaving and arriving along the lines to [control], with a positive
+/// [weight]. Below 1 it is a piece of an ellipse, at 1 of a parabola,
+/// above 1 of a hyperbola, and no reader has to ask which.
+class ConicPiece {
+  const ConicPiece(this.start, this.control, this.end, this.weight)
+    : assert(weight > 0, 'a control point past infinity');
+
+  final Vec2 start;
+  final Vec2 control;
+  final Vec2 end;
+  final double weight;
+
+  /// The point of the piece farthest from its chord.
+  Vec2 get shoulder =>
+      (start + control * (2 * weight) + end) / (2 * (1 + weight));
+
+  /// How far [shoulder] is from the middle of the chord: no point of the
+  /// piece is farther than this from the chord.
+  double get rise =>
+      weight / (1 + weight) * control.distanceTo((start + end) / 2);
+
+  /// The two pieces that meet at [shoulder].
+  (ConicPiece, ConicPiece) split() {
+    final middle = shoulder;
+    final half = math.sqrt((1 + weight) / 2);
+    return (
+      ConicPiece(
+        start,
+        (start + control * weight) / (1 + weight),
+        middle,
+        half,
+      ),
+      ConicPiece(middle, (end + control * weight) / (1 + weight), end, half),
+    );
+  }
+
+  /// The area between the piece and its chord, positive when the piece
+  /// turns counter-clockwise.
+  double get signedCap =>
+      (control - start).cross(end - start) / 2 * conicCapRatio(weight);
+}
+
+/// The area between a rational quadratic of weight [w] and its chord, as
+/// a fraction of its control triangle: 2/3 for a parabola (Archimedes),
+/// less for an ellipse, more for a hyperbola.
+///
+/// One function of the weight, smooth through 1. Its closed forms on the
+/// two sides are both 0/0 there, so near 1 it is summed as the series
+/// they share: `w·F` with `(1 − w²)·F′ = 3w·F − 2`.
+double conicCapRatio(double w) {
+  final e = w - 1;
+  if (e.abs() < 0.1) {
+    var term = 2 / 3;
+    var sum = term;
+    for (var n = 1; n <= 16; n++) {
+      term *= -(n + 2) / (2 * n + 3) * e;
+      sum += term;
+    }
+    return w * sum;
+  }
+  if (w < 1) {
+    final s = math.sqrt(1 - w * w);
+    return w * (math.acos(w) - w * s) / (s * s * s);
+  }
+  final s = math.sqrt(w * w - 1);
+  // Divided through by s³ term by term: s³ alone overflows first.
+  return w * (w - math.log(w + s) / s) / (s * s);
+}
+
+/// An edge of a [RoundCut], in the plane's coordinates.
+sealed class RoundCutEdge {
+  const RoundCutEdge(this.start, this.end);
+
+  final Vec2 start;
+  final Vec2 end;
+}
+
+/// A straight edge: where the plane leaves through a flat end, or a line
+/// of the side that the plane holds.
+final class CutChord extends RoundCutEdge {
+  const CutChord(super.start, super.end);
+}
+
+/// A curved edge: the stretch of the side whose lines stand on the base
+/// circle from the angle [from] on for [sweep], counter-clockwise there.
+final class CutArc extends RoundCutEdge {
+  const CutArc(super.start, super.end, this.from, this.sweep, this.pieces);
+
+  final double from;
+  final double sweep;
+
+  /// The edge, end to end.
+  final List<ConicPiece> pieces;
+
+  /// Points of the edge from [start] to [end], both included, with no
+  /// point of the edge farther than [flatness] from the polyline. They
+  /// are points of the curve and not near it.
+  List<Vec2> polyline(double flatness) {
+    final points = [start];
+    void walk(ConicPiece piece, int depth) {
+      if (depth == 0 || !(piece.rise > flatness)) {
+        points.add(piece.end);
+        return;
+      }
+      final (first, second) = piece.split();
+      walk(first, depth - 1);
+      walk(second, depth - 1);
+    }
+
+    for (final piece in pieces) {
+      walk(piece, _maxSplits);
+    }
+    return points;
+  }
+
+  static const int _maxSplits = 10;
+}
+
+/// The region in which a plane cuts a cone or a cylinder (intent 015),
+/// in the plane's own coordinates.
+///
+/// **It is swept by the base circle's own angle.** Every point of the
+/// side is on one line of the side, named by the angle θ of its foot on
+/// the base circle, and the plane meets that line once. With the plane's
+/// heights `H`, the point at θ is
+///
+/// - on a cylinder `foot + λ·rise`, `λ = −H(foot) / (n·rise)`, on the
+///   solid while `0 ≤ λ ≤ 1`;
+/// - on a cone `apex + (foot − apex) / g`, `g = 1 − H(foot) / H(apex)`,
+///   on the solid while `g ≥ 1`. The other half of a double cone has
+///   `g < 0` and never enters.
+///
+/// Both `λ` and `g` are `α cos θ + β sin θ + γ`, so where the curve
+/// enters and leaves the solid is one cosine, and ellipse, parabola and
+/// hyperbola are one calculation.
+///
+/// θ stops naming points in two cases, and there the edges are straight:
+/// a plane through the apex, and one along a cylinder's axis direction.
+class RoundCut {
+  RoundCut._(
+    this.kind,
+    this.edges, {
+    required this.cutsBase,
+    required this.cutsFarEnd,
+  });
+
+  final RoundCutKind kind;
+
+  /// The boundary, each edge starting where the last one ended. A whole
+  /// curve is one edge that ends where it starts.
+  final List<RoundCutEdge> edges;
+
+  /// Whether a straight edge crosses the base, and the far end of a
+  /// cylinder.
+  final bool cutsBase;
+  final bool cutsFarEnd;
+
+  /// The curved edges: none, one, or the two of a cylinder cut by both
+  /// its ends.
+  late final List<CutArc> arcs = List.unmodifiable(edges.whereType<CutArc>());
+
+  /// The area of the region. The plane's axes are orthonormal, so it is
+  /// the area in space.
+  late final double area = _area();
+
+  double _area() {
+    final origin = edges.first.start;
+    var sum = 0.0;
+    for (final edge in edges) {
+      switch (edge) {
+        case CutChord():
+          sum += (edge.start - origin).cross(edge.end - origin) / 2;
+        case CutArc(:final pieces):
+          for (final piece in pieces) {
+            sum += (piece.start - origin).cross(piece.end - origin) / 2;
+            sum += piece.signedCap;
+          }
+      }
+    }
+    return sum.abs();
+  }
+
+  /// The boundary as one closed loop of points, the first not repeated,
+  /// no part of it farther than [flatness] from the true one.
+  List<Vec2> outline(double flatness) {
+    final points = <Vec2>[];
+    for (final edge in edges) {
+      final walked = switch (edge) {
+        CutChord() => [edge.start, edge.end],
+        CutArc() => edge.polyline(flatness),
+      };
+      points.addAll(walked.take(walked.length - 1));
+    }
+    return points;
+  }
+}
+
+/// The cut of [solid] by [frame]'s plane, or null when the plane misses
+/// it, only touches it, or the solid is flat.
+///
+/// Whether the plane is through the apex, along the axis direction, in
+/// an end, or only touching is asked at rounding scale
+/// ([sectionMergeEpsilon] of the coordinates' extent), as `sectionLoops` asks
+/// whether two of its corners are one. A plane built through the apex
+/// passes it only to the last bit. It is a statement about arithmetic:
+/// a plane a millionth off the apex cuts a very sharp hyperbola.
+RoundCut? cutDiscSolid(DiscSolidShape solid, PlaneFrame frame) {
+  if (solid.height == 0) {
+    return null;
+  }
+  final cutter = _Cutter(solid, frame);
+  return switch (solid) {
+    ConeShape() => cutter.cone(),
+    CylinderShape() => cutter.cylinder(),
+  };
+}
+
+/// The conic in which [frame]'s plane cuts the side of [solid], taken
+/// without its ends: both halves of the double cone, or the unbounded
+/// cylinder.
+///
+/// **Total**, like a sphere's: a plane that misses the solid has one
+/// too, with or without real points, and in the straight cases it is a
+/// pair of lines. Null only for a flat solid, which has no side.
+ConicMatrix? discSolidConic(DiscSolidShape solid, PlaneFrame frame) {
+  final height = solid.height;
+  if (height == 0) {
+    return null;
+  }
+  // Each as (x, y, constant) in the plane's coordinates: the level over
+  // the base as a fraction of the height, and the offset from the axis
+  // along the base's two axes.
+  (double, double, double) along(Vec3 axis) => (
+    axis.dot(frame.u),
+    axis.dot(frame.v),
+    axis.dot(frame.origin - solid.centre),
+  );
+  final level = along(solid.normal / height);
+  (double, double, double) offset(Vec3 axis) {
+    final (x, y, c) = along(axis);
+    final lean = solid.rise.dot(axis);
+    return (x - lean * level.$1, y - lean * level.$2, c - lean * level.$3);
+  }
+
+  final p = offset(solid.u);
+  final q = offset(solid.v);
+  final r = solid.radius;
+  final reach = switch (solid) {
+    ConeShape() => (-r * level.$1, -r * level.$2, r * (1 - level.$3)),
+    CylinderShape() => (0.0, 0.0, r),
+  };
+  // p² + q² − reach².
+  double entry(
+    double Function((double, double, double)) i,
+    double Function((double, double, double)) j,
+  ) => i(p) * j(p) + i(q) * j(q) - i(reach) * j(reach);
+  double x((double, double, double) f) => f.$1;
+  double y((double, double, double) f) => f.$2;
+  double w((double, double, double) f) => f.$3;
+  return ConicMatrix(
+    Complex(entry(x, x)),
+    Complex(entry(x, y)),
+    Complex(entry(y, y)),
+    Complex(entry(x, w)),
+    Complex(entry(y, w)),
+    Complex(entry(w, w)),
+  );
+}
+
+/// One plane against one solid: the heights over the plane, and the
+/// point of the plane on each line of the side.
+class _Cutter {
+  _Cutter(this.solid, this.frame) {
+    final n = frame.normal;
+    centreHeight = frame.heightOf(solid.centre);
+    final a = n.dot(solid.u) * solid.radius;
+    final b = n.dot(solid.v) * solid.radius;
+    swing = math.sqrt(a * a + b * b);
+    crest = math.atan2(b, a);
+    climb = n.dot(solid.rise);
+    farHeight = frame.heightOf(solid.far);
+
+    double extent(Vec3 p) =>
+        math.max(p.x.abs(), math.max(p.y.abs(), p.z.abs()));
+    slack =
+        sectionMergeEpsilon *
+        (1 + math.max(extent(solid.centre), extent(solid.far)) + solid.radius);
+
+    foot0 = frame.pull(solid.centre);
+    footU = Vec2(solid.u.dot(frame.u), solid.u.dot(frame.v)) * solid.radius;
+    footV = Vec2(solid.v.dot(frame.u), solid.v.dot(frame.v)) * solid.radius;
+    rise = Vec2(solid.rise.dot(frame.u), solid.rise.dot(frame.v));
+  }
+
+  final DiscSolidShape solid;
+  final PlaneFrame frame;
+
+  /// The height over the plane of the base circle's point at θ is
+  /// `centreHeight + swing · cos(θ − crest)`.
+  late final double centreHeight;
+  late final double swing;
+  late final double crest;
+
+  /// How far a line of a cylinder's side climbs over the plane.
+  late final double climb;
+  late final double farHeight;
+
+  /// Heights closer than this are one height.
+  late final double slack;
+
+  late final Vec2 foot0;
+  late final Vec2 footU;
+  late final Vec2 footV;
+  late final Vec2 rise;
+
+  Vec2 _foot(double cos, double sin) => foot0 + footU * cos + footV * sin;
+
+  double _height(double cos, double sin) =>
+      centreHeight + swing * (cos * math.cos(crest) + sin * math.sin(crest));
+
+  /// The base circle's point at [angle], or the far circle's.
+  Vec2 _rim(double angle, {bool far = false}) {
+    final foot = _foot(math.cos(angle), math.sin(angle));
+    return far ? foot + rise : foot;
+  }
+
+  RoundCut? cone() {
+    if (farHeight.abs() <= slack) {
+      return _throughApex();
+    }
+    // Counted from the plane on the side away from the apex: the feet
+    // that are over there, or on the plane, have their line cut.
+    final side = farHeight > 0 ? -1.0 : 1.0;
+    final middle = side * centreHeight;
+    final top = side > 0 ? crest : crest + math.pi;
+    if (swing <= slack) {
+      // Parallel to the base, and its own plane included.
+      return middle >= -slack ? _whole(top, _name()) : null;
+    }
+    if (middle + swing <= slack) {
+      return null;
+    }
+    if (middle - swing >= -slack) {
+      return _whole(top, _name());
+    }
+    final half = math.acos((-middle / swing).clamp(-1.0, 1.0));
+    final start = _rim(top - half);
+    final end = _rim(top + half);
+    return RoundCut._(
+      _name(),
+      [_arc(top - half, 2 * half, start, end), CutChord(end, start)],
+      cutsBase: true,
+      cutsFarEnd: false,
+    );
+  }
+
+  RoundCut? _throughApex() {
+    if (swing - centreHeight.abs() <= slack) {
+      return null;
+    }
+    final half = math.acos(-centreHeight / swing);
+    final apex = frame.pull(solid.far);
+    final a = _rim(crest - half);
+    final b = _rim(crest + half);
+    return RoundCut._(
+      RoundCutKind.triangle,
+      [CutChord(apex, a), CutChord(a, b), CutChord(b, apex)],
+      cutsBase: true,
+      cutsFarEnd: false,
+    );
+  }
+
+  RoundCut? cylinder() {
+    final reach = climb.abs();
+    if (reach <= slack) {
+      return _alongAxis();
+    }
+    // How far up its line, in height over the plane, each foot's point
+    // is: from 0 at the base to [reach] at the far end.
+    final side = climb > 0 ? -1.0 : 1.0;
+    final middle = side * centreHeight;
+    final top = side > 0 ? crest : crest + math.pi;
+    if (swing <= slack) {
+      return middle >= -slack && middle <= reach + slack
+          ? _whole(top, _name())
+          : null;
+    }
+    if (middle + swing <= slack || middle - swing >= reach - slack) {
+      return null;
+    }
+    final cutsBase = middle - swing < -slack;
+    final cutsFar = middle + swing > reach + slack;
+    // Angles from [top]: past [low] the point is under the base, and
+    // short of [high] it is over the far end.
+    final low = math.acos((-middle / swing).clamp(-1.0, 1.0));
+    final high = math.acos(((reach - middle) / swing).clamp(-1.0, 1.0));
+    final List<RoundCutEdge> edges;
+    if (!cutsBase && !cutsFar) {
+      return _whole(top, _name());
+    } else if (!cutsFar) {
+      final start = _rim(top - low);
+      final end = _rim(top + low);
+      edges = [_arc(top - low, 2 * low, start, end), CutChord(end, start)];
+    } else if (!cutsBase) {
+      final start = _rim(top + high, far: true);
+      final end = _rim(top - high, far: true);
+      edges = [
+        _arc(top + high, 2 * (math.pi - high), start, end),
+        CutChord(end, start),
+      ];
+    } else {
+      final farStart = _rim(top + high, far: true);
+      final baseEnd = _rim(top + low);
+      final baseStart = _rim(top - low);
+      final farEnd = _rim(top - high, far: true);
+      edges = [
+        _arc(top + high, low - high, farStart, baseEnd),
+        CutChord(baseEnd, baseStart),
+        _arc(top - low, low - high, baseStart, farEnd),
+        CutChord(farEnd, farStart),
+      ];
+    }
+    return RoundCut._(
+      _name(),
+      List.unmodifiable(edges),
+      cutsBase: cutsBase,
+      cutsFarEnd: cutsFar,
+    );
+  }
+
+  RoundCut? _alongAxis() {
+    if (swing - centreHeight.abs() <= slack) {
+      return null;
+    }
+    final half = math.acos(-centreHeight / swing);
+    final a = _rim(crest - half);
+    final b = _rim(crest + half);
+    final c = _rim(crest + half, far: true);
+    final d = _rim(crest - half, far: true);
+    return RoundCut._(
+      RoundCutKind.parallelogram,
+      [CutChord(a, b), CutChord(b, c), CutChord(c, d), CutChord(d, a)],
+      cutsBase: true,
+      cutsFarEnd: true,
+    );
+  }
+
+  RoundCut _whole(double from, RoundCutKind kind) {
+    final start = _at(math.cos(from), math.sin(from));
+    return RoundCut._(
+      kind,
+      [_arc(from, 2 * math.pi, start, start)],
+      cutsBase: false,
+      cutsFarEnd: false,
+    );
+  }
+
+  /// What the point at θ is divided by, in homogeneous coordinates.
+  double _divisor(double cos, double sin) => switch (solid) {
+    ConeShape() => 1 - _height(cos, sin) / farHeight,
+    CylinderShape() => 1,
+  };
+
+  /// The point of the plane on the line of the side over the foot at
+  /// ([cos], [sin]), which for a control point is off the unit circle.
+  Vec2 _at(double cos, double sin) {
+    final foot = _foot(cos, sin);
+    switch (solid) {
+      case ConeShape():
+        final apex = foot0 + rise;
+        return apex + (foot - apex) / _divisor(cos, sin);
+      case CylinderShape():
+        return foot - rise * (_height(cos, sin) / climb);
+    }
+  }
+
+  /// The curve over the base circle from [from] on for [sweep], between
+  /// the points already known to be its ends.
+  CutArc _arc(double from, double sweep, Vec2 start, Vec2 end) {
+    final pieces = <ConicPiece>[];
+    // A piece of the base circle is a rational quadratic, and the plane
+    // sees it through a projection, which carries the control point and
+    // multiplies the weight by the divisors. Halved until the weight is
+    // positive: a control point past infinity is on the wrong side.
+    void add(double a, double b, Vec2 pa, Vec2 pb, int depth) {
+      final middle = (a + b) / 2;
+      final c = math.cos((b - a) / 2);
+      if (b - a <= math.pi / 2 + 1e-9) {
+        final cos = math.cos(middle) / c;
+        final sin = math.sin(middle) / c;
+        final weight =
+            c *
+            _divisor(cos, sin) /
+            math.sqrt(
+              _divisor(math.cos(a), math.sin(a)) *
+                  _divisor(math.cos(b), math.sin(b)),
+            );
+        if (weight > _minWeight || depth == 0) {
+          pieces.add(
+            ConicPiece(pa, _at(cos, sin), pb, math.max(weight, _minWeight)),
+          );
+          return;
+        }
+      }
+      final pm = _at(math.cos(middle), math.sin(middle));
+      add(a, middle, pa, pm, depth - 1);
+      add(middle, b, pm, pb, depth - 1);
+    }
+
+    add(from, from + sweep, start, end, 48);
+    return CutArc(start, end, from, sweep, List.unmodifiable(pieces));
+  }
+
+  static const double _minWeight = 0.2;
+
+  /// The curve's class, from how the plane stands to the lines of the
+  /// side: it is parallel to none, one, or two of them.
+  RoundCutKind _name() {
+    if (solid is ConeShape) {
+      final spare = climb.abs() - swing;
+      if (spare.abs() <= slack) {
+        return RoundCutKind.parabola;
+      }
+      if (spare < 0) {
+        return RoundCutKind.hyperbola;
+      }
+    }
+    final conic = discSolidConic(solid, frame)!;
+    final xx = conic.xx.re;
+    final yy = conic.yy.re;
+    final level = sectionMergeEpsilon * (xx.abs() + yy.abs());
+    return (xx - yy).abs() <= level && conic.xy.re.abs() <= level
+        ? RoundCutKind.circle
+        : RoundCutKind.ellipse;
+  }
+}

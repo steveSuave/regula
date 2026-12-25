@@ -78,7 +78,7 @@ def fill_ratio(w):
     e = w - 1
     if abs(e) < 1e-3:
         # Both closed forms are 0/0 at the parabola; this is their common series.
-        return 2/3 + 4/15*e - 4/35*e*e
+        return 2/3 + 4/15*e - 6/35*e*e
     if w < 1:
         a = math.acos(w); s = math.sin(a)
         return w*(a - s*w)/s**3

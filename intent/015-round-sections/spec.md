@@ -1,6 +1,6 @@
 # Spec: a plane cuts a cone and a cylinder
 
-Written 2026-12-25 from [intent](intent.md) · Status: drafted, waits for approval with the [plan](plan.md)
+Written 2026-12-25 from [intent](intent.md) · Status: approved 2026-12-25 with the [plan](plan.md)
 
 ## Requirements
 
@@ -47,7 +47,7 @@ Every point of a cone's or a cylinder's side is on one line of the side, and tha
 
 The [harness](harness/round_section_check.py.txt) (`python3`, about 3 seconds) checked this before any Dart: both curved acceptance fixtures to 15 digits, 60 random sections of oblique solids against a grid count to within 0.05%, and every curve point on the plane and on the side to 1e-13.
 
-**What counts as exact.** A plane built through the apex passes it only to the last bit, and a plane on three rim points is in the base only to the last bit. Four questions are therefore asked at rounding scale (`sectionMergeEpsilon`, 1e-12 of the solid's size), as `sectionLoops` asks its own: is the plane through the apex, along the axis direction, in an end, or only touching. The name's circle and parabola are asked the same way. It is a statement about arithmetic: a plane a millionth off the apex gives a very sharp hyperbola, and says so.
+**What counts as exact.** A plane built through the apex passes it only to the last bit, and a plane on three rim points is in the base only to the last bit. Four questions are therefore asked at rounding scale (`sectionMergeEpsilon`, 1e-12 of the coordinates' extent), as `sectionLoops` asks its own: is the plane through the apex, along the axis direction, in an end, or only touching. The name's circle and parabola are asked the same way. It is a statement about arithmetic: a plane a millionth off the apex gives a very sharp hyperbola, and says so.
 
 ### The object (`RoundSection`)
 
@@ -106,7 +106,7 @@ The sibling of `LineSphereIntersectionPoint`, with its branch rule: 0 is the fir
 | Existing files unchanged; an older build refuses | New `type` values, version 4, fixtures untouched |
 | `lib/domain/` free of Flutter; one command; tested API | Kernel, kinds and tools are pure Dart; one `AddObjectCommand` each; a browser case for the fill and the dashes |
 
-## Decisions to approve
+## Decisions taken at approval (2026-12-25)
 
 1. **`circle` stays null for a circular section.** The cost: a level section cannot be the base of another cone or cylinder. Its centre, tangents and area all work.
 2. **Crossings are with the whole conic**, as for an arc, and can fall past a straight edge.
