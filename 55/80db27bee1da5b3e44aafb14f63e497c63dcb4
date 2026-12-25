@@ -1,0 +1,25 @@
+intent/014-readable-prover/harness/derived_list.dart.txt
+  s_7843dab4c6be60::t_e5f397bb35e78b 2-3,19-36,38-39,46-86,88-103,105-121,124-129,131
+intent/014-readable-prover/harness/one_tool_figures.dart.txt
+  s_7843dab4c6be60::t_f55bcc1cd1aaf5 1-96
+intent/014-readable-prover/intent.md
+  s_7843dab4c6be60::t_1ee4bbf9b1997a 30,71
+intent/014-readable-prover/spec.md
+  s_7843dab4c6be60::t_3fb118068c1752 3,11-13,17,19-21,52-59,151,160,167-168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5580db27bee1da5b3e44aafb14f63e497c63dcb4",
+  "prompts": {},
+  "sessions": {
+    "s_7843dab4c6be60": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_7843dab4c6be60",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
