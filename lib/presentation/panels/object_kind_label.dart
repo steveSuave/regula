@@ -28,6 +28,7 @@ import '../../domain/construction/objects/line_angle.dart';
 import '../../domain/construction/objects/line_distance_measurement.dart';
 import '../../domain/construction/objects/line_plane_angle.dart';
 import '../../domain/construction/objects/line_plane_intersection_point.dart';
+import '../../domain/construction/objects/line_solid_intersection_point.dart';
 import '../../domain/construction/objects/line_sphere_intersection_point.dart';
 import '../../domain/construction/objects/midpoint.dart';
 import '../../domain/construction/objects/nine_point_circle.dart';
@@ -84,6 +85,8 @@ String objectKindLabel(GeoObject object) => switch (object) {
   },
   LinePlaneIntersectionPoint() => 'Line meets plane',
   LineSphereIntersectionPoint() => 'Line meets sphere',
+  LineSolidIntersectionPoint(:final solid) =>
+    solid is Cone ? 'Line meets cone' : 'Line meets cylinder',
   SphereSectionCircle() => 'Section of a sphere',
   SolidEndCircle() => 'End of a cylinder',
   RoundSection() => _roundSectionLabel(object),

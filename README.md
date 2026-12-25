@@ -109,7 +109,8 @@ Document and workspace:
   work in; Volume reads both. The Section and Intersection tools cut either by
   a plane, in whatever shape that gives: a circle, an ellipse, a parabola or a
   hyperbola closed by the base, a triangle, a parallelogram. Points go on its
-  curved edge and the Area tool reads it
+  curved edge and the Area tool reads it. The Intersection tool also meets
+  either with a line, in the two points where the line goes in and comes out
 - **Hidden lines** — in the 3D view, whatever passes behind a solid is drawn
   dashed there, as in a textbook: edges and lines, and circles, arcs, conics,
   loci and angle marks too, so a sphere's equator is dashed round the back; hide

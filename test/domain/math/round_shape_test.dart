@@ -283,4 +283,204 @@ void main() {
     expect(met, greaterThan(500));
     expect(missed, greaterThan(500));
   });
+
+  group('meetLine', () {
+    test('through the side twice, the side and an end, both ends', () {
+      expectSpan(cylinder.meetLine(const Vec3(-10, 0, 2), Vec3.unitX), 7, 13);
+      expectSpan(cone.meetLine(const Vec3(-10, 0, 2), Vec3.unitX), 8.5, 11.5);
+      expectSpan(cone.meetLine(const Vec3(1.5, 0, -1), Vec3.unitZ), 1, 3);
+      expectSpan(cylinder.meetLine(const Vec3(2, 1, 10), -Vec3.unitZ), 6, 10);
+      // In through the base at x = 1, out through the side at x = 3.
+      expectSpan(
+        cylinder.meetLine(const Vec3(0, 0, -1), const Vec3(1, 0, 1)),
+        1,
+        3,
+      );
+    });
+
+    test('the parameter is the direction\'s own, of any length', () {
+      expectSpan(
+        cylinder.meetLine(const Vec3(-10, 0, 2), const Vec3(2, 0, 0)),
+        3.5,
+        6.5,
+      );
+      expect(cylinder.meetLine(Vec3.zero, Vec3.zero), isNull);
+    });
+
+    test('along a line of the side: from the rim to the far end', () {
+      expectSpan(
+        cone.meetLine(const Vec3(3, 0, 0), const Vec3(-3, 0, 4)),
+        0,
+        1,
+      );
+      expectSpan(cylinder.meetLine(const Vec3(3, 0, -1), Vec3.unitZ), 1, 5);
+    });
+
+    test('across an end: from rim to rim', () {
+      expectSpan(cone.meetLine(const Vec3(-10, 0, 0), Vec3.unitX), 7, 13);
+      expectSpan(cylinder.meetLine(const Vec3(-10, 0, 4), Vec3.unitX), 7, 13);
+    });
+
+    test('through the apex: into the cone from it, or no meet', () {
+      expectSpan(cone.meetLine(const Vec3(0, 0, -5), Vec3.unitZ), 5, 9);
+      expectSpan(
+        cone.meetLine(const Vec3(0, 0, 4), const Vec3(1, 0, -4)),
+        0,
+        1,
+      );
+      expect(cone.meetLine(const Vec3(0, 0, 4), Vec3.unitX), isNull);
+      expect(cone.meetLine(const Vec3(0, 0, 4), const Vec3(4, 0, -4)), isNull);
+    });
+
+    test('a line that only touches, or misses, has no meet', () {
+      // The side of the cylinder, the rims, and past the ends.
+      expect(cylinder.meetLine(const Vec3(-10, 3, 2), Vec3.unitX), isNull);
+      expect(cylinder.meetLine(const Vec3(-10, 3, 0), Vec3.unitX), isNull);
+      expect(
+        cylinder.meetLine(const Vec3(3, 0, 0), const Vec3(1, 0, 1)),
+        isNull,
+      );
+      expect(cone.meetLine(const Vec3(3, 0, 0), Vec3.unitY), isNull);
+      expect(cylinder.meetLine(const Vec3(-10, 0, 4.1), Vec3.unitX), isNull);
+      // The cone's mirror image above the apex is not the solid.
+      expect(cone.meetLine(const Vec3(-10, 0, 6), Vec3.unitX), isNull);
+      // Beside a line of the side and parallel to it, in the plane that
+      // touches the cone along it.
+      expect(cone.meetLine(const Vec3(3, 1, 0), const Vec3(-3, 0, 4)), isNull);
+    });
+
+    test('a flat solid has none', () {
+      const flat = ConeShape(
+        Vec3.zero,
+        Vec3.unitX,
+        Vec3.unitY,
+        3,
+        Vec3(1, 0, 0),
+      );
+      expect(flat.meetLine(const Vec3(0, 0, -1), Vec3.unitZ), isNull);
+    });
+
+    test('a parameter origin 1e6 away costs no more than its own digits', () {
+      final direction = const Vec3(1, 2, 2) / 3;
+      const through = Vec3(0.5, -0.5, 1);
+      for (final shape in <DiscSolidShape>[cone, cylinder]) {
+        final (a, b) = shape.meetLine(through, direction)!;
+        final origin = through - direction * 1e6;
+        final (from, to) = shape.meetLine(origin, direction)!;
+        expect(from - 1e6, closeTo(a, 1e-8));
+        expect(to - 1e6, closeTo(b, 1e-8));
+      }
+    });
+
+    final random = math.Random(15);
+    double next(double scale) => (random.nextDouble() * 2 - 1) * scale;
+
+    /// A solid of a random size, lean and plane, never nearly flat.
+    DiscSolidShape solid(bool tapers) {
+      while (true) {
+        final n = Vec3(next(1), next(1), next(1)).normalizedOrNull;
+        final u = n?.cross(Vec3(next(1), next(1), next(1))).normalizedOrNull;
+        if (n == null || u == null) {
+          continue;
+        }
+        final v = n.cross(u);
+        final centre = Vec3(next(50), next(50), next(50));
+        final radius = 1 + random.nextDouble() * 30;
+        final up =
+            (5 + random.nextDouble() * 60) * (random.nextBool() ? 1 : -1);
+        final rise = n * up + u * next(40) + v * next(40);
+        return tapers
+            ? ConeShape(centre, u, v, radius, rise)
+            : CylinderShape(centre, u, v, radius, rise);
+      }
+    }
+
+    test('agrees with span on random lines', () {
+      var met = 0;
+      var missed = 0;
+      for (var i = 0; i < 20000; i++) {
+        final shape = solid(i.isEven);
+        final origin = shape.centre + Vec3(next(90), next(90), next(90));
+        final aim =
+            shape.centre +
+            shape.rise * random.nextDouble() +
+            Vec3(next(1), next(1), next(1)) * (1.5 * shape.radius);
+        final direction = (aim - origin).normalizedOrNull!;
+        final span = shape.span(origin, direction);
+        final meets = shape.meetLine(origin, direction);
+        expect(meets == null, span == null, reason: '$i: $shape');
+        if (span == null || meets == null) {
+          missed++;
+          continue;
+        }
+        met++;
+        // A graze multiplies rounding by the inverse of its length.
+        final near = 1e-9 / math.min(1, span.$2 - span.$1);
+        expect(meets.$1, closeTo(span.$1, near), reason: '$i: $shape');
+        expect(meets.$2, closeTo(span.$2, near), reason: '$i: $shape');
+      }
+      expect(met, greaterThan(4000));
+      expect(missed, greaterThan(4000));
+    });
+
+    test('a line of the side, of any solid, from any origin on it', () {
+      for (var i = 0; i < 4000; i++) {
+        final shape = solid(i.isEven);
+        final foot = shape.rim(next(math.pi));
+        final top = i.isEven ? shape.far : foot + shape.rise;
+        final length = top.distanceTo(foot);
+        final direction = (top - foot) / length;
+        final back = i % 3 == 0 ? 0.0 : next(i % 3 == 1 ? 100 : 1e6);
+        final meets = shape.meetLine(foot - direction * back, direction);
+        expect(meets, isNotNull, reason: '$i: $shape');
+        expect(meets!.$1 - back, closeTo(0, 1e-7), reason: '$i: $shape');
+        expect(meets.$2 - back, closeTo(length, 1e-7), reason: '$i: $shape');
+      }
+    });
+
+    test('a line across an end, of any solid', () {
+      for (var i = 0; i < 4000; i++) {
+        final shape = solid(i % 4 == 0);
+        final up = i % 4 == 1 ? shape.rise : Vec3.zero;
+        final a = shape.rim(next(math.pi)) + up;
+        final b = shape.rim(next(math.pi)) + up;
+        final length = a.distanceTo(b);
+        if (length < 0.1) {
+          continue;
+        }
+        final direction = (b - a) / length;
+        final back = next(100);
+        final meets = shape.meetLine(a - direction * back, direction);
+        expect(meets, isNotNull, reason: '$i: $shape');
+        expect(meets!.$1 - back, closeTo(0, 1e-7), reason: '$i: $shape');
+        expect(meets.$2 - back, closeTo(length, 1e-7), reason: '$i: $shape');
+      }
+    });
+
+    test('a millionth off is not on: beside the side, past an end, beside '
+        'the apex', () {
+      // In by a millionth: the whole length. Out by it: nothing.
+      const off = 1e-6;
+      expectSpan(
+        cylinder.meetLine(const Vec3(3 - off, 0, -1), Vec3.unitZ),
+        1,
+        5,
+      );
+      expect(cylinder.meetLine(const Vec3(3 + off, 0, -1), Vec3.unitZ), isNull);
+      expect(
+        cylinder.meetLine(const Vec3(-10, 0, 4 + off), Vec3.unitX),
+        isNull,
+      );
+      expect(cylinder.meetLine(const Vec3(-10, 0, -off), Vec3.unitX), isNull);
+      // Straight down beside the apex, the line comes in where the side
+      // is that far from the axis: 4/3 of it under the apex.
+      final (from, to) = cone.meetLine(const Vec3(off, 0, 10), -Vec3.unitZ)!;
+      expect(from, closeTo(6 + off * 4 / 3, 1e-13));
+      expect(from, isNot(6));
+      expect(to, closeTo(10, 1e-13));
+      // Level, a millionth under the apex: a chord of 3/2 of it.
+      final (a, b) = cone.meetLine(const Vec3(-10, 0, 4 - off), Vec3.unitX)!;
+      expect(b - a, closeTo(1.5 * off, 1e-13));
+    });
+  });
 }

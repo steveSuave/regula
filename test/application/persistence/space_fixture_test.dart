@@ -32,6 +32,7 @@ void main() {
   sphereMeetsFixture();
   roundSolidsFixture();
   roundSectionsFixture();
+  solidMeetsFixture();
 
   final file = File('test/space_fixtures/pyramid_skeleton.rgl');
   Map<String, dynamic> read() =>
@@ -729,6 +730,83 @@ void roundSectionsFixture() {
       c.setPointHeight('s3', 170);
       expect(valueOf(c, 'earea'), area);
       expect(glued.spacePosition, start);
+    });
+  });
+}
+
+/// Intent 015, stage B: a slanting line through a cone and a cylinder,
+/// and the line from the cone's apex to its rim.
+void solidMeetsFixture() {
+  final file = File('test/space_fixtures/solid_meets.rgl');
+  Map<String, dynamic> read() =>
+      jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+
+  void expectAt(Construction c, String id, Vec3 place) => expect(
+    (c.byId(id)! as GeoPoint).spacePosition!.distanceTo(place),
+    lessThan(1e-9),
+    reason: id,
+  );
+
+  /// The line climbs one in eight; the cone's side comes in by half of
+  /// what it climbs.
+  void expectTheMeets(Construction c) {
+    Vec3 on(double x) => Vec3(x, 0, 57.5 + x / 8);
+    expectAt(c, 'kmeet0', on(-151.25 * 16 / 15));
+    expectAt(c, 'kmeet1', on(-68.75 * 16 / 17));
+    expectAt(c, 'ymeet0', on(40));
+    expectAt(c, 'ymeet1', on(160));
+  }
+
+  group('solid_meets.rgl', () {
+    test('is a version 4 document, what the builder builds, and the '
+        'encoder says so again', () {
+      final json = read();
+      expect(json['version'], 4);
+      final decoded = decodeDocument(json);
+      for (final c in [decoded.construction, buildSolidMeets()]) {
+        expect(
+          jsonEncode(encodeDocument(c, viewport: decoded.viewport)),
+          jsonEncode(json),
+        );
+      }
+      final types = [
+        for (final object in json['objects'] as List)
+          (object as Map<String, dynamic>)['type'],
+      ];
+      expect(
+        types.where((type) => type == 'LineSolidIntersectionPoint'),
+        hasLength(6),
+      );
+    });
+
+    test('reads each meet where it is by hand, the side\'s own line at the '
+        'apex and the rim', () {
+      final c = decodeDocument(read()).construction;
+      expectTheMeets(c);
+      final ends = [
+        for (final id in ['smeet0', 'smeet1'])
+          (c.byId(id)! as GeoPoint).spacePosition!,
+      ]..sort((p, q) => p.z.compareTo(q.z));
+      expect(ends[0].distanceTo(const Vec3(-40, 0, 0)), lessThan(1e-9));
+      expect(ends[1].distanceTo(const Vec3(-110, 0, 140)), lessThan(1e-9));
+    });
+
+    test('the meets keep their names through a session-level drag of the '
+        'line off both solids and back', () {
+      final c = decodeDocument(read()).construction;
+      final far = c.byId('b')! as FreePoint;
+      final from = far.chartPosition;
+      final session = DragSession.start(c, far, from)!;
+      for (final to in [const Vec2(200, 60), const Vec2(-150, 300)]) {
+        session.update(to);
+      }
+      for (final id in ['kmeet0', 'kmeet1', 'ymeet0', 'ymeet1']) {
+        expect(c.byId(id)!.isDefined, isFalse, reason: id);
+      }
+      session.update(from);
+      expectTheMeets(c);
+      session.cancel();
+      expectTheMeets(c);
     });
   });
 }

@@ -40,6 +40,7 @@ import '../../domain/construction/objects/line_distance_measurement.dart';
 import '../../domain/construction/objects/line_plane_angle.dart';
 import '../../domain/construction/objects/line_plane_intersection_point.dart';
 import '../../domain/construction/objects/line_point_plane.dart';
+import '../../domain/construction/objects/line_solid_intersection_point.dart';
 import '../../domain/construction/objects/line_sphere_intersection_point.dart';
 import '../../domain/construction/objects/line_through_two_points.dart';
 import '../../domain/construction/objects/locus.dart';
@@ -528,6 +529,7 @@ bool _needsNoSheet(GeoObject object) =>
     object is PerpendicularToPlaneLine ||
     object is LinePlaneIntersectionPoint ||
     object is LineSphereIntersectionPoint ||
+    object is LineSolidIntersectionPoint ||
     object is RaisedPoint ||
     object is ProportionalRaisedPoint ||
     object is PlaneIntersectionLine ||
@@ -588,6 +590,7 @@ const Set<String> _spaceTypes = {
   'Cylinder',
   'SolidEndCircle',
   'RoundSection',
+  'LineSolidIntersectionPoint',
 };
 
 /// Whether an encoded [document] holds anything a planar reader would
@@ -750,6 +753,10 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
       'LineSphereIntersectionPoint',
       {'branch': branch},
     ),
+    LineSolidIntersectionPoint(:final branch) => (
+      'LineSolidIntersectionPoint',
+      {'branch': branch},
+    ),
     SphereSectionCircle() => ('SphereSectionCircle', const {}),
     // A cone's parents are its base circle and its apex, a cylinder's
     // its base circle and the centre of its far end; the far end's
@@ -875,6 +882,13 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
       id: id,
       line: line(0),
       sphere: _typedParent<Sphere>(id, parents, 1),
+      branch: _intParam(id, params, 'branch'),
+      attributes: attributes,
+    ),
+    'LineSolidIntersectionPoint' => LineSolidIntersectionPoint(
+      id: id,
+      line: line(0),
+      solid: _typedParent<GeoRoundSolid>(id, parents, 1),
       branch: _intParam(id, params, 'branch'),
       attributes: attributes,
     ),

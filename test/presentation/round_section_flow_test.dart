@@ -16,8 +16,10 @@ import 'package:regula/domain/construction/objects/area_measurement.dart';
 import 'package:regula/domain/construction/objects/circle_center_point.dart';
 import 'package:regula/domain/construction/objects/cone.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/construction/objects/line_solid_intersection_point.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
 import 'package:regula/domain/construction/objects/round_section.dart';
+import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/objects/three_point_plane.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
@@ -208,6 +210,52 @@ void main() {
         container.read(commandStackProvider.notifier).undo();
         await tester.pumpAndSettle();
         expect(glued.parameter, start);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('Intersection, a line and the cone: the meet by the tap, '
+          'then the other, then nothing', (tester) async {
+        await pumpEditor(tester, screen);
+        // Level, 60 up, where the cone's radius is 66.
+        const hidden = ObjectAttributes(visible: false);
+        final ends = [
+          for (final (id, x) in const [('la', 60.0), ('lb', 320.0)])
+            FreePoint(
+              id: id,
+              position: Vec2(x, -420),
+              height: 60,
+              attributes: hidden,
+            ),
+        ];
+        final line = Segment(id: 'line', point1: ends[0], point2: ends[1]);
+        for (final object in <GeoObject>[...ends, line]) {
+          figure().add(object);
+        }
+        await tester.pump();
+        Iterable<LineSolidIntersectionPoint> meets() =>
+            figure().objects.whereType<LineSolidIntersectionPoint>();
+
+        final tool = IntersectionTool(newId: newId);
+        await use(tester, tool);
+        for (final x in [256.0, 124.0]) {
+          await tapAt(tester, const Vec3(80, -420, 60));
+          expect(tool.previewObjectIds, ['line']);
+          // On the cone's side, below the line and to its right.
+          await tapAt(tester, const Vec3(225, -495, 15));
+          final made = meets().last;
+          expect(made.solid.id, 'cone');
+          expect(
+            made.spacePosition!.distanceTo(Vec3(x, -420, 60)),
+            lessThan(1e-9),
+          );
+        }
+        await tapAt(tester, const Vec3(80, -420, 60));
+        await tapAt(tester, const Vec3(225, -495, 15));
+        expect(meets(), hasLength(2));
+
+        container.read(commandStackProvider.notifier).undo();
+        await tester.pumpAndSettle();
+        expect(meets(), hasLength(1));
         expect(tester.takeException(), isNull);
       });
 

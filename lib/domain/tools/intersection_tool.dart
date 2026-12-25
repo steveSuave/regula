@@ -5,11 +5,14 @@ import '../construction/incidence.dart';
 import '../construction/objects/chart_line.dart';
 import '../construction/objects/intersection_point.dart';
 import '../construction/objects/line_plane_intersection_point.dart';
+import '../construction/objects/line_solid_intersection_point.dart';
 import '../construction/objects/line_sphere_intersection_point.dart';
 import '../construction/objects/plane_intersection_line.dart';
 import '../construction/objects/sphere.dart';
 import '../construction/space_incidence.dart';
+import '../math/round_shape.dart';
 import '../math/vec2.dart';
+import '../math/vec3.dart';
 import '../projective/absolute.dart';
 import '../projective/space/plane_frame.dart';
 import 'plane_scope.dart';
@@ -90,12 +93,12 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
     if (identical(first, hit)) {
       return const ToolIgnored();
     }
-    // A sphere meets a line in two points (intent 004, milestone 5), and
-    // any round solid meets a plane in what the Section tool builds.
+    // A round solid meets a line in two points and a plane in what the
+    // Section tool builds (intent 004, milestone 5, and intent 015).
     if (first is GeoRoundSolid || hit is GeoRoundSolid) {
       final meet = switch ((first, hit)) {
-        (final GeoLine l, final Sphere s) ||
-        (final Sphere s, final GeoLine l) => _lineSphereMeet(input, l, s),
+        (final GeoLine l, final GeoRoundSolid s) ||
+        (final GeoRoundSolid s, final GeoLine l) => _lineSolidMeet(input, l, s),
         (final GeoPlane p, final GeoRoundSolid s) ||
         (
           final GeoRoundSolid s,
@@ -238,6 +241,95 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
     );
   }
 
+  /// The meet of [line] with [solid] that the tap names and the
+  /// construction does not hold yet: the one nearer the pointer along
+  /// the line, else the other, else none.
+  ///
+  /// The pointer is read on the line where the canvas can say
+  /// ([ToolInput.spaceParameterOn]); failing that, as the point of the
+  /// active plane under it. A tap that names no point of the line takes
+  /// the first meet that is missing.
+  GeoPoint? _lineSolidMeet(ToolInput input, GeoLine line, GeoRoundSolid solid) {
+    bool exists(int branch) => input.objects.any(
+      (o) => switch (o) {
+        LineSphereIntersectionPoint() =>
+          identical(o.line, line) &&
+              identical(o.sphere, solid) &&
+              o.branch == branch,
+        LineSolidIntersectionPoint() =>
+          identical(o.line, line) &&
+              identical(o.solid, solid) &&
+              o.branch == branch,
+        _ => false,
+      },
+    );
+    var wanted = 0;
+    final frame = line.spaceParameterFrame;
+    final direction = frame?.direction.normalizedOrNull;
+    final meets = frame == null || direction == null
+        ? null
+        : _meetsOf(solid, frame.origin, direction);
+    if (meets != null) {
+      var at = input.spaceParameterOn?.call(line);
+      if (at == null && input.placed) {
+        final ground = (input.plane?.frame ?? PlaneFrame.base).lift(
+          input.position,
+        );
+        at = line.spaceParameterOf(ground);
+      }
+      if (at != null && (at - meets.$2).abs() < (at - meets.$1).abs()) {
+        wanted = 1;
+      }
+    }
+    if (exists(wanted)) {
+      wanted = 1 - wanted;
+      if (exists(wanted)) {
+        return null;
+      }
+    }
+    return solid is Sphere
+        ? LineSphereIntersectionPoint(
+            id: newId(),
+            line: line,
+            sphere: solid,
+            branch: wanted,
+          )
+        : LineSolidIntersectionPoint(
+            id: newId(),
+            line: line,
+            solid: solid,
+            branch: wanted,
+          );
+  }
+
+  /// Where the line meets [solid], as the points themselves read it.
+  static (double, double)? _meetsOf(
+    GeoRoundSolid solid,
+    Vec3 origin,
+    Vec3 direction,
+  ) => solid is Sphere
+      ? solid.sphere3?.meetLine(origin, direction)
+      : switch (solid.shape) {
+          final DiscSolidShape shape => shape.meetLine(origin, direction),
+          _ => null,
+        };
+
+  /// Whether [objects] already holds the meet of the same two parents,
+  /// in either order.
+  bool _existingMeet(Iterable<GeoObject> objects, GeoObject meet) {
+    final wanted = meet.parents;
+    for (final object in objects) {
+      if (object.runtimeType != meet.runtimeType) {
+        continue;
+      }
+      final parents = object.parents;
+      if (wanted.every((w) => parents.any((p) => identical(p, w)))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /// Whether a visible point in [objects] already occupies [candidate]'s
   /// branch of its curve pair (see the class doc).
   ///
@@ -267,74 +359,6 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
   /// real, and with it complex the reversed-order tap built a fresh
   /// duplicate — which is how the reported file came to hold points on
   /// *both* orderings of one conic pair.
-  /// The meet of [line] with [sphere] that the tap names and the
-  /// construction does not hold yet: the one nearer the pointer along
-  /// the line, else the other, else none.
-  ///
-  /// The pointer is read on the line where the canvas can say
-  /// ([ToolInput.spaceParameterOn]); failing that, as the point of the
-  /// active plane under it. A tap that names no point of the line takes
-  /// the first meet that is missing.
-  LineSphereIntersectionPoint? _lineSphereMeet(
-    ToolInput input,
-    GeoLine line,
-    Sphere sphere,
-  ) {
-    bool exists(int branch) => input.objects.any(
-      (o) =>
-          o is LineSphereIntersectionPoint &&
-          identical(o.line, line) &&
-          identical(o.sphere, sphere) &&
-          o.branch == branch,
-    );
-    var wanted = 0;
-    final frame = line.spaceParameterFrame;
-    final direction = frame?.direction.normalizedOrNull;
-    final meets = frame == null || direction == null
-        ? null
-        : sphere.sphere3?.meetLine(frame.origin, direction);
-    if (meets != null) {
-      var at = input.spaceParameterOn?.call(line);
-      if (at == null && input.placed) {
-        final ground = (input.plane?.frame ?? PlaneFrame.base).lift(
-          input.position,
-        );
-        at = line.spaceParameterOf(ground);
-      }
-      if (at != null && (at - meets.$2).abs() < (at - meets.$1).abs()) {
-        wanted = 1;
-      }
-    }
-    if (exists(wanted)) {
-      wanted = 1 - wanted;
-      if (exists(wanted)) {
-        return null;
-      }
-    }
-    return LineSphereIntersectionPoint(
-      id: newId(),
-      line: line,
-      sphere: sphere,
-      branch: wanted,
-    );
-  }
-
-  /// Whether [objects] already holds the meet of the same two parents,
-  /// in either order.
-  bool _existingMeet(Iterable<GeoObject> objects, GeoObject meet) {
-    final wanted = meet.parents;
-    for (final object in objects) {
-      if (object.runtimeType != meet.runtimeType) {
-        continue;
-      }
-      final parents = object.parents;
-      if (wanted.every((w) => parents.any((p) => identical(p, w)))) {
-        return true;
-      }
-    }
-    return false;
-  }
-
   bool _existingIntersection(
     Iterable<GeoObject> objects,
     IntersectionPoint candidate,

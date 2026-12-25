@@ -1,6 +1,6 @@
 # Plan: a plane cuts a cone and a cylinder
 
-Written 2026-12-25 from [spec](spec.md) · Status: approved 2026-12-25, in progress · Branch: `intent-015-round-sections`
+Written 2026-12-25 from [spec](spec.md) · Status: built and merged 2026-12-25, both stages · Branch: `intent-015-round-sections`
 
 Two stages. Each ends green on the full gate, with a look, and merges to `main`.
 
@@ -90,3 +90,10 @@ Commits are one a step, or two where a step has a domain and a presentation half
   - **Not seen**: the area and the orbit by touch, a real finger, Firefox, Safari. The area by touch has a widget test.
   - The name of a section and its area sit on each other, as a polygon's and a circle's do: both hang from one point, and Declutter labels moves them.
   - Gotcha for the next look: a touch drag that begins with steps shorter than the touch slop did not slide the point, and one with longer steps did. The likely cause is the long press, whose time runs out while the script waits between steps; it was not traced.
+- **Steps 7 and 8 together**, the kind and its tool. `DiscSolidShape.meetLine` (12 tests, among them 20,000 random lines held to `span`, 4000 lines of the side and 4000 across an end of random oblique solids), `LineSolidIntersectionPoint` (10 tests), the codec, `liesIn`, the names in the tree, and one `_lineSolidMeet` in the Intersection tool for a sphere, a cone and a cylinder; the sphere's tool tests pass unedited. On the canvas at 1280×800 with a mouse and 400×800 by touch: the meet by the tap, then the other, then nothing.
+  - **A cone's line is measured from the foot of its apex**, not of the solid's centre as the spec had it; a cylinder's from its middle. From the apex the side's equation is homogeneous, so how near the line passes to it is read from a small vector. A line a millionth beside the apex is right to 1e-13.
+  - **The rounding scale takes in the line's own origin**: from 1e6 away the point itself is only good to 1e-10.
+  - A first guess at a failing test was wrong and the test was at fault: a line tilted up far enough goes over the near rim and misses, which the test had not allowed for.
+- **Step 9, stage B closed.** The fixture `solid_meets.rgl`, its meets checked against numbers worked out by hand and through a drag off both solids and back; README; the look.
+  - **The look**, release build, headless Chrome. At 1280 with a mouse: a line and a cone, then the cylinder, each meet by its tap; a third use makes nothing; an end of the line raised by its handle and brought back; the figure turned, with the line dashed inside both. At 400×800 with emulated touch: the same taps on each solid. **Not seen**: the line dragged clean off a solid (tested, not looked at), a real finger, Firefox, Safari.
+  - By touch, a tap on a solid within 16 px of its base circle takes the circle, and Intersection with a line held then does nothing. Curves have always ranked above solids; the same tap on a sphere has no circle in the way.
