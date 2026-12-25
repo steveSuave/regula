@@ -1,0 +1,27 @@
+intent/015-round-sections/harness/round_section_check.py.txt
+  s_a92196b0f7f76d::t_cb251441fa2eaa 1-164
+intent/015-round-sections/intent.md
+  s_a92196b0f7f76d::t_e423eec2c777ee 3,67,69-70
+intent/015-round-sections/plan.md
+  s_a92196b0f7f76d::t_f8d907acb8bf08 1-65
+intent/015-round-sections/spec.md
+  s_a92196b0f7f76d::t_f42c546b26711e 1-126
+intent/README.md
+  s_a92196b0f7f76d::t_5cb80b59f8cd1a 21,25,39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3a1d8c52e2c35137e718e7a3a838f754525934bb",
+  "prompts": {},
+  "sessions": {
+    "s_a92196b0f7f76d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_a92196b0f7f76d",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
