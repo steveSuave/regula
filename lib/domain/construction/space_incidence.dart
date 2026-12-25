@@ -6,6 +6,7 @@ import 'objects/face_plane.dart';
 import 'objects/intersection_point.dart';
 import 'objects/line_plane_intersection_point.dart';
 import 'objects/line_point_plane.dart';
+import 'objects/line_solid_intersection_point.dart';
 import 'objects/line_sphere_intersection_point.dart';
 import 'objects/line_through_two_points.dart';
 import 'objects/midpoint.dart';
@@ -84,8 +85,9 @@ bool _liesIn(GeoObject object, GeoPlane plane, Set<GeoObject> visiting) {
                 host,
                 plane,
               ),
-              // A line's meet with a sphere is a point of the line.
-              LineSphereIntersectionPoint(:final line) => within(line),
+              // A line's meet with a round solid is a point of the line.
+              LineSphereIntersectionPoint(:final line) ||
+              LineSolidIntersectionPoint(:final line) => within(line),
               Midpoint(:final point1, :final point2) =>
                 within(point1) && within(point2),
               PointOnObject(:final curve) => curve is GeoLine && within(curve),

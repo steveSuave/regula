@@ -38,6 +38,7 @@ import 'package:regula/domain/construction/objects/line_distance_measurement.dar
 import 'package:regula/domain/construction/objects/line_plane_angle.dart';
 import 'package:regula/domain/construction/objects/line_plane_intersection_point.dart';
 import 'package:regula/domain/construction/objects/line_point_plane.dart';
+import 'package:regula/domain/construction/objects/line_solid_intersection_point.dart';
 import 'package:regula/domain/construction/objects/line_sphere_intersection_point.dart';
 import 'package:regula/domain/construction/objects/line_through_two_points.dart';
 import 'package:regula/domain/construction/objects/locus.dart';
@@ -899,6 +900,68 @@ Construction buildRoundSolids() {
     construction.add(object);
   }
   return construction;
+}
+
+/// A line's meets with a cone and a cylinder (intent 015): a slanting
+/// line through both solids, and the line from the cone's apex to its
+/// rim, which is in the side.
+Construction buildSolidMeets() {
+  final c = Construction();
+  FreePoint at(String id, double x, double y, [double h = 0]) =>
+      FreePoint(id: id, position: Vec2(x, y), height: h);
+  final ko = at('ko', -110, 0);
+  final kr = at('kr', -40, 0);
+  final kc = CircleCenterPoint(id: 'kc', center: ko, onCircle: kr);
+  final ka = at('ka', -110, 0, 140);
+  final cone = Cone(id: 'cone', base: kc, apex: ka);
+  final yo = at('yo', 100, 0);
+  final yr = at('yr', 160, 0);
+  final yc = CircleCenterPoint(id: 'yc', center: yo, onCircle: yr);
+  final yt = at('yt', 100, 0, 120);
+  final cylinder = Cylinder(id: 'cyl', base: yc, top: yt);
+  final a = at('a', -220, 0, 30);
+  final b = at('b', 220, 0, 85);
+  final line = LineThroughTwoPoints(id: 'line', point1: a, point2: b);
+  final side = LineThroughTwoPoints(id: 'side', point1: ka, point2: kr);
+  for (final object in <GeoObject>[
+    ko,
+    kr,
+    kc,
+    ka,
+    cone,
+    yo,
+    yr,
+    yc,
+    yt,
+    cylinder,
+    a,
+    b,
+    line,
+    side,
+    for (final branch in [0, 1]) ...[
+      LineSolidIntersectionPoint(
+        id: 'kmeet$branch',
+        line: line,
+        solid: cone,
+        branch: branch,
+      ),
+      LineSolidIntersectionPoint(
+        id: 'ymeet$branch',
+        line: line,
+        solid: cylinder,
+        branch: branch,
+      ),
+      LineSolidIntersectionPoint(
+        id: 'smeet$branch',
+        line: side,
+        solid: cone,
+        branch: branch,
+      ),
+    ],
+  ]) {
+    c.add(object);
+  }
+  return c;
 }
 
 /// Intent 015: sections of cones and cylinders.

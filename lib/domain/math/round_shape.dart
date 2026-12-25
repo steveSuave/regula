@@ -64,6 +64,11 @@ final class SphereShape extends RoundShape {
   String toString() => 'SphereShape($centre, $radius)';
 }
 
+/// A line nearer than this to a cone's or a cylinder's surface, relative
+/// to the coordinates' extent, is on it ([DiscSolidShape.meetLine]). It
+/// is the size of the arithmetic's rounding and of nothing drawn.
+const double lineMeetEpsilon = 1e-12;
+
 /// A disc and what stands on it: the part cones and cylinders share.
 ///
 /// The base is the disc of [radius] about [centre] in the plane spanned
@@ -174,6 +179,147 @@ sealed class DiscSolidShape extends RoundShape {
       }
     }
     return start == null || end == null ? null : (start, end);
+  }
+
+  /// Where the line `origin + s · direction` enters the solid and leaves
+  /// it, as its two parameters in order, or null when it misses the
+  /// solid or only touches it: the meets of a line with the solid's
+  /// surface, for a point that is one of them.
+  ///
+  /// [span] asks the same for a view ray, where a hair's breadth of the
+  /// outline does not matter. Here three lines are common in a figure
+  /// and are decided on purpose, not by the last bit ([lineMeetEpsilon]
+  /// of the coordinates' extent):
+  ///
+  /// - a line **along the side**, from a cone's apex to its rim or
+  ///   parallel to a cylinder's axis on its surface, meets the solid at
+  ///   the two ends of its stretch there;
+  /// - a line **across an end**, in its plane, meets it at the rim;
+  /// - a line **through the apex** into the cone meets it at the apex.
+  ///
+  /// The line is measured from the point of it nearest the cone's apex
+  /// or the cylinder's middle, so a far [origin] costs no digits. For a
+  /// cone that also makes the side's equation homogeneous: how near the
+  /// line passes to the apex is read from a small vector, not as the
+  /// difference of two large numbers.
+  (double, double)? meetLine(Vec3 origin, Vec3 direction) {
+    final h = height;
+    final pace = direction.norm;
+    if (h == 0 || !(pace > 0) || !pace.isFinite) {
+      return null;
+    }
+    double extent(Vec3 p) =>
+        math.max(p.x.abs(), math.max(p.y.abs(), p.z.abs()));
+    final slack =
+        lineMeetEpsilon *
+        (1 +
+            math.max(extent(origin), math.max(extent(centre), extent(far))) +
+            radius);
+
+    final pivot = _tapers ? far : centre + rise * 0.5;
+    final pivotLevel = _tapers ? 1.0 : 0.5;
+    final offset = (pivot - origin).dot(direction) / (pace * pace);
+    final from = origin + direction * offset - pivot;
+
+    // Fractions of the way up: [lift] above the pivot at the foot, and
+    // [rate] more for each unit of the parameter.
+    final n = normal;
+    var lift = n.dot(from) / h;
+    var rate = n.dot(direction) / h;
+    final isLevel = (rate * h).abs() / pace * (radius + rise.norm) <= slack;
+    double low;
+    double high;
+    if (isLevel) {
+      final up = (pivotLevel + lift) * h.abs();
+      if (up < -slack || up > h.abs() + slack) {
+        return null;
+      }
+      lift = (pivotLevel + lift).clamp(0.0, 1.0) - pivotLevel;
+      rate = 0;
+      low = double.negativeInfinity;
+      high = double.infinity;
+    } else {
+      final base = (-pivotLevel - lift) / rate;
+      final top = (1 - pivotLevel - lift) / rate;
+      low = math.min(base, top);
+      high = math.max(base, top);
+    }
+
+    // The offset from the axis, in the base plane's directions, and the
+    // radius of the section at the same height.
+    final off = from - rise * lift;
+    final step = direction - rise * rate;
+    Vec3 offAt(double s) => off + step * s;
+    double reachAt(double s) => _tapers ? -radius * (lift + rate * s) : radius;
+
+    // A line that runs with the lines of the side is in the surface,
+    // inside or outside for its whole length.
+    if (!isLevel) {
+      final base = (-pivotLevel - lift) / rate;
+      if (_tapers && from.norm <= slack) {
+        return offAt(base).norm <= radius + slack
+            ? (offset + math.min(base, 0), offset + math.max(base, 0))
+            : null;
+      }
+      if (!_tapers && step.norm * (high - low) <= slack) {
+        return off.norm <= radius + slack
+            ? (offset + low, offset + high)
+            : null;
+      }
+    }
+
+    // |off + s·step|² − reach², as a·s² + 2·b·s + c.
+    final shrink = _tapers ? radius * rate : 0.0;
+    final a = step.dot(step) - shrink * shrink;
+    final b = off.dot(step) - (_tapers ? radius * lift * shrink : 0.0);
+    final c = off.dot(off) - reachAt(0) * reachAt(0);
+    double f(double s) => (a * s + 2 * b) * s + c;
+    final crossings = <double>[];
+    final discriminant = b * b - a * c;
+    if (discriminant > 0) {
+      final root = math.sqrt(discriminant);
+      final big = b >= 0 ? -b - root : -b + root;
+      // A line parallel to one of the side's has one of the two at
+      // infinity, or so far out that the ends' planes drop it.
+      crossings
+        ..add(big / a)
+        ..add(c / big)
+        ..removeWhere((s) => !s.isFinite)
+        ..sort();
+    }
+
+    double? start;
+    double? end;
+    if (isLevel) {
+      if (crossings.length == 2) {
+        start = crossings[0];
+        end = crossings[1];
+      }
+    } else {
+      final cuts = [
+        low,
+        for (final s in crossings)
+          if (s > low && s < high) s,
+        high,
+      ];
+      for (var i = 0; i + 1 < cuts.length; i++) {
+        if (f((cuts[i] + cuts[i + 1]) / 2) < 0) {
+          start ??= cuts[i];
+          end = cuts[i + 1];
+        }
+      }
+    }
+    if (start == null || end == null) {
+      return null;
+    }
+    // Only touching: the middle of the stretch is no deeper than
+    // rounding, or the stretch itself is no longer.
+    final middle = (start + end) / 2;
+    if ((end - start) * pace <= slack ||
+        reachAt(middle) - offAt(middle).norm <= slack) {
+      return null;
+    }
+    return (offset + start, offset + end);
   }
 
   @override

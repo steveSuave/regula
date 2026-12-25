@@ -18,6 +18,7 @@ import 'package:regula/domain/construction/objects/distance_measurement.dart';
 import 'package:regula/domain/construction/objects/face_plane.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/length_measurement.dart';
+import 'package:regula/domain/construction/objects/line_solid_intersection_point.dart';
 import 'package:regula/domain/construction/objects/line_through_two_points.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
 import 'package:regula/domain/construction/objects/raised_point.dart';
@@ -61,6 +62,7 @@ void main() {
     GeoPlane? plane,
     double viewerSide = 1,
     int? face,
+    double? spaceParameter,
   }) => ToolInput(
     at,
     hit: hits.firstOrNull,
@@ -70,6 +72,7 @@ void main() {
     plane: plane,
     viewerSide: viewerSide,
     faceUnder: (_) => face,
+    spaceParameterOn: spaceParameter == null ? null : (_) => spaceParameter,
   );
 
   /// Applies a committed result and says how many objects it added.
@@ -436,18 +439,103 @@ void main() {
       );
     });
 
-    test('Intersection holds a cone and passes over a line for now', () {
-      final (cone, _) = coneAndPlane();
-      final line = added(
-        LineThroughTwoPoints(
-          id: 'l',
-          point1: c.byId('p1')! as FreePoint,
-          point2: c.byId('p3')! as FreePoint,
-        ),
-      );
-      final tool = IntersectionTool(newId: newId)..onInput(tap([cone]));
-      expect(tool.onInput(tap([line])), isA<ToolIgnored>());
-      expect(tool.hasPartialInput, isTrue);
+    group('Intersection, a line and a solid', () {
+      late IntersectionTool tool;
+      late LineThroughTwoPoints line;
+
+      setUp(() => tool = IntersectionTool(newId: newId));
+
+      /// A line along x at height 40, through the middle of the cone (of
+      /// radius 10 there) or the cylinder.
+      GeoRoundSolid solidAndLine({required bool isCone}) {
+        final circle = base();
+        final top = point('t', 10, 20, 60);
+        line = added(
+          LineThroughTwoPoints(
+            id: 'l',
+            point1: point('a', -90, 20, 40),
+            point2: point('b', 110, 20, 40),
+          ),
+        );
+        return isCone
+            ? added(Cone(id: 's', base: circle, apex: top))
+            : added(Cylinder(id: 's', base: circle, top: top));
+      }
+
+      double at(double x) => line.spaceParameterOf(Vec3(x, 20, 40))!;
+      List<double> made() => [
+        for (final m in c.objects.whereType<LineSolidIntersectionPoint>())
+          m.spacePosition!.x,
+      ];
+
+      for (final (isCone, reach) in [(true, 10.0), (false, 30.0)]) {
+        final name = isCone ? 'cone' : 'cylinder';
+
+        test('a line then the $name: the meet nearer the tap, then the '
+            'other, then nothing', () {
+          final solid = solidAndLine(isCone: isCone);
+          for (var i = 0; i < 2; i++) {
+            expect(tool.onInput(tap([line])), isA<ToolAccepted>());
+            final result = tool.onInput(tap([solid], spaceParameter: at(17)));
+            expect(apply(result), 1);
+            expect(tool.hasPartialInput, isFalse);
+          }
+          expect(made()[0], closeTo(10 + reach, 1e-9));
+          expect(made()[1], closeTo(10 - reach, 1e-9));
+          tool.onInput(tap([line]));
+          expect(
+            tool.onInput(tap([solid], spaceParameter: at(17))),
+            isA<ToolIgnored>(),
+          );
+          expect(tool.hasPartialInput, isTrue, reason: 'the line is held');
+        });
+
+        test('the $name then a line, near the other end', () {
+          final solid = solidAndLine(isCone: isCone);
+          tool.onInput(tap([solid]));
+          apply(tool.onInput(tap([line], spaceParameter: at(-50))));
+          expect(made().single, closeTo(10 - reach, 1e-9));
+        });
+      }
+
+      test('with no reading on the line, the point of the active plane '
+          'under the tap chooses', () {
+        final solid = solidAndLine(isCone: true);
+        tool.onInput(tap([line]));
+        apply(tool.onInput(tap([solid], at: const Vec2(70, 5))));
+        expect(made().single, closeTo(20, 1e-9));
+      });
+
+      test('a line that misses still gets its meet, undefined until it '
+          'returns', () {
+        final solid = solidAndLine(isCone: true);
+        c
+          ..setFreePointHeight('a', 90)
+          ..setFreePointHeight('b', 90);
+        tool.onInput(tap([line]));
+        apply(tool.onInput(tap([solid], spaceParameter: 0)));
+        final meet = c.objects.whereType<LineSolidIntersectionPoint>().single;
+        expect(meet.isDefined, isFalse);
+        c
+          ..setFreePointHeight('a', 40)
+          ..setFreePointHeight('b', 40);
+        expect(meet.isDefined, isTrue);
+      });
+
+      test('a circle and a cone, and two solids, are nothing', () {
+        final solid = solidAndLine(isCone: true);
+        tool.onInput(tap([solid]));
+        expect(tool.onInput(tap([c.byId('base')!])), isA<ToolIgnored>());
+        final other = added(
+          Cylinder(
+            id: 'other',
+            base: c.byId('base')! as CircleCenterPoint,
+            top: c.byId('t')! as FreePoint,
+          ),
+        );
+        expect(tool.onInput(tap([other])), isA<ToolIgnored>());
+        expect(tool.hasPartialInput, isTrue);
+      });
     });
 
     test('what is made from a section: its area, no length, no solid on '

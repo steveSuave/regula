@@ -9,9 +9,12 @@ import 'package:regula/application/providers/tool_provider.dart';
 import 'package:regula/domain/construction/object_attributes.dart';
 import 'package:regula/domain/construction/objects/circle_center_point.dart';
 import 'package:regula/domain/construction/objects/cone.dart';
+import 'package:regula/domain/construction/objects/cylinder.dart';
 import 'package:regula/domain/construction/objects/expression_text.dart';
 import 'package:regula/domain/construction/objects/five_point_conic.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/construction/objects/line_solid_intersection_point.dart';
+import 'package:regula/domain/construction/objects/line_through_two_points.dart';
 import 'package:regula/domain/construction/objects/raised_point.dart';
 import 'package:regula/domain/construction/objects/round_section.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
@@ -671,5 +674,46 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a line\'s meet with a solid is a point, named by the solid', (
+    tester,
+  ) async {
+    await pumpEditor(tester);
+    final construction = container.read(constructionProvider).construction;
+    final c = addPoint('c', Vec2.zero);
+    final r = addPoint('r', const Vec2(3, 0));
+    final base = CircleCenterPoint(id: 'k', center: c, onCircle: r);
+    final apex = RaisedPoint(id: 'a', foot: c, height: 4);
+    final line = LineThroughTwoPoints(id: 'l', point1: c, point2: r);
+    final cone = Cone(id: 'cone', base: base, apex: apex);
+    final cylinder = Cylinder(id: 'cyl', base: base, top: apex);
+    for (final object in [
+      base,
+      apex,
+      line,
+      cone,
+      cylinder,
+      LineSolidIntersectionPoint(id: 'm', line: line, solid: cone, branch: 0),
+      LineSolidIntersectionPoint(
+        id: 'n',
+        line: line,
+        solid: cylinder,
+        branch: 1,
+      ),
+    ]) {
+      construction.add(object);
+    }
+    await openTree(tester);
+    await expandGroup(tester, 'points');
+    for (final name in ['Line meets cone', 'Line meets cylinder']) {
+      expect(
+        find.descendant(
+          of: find.byType(ObjectTreePanel),
+          matching: find.text(name),
+        ),
+        findsOneWidget,
+      );
+    }
   });
 }
