@@ -1,0 +1,23 @@
+tool/icons/build_icons.py
+  s_36b7e0bf1350c5::t_1fd4d6881183eb 20-21,37-39,41,43,46,53,66,86
+tool/icons/icon.svg
+  s_36b7e0bf1350c5::t_e8ab2da504c53d 1
+web/manifest.json
+  s_36b7e0bf1350c5::t_3e14e931586bae 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bf55b2f1d0c34d0b2120e91f0415553e40f8978e",
+  "prompts": {},
+  "sessions": {
+    "s_36b7e0bf1350c5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_36b7e0bf1350c5",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
