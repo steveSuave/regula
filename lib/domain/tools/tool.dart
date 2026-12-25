@@ -186,11 +186,6 @@ enum ScopeRefusal {
   /// lying in a plane: an arc, a sector, a conic that is no circle
   /// (intent 004, milestone 5).
   notAWholeCircle,
-
-  /// The Section tool was offered a cone or a cylinder. A plane cuts
-  /// one in a conic, with straight edges where it crosses an end, and
-  /// that object is not built yet.
-  noRoundSection,
 }
 
 /// The input is unusable in the tool's current state (e.g. a point tool

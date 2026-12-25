@@ -4,6 +4,7 @@ import '../../math/vec2.dart';
 import '../../projective/absolute.dart';
 import '../geo_object.dart';
 import 'circle_segment.dart';
+import 'round_section.dart';
 import 'sector.dart';
 
 /// The live length of a circular curve, displayed as canvas text on its
@@ -68,7 +69,10 @@ class LengthMeasurement extends GeoMeasurement {
       return;
     }
     final curve = subject as GeoCircle;
-    final circle = curve.conic?.toCircleEq();
+    // A section of a cone or a cylinder has no length reading (intent
+    // 015): an ellipse's has no closed form, and where the curve is a
+    // circle the base may have cut a side off it.
+    final circle = curve is RoundSection ? null : curve.conic?.toCircleEq();
     if (circle == null) {
       _value = null;
       _anchor = null;

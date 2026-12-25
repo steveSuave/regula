@@ -8,6 +8,7 @@ import '../math/vec3.dart';
 import '../projective/absolute.dart';
 import '../projective/conic_matrix.dart';
 import '../projective/conic_shape.dart';
+import '../projective/curve_parameter.dart';
 import '../projective/proj_line.dart';
 import '../projective/proj_point.dart';
 import '../projective/space/line3.dart';
@@ -407,6 +408,16 @@ abstract class GeoCircle extends GeoObject {
   /// undefined), so constrained points and locus sweeps stay on the
   /// visible branch instead of roaming the full carrier.
   (double, double)? get angularExtent => null;
+
+  /// The parameter a kind brings of its own, or null for every kind whose
+  /// points are named by the polar angle of [circle] or the pencil angle
+  /// of [conic] (intent 015). A kind that has one always answers it,
+  /// empty while there is no curve, and it is asked before the other
+  /// two: its [conic] is more than what is drawn.
+  CurveParameter? get ownParameter => null;
+
+  /// Whether the drawn curve comes back to where it began.
+  bool get isClosedCurve => angularExtent == null;
 
   /// Clamps a carrier angle into [angularExtent]: [angle] itself when the
   /// extent is the whole turn or already contains it, otherwise the

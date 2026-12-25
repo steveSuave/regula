@@ -6,6 +6,7 @@ import '../../domain/construction/line_clip.dart';
 import '../../domain/construction/objects/arc.dart';
 import '../../domain/construction/objects/circle_segment.dart';
 import '../../domain/construction/objects/ray.dart';
+import '../../domain/construction/objects/round_section.dart';
 import '../../domain/construction/objects/sector.dart';
 import '../../domain/construction/objects/segment.dart';
 import '../../domain/math/round_shape.dart';
@@ -376,6 +377,13 @@ ScreenInk screenInkOf(
       final center = flat.worldToScreen(object.circle!.center);
       capsule(center, points.first);
       capsule(center, points.last);
+    // Its edges. The inside takes no tap, as a filled circle's does not.
+    case RoundSection():
+      final points = [
+        for (final p in roundSectionOutline(object.cut!, flat))
+          flat.worldToScreen(p),
+      ];
+      chords([...points, points.first]);
     case GeoCircle():
       final circle = object.circle;
       if (circle == null) {

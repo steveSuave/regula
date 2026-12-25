@@ -4,6 +4,7 @@ import 'dart:ui';
 import '../../application/providers/viewport_provider.dart';
 import '../../domain/construction/document_kernel.dart';
 import '../../domain/construction/geo_object.dart';
+import '../../domain/construction/objects/round_section.dart';
 import '../../domain/math/round_shape.dart';
 import '../../domain/math/vec2.dart';
 import '../../domain/math/vec3.dart';
@@ -62,6 +63,18 @@ const double fitMarginPx = 48;
     switch (object) {
       case GeoPoint(:final position?):
         include(position.x, position.y);
+      // What is drawn of it, by its farthest points along the view's
+      // axes: its conic may be unbounded, or mostly not there.
+      case RoundSection(:final cut?):
+        for (final axis in [
+          Vec2(cos, -sin),
+          Vec2(-cos, sin),
+          Vec2(sin, cos),
+          Vec2(-sin, -cos),
+        ]) {
+          final at = cut.farthest(axis);
+          include(at.x, at.y);
+        }
       case GeoCircle(:final circle?):
         // A disc is rotation-invariant: rotate the center, then pad by
         // the radius in the view frame (rotating box *corners* would

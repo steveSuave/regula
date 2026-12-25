@@ -5,6 +5,7 @@ import '../../domain/construction/line_clip.dart';
 import '../../domain/construction/objects/arc.dart';
 import '../../domain/construction/objects/circle_segment.dart';
 import '../../domain/construction/objects/ray.dart';
+import '../../domain/construction/objects/round_section.dart';
 import '../../domain/construction/objects/sector.dart';
 import '../../domain/construction/objects/segment.dart';
 import '../../domain/math/angle_geometry.dart';
@@ -12,6 +13,7 @@ import '../../domain/math/circle_eq.dart';
 import '../../domain/math/vec2.dart';
 import '../../domain/projective/conic_matrix.dart';
 import '../../domain/projective/conic_shape.dart';
+import '../../domain/projective/space/round_section.dart';
 import 'screen_figure.dart';
 
 /// Finds the object under a tap.
@@ -183,6 +185,12 @@ class CanvasHitTester {
       object.startRim!,
       object.endRim!,
     ], cardinalAngle).every(within),
+    // Its farthest points along the band frame's axes: what is drawn, and
+    // not the conic it is a part of.
+    RoundSection(cut: final cut!) => [
+      for (var k = 0; k < 4; k++)
+        cut.farthest(const Vec2(1, 0).rotated(cardinalAngle + k * math.pi / 2)),
+    ].every(within),
     GeoCircle() =>
       object.circle == null
           ? _conicContained(object.conic!, within, cardinalAngle)
@@ -278,6 +286,17 @@ class CanvasHitTester {
     // A sector's visible geometry is its wedge outline: the arc branch
     // plus the two straight radius edges.
     Sector() => _sectorDistance(object, point),
+    // A section measures to its edges, curved and straight. Its inside
+    // is not a target, as a filled circle's is not.
+    RoundSection(cut: final cut!) =>
+      cut.edges
+          .map(
+            (edge) => switch (edge) {
+              CutChord() => _clampedDistance(edge.start, edge.end, point, 1),
+              CutArc() => edge.nearestTo(point).distanceTo(point),
+            },
+          )
+          .reduce(math.min),
     // A conic with no centre and radius measures to its curve — the
     // closest-point search in `ConicShape` (see there for why it is a
     // bracketed search and not a Newton step).

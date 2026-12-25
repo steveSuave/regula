@@ -10,6 +10,7 @@ import '../../domain/construction/geo_object.dart';
 import '../../domain/construction/objects/bifocal_conic.dart';
 import '../../domain/construction/objects/five_point_conic.dart';
 import '../../domain/construction/objects/focal_conic.dart';
+import '../../domain/construction/objects/round_section.dart';
 import 'object_kind_label.dart';
 
 /// Side panel listing every object in the construction, grouped by
@@ -115,7 +116,10 @@ class _ObjectTreePanelState extends ConsumerState<ObjectTreePanel> {
             // must not hop between headers while the pointer is down.
             // Arcs, sectors and the CK circles stay under Circles, which
             // is what they are called everywhere else in the UI.
-            FivePointConic() || BifocalConic() || FocalConic() => 'Conics',
+            FivePointConic() ||
+            BifocalConic() ||
+            FocalConic() ||
+            RoundSection() => 'Conics',
             GeoCircle() => 'Circles',
             GeoAngle() => 'Angles',
             GeoPolygon() => 'Polygons',

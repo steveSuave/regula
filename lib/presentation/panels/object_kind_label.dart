@@ -48,6 +48,7 @@ import '../../domain/construction/objects/radical_axis_line.dart';
 import '../../domain/construction/objects/raised_point.dart';
 import '../../domain/construction/objects/ratio_apollonius_circle.dart';
 import '../../domain/construction/objects/ray.dart';
+import '../../domain/construction/objects/round_section.dart';
 import '../../domain/construction/objects/scaled_compass_circle.dart';
 import '../../domain/construction/objects/section_polygon.dart';
 import '../../domain/construction/objects/sector.dart';
@@ -64,6 +65,7 @@ import '../../domain/construction/objects/two_line_bisector_line.dart';
 import '../../domain/construction/objects/volume_measurement.dart';
 import '../../domain/math/rational.dart';
 import '../../domain/math/round_shape.dart';
+import '../../domain/projective/space/round_section.dart';
 
 /// The user-facing name of an object's construction kind, for the
 /// inspector and (later) the object tree.
@@ -84,6 +86,7 @@ String objectKindLabel(GeoObject object) => switch (object) {
   LineSphereIntersectionPoint() => 'Line meets sphere',
   SphereSectionCircle() => 'Section of a sphere',
   SolidEndCircle() => 'End of a cylinder',
+  RoundSection() => _roundSectionLabel(object),
   PerpendicularToPlaneLine() => 'Perpendicular to plane',
   PlaneIntersectionLine() => 'Planes meet',
   RaisedPoint() => 'Raised point',
@@ -178,4 +181,30 @@ String _length(double value) {
   return fixed.contains('.')
       ? fixed.replaceFirst(RegExp(r'\.?0+$'), '')
       : fixed;
+}
+
+/// A section of a cone or a cylinder says what it is now, and what the
+/// flat ends cut off it. Of the two straight shapes the ends are sides
+/// like the others and go without saying.
+String _roundSectionLabel(RoundSection section) {
+  final cut = section.cut;
+  if (cut == null) {
+    return 'Section (none)';
+  }
+  final name = switch (cut.kind) {
+    RoundCutKind.circle => 'circle',
+    RoundCutKind.ellipse => 'ellipse',
+    RoundCutKind.parabola => 'parabola',
+    RoundCutKind.hyperbola => 'hyperbola',
+    RoundCutKind.triangle => 'triangle',
+    RoundCutKind.parallelogram => 'parallelogram',
+  };
+  final by = switch ((cut.cutsBase, cut.cutsFarEnd)) {
+    _ when cut.arcs.isEmpty => '',
+    (true, true) => ', cut by both ends',
+    (true, false) => ', cut by the base',
+    (false, true) => ', cut by the far end',
+    (false, false) => '',
+  };
+  return 'Section: $name$by';
 }

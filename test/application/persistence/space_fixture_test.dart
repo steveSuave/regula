@@ -8,16 +8,20 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regula/application/persistence/construction_codec.dart';
+import 'package:regula/domain/commands/set_point_on_object_parameter_command.dart';
 import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/geo_object.dart';
 import 'package:regula/domain/construction/objects/area_measurement.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/construction/objects/point_on_object.dart';
+import 'package:regula/domain/construction/objects/round_section.dart';
 import 'package:regula/domain/construction/objects/section_polygon.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/space_content.dart';
 import 'package:regula/domain/math/round_shape.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
+import 'package:regula/domain/projective/space/round_section.dart';
 import 'package:regula/domain/tools/drag_session.dart';
 
 import '../../kitchen_sink.dart';
@@ -27,6 +31,7 @@ void main() {
   pyramidAnglesFixture();
   sphereMeetsFixture();
   roundSolidsFixture();
+  roundSectionsFixture();
 
   final file = File('test/space_fixtures/pyramid_skeleton.rgl');
   Map<String, dynamic> read() =>
@@ -637,6 +642,93 @@ void roundSolidsFixture() {
           ),
         ),
       );
+    });
+  });
+}
+
+/// Intent 015: a cone cut in a parabola and in a triangle, a cylinder in
+/// an ellipse.
+void roundSectionsFixture() {
+  final file = File('test/space_fixtures/round_sections.rgl');
+  Map<String, dynamic> read() =>
+      jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+
+  RoundCut cutOf(Construction c, String id) =>
+      (c.byId(id)! as RoundSection).cut!;
+  double valueOf(Construction c, String id) =>
+      (c.byId(id)! as GeoMeasurement).value!;
+
+  /// The glued point [id] is on its section's plane and on its solid's
+  /// side, on the line of the side its number names.
+  void expectOnSide(Construction c, String id) {
+    final glued = c.byId(id)! as PointOnObject;
+    final section = glued.curve as RoundSection;
+    final solid = section.solid.shape! as DiscSolidShape;
+    final p = glued.spacePosition!;
+    expect(section.sheet.frame!.heightOf(p), closeTo(0, 1e-9));
+    final level = solid.normal.dot(p - solid.centre) / solid.height;
+    final foot = solid is ConeShape
+        ? solid.far + (p - solid.far) / (1 - level)
+        : p - solid.rise * level;
+    expect(foot.distanceTo(solid.rim(glued.parameter)), closeTo(0, 1e-9));
+  }
+
+  group('round_sections.rgl', () {
+    test('is a version 4 document, what the builder builds, and the '
+        'encoder says so again', () {
+      final json = read();
+      expect(json['version'], 4);
+      final decoded = decodeDocument(json);
+      for (final c in [decoded.construction, buildRoundSections()]) {
+        expect(
+          jsonEncode(encodeDocument(c, viewport: decoded.viewport)),
+          jsonEncode(json),
+        );
+      }
+      for (final object in decoded.construction.objects) {
+        expect(object.isDefined, isTrue, reason: object.id);
+      }
+      final types = [
+        for (final object in json['objects'] as List)
+          (object as Map<String, dynamic>)['type'],
+      ];
+      expect(types.where((type) => type == 'RoundSection'), hasLength(3));
+    });
+
+    test('reads its shapes, its areas and its glued points', () {
+      final c = decodeDocument(read()).construction;
+      expect(cutOf(c, 'parabola').kind, RoundCutKind.parabola);
+      expect(cutOf(c, 'triangle').kind, RoundCutKind.triangle);
+      expect(cutOf(c, 'ellipse').kind, RoundCutKind.ellipse);
+      // The acceptance figures, on a cone as high as its base is wide:
+      // the parabola has 2√2/3 r², the triangle through the axis r².
+      c.setPointHeight('ka', 80);
+      expect(valueOf(c, 'parea'), closeTo(2 * math.sqrt2 / 3 * 6400, 1e-8));
+      expectOnSide(c, 'pglue');
+      expectOnSide(c, 'eglue');
+      SetPointOnObjectParameterCommand(
+        pointId: 'west',
+        from: 2.6,
+        to: math.pi / 2,
+      ).apply(c);
+      expect(cutOf(c, 'triangle').kind, RoundCutKind.triangle);
+      expect(valueOf(c, 'tarea'), closeTo(6400, 1e-8));
+    });
+
+    test('the slanting plane dropped until it is clear of the far end, '
+        'and back: every reading returns', () {
+      final c = decodeDocument(read()).construction;
+      final area = valueOf(c, 'earea');
+      final glued = c.byId('eglue')! as PointOnObject;
+      final start = glued.spacePosition!;
+      expect(cutOf(c, 'ellipse').cutsFarEnd, isTrue);
+      c.setPointHeight('s3', 100);
+      expect(cutOf(c, 'ellipse').cutsFarEnd, isFalse);
+      expect(cutOf(c, 'ellipse').edges, hasLength(1));
+      expectOnSide(c, 'eglue');
+      c.setPointHeight('s3', 170);
+      expect(valueOf(c, 'earea'), area);
+      expect(glued.spacePosition, start);
     });
   });
 }

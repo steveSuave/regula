@@ -4,22 +4,32 @@
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:regula/domain/commands/delete_objects_command.dart';
 import 'package:regula/domain/commands/macro_command.dart';
 import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/geo_object.dart';
 import 'package:regula/domain/construction/objects/arc.dart';
+import 'package:regula/domain/construction/objects/area_measurement.dart';
 import 'package:regula/domain/construction/objects/circle_center.dart';
 import 'package:regula/domain/construction/objects/circle_center_point.dart';
 import 'package:regula/domain/construction/objects/cone.dart';
 import 'package:regula/domain/construction/objects/cylinder.dart';
+import 'package:regula/domain/construction/objects/distance_measurement.dart';
 import 'package:regula/domain/construction/objects/face_plane.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/construction/objects/length_measurement.dart';
+import 'package:regula/domain/construction/objects/line_through_two_points.dart';
+import 'package:regula/domain/construction/objects/point_on_object.dart';
 import 'package:regula/domain/construction/objects/raised_point.dart';
+import 'package:regula/domain/construction/objects/round_section.dart';
 import 'package:regula/domain/construction/objects/solid_end_circle.dart';
 import 'package:regula/domain/construction/objects/three_point_circle.dart';
 import 'package:regula/domain/construction/objects/three_point_plane.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
+import 'package:regula/domain/tools/area_tool.dart';
+import 'package:regula/domain/tools/distance_tool.dart';
+import 'package:regula/domain/tools/intersection_tool.dart';
 import 'package:regula/domain/tools/plane_target.dart';
 import 'package:regula/domain/tools/round_solid_tool.dart';
 import 'package:regula/domain/tools/section_tool.dart';
@@ -324,33 +334,153 @@ void main() {
   });
 
   group('what other tools make of them', () {
-    test('Section refuses a cone and a cylinder, and says why', () {
-      final circle = base();
-      final cone = added(
-        Cone(id: 'cone', base: circle, apex: point('a', 10, 20, 50)),
-      );
-      final plane = added(
+    /// A cone on the base plane, and a plane that cuts it aslant.
+    (Cone, ThreePointPlane) coneAndPlane() => (
+      added(Cone(id: 'cone', base: base(), apex: point('a', 0, 0, 50))),
+      added(
         ThreePointPlane(
           id: 'pl',
           point1: point('p1', 0, 0, 10),
           point2: point('p2', 100, 0, 10),
           point3: point('p3', 0, 100, 60),
         ),
+      ),
+    );
+
+    test('Section and Intersection cut a cone in one filled region, in '
+        'either order, and the same cut once', () {
+      for (final tool in <Tool>[
+        SectionTool(newId: newId),
+        IntersectionTool(newId: newId),
+      ]) {
+        for (final planeFirst in const [true, false]) {
+          c = Construction();
+          final (cone, plane) = coneAndPlane();
+          final taps = planeFirst ? [plane, cone] : [cone, plane];
+          expect(tool.onInput(tap([taps[0]])), isA<ToolAccepted>());
+          final result = tool.onInput(tap([taps[1]]));
+          expect(apply(result), 1);
+          final section = c.objects.whereType<RoundSection>().single;
+          expect(section.plane, same(plane));
+          expect(section.solid, same(cone));
+          expect(section.isDefined, isTrue);
+          expect(section.attributes.fillAlpha, SectionTool.defaultFillAlpha);
+          expect(tool.hasPartialInput, isFalse);
+
+          tool.onInput(tap([taps[1]]));
+          expect(tool.onInput(tap([taps[0]])), isA<ToolIgnored>());
+          tool.reset();
+          (result as ToolCommitted).command.undo(c);
+          expect(c.objects.whereType<RoundSection>(), isEmpty);
+        }
+      }
+    });
+
+    test('a plane seen through the solid that is held is the one taken', () {
+      final (cone, plane) = coneAndPlane();
+      final tool = SectionTool(newId: newId)..onInput(tap([cone]));
+      expect(apply(tool.onInput(tap([cone, plane]))), 1);
+    });
+
+    test('the base plane, by a tap on bare ground: not of a solid that '
+        'stands on it, whose circle is there', () {
+      final (cone, plane) = coneAndPlane();
+      final tool = SectionTool(newId: newId)..onInput(tap([cone]));
+      expect(tool.onInput(tap(const [])), isA<ToolIgnored>());
+      expect(c.objects.whereType<RoundSection>(), isEmpty);
+
+      // One that stands in the slanted plane and goes down through the
+      // ground.
+      final inPlane = added(
+        CircleCenterPoint(
+          id: 'pc',
+          center: point('po', 20, 20, 0, plane),
+          onCircle: point('pr', 50, 20, 0, plane),
+        ),
       );
-      final tool = SectionTool(newId: newId);
+      final down = added(
+        Cone(id: 'down', base: inPlane, apex: point('da', 20, 20, -80)),
+      );
+      tool
+        ..reset()
+        ..onInput(tap([down]));
+      // Not while another plane is the active one.
+      expect(tool.onInput(tap(const [], plane: plane)), isA<ToolIgnored>());
+      expect(tool.hasPartialInput, isTrue);
+      expect(apply(tool.onInput(tap(const []))), 1);
+      final section = c.objects.whereType<RoundSection>().single;
+      expect(section.plane, isNull);
+      expect(section.isDefined, isTrue);
+      tool.onInput(tap([down]));
+      expect(tool.onInput(tap(const [])), isA<ToolIgnored>());
+      // And its own base's plane cuts it in the circle it stands on.
+      tool.onInput(tap([down]));
+      expect(tool.onInput(tap([plane])), isA<ToolIgnored>());
+    });
+
+    test('a cylinder\'s far end: not while its circle is drawn there', () {
+      final circle = base();
+      final maker = CylinderTool(newId: newId)..onInput(tap([circle]));
+      apply(maker.onInput(tap(const [])));
+      final cylinder = c.objects.whereType<Cylinder>().single;
+      final end = c.objects.whereType<FacePlane>().single;
+      final tool = SectionTool(newId: newId)..onInput(tap([cylinder]));
+      expect(tool.onInput(tap([end])), isA<ToolIgnored>());
+      DeleteObjectsCommand([c.objects.whereType<SolidEndCircle>().single.id])
+          .apply(c);
+      tool.onInput(tap([cylinder]));
+      expect(apply(tool.onInput(tap([end]))), 1);
       expect(
-        tool.onInput(tap([cone])),
+        c.objects.whereType<RoundSection>().single.cut!.area,
+        closeTo(math.pi * 900, 1e-9),
+      );
+    });
+
+    test('Intersection holds a cone and passes over a line for now', () {
+      final (cone, _) = coneAndPlane();
+      final line = added(
+        LineThroughTwoPoints(
+          id: 'l',
+          point1: c.byId('p1')! as FreePoint,
+          point2: c.byId('p3')! as FreePoint,
+        ),
+      );
+      final tool = IntersectionTool(newId: newId)..onInput(tap([cone]));
+      expect(tool.onInput(tap([line])), isA<ToolIgnored>());
+      expect(tool.hasPartialInput, isTrue);
+    });
+
+    test('what is made from a section: its area, no length, no solid on '
+        'it', () {
+      final (cone, plane) = coneAndPlane();
+      final section = added(RoundSection(id: 's', plane: plane, solid: cone));
+      final arc = section.cut!.arcs.first;
+      final on = arc.pieces.first.shoulder;
+      ToolInput at(Vec2 place) => tap([section], at: place, plane: plane);
+
+      expect(apply(AreaTool(newId: newId).onInput(at(on))), 1);
+      expect(
+        c.objects.whereType<AreaMeasurement>().single.value,
+        closeTo(section.cut!.area, 1e-9),
+      );
+
+      final distance = DistanceTool(newId: newId);
+      expect(distance.onInput(at(on)), isA<ToolAccepted>());
+      final result = distance.onInput(tap([point('q', 200, 200)]));
+      expect(result, isA<ToolCommitted>());
+      apply(result);
+      expect(c.objects.whereType<LengthMeasurement>(), isEmpty);
+      expect(c.objects.whereType<DistanceMeasurement>(), hasLength(1));
+      expect(c.objects.whereType<PointOnObject>().single.curve, same(section));
+
+      expect(
+        ConeTool(newId: newId).onInput(at(on)),
         isA<ToolRefused>().having(
           (r) => r.reason,
           'reason',
-          ScopeRefusal.noRoundSection,
+          ScopeRefusal.notAWholeCircle,
         ),
       );
-      expect(tool.hasPartialInput, isFalse);
-      // With a plane held as well: refused, and the plane stays held.
-      expect(tool.onInput(tap([plane])), isA<ToolAccepted>());
-      expect(tool.onInput(tap([cone])), isA<ToolRefused>());
-      expect(tool.hasPartialInput, isTrue);
     });
 
     test('a plane target: a cone\'s base in a plane is that plane; in '

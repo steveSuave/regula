@@ -26,6 +26,7 @@ import '../construction/objects/radical_axis_line.dart';
 import '../construction/objects/ratio_apollonius_circle.dart';
 import '../construction/objects/reflected_point.dart';
 import '../construction/objects/rotated_point.dart';
+import '../construction/objects/round_section.dart';
 import '../construction/objects/scaled_compass_circle.dart';
 import '../construction/objects/sector.dart';
 import '../construction/objects/segment_ratio_point.dart';
@@ -470,7 +471,7 @@ List<Predicate> hypotheses(
 /// (`cyclic`, radii `cong`, tangency `perp`) sits behind, because none
 /// of them is true of a general conic.
 bool isCircleByConstruction(GeoCircle circle) => switch (circle) {
-  FivePointConic() || BifocalConic() || FocalConic() => false,
+  FivePointConic() || BifocalConic() || FocalConic() || RoundSection() => false,
   _ => true,
 };
 

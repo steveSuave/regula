@@ -65,6 +65,7 @@ import 'package:regula/domain/construction/objects/ratio_apollonius_circle.dart'
 import 'package:regula/domain/construction/objects/ray.dart';
 import 'package:regula/domain/construction/objects/reflected_point.dart';
 import 'package:regula/domain/construction/objects/rotated_point.dart';
+import 'package:regula/domain/construction/objects/round_section.dart';
 import 'package:regula/domain/construction/objects/scaled_compass_circle.dart';
 import 'package:regula/domain/construction/objects/sector.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
@@ -900,6 +901,108 @@ Construction buildRoundSolids() {
   return construction;
 }
 
+/// Intent 015: sections of cones and cylinders.
+///
+/// A cone cut parallel to a line of its side, through a diameter of its
+/// base and the middle of the opposite line: a parabola, exactly, from
+/// points anyone can tap. The same cone through its apex and two points
+/// of its rim: a triangle. A leaning cylinder cut aslant through its far
+/// end. And the three areas.
+Construction buildRoundSections() {
+  final ko = FreePoint(id: 'ko', position: const Vec2(-120, 0));
+  final kr = FreePoint(id: 'kr', position: const Vec2(-40, 0));
+  final kc = CircleCenterPoint(id: 'kc', center: ko, onCircle: kr);
+  final ka = RaisedPoint(
+    id: 'ka',
+    foot: ko,
+    height: 160,
+    attributes: const ObjectAttributes(name: 'A'),
+  );
+  final cone = Cone(id: 'cone', base: kc, apex: ka);
+  final north = PointOnObject(id: 'north', curve: kc, parameter: math.pi / 2);
+  final south = PointOnObject(id: 'south', curve: kc, parameter: -math.pi / 2);
+  final half = Midpoint(id: 'half', point1: ka, point2: kr);
+  final along = ThreePointPlane(
+    id: 'along',
+    point1: north,
+    point2: south,
+    point3: half,
+  );
+  final parabola = RoundSection(
+    id: 'parabola',
+    plane: along,
+    solid: cone,
+    attributes: const ObjectAttributes(name: 'p', fillAlpha: 0.35),
+  );
+  final west = PointOnObject(id: 'west', curve: kc, parameter: 2.6);
+  final upright = ThreePointPlane(
+    id: 'upright',
+    point1: ka,
+    point2: west,
+    point3: south,
+  );
+  final triangle = RoundSection(
+    id: 'triangle',
+    plane: upright,
+    solid: cone,
+    attributes: const ObjectAttributes(name: 't', fillAlpha: 0.35),
+  );
+  final yo = FreePoint(id: 'yo', position: const Vec2(110, 0));
+  final yr = FreePoint(id: 'yr', position: const Vec2(170, 0));
+  final yc = CircleCenterPoint(id: 'yc', center: yo, onCircle: yr);
+  final yt = FreePoint(id: 'yt', position: const Vec2(130, 20), height: 150);
+  final cylinder = Cylinder(id: 'cyl', base: yc, top: yt);
+  final s1 = FreePoint(id: 's1', position: const Vec2(60, -60), height: 90);
+  final s2 = FreePoint(id: 's2', position: const Vec2(60, 60), height: 80);
+  final s3 = FreePoint(id: 's3', position: const Vec2(200, 0), height: 170);
+  final slant = ThreePointPlane(
+    id: 'slant',
+    point1: s1,
+    point2: s2,
+    point3: s3,
+  );
+  final ellipse = RoundSection(
+    id: 'ellipse',
+    plane: slant,
+    solid: cylinder,
+    attributes: const ObjectAttributes(name: 'e', fillAlpha: 0.35),
+  );
+  final construction = Construction();
+  for (final object in <GeoObject>[
+    ko,
+    kr,
+    kc,
+    ka,
+    cone,
+    north,
+    south,
+    half,
+    along,
+    parabola,
+    west,
+    upright,
+    triangle,
+    yo,
+    yr,
+    yc,
+    yt,
+    cylinder,
+    s1,
+    s2,
+    s3,
+    slant,
+    ellipse,
+    PointOnObject(id: 'pglue', curve: parabola, parameter: 1.2),
+    PointOnObject(id: 'eglue', curve: ellipse, parameter: 2.0),
+    AreaMeasurement(id: 'parea', subject: parabola),
+    AreaMeasurement(id: 'tarea', subject: triangle),
+    AreaMeasurement(id: 'earea', subject: ellipse),
+  ]) {
+    construction.add(object);
+  }
+  return construction;
+}
+
 /// The current geometry of [object], by kind — what a round-trip must
 /// reproduce exactly (same parent doubles → same recompute output).
 Object? geometryOf(GeoObject object) => switch (object) {
@@ -912,6 +1015,14 @@ Object? geometryOf(GeoObject object) => switch (object) {
   GeoSolid(:final spaceCentre) => spaceCentre,
   // A conic-valued kind has no circle projection; its value is the matrix,
   // so that is what a round-trip must reproduce.
+  // A section of a cone or a cylinder is its cut, which its conic does
+  // not say.
+  RoundSection(:final conic, :final cut) => (
+    conic,
+    cut?.kind,
+    cut?.area,
+    cut?.centre,
+  ),
   GeoCircle(:final circle) => circle ?? object.conic,
   // An angle of space has no chart marker; its value is its arms.
   GeoAngle(:final angle) => angle ?? object.spaceAngle,

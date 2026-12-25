@@ -131,6 +131,10 @@ ResolvedPoint resolvePoint(ToolInput input, String Function() newId) {
         isNew: true,
       );
     }
+    // A section with straight edges only: nothing of it takes a point.
+    if (curve case GeoCircle(:final ownParameter?) when ownParameter.isEmpty) {
+      continue;
+    }
     final glued = PointOnObject.near(
       id: 'glue-probe',
       curve: curve,

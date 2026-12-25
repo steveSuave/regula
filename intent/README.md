@@ -18,8 +18,11 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 012 | [A construction survives a refresh, and can be sent as a link](012-keep-and-share/intent.md) | built and merged 2026-12-24, both stages; a link through a mail and a chat client, and Safari, still to be looked at; [spec](012-keep-and-share/spec.md), [plan](012-keep-and-share/plan.md) | — |
 | 013 | [A circle segment tool](013-circle-segment/intent.md) | done 2026-12-25 (express); [spec](013-circle-segment/spec.md), [plan](013-circle-segment/plan.md) | — |
 | 014 | [A proof you can follow on the figure](014-readable-prover/intent.md) | accepted 2026-12-25; [spec](014-readable-prover/spec.md) written, **no plan, no code** | 003, 007 |
+| 015 | [A plane cuts a cone and a cylinder](015-round-sections/intent.md) | **in progress** on `intent-015-round-sections`: stage A, the sections, merged 2026-12-25; stage B, a line's meets, is steps 7 to 9; [spec](015-round-sections/spec.md), [plan](015-round-sections/plan.md) | 004 |
 
 ## Where the next session starts
+
+**Intent 015 is being built** ([intent](015-round-sections/intent.md), [spec](015-round-sections/spec.md), [plan](015-round-sections/plan.md)): the plane section of a cone and a cylinder, and a line's meet with either. The sections are built and on `main`. The next session starts at the plan's step 7, a line's meets, on the branch `intent-015-round-sections`.
 
 **Intent 014 has a spec and no plan** ([intent](014-readable-prover/intent.md), [spec](014-readable-prover/spec.md)): the prover's statements drawn on the figure, a shorter list, and proofs that can be walked. It waits for the user to decide to build it; the first step then is `plan.md`, for approval.
 
@@ -33,7 +36,7 @@ What intent 004 left for later. None is an intent yet: each needs an `intent.md`
 
 | Candidate | What exists today |
 |---|---|
-| **The plane section of a cone or a cylinder**, and a line's meet with either | The Section tool refuses both solids with "A plane cannot cut a cone or a cylinder yet" (`ScopeRefusal.noRoundSection`). The section is a piece of a conic closed by chords where the plane leaves through an end. `DiscSolidShape.span` already gives a line's stretch inside either solid |
+| **A line's meet with a cone or a cylinder** (now intent 015, stage B) | The Intersection tool passes over a line while a cone or a cylinder is held. `DiscSolidShape.span` already gives a line's stretch inside either solid |
 | **Surface area**: a sphere's, a cone's and a cylinder's lateral and total, and the polyhedra's | Area reads one face of a polyhedron, or a circle. Nothing reads a whole surface |
 | **More spheres**: through four points, on a diameter, of a stated radius, inscribed and circumscribed; the tangent plane at a point; sphere ∩ sphere | A sphere is a centre and a point on it |
 | **A point glued to a sphere's surface** | Not possible: it is two stored numbers, and the invariant names three kinds, each one real. Needs a decision before a spec |

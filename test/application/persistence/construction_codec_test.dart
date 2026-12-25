@@ -52,6 +52,7 @@ void main() {
       ('the measures of space', buildSpaceQuantities),
       ('the sphere and its meets', buildSphereKinds),
       ('the cones and the cylinder', buildRoundSolids),
+      ('the sections of round solids', buildRoundSections),
     ]) {
       test('reproduces every object kind in $name: ids, order, parents, '
           'geometry', () {

@@ -67,6 +67,7 @@ import '../../domain/construction/objects/ratio_apollonius_circle.dart';
 import '../../domain/construction/objects/ray.dart';
 import '../../domain/construction/objects/reflected_point.dart';
 import '../../domain/construction/objects/rotated_point.dart';
+import '../../domain/construction/objects/round_section.dart';
 import '../../domain/construction/objects/scaled_compass_circle.dart';
 import '../../domain/construction/objects/section_polygon.dart';
 import '../../domain/construction/objects/sector.dart';
@@ -586,6 +587,7 @@ const Set<String> _spaceTypes = {
   'Cone',
   'Cylinder',
   'SolidEndCircle',
+  'RoundSection',
 };
 
 /// Whether an encoded [document] holds anything a planar reader would
@@ -755,6 +757,7 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
     Cone() => ('Cone', const {}),
     Cylinder() => ('Cylinder', const {}),
     SolidEndCircle() => ('SolidEndCircle', const {}),
+    RoundSection() => ('RoundSection', const {}),
     SectionPolygon() => ('SectionPolygon', const {}),
     FacePlane(:final face) => ('FacePlane', {'face': face}),
     Prism() => ('Prism', const {}),
@@ -896,6 +899,17 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
       id: id,
       plane: parents.length > 1 ? plane(0) : null,
       sphere: _typedParent<Sphere>(id, parents, parents.length > 1 ? 1 : 0),
+      attributes: attributes,
+    ),
+    // One parent is a cut by the base plane, which is no object.
+    'RoundSection' => RoundSection(
+      id: id,
+      plane: parents.length > 1 ? plane(0) : null,
+      solid: _typedParent<GeoRoundSolid>(
+        id,
+        parents,
+        parents.length > 1 ? 1 : 0,
+      ),
       attributes: attributes,
     ),
     'SectionPolygon' => SectionPolygon(

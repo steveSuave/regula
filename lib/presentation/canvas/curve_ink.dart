@@ -4,12 +4,15 @@ import 'dart:ui';
 import '../../domain/construction/geo_object.dart';
 import '../../domain/construction/objects/arc.dart';
 import '../../domain/construction/objects/circle_segment.dart';
+import '../../domain/construction/objects/round_section.dart';
 import '../../domain/construction/objects/sector.dart';
 import '../../domain/math/circle_eq.dart';
 import '../../domain/math/round_shape.dart';
 import '../../domain/math/vec2.dart';
 import '../../domain/projective/conic_shape.dart';
+import '../../domain/projective/space/round_section.dart';
 import 'canvas_viewport.dart';
+import 'clip_runs.dart';
 import 'hidden_line.dart';
 import 'large_radius_arc.dart';
 import 'round_outline.dart';
@@ -213,6 +216,8 @@ List<InkCurve>? curveInkOf(
         rim,
         through([end(object.startAngle! + object.sweep!), centre]),
       ];
+    case RoundSection():
+      return _sectionCurves(camera, object, box);
     case GeoCircle():
       final circle = object.circle;
       if (circle != null) {
@@ -273,6 +278,95 @@ List<InkCurve>? curveInkOf(
       return null;
   }
 }
+
+/// The edges of a section of a cone or a cylinder (intent 015), as far as
+/// [box] sees them.
+///
+/// The curved edges lie on the solid, so they have to be given by
+/// parameter and decided at their own points: a chord sags inside. Each
+/// piece is split at its shoulder until it is a step long, so that the
+/// samples are even along the edge where the base circle's angle is not:
+/// a sharp hyperbola has nearly all its length in a sliver of the angle,
+/// and its tip is a shoulder and so a sample. A piece out of the box is
+/// left out before it is split, so the steps are as many as can be seen
+/// at any zoom.
+List<InkCurve> _sectionCurves(
+  CanvasViewport camera,
+  RoundSection section,
+  ({Vec2 min, Vec2 max}) box,
+) {
+  final frame = section.sheet.frame!;
+  // Straight through space, and not by way of the sheet map: seen
+  // edge-on, a plane has no depth to read back off the screen.
+  InkPoint lift(Vec2 p) {
+    final at = frame.lift(p);
+    return (point: camera.spaceToScreen(at), depth: camera.depthOf(at));
+  }
+
+  final step = camera.screenToWorldLength(inkCurveStepPx);
+  final flatness = camera.screenToWorldLength(roundSectionFlatnessPx);
+  bool isOut(ConicPiece piece) {
+    final ConicPiece(:start, :control, :end) = piece;
+    bool all(bool Function(Vec2) test) =>
+        test(start) && test(control) && test(end);
+    return all((p) => p.x < box.min.x) ||
+        all((p) => p.x > box.max.x) ||
+        all((p) => p.y < box.min.y) ||
+        all((p) => p.y > box.max.y);
+  }
+
+  final curves = <InkCurve>[];
+  for (final edge in section.cut!.edges) {
+    switch (edge) {
+      case CutChord():
+        final seen = clipSegmentToBox(edge.start, edge.end, box.min, box.max);
+        if (seen != null) {
+          curves.add(InkCurve.through([lift(seen.$1), lift(seen.$2)]));
+        }
+      case CutArc():
+        // Runs of pieces in the box; one that is the whole of a closed
+        // edge closes.
+        final runs = <List<ConicPiece>>[[]];
+        var whole = true;
+        void walk(ConicPiece piece, int depth) {
+          if (isOut(piece)) {
+            whole = false;
+            if (runs.last.isNotEmpty) {
+              runs.add([]);
+            }
+          } else if (depth > 0 &&
+              (piece.start.distanceTo(piece.end) > step ||
+                  piece.rise > flatness)) {
+            final (first, second) = piece.split();
+            walk(first, depth - 1);
+            walk(second, depth - 1);
+          } else {
+            runs.last.add(piece);
+          }
+        }
+
+        for (final piece in edge.pieces) {
+          walk(piece, _maxSectionSplits);
+        }
+        for (final run in runs) {
+          if (run.isEmpty) {
+            continue;
+          }
+          curves.add(
+            InkCurve(run.length, closed: whole && section.isClosedCurve, (u) {
+              final x = u * run.length;
+              final i = x.floor().clamp(0, run.length - 1);
+              return lift(run[i].pointAt((x - i).clamp(0.0, 1.0)));
+            }),
+          );
+        }
+    }
+  }
+  return curves;
+}
+
+/// Enough to take a piece of any size on screen down to a step.
+const int _maxSectionSplits = 40;
 
 int _stepsFor(double lengthPx) =>
     (lengthPx / inkCurveStepPx).ceil().clamp(8, 4096);
