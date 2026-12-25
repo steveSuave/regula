@@ -1,0 +1,27 @@
+docs/DECISIONS.md
+  s_ef3aadcf6ab838::t_96dd37df87fdf6 89,92
+lib/domain/construction/objects/tangent_line.dart
+  s_ef3aadcf6ab838::t_a99d606a32acc2 8,16-18,50-53,84-91
+test/application/persistence/tangent_feet_fixture_regression_test.dart
+  s_ef3aadcf6ab838::t_d1a5f9273e1ffc 1-52
+test/domain/construction/objects/tangent_line_test.dart
+  s_ef3aadcf6ab838::t_459b182e062012 6-7,175-230
+test/fixtures/tangent-feet.rgl
+  s_ef3aadcf6ab838::t_0f2f28c6be6e01 1-316
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "731d65101bf02e722ed45bdd3d6a216ba942025e",
+  "prompts": {},
+  "sessions": {
+    "s_ef3aadcf6ab838": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_ef3aadcf6ab838",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
