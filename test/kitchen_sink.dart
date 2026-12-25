@@ -992,6 +992,8 @@ Construction buildRoundSections() {
     s3,
     slant,
     ellipse,
+    PointOnObject(id: 'pglue', curve: parabola, parameter: 1.2),
+    PointOnObject(id: 'eglue', curve: ellipse, parameter: 2.0),
     AreaMeasurement(id: 'parea', subject: parabola),
     AreaMeasurement(id: 'tarea', subject: triangle),
     AreaMeasurement(id: 'earea', subject: ellipse),
