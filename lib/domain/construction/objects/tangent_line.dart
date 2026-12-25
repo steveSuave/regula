@@ -5,6 +5,7 @@ import '../../projective/conic_matrix.dart';
 import '../../projective/proj_line.dart';
 import '../../projective/proj_point.dart';
 import '../geo_object.dart';
+import '../incidence.dart';
 
 /// One of the two tangent lines from [point] to [circle].
 ///
@@ -12,7 +13,9 @@ import '../geo_object.dart';
 /// right (1) of the directed line from the circle's center to [point] —
 /// V1 `tangentPointsToCircle`'s order, continuous under any drag of the
 /// external point. With [point] on the circle both branches collapse to
-/// the tangent at the point.
+/// the tangent at the point; when it is there *by construction*
+/// ([structurallyIncident]) that tangent is its polar, read directly
+/// rather than through a double root (DECISIONS §"Root collisions").
 ///
 /// Migrated (Phase 110), polar-based: the touch points are the two
 /// intersections of the pole's polar with the conic — always two, with
@@ -44,6 +47,10 @@ class TangentLine extends GeoLine {
   final GeoCircle circle;
   final int branch;
 
+  /// Whether [point] is on [circle] by construction. Parent ties never
+  /// change, so neither does the answer.
+  late final bool _touchesAtPoint = structurallyIncident(circle, point);
+
   ProjLine? _carrier;
   LineEq? _line;
 
@@ -72,6 +79,14 @@ class TangentLine extends GeoLine {
     if (polar.isZero) {
       _carrier = null;
       _line = null;
+      return;
+    }
+    if (_touchesAtPoint) {
+      // The pole is the touch point. Solving for it would take the square
+      // root of a discriminant that is zero up to rounding, which moves the
+      // touch by ~1e-8, half the time into the complex plane.
+      _carrier = _oriented(polar, a, p);
+      _line = _carrier?.toOrientedLineEq();
       return;
     }
     final touches = intersectLineConic(polar, a);

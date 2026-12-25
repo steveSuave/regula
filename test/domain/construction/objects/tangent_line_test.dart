@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:glados/glados.dart';
 import 'package:regula/domain/construction/objects/circle_center_point.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/construction/objects/point_on_object.dart';
+import 'package:regula/domain/construction/objects/projection_point.dart';
 import 'package:regula/domain/construction/objects/tangent_line.dart';
 import 'package:regula/domain/construction/objects/three_point_circle.dart';
 import 'package:regula/domain/math/circle_eq.dart';
@@ -166,6 +168,62 @@ void main() {
           isPositive,
           reason: 'orbit step $i: branch 0 touch point left of center→point',
         );
+      }
+    });
+  });
+
+  group('at a point on the circle by construction', () {
+    test('the tangent is exactly real, oriented as V1, and so are the feet '
+        'dropped on it, for both windings', () {
+      final random = math.Random(1);
+      double coordinate() => random.nextDouble() * 1000 - 500;
+      for (var i = 0; i < 500; i++) {
+        final a = FreePoint(id: 'a', position: Vec2(coordinate(), 0));
+        final b = FreePoint(id: 'b', position: Vec2(coordinate(), -700));
+        final c = FreePoint(id: 'c', position: Vec2(coordinate(), 700));
+        for (final (p2, p3) in [(b, c), (c, b)]) {
+          final k = ThreePointCircle(
+            id: 'k',
+            point1: a,
+            point2: p2,
+            point3: p3,
+          );
+          for (final branch in [0, 1]) {
+            final tangent = TangentLine(
+              id: 't',
+              point: a,
+              circle: k,
+              branch: branch,
+            );
+            expect(tangent.projLine!.isReal(0), isTrue, reason: 'figure $i');
+            final radius = a.position! - k.circle!.center;
+            expect(
+              tangent.line!.direction.dot(radius.perpendicular) / radius.norm,
+              closeTo(1, 1e-9),
+              reason: 'figure $i: along the radius turned counter-clockwise',
+            );
+            final foot = ProjectionPoint(id: 'f', point: b, line: tangent);
+            expect(
+              foot.position!.distanceTo(tangent.line!.project(b.position!)),
+              lessThan(1e-6),
+              reason: 'figure $i',
+            );
+          }
+        }
+      }
+    });
+
+    test('a glued point too, all the way round', () {
+      for (var i = 0; i < 100; i++) {
+        final glued = PointOnObject(id: 'g', curve: circle, parameter: i / 16);
+        final tangent = TangentLine(
+          id: 't',
+          point: glued,
+          circle: circle,
+          branch: 0,
+        );
+        expect(tangent.projLine!.isReal(0), isTrue, reason: 'step $i');
+        expect(tangent.line!.distanceTo(Vec2.zero), closeTo(1, 1e-12));
       }
     });
   });
