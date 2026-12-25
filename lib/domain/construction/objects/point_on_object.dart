@@ -1,6 +1,7 @@
 import '../../math/vec2.dart';
 import '../../math/vec3.dart';
 import '../../projective/absolute.dart';
+import '../../projective/complex.dart';
 import '../../projective/conic_shape.dart';
 import '../../projective/proj_point.dart';
 import '../../projective/space/point3.dart';
@@ -65,6 +66,9 @@ import '../geo_object.dart';
 /// moving a parent far) may still re-address, exactly as a static step
 /// may relabel an intersection branch.
 ///
+/// **A kind can bring its own** (intent 015): `GeoCircle.ownParameter`,
+/// asked before either of these.
+///
 /// Bounded hosts confine the point to their drawn extent: the effective
 /// parameter is clamped into the host's `angularExtent` (arcs, sectors)
 /// or `parameterExtent` (segments, rays) on every recompute, so the point
@@ -99,6 +103,9 @@ class PointOnObject extends GeoPoint {
       GeoLine(:final line?) && final GeoLine host => host.clampParameter(
         line.parameterAt(position),
       ),
+      GeoCircle(:final ownParameter?) =>
+        ownParameter.near(position) ??
+            (throw ArgumentError('Cannot project onto a curve with no edge')),
       GeoCircle(:final circle?) && final GeoCircle host => host.clampAngle(
         circle.angleAt(position),
       ),
@@ -226,6 +233,14 @@ class PointOnObject extends GeoPoint {
       GeoLine(:final line) && final GeoLine host => line?.pointAt(
         host.clampParameter(parameter),
       ),
+      // A section of a cone or a cylinder is swept by the base circle's
+      // angle (intent 015): its conic is more than what is drawn.
+      GeoCircle(:final ownParameter?) =>
+        ownParameter.isEmpty
+            ? null
+            : _chartOf(
+                ownParameter.pointAt(Complex(ownParameter.clamp(parameter))),
+              ),
       // A circle keeps its polar angle: the parameter a document stores
       // means what it has always meant (see [parameter]).
       GeoCircle(:final circle?) && final GeoCircle host => circle.pointAt(
@@ -249,4 +264,7 @@ class PointOnObject extends GeoPoint {
       final p => ProjPoint.lift(p),
     };
   }
+
+  static Vec2? _chartOf(ProjPoint p) =>
+      p.w.re == 0 && p.w.im == 0 ? null : Vec2(p.x.re, p.y.re);
 }

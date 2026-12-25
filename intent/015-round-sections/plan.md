@@ -13,8 +13,8 @@ Two stages. Each ends green on the full gate, with a look, and merges to `main`.
 |---|---|---|
 | `lib/domain/projective/space/round_section.dart` | new: `RoundCut`, its edges and pieces, `cutDiscSolid(shape, frame)`, the conic, the area, the name | A |
 | `lib/domain/construction/objects/round_section.dart` | new: `RoundSection` | A |
-| `lib/domain/construction/geo_object.dart` | `GeoCircle.sweep`, null by default, and the interface it returns | A |
-| `objects/point_on_object.dart`, `objects/locus.dart`, `construction.dart`, `lib/domain/tools/drag_session.dart` | ask `sweep` first | A |
+| `lib/domain/construction/geo_object.dart` | `GeoCircle.ownParameter`, null by default, and the interface it returns | A |
+| `objects/point_on_object.dart`, `objects/locus.dart`, `construction.dart`, `lib/domain/tools/drag_session.dart` | ask `ownParameter` first | A |
 | `objects/area_measurement.dart`, `length_measurement.dart`, `text_evaluator.dart`, `style_traits.dart`, `lib/domain/prover/hypotheses.dart` | an arm each | A |
 | `lib/domain/tools/section_tool.dart`, `intersection_tool.dart`, `point_resolution.dart`, `distance_tool.dart` | the cut; the base plane; no glue without a curved edge; no length | A |
 | `lib/domain/tools/tool.dart`, `active_plane_chip.dart` | `ScopeRefusal.noRoundSection` and its sentence go | A |
@@ -31,7 +31,7 @@ Two stages. Each ends green on the full gate, with a look, and merges to `main`.
 
 1. **The kernel's cut.** `cutDiscSolid` with arcs, loop, conic, area and name. Tests: the three acceptance fixtures; each row of the intent's table, right and oblique; seeded random solids and planes, holding every edge point to the plane and the surface, the loop to `DiscSolidShape.contains`, the area to a count, and the arcs' points to the conic; the four rounding-scale questions, each from both sides (1e-15 is the exact case, 1e-6 is not); a touch and a miss give null.
 2. **The object, saved.** `RoundSection`, the codec, the measurement and text arms, `hasFill`, the prover arm, the label and tree. Tests: a drag of the plane through every shape and back; undefined and returned; the round trip; `len` and `radius` refuse; an older reader's refusal is the unknown type.
-3. **The parameter.** `GeoCircle.sweep` and its five readers. Tests at `DragSession` and command level: glue by a tap; slide to each end and back; drag a point of the plane with a glued point on it, commit, undo and redo to the bit; one arc to two and back; through the apex and back; a locus driven along a whole ellipse and along one arc; an intersection on the section traced through a drag. The existing suites for circle and conic hosts pass unedited.
+3. **The parameter.** `GeoCircle.ownParameter` and its five readers. Tests at `DragSession` and command level: glue by a tap; slide to each end and back; drag a point of the plane with a glued point on it, commit, undo and redo to the bit; one arc to two and back; through the apex and back; a locus driven along a whole ellipse and along one arc; an intersection on the section traced through a drag. The existing suites for circle and conic hosts pass unedited.
 4. **The picture.** The shared polyline and the presentation arms. Tests: each site in the spec's table; edges dashed behind their own solid and behind another; no drawn point outside the solid's outline, at small and deep zoom. New golden `round_sections_light`; no other golden moves. A browser case for the fill and the dashes.
 5. **The tools.** Section, Intersection's plane arm, `resolvePoint`, Distance, and the refusal removed. Tests: both orders; the base plane; the repeated cut; the solid's own base plane; a tap on a triangle's side with the Point tool. Widget tests with mouse and at phone size with touch.
 6. **Stage A closes.** Fixture `test/space_fixtures/round_sections.rgl`, README, DECISIONS, the look, the gate, merge.
@@ -49,7 +49,7 @@ Commits are one a step, or two where a step has a domain and a presentation half
 | Risk | What is done about it |
 |---|---|
 | A reader of `GeoCircle` is missed and takes the whole conic | The spec's table; `GeoCircle` is read in 66 files, and step 2 begins by reading each and writing here which need nothing |
-| The change to the drag engine moves an existing drag | `sweep` is null for every existing kind and is asked in one place per file; the old suites pass unedited |
+| The change to the drag engine moves an existing drag | `ownParameter` is null for every existing kind and is asked in one place per file; the old suites pass unedited |
 | A glued point jumps between two arcs | The clamp goes to the nearest arc by angle; tested both ways through the change |
 | A sharp hyperbola draws or dashes coarsely | Flatness splitting; hidden-ink steps measured in pixels along the curve; a golden and a test at 1e-3 and 1e-6 from the apex |
 | Frame time with several sections | Measured on the fixture with hidden ink on, beside the sphere's 50 µs a circle, and recorded here |
@@ -68,3 +68,10 @@ Commits are one a step, or two where a step has a domain and a presentation half
   - The section's point at a complex θ, the nearest θ and the clamp are left to step 3, with their first reader.
   - Gotcha: the harness runs from a file, not from stdin, which its worker processes cannot read again. It hangs otherwise.
   - The gate in three parts side by side (`test/domain`; the rest of the VM suite; `test/web`) takes 75 seconds.
+- **Steps 2 and 3 together**, since the object's parameter is in the object: `RoundSection` with its codec, area, labels and tree header; `CurveParameter`, `GeoCircle.ownParameter` and its readers. Tests: 11 in the object's file, 14 at gesture and command level (`round_section_drag_test.dart`), one tree test, and `buildRoundSections` in the codec's round-trip sweep. No existing test was edited.
+  - **The member is `ownParameter`**, not `sweep`, which is an arc's angle already. A section always answers it, empty while there is no curved edge: a null would have sent a triangle on to the pencil angle of its line pair. `GeoCircle.isClosedCurve` came with it, for the two places that asked `angularExtent == null` to know whether a locus closes.
+  - **The readers of `GeoCircle`, gone through.** Needing an arm in the domain: area, length, the text functions, `isCircleByConstruction`, the five of the parameter, and `resolvePoint`, which came forward from step 5 because `PointOnObject.near` throws on a triangle. Right as they are, because they read the conic: tangent, polar, circle centre, intersection. Refusing by themselves, because they read `circle`: a base for another solid, the macro tools. Not reached: transforms, which take listed kinds. Left for step 4: the painter, screen ink, both hit tests, curve ink, fit, patch, label. For step 5: Distance.
+  - **`hasFill` needed nothing**; the spec's table had listed it and was corrected.
+  - **A slide stays on its own arc of two**: the nearest point and the stop at an end are both asked of the arc the point began on.
+  - A step to an end is taken from the angle itself and stays on its turn. An end's own number can be a whole turn away, and a traced slide to it would go round through the part that is not there.
+  - A text about a section hangs from its centre of mass, which goes smoothly through a change of shape; a mean of the corners would jump.

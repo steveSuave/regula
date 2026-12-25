@@ -62,7 +62,7 @@ The [harness](harness/round_section_check.py.txt) (`python3`, about 3 seconds) c
 
 `PointOnObject` measures a circle by its polar angle and any other conic by `ConicShape`'s pencil angle. The pencil angle runs over the whole conic, both branches, knows nothing of ends, and has frames that switch during a drag. A section has a better number: **θ**. It is one real parameter, as the invariant says, needs no frame, and means the same line of the solid's side before and after a drag.
 
-`GeoCircle` gains one nullable member, `sweep`, null for every kind there is. It answers four questions: the point at θ (also at complex θ, for a drag's detour), the θ nearest a tap, the clamp into the drawn arcs, and the arc a θ is on. Five places ask it before the two they know: `PointOnObject` (near, recompute), the slide and the frame tracker in `drag_session.dart`, the detour in `construction.dart`, and the locus sweep. With two arcs, a point stays on the arc nearest its angle, and a locus driven by it sweeps that arc.
+`GeoCircle` gains one nullable member, `ownParameter`, null for every kind there is. It answers four questions: the point at θ (also at complex θ, for a drag's detour), the θ nearest a tap, the clamp into the drawn arcs, and the arc a θ is on. Five places ask it before the two they know: `PointOnObject` (near, recompute), the slide and the frame tracker in `drag_session.dart`, the detour in `construction.dart`, and the locus sweep. With two arcs, a point stays on the arc nearest its angle, and a locus driven by it sweeps that arc.
 
 When the plane comes through the apex the curved edge is gone and the point with it; the number is kept, and the point is back when the curve is.
 
@@ -92,7 +92,7 @@ The sibling of `LineSphereIntersectionPoint`, with its branch rule: 0 is the fir
 | `fit_viewport`, `plane_patch`, `label_anchor` | Frames an ellipse that is mostly not there, or nothing |
 | `resolvePoint` | `PointOnObject.near` throws on a triangle |
 | Distance tool | An undefined length, silently |
-| `hasFill`, `isCircleByConstruction` (prover) | No fill row; a section taken for a circle |
+| `isCircleByConstruction` (prover) | A section taken for a circle |
 
 ## Intent constraints → how each is met
 

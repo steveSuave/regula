@@ -7,6 +7,7 @@ import '../../projective/absolute.dart';
 import '../../projective/space/space_metric.dart';
 import '../geo_object.dart';
 import 'arc.dart';
+import 'round_section.dart';
 import 'sector.dart';
 
 /// The live area of a polygon, circle, sector or arc, displayed as canvas
@@ -121,6 +122,10 @@ class AreaMeasurement extends GeoMeasurement {
         final half = math.sin(theta / 2);
         final t = lens < 1e-9 ? 1.0 : 4 * half * half * half / (3 * lens);
         _anchor = circle.center.lerp(circle.pointAt(startAngle + sweep / 2), t);
+      // Its conic is the whole curve's; the region is the cut's.
+      case RoundSection(:final cut):
+        _value = cut?.area;
+        _anchor = cut?.centre;
       case GeoCircle(:final conic?):
         final circle = conic.toCircleEq();
         if (circle == null) return;

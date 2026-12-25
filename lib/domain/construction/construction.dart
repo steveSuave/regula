@@ -389,7 +389,9 @@ class Construction {
           Complex(anchor.y) + p.scale(direction.y),
           Complex.one,
         );
-      case GeoCircle(circle: final form?):
+      case GeoCircle(:final ownParameter?) when !ownParameter.isEmpty:
+        return ownParameter.pointAt;
+      case GeoCircle(ownParameter: null, circle: final form?):
         final center = form.center;
         final radius = form.radius;
         return (p) => ProjPoint(
@@ -410,7 +412,7 @@ class Construction {
       // leaves — arbitrary in scale and *sign* — and `tracedPosition`
       // hands that straight to consumers that read the chart back
       // without dividing (Phase 132c).
-      case GeoCircle(conic: final matrix?)
+      case GeoCircle(ownParameter: null, conic: final matrix?)
           when ConicShape.of(matrix).isParameterized:
         final shape = ConicShape.of(matrix);
         return shape.chartLiftAt;

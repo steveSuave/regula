@@ -1738,7 +1738,7 @@ class GeometryPainter extends CustomPainter {
         !trimmed &&
         runs.length == 1 &&
         host is GeoCircle &&
-        host.angularExtent == null;
+        host.isClosedCurve;
     return (runs: runs, closed: closed);
   }
 

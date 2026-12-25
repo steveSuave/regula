@@ -8,9 +8,12 @@ import 'package:regula/application/providers/selection_provider.dart';
 import 'package:regula/application/providers/tool_provider.dart';
 import 'package:regula/domain/construction/object_attributes.dart';
 import 'package:regula/domain/construction/objects/circle_center_point.dart';
+import 'package:regula/domain/construction/objects/cone.dart';
 import 'package:regula/domain/construction/objects/expression_text.dart';
 import 'package:regula/domain/construction/objects/five_point_conic.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/construction/objects/raised_point.dart';
+import 'package:regula/domain/construction/objects/round_section.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/main.dart';
@@ -639,6 +642,34 @@ void main() {
       find.descendant(of: tree, matching: find.text('Conics')),
       findsNothing,
       reason: 'empty groups are still skipped',
+    );
+  });
+
+  testWidgets('a section of a cone is filed under Conics by what it is '
+      'now', (tester) async {
+    await pumpEditor(tester);
+    final construction = container.read(constructionProvider).construction;
+    final c = addPoint('c', Vec2.zero);
+    final r = addPoint('r', const Vec2(3, 0));
+    final base = CircleCenterPoint(id: 'k', center: c, onCircle: r);
+    final apex = RaisedPoint(id: 'a', foot: c, height: 4);
+    final cone = Cone(id: 'cone', base: base, apex: apex);
+    for (final object in [
+      base,
+      apex,
+      cone,
+      RoundSection(id: 's', solid: cone),
+    ]) {
+      construction.add(object);
+    }
+    await openTree(tester);
+    await expandGroup(tester, 'conics');
+    expect(
+      find.descendant(
+        of: find.byType(ObjectTreePanel),
+        matching: find.text('Section: circle'),
+      ),
+      findsOneWidget,
     );
   });
 }

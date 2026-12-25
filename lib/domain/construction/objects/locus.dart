@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../../math/angle_geometry.dart';
 import '../../math/vec2.dart';
 import '../../projective/absolute.dart';
 import '../../projective/complex.dart';
@@ -263,7 +264,7 @@ class Locus extends GeoLocus {
       _cutAtInfinity(
         samples,
         walker.balance,
-        loop: host is GeoCircle && host.angularExtent == null,
+        loop: host is GeoCircle && host.isClosedCurve,
       ),
       core,
     );
@@ -628,6 +629,38 @@ class _SweepDomain {
   }) {
     final n = sampleCount;
     switch (driver.curve) {
+      // A host with a parameter of its own (intent 015): the stretch the
+      // driver is on, or the whole turn when that is the whole curve.
+      case GeoCircle(:final ownParameter?):
+        if (ownParameter.isEmpty) {
+          return null;
+        }
+        final seedAngle = ownParameter.clamp(driver.parameter);
+        final stretch = ownParameter.stretchAt(seedAngle);
+        final (start, sweep) = stretch ?? (0.0, 2 * math.pi);
+        final cyclic = stretch == null;
+        final seed = ccwSweep(start, seedAngle) / sweep;
+        return _SweepDomain._(
+          cyclic: cyclic,
+          // An end can be a rounding short of the start, which is all but
+          // a turn past it.
+          seedX: cyclic
+              ? seed % 1.0
+              : seed > 1
+              ? (angularDistance(start, seedAngle) <
+                        angularDistance(start + sweep, seedAngle)
+                    ? 0.0
+                    : 1.0)
+              : seed,
+          grid: cyclic
+              ? [for (var i = 0; i < n; i++) i / n]
+              : [for (var i = 0; i < n; i++) i / (n - 1)],
+          cell: cyclic ? 1 / n : 1 / (n - 1),
+          evalReal: (x) => ownParameter.pointAt(Complex(start + sweep * x)),
+          evalComplex: (x) =>
+              ownParameter.pointAt(Complex(start) + x.scale(sweep)),
+          isCore: (_) => true,
+        );
       case GeoCircle(:final circle?, :final angularExtent) &&
           final GeoCircle host:
         final c = circle.center;

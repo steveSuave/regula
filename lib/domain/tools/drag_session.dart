@@ -14,10 +14,12 @@ import '../construction/objects/expression_text.dart';
 import '../construction/objects/free_point.dart';
 import '../construction/objects/intersection_point.dart';
 import '../construction/objects/point_on_object.dart';
+import '../math/angle_geometry.dart';
 import '../math/circle_eq.dart';
 import '../math/grid_snap.dart';
 import '../math/vec2.dart';
 import '../projective/conic_shape.dart';
+import '../projective/curve_parameter.dart';
 import '../projective/proj_point.dart';
 import '../projective/tracing/drag_path.dart';
 import '../projective/tracing/trace_diagnostics.dart';
@@ -290,6 +292,9 @@ class _GlueTracker {
   _HostFrame? _frameOf(String hostId) {
     final host = _construction.byId(hostId);
     if (host is! GeoCircle) return null;
+    // A parameter of the host's own means the same before and after any
+    // move, as a polar angle does, and through a moment with no curve.
+    if (host.ownParameter != null) return const _PolarFrame();
     // Mirrors PointOnObject.recompute's dispatch: a CircleEq projection
     // wins, and only a general conic takes the pencil angle.
     if (host.circle != null) return const _PolarFrame();
@@ -771,11 +776,19 @@ class _SlideDragSession implements DragSession {
     // (Phase 132). The shape is built once per gesture rather than per
     // frame: a slide moves the point along its host, never the host.
     final shape = switch (curve) {
-      GeoCircle(circle: null, :final conic?) => ConicShape.of(conic),
+      GeoCircle(ownParameter: null, circle: null, :final conic?) =>
+        ConicShape.of(conic),
       _ => null,
     };
     final project = switch (curve) {
       GeoLine(:final line?) => line.parameterAt,
+      // Along the stretch the point is on, and no other.
+      GeoCircle(:final ownParameter?) =>
+        ownParameter.isEmpty
+            ? null
+            : (Vec2 p) =>
+                  ownParameter.near(p, on: target.parameter) ??
+                  target.parameter,
       GeoCircle(:final circle?) => circle.angleAt,
       GeoCircle() when shape != null && shape.isParameterized => (
         Vec2 p,
@@ -786,6 +799,11 @@ class _SlideDragSession implements DragSession {
       return null;
     }
     final clamp = switch (curve) {
+      GeoCircle(:final ownParameter?) => (double angle) => _clampedOnto(
+        ownParameter,
+        angle,
+        target.parameter,
+      ),
       final GeoCircle host => host.clampAngle,
       final GeoLine host => host.clampParameter,
       _ => _identityParameter,
@@ -800,6 +818,7 @@ class _SlideDragSession implements DragSession {
     // never jumps a turn. A circle's polar angle has period 2π; a
     // conic's pencil angle is exactly π-periodic (`ConicShape.pointAt`).
     final period = switch (curve) {
+      GeoCircle(ownParameter: _?) ||
       GeoCircle(circle: final CircleEq _) => 2 * math.pi,
       GeoCircle() => math.pi,
       _ => null,
@@ -818,6 +837,22 @@ class _SlideDragSession implements DragSession {
   }
 
   static double _identityParameter(double parameter) => parameter;
+
+  /// [angle] on the stretch of [curve] that [on] is on: past an end it
+  /// stops there, even when another stretch is nearer.
+  static double _clampedOnto(CurveParameter curve, double angle, double on) {
+    final stretch = curve.stretchAt(on);
+    if (stretch == null) {
+      return angle;
+    }
+    final (start, sweep) = stretch;
+    if (ccwSweep(start, angle) <= sweep) {
+      return angle;
+    }
+    final back = ccwSweep(start + sweep, angle);
+    final forward = ccwSweep(angle, start);
+    return back <= forward ? angle - back : angle + forward;
+  }
 
   final Construction _construction;
   final String _pointId;

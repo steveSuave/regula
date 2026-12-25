@@ -1,10 +1,13 @@
 import 'dart:math' as math;
 
+import '../../math/angle_geometry.dart';
 import '../../math/round_shape.dart';
 import '../../math/vec2.dart';
 import '../../math/vec3.dart';
 import '../complex.dart';
 import '../conic_matrix.dart';
+import '../curve_parameter.dart';
+import '../proj_point.dart';
 import 'plane_frame.dart';
 import 'section.dart';
 
@@ -55,6 +58,44 @@ class ConicPiece {
       ),
       ConicPiece(middle, (end + control * weight) / (1 + weight), end, half),
     );
+  }
+
+  /// The point at [t], from [start] at 0 to [end] at 1.
+  Vec2 pointAt(double t) {
+    final s = 1 - t;
+    final a = s * s;
+    final b = 2 * weight * s * t;
+    final c = t * t;
+    return (start * a + control * b + end * c) / (a + b + c);
+  }
+
+  /// The point nearest [p], by golden section over [pointAt]: for a
+  /// piece near enough its chord that the distance has one minimum.
+  Vec2 nearestTo(Vec2 p) {
+    const golden = 0.6180339887498949;
+    var low = 0.0;
+    var high = 1.0;
+    double off(double t) => pointAt(t).squaredDistanceTo(p);
+    var a = high - golden * (high - low);
+    var b = low + golden * (high - low);
+    var atA = off(a);
+    var atB = off(b);
+    for (var i = 0; i < 48; i++) {
+      if (atA < atB) {
+        high = b;
+        b = a;
+        atB = atA;
+        a = high - golden * (high - low);
+        atA = off(a);
+      } else {
+        low = a;
+        a = b;
+        atA = atB;
+        b = low + golden * (high - low);
+        atB = off(b);
+      }
+    }
+    return pointAt((low + high) / 2);
   }
 
   /// The area between the piece and its chord, positive when the piece
@@ -137,6 +178,51 @@ final class CutArc extends RoundCutEdge {
   }
 
   static const int _maxSplits = 10;
+
+  /// The point of the edge nearest [p].
+  ///
+  /// The pieces are split until each is close to its chord, the chords
+  /// say which can hold the nearest point, and on those it is found by
+  /// golden section: along a piece that is nearly straight the distance
+  /// has one minimum.
+  Vec2 nearestTo(Vec2 p) {
+    var size = 0.0;
+    for (final piece in pieces) {
+      size = math.max(size, piece.end.distanceTo(start));
+      size = math.max(size, piece.shoulder.distanceTo(start));
+    }
+    final flatness = size * 1e-3;
+    final flat = <(ConicPiece, double)>[];
+    void walk(ConicPiece piece, int depth) {
+      if (depth > 0 && piece.rise > flatness) {
+        final (first, second) = piece.split();
+        walk(first, depth - 1);
+        walk(second, depth - 1);
+        return;
+      }
+      final along = piece.end - piece.start;
+      final t = along.normSquared == 0
+          ? 0.0
+          : ((p - piece.start).dot(along) / along.normSquared).clamp(0.0, 1.0);
+      flat.add((piece, p.distanceTo(piece.start + along * t)));
+    }
+
+    for (final piece in pieces) {
+      walk(piece, _maxSplits);
+    }
+    final reach = flat.map((entry) => entry.$2).reduce(math.min) + 2 * flatness;
+    var best = start;
+    for (final (piece, distance) in flat) {
+      if (distance > reach) {
+        continue;
+      }
+      final at = piece.nearestTo(p);
+      if (at.distanceTo(p) < best.distanceTo(p)) {
+        best = at;
+      }
+    }
+    return end.distanceTo(p) < best.distanceTo(p) ? end : best;
+  }
 }
 
 /// The region in which a plane cuts a cone or a cylinder (intent 015),
@@ -161,13 +247,21 @@ final class CutArc extends RoundCutEdge {
 /// a plane through the apex, and one along a cylinder's axis direction.
 class RoundCut {
   RoundCut._(
+    this._cutter,
     this.kind,
     this.edges, {
     required this.cutsBase,
     required this.cutsFarEnd,
   });
 
+  final _Cutter _cutter;
+
   final RoundCutKind kind;
+
+  /// The angle θ as the parameter of the curved edges.
+  late final CurveParameter parameter = arcs.isEmpty
+      ? const NoCurveParameter()
+      : _CutParameter(_cutter, arcs);
 
   /// The boundary, each edge starting where the last one ended. A whole
   /// curve is one edge that ends where it starts.
@@ -201,6 +295,41 @@ class RoundCut {
       }
     }
     return sum.abs();
+  }
+
+  /// The centre of mass: where a text about the region hangs. It is
+  /// inside, the region being convex, and moves smoothly as the shape
+  /// changes its name. Read off the outline at a thousandth of the
+  /// region's size, which is finer than a text is placed.
+  late final Vec2 centre = _centre();
+
+  Vec2 _centre() {
+    final origin = edges.first.start;
+    var size = 0.0;
+    for (final edge in edges) {
+      size = math.max(size, edge.end.distanceTo(origin));
+      if (edge is CutArc) {
+        for (final piece in edge.pieces) {
+          size = math.max(size, piece.end.distanceTo(origin));
+        }
+      }
+    }
+    final points = outline(size * 1e-3);
+    var twice = 0.0;
+    var moment = Vec2.zero;
+    var mean = Vec2.zero;
+    for (var i = 0; i < points.length; i++) {
+      final a = points[i] - origin;
+      final b = points[(i + 1) % points.length] - origin;
+      final cross = a.cross(b);
+      twice += cross;
+      moment += (a + b) * cross;
+      mean += a;
+    }
+    // A sliver has no area to divide by; the mean of its points is on it.
+    return twice.abs() <= 1e-9 * size * size
+        ? origin + mean / points.length.toDouble()
+        : origin + moment / (3 * twice);
   }
 
   /// The boundary as one closed loop of points, the first not repeated,
@@ -370,6 +499,7 @@ class _Cutter {
     final start = _rim(top - half);
     final end = _rim(top + half);
     return RoundCut._(
+      this,
       _name(),
       [_arc(top - half, 2 * half, start, end), CutChord(end, start)],
       cutsBase: true,
@@ -386,6 +516,7 @@ class _Cutter {
     final a = _rim(crest - half);
     final b = _rim(crest + half);
     return RoundCut._(
+      this,
       RoundCutKind.triangle,
       [CutChord(apex, a), CutChord(a, b), CutChord(b, apex)],
       cutsBase: true,
@@ -444,6 +575,7 @@ class _Cutter {
       ];
     }
     return RoundCut._(
+      this,
       _name(),
       List.unmodifiable(edges),
       cutsBase: cutsBase,
@@ -461,6 +593,7 @@ class _Cutter {
     final c = _rim(crest + half, far: true);
     final d = _rim(crest - half, far: true);
     return RoundCut._(
+      this,
       RoundCutKind.parallelogram,
       [CutChord(a, b), CutChord(b, c), CutChord(c, d), CutChord(d, a)],
       cutsBase: true,
@@ -471,11 +604,55 @@ class _Cutter {
   RoundCut _whole(double from, RoundCutKind kind) {
     final start = _at(math.cos(from), math.sin(from));
     return RoundCut._(
+      this,
       kind,
       [_arc(from, 2 * math.pi, start, start)],
       cutsBase: false,
       cutsFarEnd: false,
     );
+  }
+
+  /// [_at] and its divisor continued to complex cosines and sines.
+  ProjPoint atComplex(Complex cos, Complex sin) {
+    Complex linear(double c, double x, double y) =>
+        Complex(c) + cos.scale(x) + sin.scale(y);
+    final footX = linear(foot0.x, footU.x, footV.x);
+    final footY = linear(foot0.y, footU.y, footV.y);
+    final height = linear(
+      centreHeight,
+      swing * math.cos(crest),
+      swing * math.sin(crest),
+    );
+    switch (solid) {
+      case ConeShape():
+        final apexX = Complex(foot0.x + rise.x);
+        final apexY = Complex(foot0.y + rise.y);
+        final divisor = Complex.one - height.scale(1 / farHeight);
+        if (divisor.abs2 == 0) {
+          return ProjPoint(footX - apexX, footY - apexY, Complex.zero);
+        }
+        return ProjPoint(
+          apexX + (footX - apexX) / divisor,
+          apexY + (footY - apexY) / divisor,
+          Complex.one,
+        );
+      case CylinderShape():
+        final up = height.scale(1 / climb);
+        return ProjPoint(
+          footX - up.scale(rise.x),
+          footY - up.scale(rise.y),
+          Complex.one,
+        );
+    }
+  }
+
+  /// The angle of the line of the side through the plane's point [p], a
+  /// point of the curve.
+  double angleOf(Vec2 p) {
+    final from = frame.lift(p) - solid.centre;
+    final level = solid.normal.dot(from) / solid.height;
+    final off = from - solid.rise * level;
+    return math.atan2(off.dot(solid.v), off.dot(solid.u));
   }
 
   /// What the point at θ is divided by, in homogeneous coordinates.
@@ -555,5 +732,85 @@ class _Cutter {
     return (xx - yy).abs() <= level && conic.xy.re.abs() <= level
         ? RoundCutKind.circle
         : RoundCutKind.ellipse;
+  }
+}
+
+/// The base circle's angle, over the curved edges of one cut.
+class _CutParameter implements CurveParameter {
+  const _CutParameter(this._cutter, this._arcs);
+
+  final _Cutter _cutter;
+  final List<CutArc> _arcs;
+
+  /// One arc that is the whole turn.
+  bool get _isWhole => _arcs.length == 1 && _arcs.single.sweep >= 2 * math.pi;
+
+  @override
+  bool get isEmpty => false;
+
+  @override
+  ProjPoint pointAt(Complex angle) => _cutter.atComplex(angle.cos, angle.sin);
+
+  @override
+  double? near(Vec2 position, {double? on}) {
+    final arcs = on == null ? _arcs : [_arcAt(on)];
+    var best = arcs.first;
+    var at = best.nearestTo(position);
+    for (final arc in arcs.skip(1)) {
+      final other = arc.nearestTo(position);
+      if (other.distanceTo(position) < at.distanceTo(position)) {
+        best = arc;
+        at = other;
+      }
+    }
+    final angle = _cutter.angleOf(at);
+    if (_isWhole) {
+      return angle;
+    }
+    // Counted from the arc's start, so that it runs on along the arc
+    // without a jump of a turn. A rounding short of the start is the
+    // start, and past the end the end.
+    final along = ccwSweep(best.from, angle);
+    if (along <= best.sweep) {
+      return best.from + along;
+    }
+    return along - best.sweep < 2 * math.pi - along
+        ? best.from + best.sweep
+        : best.from;
+  }
+
+  @override
+  double clamp(double angle) => _isWhole ? angle : _nearest(angle).$2;
+
+  @override
+  (double, double)? stretchAt(double angle) {
+    if (_isWhole) {
+      return null;
+    }
+    final arc = _arcAt(angle);
+    return (arc.from, arc.sweep);
+  }
+
+  CutArc _arcAt(double angle) => _nearest(angle).$1;
+
+  /// The arc [angle] is on or nearest to, and the angle on it. A step to
+  /// an end is taken from [angle] itself, so the answer is on the same
+  /// turn and a path towards it does not go the long way round.
+  (CutArc, double) _nearest(double angle) {
+    var best = _arcs.first;
+    var step = double.infinity;
+    for (final arc in _arcs) {
+      if (ccwSweep(arc.from, angle) <= arc.sweep) {
+        return (arc, angle);
+      }
+      final back = ccwSweep(arc.from + arc.sweep, angle);
+      final on = ccwSweep(angle, arc.from);
+      final nearer = back <= on ? -back : on;
+      if (nearer.abs() < step.abs()) {
+        best = arc;
+        step = nearer;
+      }
+    }
+    return (best, angle + step);
   }
 }

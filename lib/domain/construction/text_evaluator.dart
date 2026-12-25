@@ -6,6 +6,7 @@ import '../math/vec2.dart';
 import 'geo_object.dart';
 import 'objects/arc.dart';
 import 'objects/circle_segment.dart';
+import 'objects/round_section.dart';
 import 'objects/sector.dart';
 import 'objects/segment.dart';
 import 'text_template.dart';
@@ -92,6 +93,10 @@ class GeoObjectEnv implements ExpressionEnv {
         q.projPoint?.toVec2(),
       ),
       ('len', [Segment(:final start?, :final end?)]) => start.distanceTo(end),
+      // A section of a cone or a cylinder has an area and nothing else to
+      // read: see `LengthMeasurement`.
+      ('area', [RoundSection(:final cut)]) => cut?.area,
+      ('len' || 'radius', [RoundSection()]) => null,
       ('len', [final GeoCircle curve]) => _circleLength(curve),
       ('angle', [final GeoPoint a, final GeoPoint b, final GeoPoint c]) =>
         _angleDegrees(
