@@ -1,0 +1,23 @@
+intent/018-space-rough-edges/plan.md
+  s_996130a9954afd::t_dafcb41e0c65d7 61-62
+lib/presentation/panels/delete_selection.dart
+  s_996130a9954afd::t_1f6698a6472235 8,16-23,37,39-41,91-97
+test/presentation/delete_dialog_space_test.dart
+  s_996130a9954afd::t_e46edb40e757fd 1-192
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6cb73150899775029074f2cc0aea87d3c2ce6179",
+  "prompts": {},
+  "sessions": {
+    "s_996130a9954afd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_996130a9954afd",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
