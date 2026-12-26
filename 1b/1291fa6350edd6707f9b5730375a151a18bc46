@@ -1,0 +1,21 @@
+intent/018-space-rough-edges/plan.md
+  s_d4c6bed8ffb503::t_4fbc5daf418ed8 76-84
+intent/README.md
+  s_d4c6bed8ffb503::t_baa96f71fee515 24,36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1b1291fa6350edd6707f9b5730375a151a18bc46",
+  "prompts": {},
+  "sessions": {
+    "s_d4c6bed8ffb503": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_d4c6bed8ffb503",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
