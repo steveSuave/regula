@@ -48,26 +48,28 @@ class SectionTool implements ToolInputPreview, ScopedTool {
         case final GeoSolid first:
           _solid = first;
         default:
-          return const ToolIgnored();
+          return ToolIgnored(
+            hits.isEmpty ? null : ScopeRefusal.wantsPlaneAndSolid,
+          );
       }
       return const ToolAccepted();
     }
     final plane = _plane ?? hits.whereType<GeoPlane>().firstOrNull;
     final solid = _solid ?? hits.whereType<GeoSolid>().firstOrNull;
     if (solid == null) {
-      return const ToolIgnored();
+      return const ToolIgnored(ScopeRefusal.wantsSolid);
     }
     // The base plane is no object to tap. With a round solid held, a tap
     // on bare ground while the base plane is the active one means it: the
     // equator of a sphere that stands on a base point.
     if (plane == null &&
         !(solid is GeoRoundSolid && hits.isEmpty && input.plane == null)) {
-      return const ToolIgnored();
+      return const ToolIgnored(ScopeRefusal.wantsPlane);
     }
     reset();
     final cut = newSolidCut(newId, input.objects, plane, solid);
     return cut == null
-        ? const ToolIgnored()
+        ? const ToolIgnored(ScopeRefusal.alreadyThere)
         : ToolCommitted(AddObjectCommand(cut));
   }
 

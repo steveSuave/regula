@@ -18,6 +18,7 @@ import '../object_ids.dart';
 import 'command_stack_provider.dart';
 import 'construction_provider.dart';
 import 'selection_provider.dart';
+import 'space_view_provider.dart';
 
 part 'tool_provider.g.dart';
 
@@ -62,7 +63,8 @@ class ToolNotifier extends _$ToolNotifier {
   /// the adapters the tool's collected inputs depend on (intent 004).
   final PlaneScope _scope = PlaneScope();
 
-  /// Why the last tap went no further, or null: for the canvas to say.
+  /// What to say about the last tap, or null: why it went no further, or
+  /// that what it built cannot be seen yet. For the canvas to show.
   ScopeRefusal? get lastRefusal => _lastRefusal;
   ScopeRefusal? _lastRefusal;
 
@@ -275,6 +277,7 @@ class ToolNotifier extends _$ToolNotifier {
           activate(null);
           ref.read(selectionProvider.notifier).select(handOver);
         } else {
+          _lastRefusal = _unseen(whole);
           state = ActiveToolState(tool, state.revision + 1);
         }
         return ToolCommitted(whole);
@@ -283,21 +286,41 @@ class ToolNotifier extends _$ToolNotifier {
       case ToolRefused(:final reason):
         _lastRefusal = reason;
         state = ActiveToolState(tool, state.revision + 1);
-      case ToolIgnored():
-        // An unplaced tap the tool could do nothing with wanted a point
-        // of the plane: the same reason, said the same way. Not so a
-        // tool that only acts on what is tapped: it wanted an object.
-        final wantedPoint =
-            !input.placed &&
-            !(tool is ScopedTool && tool.scope == ToolScope.tapped);
-        if (wantedPoint) {
-          _lastRefusal = ScopeRefusal.planeEdgeOn;
-        }
-        if (hadRefusal || wantedPoint) {
+      case ToolIgnored(:final why):
+        // Not a tool that only acts on what is tapped: whatever it makes
+        // of a tap can be seen on the object.
+        final builds = !(tool is ScopedTool && tool.scope == ToolScope.tapped);
+        final inSpace = builds && ref.read(spaceViewProvider);
+        _lastRefusal =
+            // The tool's own reason first: it knows what it was given.
+            (inSpace ? why : null) ??
+            // An unplaced tap the tool could do nothing with wanted a
+            // point of the plane: the same reason, said the same way.
+            (builds && !input.placed ? ScopeRefusal.planeEdgeOn : null) ??
+            // The object the user tapped, and not what the scope left of
+            // it. An empty tap stays silent.
+            (inSpace && input.hit != null ? ScopeRefusal.notUsable : null);
+        if (hadRefusal || _lastRefusal != null) {
           state = ActiveToolState(tool, state.revision + 1);
         }
     }
     return result;
+  }
+
+  /// [ScopeRefusal.nothingToShow] when what [command] was for, the last
+  /// object it added, has no value as the figure stands (intent 018): the
+  /// undo stack has a step and the canvas shows nothing. In the 3D view
+  /// only, like the reasons for an ignored tap.
+  ScopeRefusal? _unseen(Command command) {
+    var last = command;
+    while (last is MacroCommand && last.commands.isNotEmpty) {
+      last = last.commands.last;
+    }
+    return last is AddObjectCommand &&
+            !last.object.isDefined &&
+            ref.read(spaceViewProvider)
+        ? ScopeRefusal.nothingToShow
+        : null;
   }
 
   /// Bakes auto-names into the objects [command] is about to add, before

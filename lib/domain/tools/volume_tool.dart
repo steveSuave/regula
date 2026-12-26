@@ -39,11 +39,13 @@ class VolumeTool implements ScopedTool {
       return const ToolIgnored();
     }
     final solid = input.hits.whereType<GeoSolid>().firstOrNull;
-    if (solid == null ||
-        input.objects.any(
-          (o) => o is VolumeMeasurement && identical(o.solid, solid),
-        )) {
+    if (solid == null) {
       return const ToolIgnored();
+    }
+    if (input.objects.any(
+      (o) => o is VolumeMeasurement && identical(o.solid, solid),
+    )) {
+      return const ToolIgnored(ScopeRefusal.alreadyThere);
     }
     return ToolCommitted(
       AddObjectCommand(

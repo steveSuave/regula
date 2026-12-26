@@ -2338,6 +2338,49 @@ void main() {
     expect(container.read(viewportProvider), const ViewportState());
   });
 
+  testWidgets('fingers that lift one by one without moving end the '
+      'navigation: the next drag is a band', (tester) async {
+    await pumpEditor(tester);
+    final origin = tester.getTopLeft(find.byType(GeometryCanvas));
+    container
+        .read(constructionProvider)
+        .construction
+        .add(FreePoint(id: 'p', position: const Vec2(150, -150)));
+    await tester.pump();
+
+    final one = await tester.startGesture(
+      origin + const Offset(300, 300),
+      kind: PointerDeviceKind.touch,
+    );
+    final two = await tester.startGesture(
+      origin + const Offset(400, 300),
+      kind: PointerDeviceKind.touch,
+      pointer: 7,
+    );
+    for (var i = 0; i < 2; i++) {
+      await one.moveBy(const Offset(0, 40));
+      await two.moveBy(const Offset(0, 40));
+      await tester.pump();
+    }
+    await one.up();
+    await two.up();
+    await tester.pumpAndSettle();
+    final settled = container.read(viewportProvider);
+
+    final at = CanvasViewport(settled).worldToScreen(const Vec2(150, -150));
+    final band = await tester.startGesture(
+      origin + at - const Offset(60, 60),
+      kind: PointerDeviceKind.touch,
+    );
+    await band.moveBy(const Offset(60, 60));
+    await band.moveBy(const Offset(60, 60));
+    await tester.pump();
+    await band.up();
+    await tester.pumpAndSettle();
+    expect(container.read(viewportProvider), settled);
+    expect(container.read(selectionProvider), {'p'});
+  });
+
   testWidgets('a second finger mid-band cancels the band instead of '
       'committing it', (tester) async {
     await pumpEditor(tester);

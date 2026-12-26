@@ -42,15 +42,16 @@ class AreaTool implements ScopedTool {
     }
     final solid = input.hits.whereType<GeoPolyhedron>().firstOrNull;
     final face = solid == null ? null : input.faceUnder?.call(solid);
-    if (solid == null ||
-        face == null ||
-        input.objects.any(
-          (o) =>
-              o is FaceAreaMeasurement &&
-              identical(o.solid, solid) &&
-              o.face == face,
-        )) {
-      return const ToolIgnored();
+    if (solid == null || face == null) {
+      return ToolIgnored(input.hit == null ? null : ScopeRefusal.notAnArea);
+    }
+    if (input.objects.any(
+      (o) =>
+          o is FaceAreaMeasurement &&
+          identical(o.solid, solid) &&
+          o.face == face,
+    )) {
+      return const ToolIgnored(ScopeRefusal.alreadyThere);
     }
     return ToolCommitted(
       AddObjectCommand(

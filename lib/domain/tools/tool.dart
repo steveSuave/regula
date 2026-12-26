@@ -173,7 +173,8 @@ class ToolRefused extends ToolResult {
   final ScopeRefusal reason;
 }
 
-/// Why an input was refused.
+/// What to say about a tap that did not do what it looked like it would:
+/// it was refused, or ignored, or built something that cannot be seen.
 enum ScopeRefusal {
   /// The tapped object is not in the active plane by construction.
   notInPlane,
@@ -186,12 +187,54 @@ enum ScopeRefusal {
   /// lying in a plane: an arc, a sector, a conic that is no circle
   /// (intent 004, milestone 5).
   notAWholeCircle,
+
+  // The rest are reasons a tap was ignored (intent 018), said in the 3D
+  // view only: see [ToolIgnored.why].
+
+  /// Intersection was given two things it has no answer for: two round
+  /// solids, a circle and a plane.
+  cannotCombine,
+
+  /// Intersection was given two lines that no plane holds by
+  /// construction: skew, for all the figure says.
+  noCommonPlane,
+
+  /// What the tap would build is in the figure already.
+  alreadyThere,
+
+  /// Area was given something with no area it reads: a sphere, the side
+  /// of a cone, a line.
+  notAnArea,
+
+  /// Section was given neither a plane nor a solid to begin with.
+  wantsPlaneAndSolid,
+
+  /// Section holds a solid, and the tap found no plane.
+  wantsPlane,
+
+  /// Section holds a plane, and the tap found no solid.
+  wantsSolid,
+
+  /// The tool has no use for the object tapped, and no more to say.
+  notUsable,
+
+  /// The tap built something that has no value as the figure stands: a
+  /// section by a plane that misses the solid.
+  nothingToShow,
 }
 
 /// The input is unusable in the tool's current state (e.g. a point tool
 /// tapped an existing point). Nothing changed.
+///
+/// [why] is the tool's own reason, where it has a better one than "not
+/// this" (intent 018). It is an offer and not a message: the notifier
+/// says it in the 3D view, where a crowded figure makes a silent tap look
+/// like a broken app, and drops it in 2D, where an ignored tap has always
+/// been silent. A reason to be said everywhere is a [ToolRefused].
 class ToolIgnored extends ToolResult {
-  const ToolIgnored();
+  const ToolIgnored([this.why]);
+
+  final ScopeRefusal? why;
 }
 
 /// A construction tool: collects hit-tested inputs one tap at a time and,

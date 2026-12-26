@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../application/providers/active_plane_provider.dart';
 import '../../application/providers/attribute_session_provider.dart';
+import '../../application/providers/box_select_provider.dart';
 import '../../application/providers/camera_glide_provider.dart';
 import '../../application/providers/command_stack_provider.dart';
 import '../../application/providers/construction_provider.dart';
@@ -73,7 +74,8 @@ import 'twist_gate.dart';
 /// camera about the figure instead: horizontal travel is the azimuth,
 /// vertical travel the tilt. Taps and object drags resolve on the base
 /// plane under the pointer, and do nothing while that plane is too close
-/// to edge-on to be picked.
+/// to edge-on to be picked. The Select button gives the next drag back to
+/// the rubber band (`boxSelectProvider`).
 class GeometryCanvas extends ConsumerStatefulWidget {
   const GeometryCanvas({super.key});
 
@@ -342,8 +344,9 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
         // the selection set (the Phase 26 convention). Registered only in
         // move/select mode — with a tool active the recognizer must not
         // enter the arena, or a slow tap mid-collection would be
-        // swallowed instead of reaching onTapUp.
-        onLongPressStart: tool == null
+        // swallowed instead of reaching onTapUp. Nor while the next drag
+        // is a box: a finger that rests before it moves is still drawing.
+        onLongPressStart: tool == null && !ref.watch(boxSelectProvider)
             ? (details) => _handleLongPress(viewport, details.localPosition)
             : null,
         onScaleStart: (details) => _scaleStart(viewport, details),
@@ -506,6 +509,10 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
     _endGlide();
     _downPointers += 1;
     if (_downPointers == 1) {
+      // A first pointer is a new gesture. The recognizer does not say so
+      // when the last finger of a pinch lifts without having moved: it had
+      // ended with the other finger, and never started again.
+      _navLatched = false;
       _firstDown = event.localPosition;
       _firstDownKind = event.kind;
     }
@@ -660,8 +667,15 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
   /// With a tool active the pan is ignored.
   ///
   /// In the space view the two exits that do nothing useful to a turned
-  /// figure — the ignored pan and the rubber band — start an orbit.
+  /// figure — the ignored pan and the rubber band — start an orbit. A box
+  /// there is asked for with the Select button (intent 018), and then it
+  /// starts wherever the pointer went down: planes and solids leave little
+  /// of the canvas empty.
   void _panStart(CanvasViewport viewport, Offset screen) {
+    if (ref.read(boxSelectProvider)) {
+      _startBand(screen);
+      return;
+    }
     final spaceView = ref.read(spaceViewProvider);
     if (ref.read(toolProvider).tool != null) {
       if (spaceView) {
@@ -794,11 +808,13 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
       _startOrbit(screen);
       return;
     }
-    setState(() {
-      _bandAnchor = screen;
-      _band = Rect.fromPoints(screen, screen);
-    });
+    _startBand(screen);
   }
+
+  void _startBand(Offset screen) => setState(() {
+    _bandAnchor = screen;
+    _band = Rect.fromPoints(screen, screen);
+  });
 
   /// Whether the lift handle is offered: in the space view, with no tool
   /// active, in a Euclidean document (space is Euclidean; intent 004,
@@ -885,10 +901,7 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
     bool includeHidden = false,
   }) {
     final thresholdPx = GeometryCanvas.hitThresholdFor(kind);
-    // Also with the view off while something is lifted: seen from
-    // straight above it is still drawn, and must still be reachable.
-    if (ref.read(spaceViewProvider) ||
-        construction.objects.any((o) => o.isDefined && drawnInSpace(o))) {
+    if (_measuredOnScreen(construction)) {
       return const SpaceHitTester().hitTestAll(
         construction.objects,
         viewport,
@@ -906,6 +919,14 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
       includeHidden: includeHidden,
     );
   }
+
+  /// Whether taps and boxes are asked of what the screen shows, and not
+  /// of base-plane coordinates: in the space view, and also with the view
+  /// off while something is lifted. Seen from straight above it is still
+  /// drawn, and must still be reachable.
+  bool _measuredOnScreen(Construction construction) =>
+      ref.read(spaceViewProvider) ||
+      construction.objects.any((o) => o.isDefined && drawnInSpace(o));
 
   /// Opens an orbit at [screen] about the figure's centre, from the
   /// camera as it stands.
@@ -1090,7 +1111,27 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
       _band = null;
       _bandAnchor = null;
     });
+    ref.read(boxSelectProvider.notifier).off();
     final construction = ref.read(constructionProvider).construction;
+    ref.read(selectionProvider.notifier).selectMany([
+      for (final object in _objectsIn(construction, viewport, band)) object.id,
+    ], additive: HardwareKeyboard.instance.isShiftPressed);
+  }
+
+  /// The objects a finished [band] takes: those drawn wholly inside it.
+  List<GeoObject> _objectsIn(
+    Construction construction,
+    CanvasViewport viewport,
+    Rect band,
+  ) {
+    if (_measuredOnScreen(construction)) {
+      return const SpaceHitTester().objectsWithin(
+        construction.objects,
+        viewport,
+        context.size ?? Size.zero,
+        band,
+      );
+    }
     // Containment is a screen-space predicate (Phase 43): under view
     // rotation the band's screen rect maps to a rotated world quad, so
     // "inside the band" must be judged where the band actually is —
@@ -1104,14 +1145,11 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
           screen.dy <= band.bottom;
     }
 
-    final banded = const CanvasHitTester().objectsContainedIn(
+    return const CanvasHitTester().objectsContainedIn(
       construction.objects,
       within,
       cardinalAngle: -viewport.state.rotation,
     );
-    ref.read(selectionProvider.notifier).selectMany([
-      for (final object in banded) object.id,
-    ], additive: HardwareKeyboard.instance.isShiftPressed);
   }
 
   /// Which side of the active plane the camera is on: +1 for the side

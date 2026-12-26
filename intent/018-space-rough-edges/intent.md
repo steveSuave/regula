@@ -1,6 +1,6 @@
 # Intent: the rough edges of working in 3D
 
-Author: SLevantis, drafted with Claude · Status: draft 2026-12-25, waiting for acceptance
+Author: SLevantis, drafted with Claude · Status: accepted 2026-12-26, outcomes 1 to 6; [spec](spec.md), [plan](plan.md)
 
 ## Problem
 
@@ -50,7 +50,7 @@ Small things that the milestones of intent 004 left for later. None stops anybod
 - **2D costs nothing**: planar documents select, delete, label and paint as now.
 - **The save format changes only if the patch's size is stored**, and then as an attribute an older reader ignores or refuses, never misreads.
 
-## Open questions, to answer at acceptance
+## Decided at acceptance, 2026-12-26
 
-- **All nine, or the first four?** Proposed: 1 to 4 as the first stage, shipped by itself. The rest are smaller or rarer, and 7 to 9 can be dropped without loss to the others.
-- **How is a box drawn in 3D?** Proposed: a Select button among the view controls that makes the next drag a box. The alternative is a long-press that turns into one, which nothing on the screen shows.
+- **Outcomes 1 to 6, in two stages.** 1 to 4 are built and merged first, then 5 and 6. Outcomes 7 to 9 (the dihedral marker's place, values that share a place, the size of a plane's patch) are left out and listed as candidates in [the index](../README.md).
+- **A box in 3D is drawn after pressing a Select button** among the view controls. It makes the next drag a box and then switches itself off. A long-press that turns into a box was rejected: nothing on the screen shows it, and a long-press already adds one object to the selection.

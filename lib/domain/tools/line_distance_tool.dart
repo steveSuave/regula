@@ -62,7 +62,7 @@ class LineDistanceTool implements ToolInputPreview, ScopedTool {
           ((identical(o.line1, first) && identical(o.line2, line)) ||
               (identical(o.line1, line) && identical(o.line2, first))),
     )) {
-      return const ToolIgnored();
+      return const ToolIgnored(ScopeRefusal.alreadyThere);
     }
     return ToolCommitted(
       AddObjectCommand(
