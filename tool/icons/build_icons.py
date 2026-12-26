@@ -18,7 +18,7 @@ CHROME = os.environ.get(
     'CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
 
 RULER, SEGMENT, CIRCLE, GROUND, CHORD = (
-    '#B5482F', '#8DBDE0', '#1C6462', '#F7E8D8', '#2A211C')
+    '#B5482F', '#7DB87A', '#1F5FA8', '#F7E8D8', '#2A211C')
 CX, CY, R = 256, 226, 160  # the circle, in a 512 box
 RULER_WIDTH = 356
 CHORD_ANGLE = 60  # between the ruler and the chord, in degrees
