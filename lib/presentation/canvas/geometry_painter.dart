@@ -29,6 +29,7 @@ import 'curve_ink.dart';
 import 'fit_viewport.dart';
 import 'grid_layout.dart';
 import 'hidden_line.dart';
+import 'hiders.dart';
 import 'label_layout.dart';
 import 'large_radius_arc.dart';
 import 'lift_handle.dart';
@@ -274,14 +275,8 @@ class GeometryPainter extends CustomPainter {
 
   CanvasViewport get _camera => _rootCamera ?? viewport;
 
-  /// The faces that hide ink behind them this frame, and the depth by
-  /// which ink must be behind one to count; see [_collectOccluders].
-  List<Hider> _occluders = const [];
-
-  /// A round solid's own [Hider], by the solid's id: what its outline
-  /// is not tested against.
-  Map<String, Hider> _ownHider = const {};
-  double _hiddenMargin = 0;
+  /// What hides ink behind it this frame; see [hidersOf].
+  Hiders _hiders = noHiders;
 
   /// Draws the coordinate axes / the background grid behind every object
   /// (the Phase 36 `DocumentSettings` toggles). Both default off, so
@@ -382,7 +377,7 @@ class GeometryPainter extends CustomPainter {
     }
     _drawAbsolute(canvas, size);
 
-    _collectOccluders(size);
+    _hiders = hidersOf(construction.objects, viewport, size);
     _drawPlanePatches(screen, size);
 
     // The base sheet and everything with no sheet, in insertion order.
@@ -432,9 +427,7 @@ class GeometryPainter extends CustomPainter {
         )
         .._sheetPlane = plane
         .._rootCamera = _camera
-        .._occluders = _occluders
-        .._ownHider = _ownHider
-        .._hiddenMargin = _hiddenMargin;
+        .._hiders = _hiders;
 
   /// Paints the objects on [_sheetPlane]'s sheet, and the tool's preview
   /// markers when that plane is the active one.
@@ -1063,7 +1056,7 @@ class GeometryPainter extends CustomPainter {
     // Straight ink behind a face of a solid is dashed (intent 004,
     // milestone 3). Only the object's own stroke: a halo is selection
     // chrome and says where the object is, hidden or not.
-    if (splitHidden && _occluders.isNotEmpty) {
+    if (splitHidden && _hiders.all.isNotEmpty) {
       if (_isStraightInk(object)) {
         _drawSplitByFaces(canvas, size, object, paint, dashPeriod);
         return;
@@ -1312,102 +1305,6 @@ class GeometryPainter extends CustomPainter {
     return path..close();
   }
 
-  /// What hides: every face of every visible polyhedron, as the screen
-  /// sees it, and every visible round solid whole; and the margin that
-  /// keeps each from hiding what lies in it (intent 004, milestones 3
-  /// and 5). DECISIONS §"Hidden ink is asked of the occluder".
-  ///
-  /// None when the camera looks straight down. There a solid's lower
-  /// edges lie exactly under its upper ones on screen, on the outline of
-  /// the face that would hide them, where inside and outside are a coin
-  /// toss; and a figure seen in plan is the planar figure, which is
-  /// drawn as it always was. A solid that is not visible hides nothing,
-  /// even while hidden objects are being shown: making a solid invisible
-  /// is how the user asks for the wireframe.
-  void _collectOccluders(Size size) {
-    _occluders = const [];
-    _ownHider = const {};
-    _hiddenMargin = 0;
-    if (!viewport.isTilted) {
-      return;
-    }
-    final hiders = <Hider>[];
-    final own = <String, Hider>{};
-    var near = double.negativeInfinity;
-    var far = double.infinity;
-    void span(double depth) {
-      near = math.max(near, depth);
-      far = math.min(far, depth);
-    }
-
-    for (final object in construction.objects) {
-      if (object is! GeoSolid ||
-          !object.isDefined ||
-          !object.attributes.visible) {
-        continue;
-      }
-      if (object is GeoPolyhedron) {
-        hiders.addAll(
-          screenInkOf(
-            construction.objects,
-            viewport,
-            size,
-            object,
-          ).faces.map(FaceHider.new),
-        );
-        object.spaceVertices!.map(viewport.depthOf).forEach(span);
-      } else if (object is GeoRoundSolid) {
-        // A round solid hides as one thing, not face by face: ink
-        // inside it is hidden by the part of it in front.
-        switch (object.shape) {
-          case null:
-            break;
-          case final SphereShape shape:
-            final outline = sphereOutline(viewport, shape);
-            final hider = SphereHider(
-              centre: outline.centre,
-              radius: outline.radius,
-              depth: outline.depth,
-              scale: viewport.state.scale,
-            );
-            hiders.add(hider);
-            own[object.id] = hider;
-            span(outline.depth + shape.radius);
-            span(outline.depth - shape.radius);
-          case final DiscSolidShape shape:
-            // A flat one hides nothing, as a flat pyramid hides
-            // nothing: it has no inside.
-            if (shape.height == 0) {
-              break;
-            }
-            final hider = RoundHider(
-              viewport,
-              shape,
-              discSolidRegion(viewport, shape),
-            );
-            hiders.add(hider);
-            own[object.id] = hider;
-            rimPoints(shape, samples: 8).map(viewport.depthOf).forEach(span);
-            if (shape is CylinderShape) {
-              rimPoints(
-                shape,
-                far: true,
-                samples: 8,
-              ).map(viewport.depthOf).forEach(span);
-            } else {
-              span(viewport.depthOf(shape.far));
-            }
-        }
-      }
-    }
-    if (hiders.isEmpty) {
-      return;
-    }
-    _occluders = hiders;
-    _ownHider = own;
-    _hiddenMargin = hiddenDepthMargin * (near - far) + hiddenDepthFloor;
-  }
-
   /// Draws an object's curved stroke cut where something is in front of
   /// it (intent 004, milestone 5), and says whether it did. False when
   /// the object has no curved ink, or none of it is hidden: the caller
@@ -1443,7 +1340,7 @@ class GeometryPainter extends CustomPainter {
     if (curves == null || curves.isEmpty) {
       return false;
     }
-    final own = _ownHider[object.id];
+    final own = _hiders.own[object.id];
     final cut = <(InkCurve, List<(double, double)>)>[];
     var anyHidden = false;
     for (final curve in curves) {
@@ -1458,7 +1355,7 @@ class GeometryPainter extends CustomPainter {
         at = next;
       }
       final hiders = [
-        for (final hider in _occluders)
+        for (final hider in _hiders.all)
           if (!identical(hider, own) &&
               hider.bounds.left <= bounds.right &&
               hider.bounds.right >= bounds.left &&
@@ -1473,7 +1370,7 @@ class GeometryPainter extends CustomPainter {
                 curve.at,
                 curve.steps,
                 hiders,
-                margin: _hiddenMargin,
+                margin: _hiders.margin,
                 chords: curve.chords,
                 samples: curve.points,
               ),
@@ -1583,8 +1480,8 @@ class GeometryPainter extends CustomPainter {
                 to,
                 depths.$1,
                 depths.$2,
-                _occluders,
-                margin: _hiddenMargin,
+                _hiders.all,
+                margin: _hiders.margin,
               ),
               hiddenSliverPx / length,
             );

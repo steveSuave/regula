@@ -82,3 +82,5 @@ Two stages. Each is merged to `main` when complete, which deploys it.
 - No console errors. Not looked at on a real phone.
 
 **Stage 1 is complete** and merged to `main`. Next: step 7.
+
+**Step 7, the hiders move out of the painter**, done 2026-12-26: `hidersOf` in `lib/presentation/canvas/hiders.dart`. The goldens, the painter's tests and the hidden-line tests (235) pass before and after, unedited.
