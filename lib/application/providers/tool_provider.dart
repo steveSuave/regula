@@ -70,7 +70,18 @@ class ToolNotifier extends _$ToolNotifier {
 
   /// The id to highlight for a collected input the tool reports: an
   /// adapter the tool was handed stands for its source.
-  String previewSourceId(String id) => _scope.sourceIdOf(id);
+  String previewSourceId(String id) => _scope.sourceIdOf(
+    id,
+    ref.read(constructionProvider).construction.objects,
+  );
+
+  /// The point the last tap took although a solid is in front of it, or
+  /// null (intent 018): for the canvas to name and to ring until the next
+  /// tap. The tap is not refused, since a back corner is often the one
+  /// that is wanted; but two corners a few pixels apart look alike, and
+  /// the wrong one used to go unnoticed until the figure was turned.
+  GeoPoint? get tookHidden => _tookHidden;
+  GeoPoint? _tookHidden;
 
   TraceFrameStats? _lastTraceStats;
 
@@ -111,6 +122,7 @@ class ToolNotifier extends _$ToolNotifier {
     state.tool?.reset();
     _scope.reset();
     _lastRefusal = null;
+    _tookHidden = null;
     state = ActiveToolState(tool, 0);
   }
 
@@ -132,6 +144,7 @@ class ToolNotifier extends _$ToolNotifier {
     tool.reset();
     _scope.reset();
     _lastRefusal = null;
+    _tookHidden = null;
     state = ActiveToolState(tool, state.revision + 1);
   }
 
@@ -239,6 +252,8 @@ class ToolNotifier extends _$ToolNotifier {
     if (tool == null) {
       return const ToolIgnored();
     }
+    final hadMessage = _lastRefusal != null || _tookHidden != null;
+    _tookHidden = null;
     // A tap that names no point of the active plane, because the plane
     // is seen edge-on (`ToolInput.placed`): a tool that builds in that
     // plane can do nothing with it, and says why. A tool of space is
@@ -259,9 +274,15 @@ class ToolNotifier extends _$ToolNotifier {
       state = ActiveToolState(tool, state.revision + 1);
       return const ToolIgnored();
     }
-    final hadRefusal = _lastRefusal != null;
     _lastRefusal = null;
     final result = tool.onInput(seen);
+    // A tool that only acts on what is tapped builds nothing: whatever it
+    // makes of a tap can be seen on the object.
+    final builds = !(tool is ScopedTool && tool.scope == ToolScope.tapped);
+    final hidden = switch (input.hit) {
+      final GeoPoint point when builds && input.hitBehindSolid => point,
+      _ => null,
+    };
     switch (result) {
       case ToolCommitted(:final command):
         final whole = _scope.commit(command);
@@ -278,18 +299,23 @@ class ToolNotifier extends _$ToolNotifier {
           ref.read(selectionProvider.notifier).select(handOver);
         } else {
           _lastRefusal = _unseen(whole);
+          if (hidden != null && _buildsOn(whole, hidden)) {
+            _tookHidden = hidden;
+          }
           state = ActiveToolState(tool, state.revision + 1);
         }
         return ToolCommitted(whole);
       case ToolAccepted():
+        if (hidden != null &&
+            tool is ToolInputPreview &&
+            tool.previewObjectIds.map(previewSourceId).contains(hidden.id)) {
+          _tookHidden = hidden;
+        }
         state = ActiveToolState(tool, state.revision + 1);
       case ToolRefused(:final reason):
         _lastRefusal = reason;
         state = ActiveToolState(tool, state.revision + 1);
       case ToolIgnored(:final why):
-        // Not a tool that only acts on what is tapped: whatever it makes
-        // of a tap can be seen on the object.
-        final builds = !(tool is ScopedTool && tool.scope == ToolScope.tapped);
         final inSpace = builds && ref.read(spaceViewProvider);
         _lastRefusal =
             // The tool's own reason first: it knows what it was given.
@@ -300,7 +326,7 @@ class ToolNotifier extends _$ToolNotifier {
             // The object the user tapped, and not what the scope left of
             // it. An empty tap stays silent.
             (inSpace && input.hit != null ? ScopeRefusal.notUsable : null);
-        if (hadRefusal || _lastRefusal != null) {
+        if (hadMessage || _lastRefusal != null) {
           state = ActiveToolState(tool, state.revision + 1);
         }
     }
@@ -322,6 +348,16 @@ class ToolNotifier extends _$ToolNotifier {
         ? ScopeRefusal.nothingToShow
         : null;
   }
+
+  /// Whether something [command] adds stands on [point], directly or
+  /// through an adapter of it.
+  static bool _buildsOn(Command command, GeoPoint point) => switch (command) {
+    AddObjectCommand(:final object) => object.parents.any(
+      (parent) => identical(adaptedBy(parent), point),
+    ),
+    MacroCommand(:final commands) => commands.any((c) => _buildsOn(c, point)),
+    _ => false,
+  };
 
   /// Bakes auto-names into the objects [command] is about to add, before
   /// its first apply. This is the one funnel every tool-created

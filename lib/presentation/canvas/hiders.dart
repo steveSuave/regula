@@ -1,0 +1,110 @@
+import 'dart:math' as math;
+import 'dart:ui';
+
+import '../../domain/construction/geo_object.dart';
+import '../../domain/math/round_shape.dart';
+import 'canvas_viewport.dart';
+import 'hidden_line.dart';
+import 'round_outline.dart';
+import 'screen_figure.dart';
+
+/// What hides ink under one camera: [all] of it; by a round solid's id
+/// its [own] hider, which its outline is not tested against; and the
+/// [margin] by which ink must be behind one to count.
+typedef Hiders = ({List<Hider> all, Map<String, Hider> own, double margin});
+
+const Hiders noHiders = (all: [], own: {}, margin: 0);
+
+/// What hides: every face of every visible polyhedron, as the screen
+/// sees it, and every visible round solid whole; and the margin that
+/// keeps each from hiding what lies in it (intent 004, milestones 3
+/// and 5). DECISIONS §"Hidden ink is asked of the occluder".
+///
+/// None when the camera looks straight down. There a solid's lower
+/// edges lie exactly under its upper ones on screen, on the outline of
+/// the face that would hide them, where inside and outside are a coin
+/// toss; and a figure seen in plan is the planar figure, which is
+/// drawn as it always was. A solid that is not visible hides nothing,
+/// even while hidden objects are being shown: making a solid invisible
+/// is how the user asks for the wireframe.
+Hiders hidersOf(
+  Iterable<GeoObject> objects,
+  CanvasViewport viewport,
+  Size size,
+) {
+  if (!viewport.isTilted) {
+    return noHiders;
+  }
+  final hiders = <Hider>[];
+  final own = <String, Hider>{};
+  var near = double.negativeInfinity;
+  var far = double.infinity;
+  void span(double depth) {
+    near = math.max(near, depth);
+    far = math.min(far, depth);
+  }
+
+  for (final object in objects) {
+    if (object is! GeoSolid ||
+        !object.isDefined ||
+        !object.attributes.visible) {
+      continue;
+    }
+    if (object is GeoPolyhedron) {
+      hiders.addAll(
+        screenInkOf(objects, viewport, size, object).faces.map(FaceHider.new),
+      );
+      object.spaceVertices!.map(viewport.depthOf).forEach(span);
+    } else if (object is GeoRoundSolid) {
+      // A round solid hides as one thing, not face by face: ink
+      // inside it is hidden by the part of it in front.
+      switch (object.shape) {
+        case null:
+          break;
+        case final SphereShape shape:
+          final outline = sphereOutline(viewport, shape);
+          final hider = SphereHider(
+            centre: outline.centre,
+            radius: outline.radius,
+            depth: outline.depth,
+            scale: viewport.state.scale,
+          );
+          hiders.add(hider);
+          own[object.id] = hider;
+          span(outline.depth + shape.radius);
+          span(outline.depth - shape.radius);
+        case final DiscSolidShape shape:
+          // A flat one hides nothing, as a flat pyramid hides
+          // nothing: it has no inside.
+          if (shape.height == 0) {
+            break;
+          }
+          final hider = RoundHider(
+            viewport,
+            shape,
+            discSolidRegion(viewport, shape),
+          );
+          hiders.add(hider);
+          own[object.id] = hider;
+          rimPoints(shape, samples: 8).map(viewport.depthOf).forEach(span);
+          if (shape is CylinderShape) {
+            rimPoints(
+              shape,
+              far: true,
+              samples: 8,
+            ).map(viewport.depthOf).forEach(span);
+          } else {
+            span(viewport.depthOf(shape.far));
+          }
+      }
+    }
+  }
+  if (hiders.isEmpty) {
+    return noHiders;
+  }
+  return (
+    all: hiders,
+    own: own,
+    margin: hiddenDepthMargin * (near - far) + hiddenDepthFloor,
+  );
+}

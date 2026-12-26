@@ -82,3 +82,25 @@ Two stages. Each is merged to `main` when complete, which deploys it.
 - No console errors. Not looked at on a real phone.
 
 **Stage 1 is complete** and merged to `main`. Next: step 7.
+
+**Step 7, the hiders move out of the painter**, done 2026-12-26: `hidersOf` in `lib/presentation/canvas/hiders.dart`. The goldens, the painter's tests and the hidden-line tests (235) pass before and after, unedited.
+
+**Step 8, the hidden point**, done 2026-12-26. Tests in `test/presentation/hidden_point_test.dart`, wide with a mouse and at 400 px with touch.
+
+- Hidden includes *inside* a solid, because an edge there is dashed: the centre of a sphere, and the base centre of a cylinder seen from above, are announced too.
+- Hide, Delete, Name Points and Copy Style say nothing, as in step 5.
+- When the tap also built something that cannot be seen yet, both messages show, one under the other.
+- **Found on the way and fixed:** a point used a second time through an adapter was not ringed, because only an adapter still waiting for its first commit was traced back to the point the user sees.
+
+**Step 9, the round solids' base**, done 2026-12-26. Tests in `test/application/providers/round_solid_base_test.dart`, for a cone and a cylinder each, through the tool notifier. The tool's own tests pass unedited.
+
+- A *new* point on an edge that lies in the plane can be the centre or the rim too. The rule is the same one, and the planar Circle tool takes such a tap.
+
+**Step 10, gate and look**, done 2026-12-26. Gate: analyze clean, 4944 VM tests, 47 browser tests. Looked at on the release build in headless Chrome, 1280 × 800 with a mouse and 400 × 800 with touch, on a square pyramid with one corner behind it:
+
+- Segment from the hidden corner C, and one ending at it: named and ringed each time, and gone after the next tap.
+- With a side face active, a cone about the apex O through the base corner A: both ringed, the base circle in the face's plane, its far point handed over with its lift handle.
+- On a phone a small figure is a hazard of its own: a finger's reach finds a hidden edge before the face, so the face does not become active. That is how taps have worked since intent 004, and nothing here changed it.
+- No console errors. Not looked at on a real phone.
+
+**The intent is complete.**

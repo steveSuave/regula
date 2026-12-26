@@ -2,6 +2,7 @@ import '../commands/add_object_command.dart';
 import '../commands/macro_command.dart';
 import '../construction/geo_object.dart';
 import '../construction/object_attributes.dart';
+import '../construction/objects/chart_point.dart';
 import '../construction/objects/circle_center.dart';
 import '../construction/objects/circle_center_point.dart';
 import '../construction/objects/cone.dart';
@@ -9,16 +10,35 @@ import '../construction/objects/cylinder.dart';
 import '../construction/objects/face_plane.dart';
 import '../construction/objects/raised_point.dart';
 import '../construction/objects/solid_end_circle.dart';
+import '../construction/space_incidence.dart';
 import '../math/vec2.dart';
+import 'plane_scope.dart';
 import 'point_resolution.dart';
 import 'tool.dart';
+
+/// A centre or a rim point as the tool holds it: [tapped], the point the
+/// user sees, [isNew] when the tap made it; and [inPlane], what the base
+/// circle is drawn through. The two are one object on the active plane's
+/// own sheet, and otherwise [inPlane] is an adapter of [tapped], with
+/// [adapterIsNew] when the solid's command has to add it.
+typedef _BasePoint = ({
+  GeoPoint tapped,
+  bool isNew,
+  GeoPoint inPlane,
+  bool adapterIsNew,
+});
 
 /// A solid that stands on a circle: tap the base, then the point it
 /// rises to (intent 004, milestone 5). The shared shape of [ConeTool]
 /// and [CylinderTool], on the pyramid's and the prism's pattern.
 ///
 /// **The base.** A circle that exists, wherever it is drawn, or a
-/// centre and a rim point, which make one in the active plane. It must
+/// centre and a rim point, which make one in the active plane. Those two
+/// may be any points that lie in that plane by construction: one from
+/// another sheet, such as a pyramid's apex, comes in through an adapter,
+/// as it would for a planar tool (intent 018). The tool makes the adapter
+/// itself, because `PlaneScope` hands a tool of space what was tapped,
+/// and this one is of space for its last tap. The base must
 /// be a whole circle lying in a sheet: an arc, a sector and a conic
 /// that is no circle are refused, with the reason.
 ///
@@ -45,8 +65,8 @@ abstract class RoundSolidTool
   ToolScope get scope => ToolScope.space;
 
   GeoCircle? _base;
-  ResolvedPoint? _centre;
-  ResolvedPoint? _rim;
+  _BasePoint? _centre;
+  _BasePoint? _rim;
   String? _handOver;
 
   /// The solid over [base] to [far], and whatever it brings with it,
@@ -63,13 +83,13 @@ abstract class RoundSolidTool
   @override
   List<Vec2> get previewPositions => [
     for (final v in [_centre, _rim])
-      if (v != null && v.isNew) ?v.point.position,
+      if (v != null && v.isNew) ?v.inPlane.position,
   ];
 
   @override
   List<String> get previewObjectIds => [
     for (final v in [_centre, _rim])
-      if (v != null && !v.isNew) v.point.id,
+      if (v != null && !v.isNew) v.tapped.id,
     if (_base != null && _rim == null) _base!.id,
   ];
 
@@ -91,11 +111,29 @@ abstract class RoundSolidTool
     return _centre == null ? _first(input) : _close(input);
   }
 
-  /// Whether [point] is on the active plane's own sheet, with a value
-  /// there: what a circle drawn in that plane is drawn through.
-  static bool _onActiveSheet(GeoPoint point, GeoPlane? plane) =>
-      point.projPoint != null &&
-      point.sheet == (plane == null ? Sheet.base : Sheet.of(plane));
+  /// [resolved] as a point the base circle can be drawn through in the
+  /// active plane, or null when it is not in that plane by construction.
+  _BasePoint? _inActivePlane(ResolvedPoint resolved, ToolInput input) {
+    final (:point, :isNew) = resolved;
+    final plane = input.plane;
+    final sheet = plane == null ? Sheet.base : Sheet.of(plane);
+    // On the sheet is not enough: a point lifted off it has no value there.
+    if (point.sheet == sheet && point.projPoint != null) {
+      return (tapped: point, isNew: isNew, inPlane: point, adapterIsNew: false);
+    }
+    if (plane == null || !liesIn(point, plane)) {
+      return null;
+    }
+    final existing = adapterOf(point, plane, input.objects);
+    return (
+      tapped: point,
+      isNew: isNew,
+      inPlane: existing is ChartPoint
+          ? existing
+          : ChartPoint(id: newId(), source: point, plane: plane),
+      adapterIsNew: existing is! ChartPoint,
+    );
+  }
 
   ToolResult _first(ToolInput input) {
     final hit = input.hit;
@@ -114,32 +152,34 @@ abstract class RoundSolidTool
     if (resolved == null) {
       return const ToolIgnored();
     }
-    if (!_onActiveSheet(resolved.point, input.plane)) {
+    final centre = _inActivePlane(resolved, input);
+    if (centre == null) {
       return const ToolRefused(ScopeRefusal.notInPlane);
     }
-    _centre = resolved;
+    _centre = centre;
     return const ToolAccepted();
   }
 
   ToolResult _close(ToolInput input) {
     final resolved = tryResolvePoint(input, newId);
     final centre = _centre!;
-    if (resolved == null || identical(resolved.point, centre.point)) {
+    if (resolved == null || identical(resolved.point, centre.tapped)) {
       return const ToolIgnored();
     }
-    if (!_onActiveSheet(resolved.point, input.plane)) {
+    final rim = _inActivePlane(resolved, input);
+    if (rim == null) {
       return const ToolRefused(ScopeRefusal.notInPlane);
     }
     final circle = CircleCenterPoint(
       id: newId(),
-      center: centre.point,
-      onCircle: resolved.point,
+      center: centre.inPlane,
+      onCircle: rim.inPlane,
     );
     if (baseDiscOf(circle) == null) {
       // Two points in one place: no radius.
       return const ToolIgnored();
     }
-    _rim = resolved;
+    _rim = rim;
     _base = circle;
     return const ToolAccepted();
   }
@@ -155,14 +195,17 @@ abstract class RoundSolidTool
     final baseIsNew = _rim != null;
     final hit = input.hit;
     final created = <GeoObject>[
-      if (_centre case final centre? when centre.isNew) centre.point,
-      if (_rim case final rim? when rim.isNew) rim.point,
+      for (final v in [_centre, _rim])
+        if (v != null) ...[
+          if (v.isNew) v.tapped,
+          if (v.adapterIsNew) v.inPlane,
+        ],
       if (baseIsNew) base,
     ];
     final GeoPoint far;
     final bool farIsNew;
     if (hit is GeoPoint) {
-      if (identical(hit, _centre?.point) || identical(hit, _rim?.point)) {
+      if (identical(hit, _centre?.tapped) || identical(hit, _rim?.tapped)) {
         return const ToolIgnored();
       }
       far = hit;

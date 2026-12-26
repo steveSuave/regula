@@ -192,20 +192,25 @@ class PlaneScope {
   void reset() => _pending.clear();
 
   /// The id to highlight for a tool's collected input [id]: the source's
-  /// when the tool is holding an adapter not yet in the construction.
-  String sourceIdOf(String id) {
-    for (final adapter in _pending) {
-      if (adapter.id == id) {
-        return switch (adapter) {
-          ChartPoint(:final source) => source.id,
-          ChartLine(:final source) => source.id,
-          _ => id,
-        };
+  /// when it is an adapter's, whether the adapter is still waiting for
+  /// the tool to commit or is one of [objects] and was handed out again.
+  String sourceIdOf(String id, [Iterable<GeoObject> objects = const []]) {
+    for (final object in _pending.followedBy(objects)) {
+      if (object.id == id) {
+        return adaptedBy(object).id;
       }
     }
     return id;
   }
 }
+
+/// The object the user sees where [object] is: an adapter's source, and
+/// anything else itself.
+GeoObject adaptedBy(GeoObject object) => switch (object) {
+  ChartPoint(:final source) => source,
+  ChartLine(:final source) => source,
+  _ => object,
+};
 
 /// The adapter that already reads [source] in [plane] among [objects],
 /// or null. One adapter per object and plane is enough for any number of
