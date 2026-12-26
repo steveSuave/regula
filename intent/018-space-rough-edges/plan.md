@@ -73,3 +73,12 @@ Two stages. Each is merged to `main` when complete, which deploys it.
 - "Built, but there is nothing to show in this position", and not "until the two meet": an angle between parallel planes is built and unseen too, and those two never meet.
 - The skew message is for two lines only. `liesIn` does not know which planes hold a circle, so of a circle and a line it could deny a plane that is there. Those two are told that Intersection cannot combine them.
 - Area gives its own message for any object it cannot measure, not only for round solids.
+
+**Step 6, the look**, done 2026-12-26 on the release build, in headless Chrome at 1280 × 800 with a mouse and 400 × 800 with touch, on a pyramid, a cylinder and two spheres:
+
+- Select tints, draws one box, takes the whole pyramid, and the next drag turns the figure. The camera does not move under the box.
+- With the mouse the cylinder went without a dialog, with its far circle. By touch the same tap took the far circle alone, which a finger's wider reach finds first.
+- "Intersection cannot combine those two" with the mouse. By touch the small spheres gave way to their points, and the general message showed; the widget test covers the other at 400 px.
+- No console errors. Not looked at on a real phone.
+
+**Stage 1 is complete** and merged to `main`. Next: step 7.
