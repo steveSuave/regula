@@ -1,0 +1,23 @@
+intent/018-space-rough-edges/plan.md
+  s_63df95cd7a75e1::t_8020860dc98021 85-86
+lib/presentation/canvas/geometry_painter.dart
+  s_63df95cd7a75e1::t_d0fd2b78f8935d 32,278-279,380,430,1059,1343,1358,1373,1483-1484
+lib/presentation/canvas/hiders.dart
+  s_63df95cd7a75e1::t_b58f0a66a6a51f 1-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c46b7f80db257bab05b9a53d40ee9a830a7f99fb",
+  "prompts": {},
+  "sessions": {
+    "s_63df95cd7a75e1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_63df95cd7a75e1",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
