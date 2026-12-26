@@ -1,0 +1,49 @@
+docs/DECISIONS.md
+  s_c5ce3386746a45::t_a735486eb56153 869
+intent/018-space-rough-edges/plan.md
+  s_c5ce3386746a45::t_8910029254d5e7 70-75
+intent/018-space-rough-edges/spec.md
+  s_c5ce3386746a45::t_ba192871d086cd 35,37,42
+lib/application/providers/tool_provider.dart
+  s_c5ce3386746a45::t_cd25678b94d053 21,66-67,280,289-303,310-325
+lib/application/providers/tool_provider.g.dart
+  s_c5ce3386746a45::t_a7788c60caa80f 59
+lib/domain/tools/angle_tool.dart
+  s_c5ce3386746a45::t_4801684ae0eac5 127,179,191
+lib/domain/tools/area_tool.dart
+  s_c5ce3386746a45::t_40a27ac6b38946 45-54
+lib/domain/tools/distance_tool.dart
+  s_c5ce3386746a45::t_3e4ace0d24071b 80
+lib/domain/tools/intersection_tool.dart
+  s_c5ce3386746a45::t_16b6b0bc34aecc 112-119,143-147,174-180,201,235,247
+lib/domain/tools/line_distance_tool.dart
+  s_c5ce3386746a45::t_16918619f84a98 65
+lib/domain/tools/section_tool.dart
+  s_c5ce3386746a45::t_7253adf1957104 51-53,60,67,72
+lib/domain/tools/tool.dart
+  s_c5ce3386746a45::t_31e37983fd58f2 176-177,190-223,228-233,235-237
+lib/domain/tools/volume_tool.dart
+  s_c5ce3386746a45::t_ec7b301774c685 42,45-49
+lib/presentation/canvas/active_plane_chip.dart
+  s_c5ce3386746a45::t_4d96892c5c08af 108-110,162-176
+test/application/providers/ignored_tap_test.dart
+  s_c5ce3386746a45::t_38c70e96015abe 1-403
+test/presentation/ignored_tap_hint_test.dart
+  s_c5ce3386746a45::t_087f787effc134 1-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "eac327ff27741cb8282e6c5509906954b4cc1cc1",
+  "prompts": {},
+  "sessions": {
+    "s_c5ce3386746a45": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_c5ce3386746a45",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
