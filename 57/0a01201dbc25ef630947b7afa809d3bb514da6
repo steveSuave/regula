@@ -1,0 +1,31 @@
+intent/023-background-picture/intent.md
+  s_be0bdfae0f765f::t_c38599d007d149 3
+intent/023-background-picture/plan.md
+  s_be0bdfae0f765f::t_fb14bcdb892b85 1-51
+intent/023-background-picture/spec.md
+  s_be0bdfae0f765f::t_75d32a0c37c447 1-76
+intent/024-freeze-point/intent.md
+  s_be0bdfae0f765f::t_cacbd2b59a4ecf 3
+intent/024-freeze-point/plan.md
+  s_be0bdfae0f765f::t_7b288e0250227f 1-41
+intent/024-freeze-point/spec.md
+  s_be0bdfae0f765f::t_1347699ed1c78d 1-41
+intent/README.md
+  s_be0bdfae0f765f::t_958d3f18c5b1f9 29-30,34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "570a01201dbc25ef630947b7afa809d3bb514da6",
+  "prompts": {},
+  "sessions": {
+    "s_be0bdfae0f765f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_be0bdfae0f765f",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
