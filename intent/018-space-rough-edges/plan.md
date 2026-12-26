@@ -1,6 +1,6 @@
 # Plan: the rough edges of working in 3D
 
-Written 2026-12-26 from [spec](spec.md) · Status: approved 2026-12-26, in progress · Branch: `intent-018-space-rough-edges`
+Written 2026-12-26 from [spec](spec.md) · Status: done 2026-12-26, both stages merged · Branch: `intent-018-space-rough-edges`
 
 Two stages. Each is merged to `main` when complete, which deploys it.
 
