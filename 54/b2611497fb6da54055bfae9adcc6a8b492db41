@@ -1,0 +1,23 @@
+intent/023-background-picture/intent.md
+  s_d2426c8eaf868f::t_8a2b009741d0f1 1-64
+intent/024-freeze-point/intent.md
+  s_d2426c8eaf868f::t_ed45dff7ae8d8c 1-61
+intent/README.md
+  s_d2426c8eaf868f::t_5e970ce0f232cb 29-30,34-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "54b2611497fb6da54055bfae9adcc6a8b492db41",
+  "prompts": {},
+  "sessions": {
+    "s_d2426c8eaf868f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_d2426c8eaf868f",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
