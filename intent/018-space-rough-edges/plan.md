@@ -91,3 +91,7 @@ Two stages. Each is merged to `main` when complete, which deploys it.
 - Hide, Delete, Name Points and Copy Style say nothing, as in step 5.
 - When the tap also built something that cannot be seen yet, both messages show, one under the other.
 - **Found on the way and fixed:** a point used a second time through an adapter was not ringed, because only an adapter still waiting for its first commit was traced back to the point the user sees.
+
+**Step 9, the round solids' base**, done 2026-12-26. Tests in `test/application/providers/round_solid_base_test.dart`, for a cone and a cylinder each, through the tool notifier. The tool's own tests pass unedited.
+
+- A *new* point on an edge that lies in the plane can be the centre or the rim too. The rule is the same one, and the planar Circle tool takes such a tap.

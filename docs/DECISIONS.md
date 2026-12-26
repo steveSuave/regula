@@ -991,7 +991,7 @@ Milestone 2 puts objects in space. What it decides is how the planar kernel, whi
 - **A line in the surface meets the solid at the ends of its stretch there**: the apex to a rim point, a chord of an end. Figures are full of them and rounding alone would decide each, so `DiscSolidShape.meetLine` decides them on purpose at `lineMeetEpsilon`, 1e-12 of the coordinates' extent. A millionth off is not on. `span`, which the hidden ink and the hit test read along view rays, keeps its own answer.
 - **Fit reads rim points and the apex** (`roundSolidExtents`), not a ball round the solid.
 - **Saved** as `Cone` and `Cylinder` with parents `[base, far point]`, and `SolidEndCircle` with its face plane; all three need format version 4. An end circle on anything but a cylinder's far end is a format error.
-- **The tools are of space, and their base is drawn in the active plane's own sheet.** A point that lies in the active plane only by construction, on another sheet, is refused as a centre or a rim point; the plane's adapters are for planar tools.
+- **The tools are of space, and their base is drawn in the active plane.** A centre or a rim point on another sheet that lies in that plane by construction (`liesIn`) comes in through its `ChartPoint`, the one already there or a new one in the solid's own command, exactly as for the planar Circle tool; anything else is refused. The tool makes the adapter itself: `PlaneScope` hands a tool of space what was tapped, which is what the solid's far point needs. Until intent 018 (2026-12-26) such a point was refused, so a cone could not stand on a pyramid's corner in the plane of its face, where a circle could be drawn.
 
 ### A section of a cone or a cylinder is swept by its base circle's angle (intent 015; 2026-12-25)
 
