@@ -75,7 +75,8 @@ Document and workspace:
 - **3D view** — the 2D | 3D switch on the canvas unlocks the camera, so any
   document can be turned around in space: one finger (or a drag on empty canvas)
   orbits, two fingers pan and zoom, and the views under the switch are oblique, top,
-  front and side. Everything else works as before on the tilted figure
+  front and side. **Select**, under them, makes the next drag a selection box.
+  Everything else works as before on the tilted figure
 - **Points in space** — in the 3D view a selected free point has a handle that
   lifts it off its plane; segments, lines, rays, midpoints and parallels follow
   it, so a pyramid is a base, a lifted apex and the edges between them

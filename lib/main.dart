@@ -22,6 +22,7 @@ import 'application/persistence/stored_document.dart';
 import 'application/providers/active_plane_provider.dart';
 import 'application/providers/arriving_link_provider.dart';
 import 'application/providers/attribute_session_provider.dart';
+import 'application/providers/box_select_provider.dart';
 import 'application/providers/camera_glide_provider.dart';
 import 'application/providers/command_stack_provider.dart';
 import 'application/providers/construction_provider.dart';
@@ -1117,12 +1118,15 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         ref.read(toolProvider).tool?.hasPartialInput ?? false;
     switch (action) {
       case AppAction.cancelOrReturnToMoveSelect:
+        // By name: with no tool active, deactivating tells nobody.
+        ref.read(boxSelectProvider.notifier).off();
         if (toolMidCollection) {
           tools.resetInProgress();
         } else {
           tools.deactivate();
         }
       case AppAction.returnToMoveSelect:
+        ref.read(boxSelectProvider.notifier).off();
         tools.deactivate();
       case AppAction.deleteSelection:
         _deleteSelectedObjects();

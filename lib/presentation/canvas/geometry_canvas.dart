@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../application/providers/active_plane_provider.dart';
 import '../../application/providers/attribute_session_provider.dart';
+import '../../application/providers/box_select_provider.dart';
 import '../../application/providers/camera_glide_provider.dart';
 import '../../application/providers/command_stack_provider.dart';
 import '../../application/providers/construction_provider.dart';
@@ -73,7 +74,8 @@ import 'twist_gate.dart';
 /// camera about the figure instead: horizontal travel is the azimuth,
 /// vertical travel the tilt. Taps and object drags resolve on the base
 /// plane under the pointer, and do nothing while that plane is too close
-/// to edge-on to be picked.
+/// to edge-on to be picked. The Select button gives the next drag back to
+/// the rubber band (`boxSelectProvider`).
 class GeometryCanvas extends ConsumerStatefulWidget {
   const GeometryCanvas({super.key});
 
@@ -342,8 +344,9 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
         // the selection set (the Phase 26 convention). Registered only in
         // move/select mode — with a tool active the recognizer must not
         // enter the arena, or a slow tap mid-collection would be
-        // swallowed instead of reaching onTapUp.
-        onLongPressStart: tool == null
+        // swallowed instead of reaching onTapUp. Nor while the next drag
+        // is a box: a finger that rests before it moves is still drawing.
+        onLongPressStart: tool == null && !ref.watch(boxSelectProvider)
             ? (details) => _handleLongPress(viewport, details.localPosition)
             : null,
         onScaleStart: (details) => _scaleStart(viewport, details),
@@ -664,8 +667,15 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
   /// With a tool active the pan is ignored.
   ///
   /// In the space view the two exits that do nothing useful to a turned
-  /// figure — the ignored pan and the rubber band — start an orbit.
+  /// figure — the ignored pan and the rubber band — start an orbit. A box
+  /// there is asked for with the Select button (intent 018), and then it
+  /// starts wherever the pointer went down: planes and solids leave little
+  /// of the canvas empty.
   void _panStart(CanvasViewport viewport, Offset screen) {
+    if (ref.read(boxSelectProvider)) {
+      _startBand(screen);
+      return;
+    }
     final spaceView = ref.read(spaceViewProvider);
     if (ref.read(toolProvider).tool != null) {
       if (spaceView) {
@@ -798,11 +808,13 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
       _startOrbit(screen);
       return;
     }
-    setState(() {
-      _bandAnchor = screen;
-      _band = Rect.fromPoints(screen, screen);
-    });
+    _startBand(screen);
   }
+
+  void _startBand(Offset screen) => setState(() {
+    _bandAnchor = screen;
+    _band = Rect.fromPoints(screen, screen);
+  });
 
   /// Whether the lift handle is offered: in the space view, with no tool
   /// active, in a Euclidean document (space is Euclidean; intent 004,
@@ -1099,6 +1111,7 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
       _band = null;
       _bandAnchor = null;
     });
+    ref.read(boxSelectProvider.notifier).off();
     final construction = ref.read(constructionProvider).construction;
     ref.read(selectionProvider.notifier).selectMany([
       for (final object in _objectsIn(construction, viewport, band)) object.id,

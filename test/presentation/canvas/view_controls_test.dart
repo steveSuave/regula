@@ -45,6 +45,7 @@ void main() {
 
   final theSwitch = find.byKey(const ValueKey('view-switch'));
   final views = find.byKey(const ValueKey('views'));
+  final select = find.byKey(const ValueKey('box-select'));
   final compass = find.byKey(const ValueKey('compass-button'));
   // The chip's ink and not its slot, which is as wide as the row allows.
   final chip = find.descendant(
@@ -141,7 +142,7 @@ void main() {
 
         final canvas = tester.getRect(find.byType(GeometryCanvas));
         final parts = [
-          for (final part in [chip, compass, theSwitch, views, hint])
+          for (final part in [chip, compass, theSwitch, views, select, hint])
             tester.getRect(part.first),
         ];
         for (var i = 0; i < parts.length; i++) {

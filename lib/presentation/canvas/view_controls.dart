@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../application/providers/box_select_provider.dart';
 import '../../application/providers/orbit_hint_provider.dart';
 import '../../application/providers/space_view_provider.dart';
 import '../../application/providers/viewport_provider.dart';
@@ -12,7 +13,8 @@ import 'twist_gate.dart';
 
 /// The controls along the canvas's top edge (intent 009): the active
 /// plane's chip at the left; the compass, the 2D | 3D switch and, in 3D,
-/// the views under it at the right.
+/// the views under it at the right, with the Select button below them
+/// (intent 018).
 ///
 /// One widget lays them all out, so they cannot cover each other. **The
 /// switch never moves**: it holds the corner, and whatever comes and goes
@@ -81,9 +83,19 @@ class ViewControls extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.end,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (ref.watch(orbitHintProvider))
+                    // Not while the next drag is a box: it would not
+                    // turn the figure.
+                    if (ref.watch(orbitHintProvider) &&
+                        !ref.watch(boxSelectProvider))
                       const Flexible(child: _OrbitHint()),
-                    compact ? _ViewsButton(onView) : _ViewsList(onView),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        compact ? _ViewsButton(onView) : _ViewsList(onView),
+                        const SizedBox(height: _gap),
+                        const _SelectButton(),
+                      ],
+                    ),
                   ],
                 ),
               ],
@@ -277,6 +289,27 @@ class _ViewsButton extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Makes the next drag a selection box (intent 018). In 2D a drag on
+/// empty canvas is one already; here it turns the figure, so a box has to
+/// be asked for, and by something that a phone shows.
+class _SelectButton extends ConsumerWidget {
+  const _SelectButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => _Surface(
+    key: const ValueKey('box-select'),
+    child: Tooltip(
+      message: 'Select with a box: drag across the figure',
+      child: _Choice(
+        label: 'Select',
+        width: ViewControls._switchWidth,
+        selected: ref.watch(boxSelectProvider),
+        onTap: () => ref.read(boxSelectProvider.notifier).toggle(),
+      ),
+    ),
+  );
 }
 
 /// Says how to turn the figure, beside the views, until the user has

@@ -62,3 +62,8 @@ Two stages. Each is merged to `main` when complete, which deploys it.
 **Step 2, the delete dialog**, done 2026-12-26. The tests are a file of their own, `test/presentation/delete_dialog_space_test.dart`; all five failed before the change.
 
 **Step 3, what a box takes**, done 2026-12-26. Per kind under five cameras in `test/presentation/canvas/box_contents_test.dart`; the canvas with 3D off in `test/presentation/box_select_flow_test.dart`, which without the change takes the base and leaves the rest, as the intent says. In plan, base-plane objects are handed to the planar test and not only held equal to it.
+
+**Step 4, the Select button**, done 2026-12-26. Gate: analyze clean, 4893 VM tests, 47 browser tests.
+
+- The hint on turning the figure is not shown while Select is on: the next drag would not turn it.
+- **A bug that was there before, in 2D too, fixed in a commit of its own.** When the last finger of a pinch lifted without moving, the canvas went on navigating, and the next one-finger drag panned. It broke requirement 7. A first pointer now always starts a new gesture.
