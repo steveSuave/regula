@@ -21,7 +21,7 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 015 | [A plane cuts a cone and a cylinder](015-round-sections/intent.md) | done 2026-12-25, both stages; [spec](015-round-sections/spec.md), [plan](015-round-sections/plan.md) | 004 |
 | 016 | [The style sliders' ranges, and counts on sliders](016-palette-ranges/intent.md) | done 2026-12-25 (express); [spec](016-palette-ranges/spec.md), [plan](016-palette-ranges/plan.md) | 008 |
 | 017 | [The measurements a solid geometry problem still asks for](017-space-measurements/intent.md) | draft 2026-12-25, **waiting for acceptance** | 004 |
-| 018 | [The rough edges of working in 3D](018-space-rough-edges/intent.md) | accepted 2026-12-26, outcomes 1 to 6; [spec](018-space-rough-edges/spec.md) and [plan](018-space-rough-edges/plan.md) written, **plan waiting for approval, no code** | 004, 010 |
+| 018 | [The rough edges of working in 3D](018-space-rough-edges/intent.md) | accepted 2026-12-26, outcomes 1 to 6; [spec](018-space-rough-edges/spec.md) and [plan](018-space-rough-edges/plan.md) written, plan approved 2026-12-26, **stage 1 in progress** | 004, 010 |
 | 019 | [More ways to a sphere, and more that meets one](019-more-spheres/intent.md) | draft 2026-12-25, **waiting for acceptance** | 004 |
 | 020 | [A section is something to build on](020-section-edges/intent.md) | draft 2026-12-25, **waiting for acceptance** | 015 |
 | 021 | [A plane cuts a solid in two](021-cut-solid/intent.md) | draft 2026-12-25, **waiting for acceptance** | 015; shares a question with 020 |
@@ -33,7 +33,7 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 
 **Intents 023 and 024 are accepted, and their plans wait for approval** ([023 plan](023-background-picture/plan.md), [024 plan](024-freeze-point/plan.md)). They are independent. 024 is proposed first, since it is much smaller; the next session starts at step 1 of whichever plan is approved.
 
-**Intent 018 is accepted, and its plan waits for approval** ([spec](018-space-rough-edges/spec.md), [plan](018-space-rough-edges/plan.md)), on the branch `intent-018-space-rough-edges`. It is independent of 023 and 024. Two stages, each merged by itself; the first step is the plan's baseline.
+**Intent 018 is in progress, its plan approved 2026-12-26** ([spec](018-space-rough-edges/spec.md), [plan](018-space-rough-edges/plan.md)), on the branch `intent-018-space-rough-edges`. It is independent of 023 and 024. Two stages, each merged by itself; the first step is the plan's baseline.
 
 **Intents 017 and 019 to 022 are drafts, and each waits for the user** to accept, correct or drop it. Together they are what intents 004 and 015 left for later in 3D. Each ends with its open questions; a spec follows acceptance. They are independent, except that 020 and 021 both have to name a section's corners.
 

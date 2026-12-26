@@ -1,6 +1,6 @@
 # Spec: the rough edges of working in 3D
 
-Written 2026-12-26 from [intent](intent.md) · Status: waiting for approval, with the plan
+Written 2026-12-26 from [intent](intent.md) · Status: approved 2026-12-26, with the plan
 
 Outcomes 1 to 6 of the intent, in two stages. Each stage ships by itself.
 
@@ -86,7 +86,7 @@ Outcomes 1 to 6 of the intent, in two stages. Each stage ships by itself.
 | 2D costs nothing | Flat documents run today's code for the box; ignored taps say nothing in 2D |
 | The save format | Does not change: adapters under a circle are saved today |
 
-## To confirm with the plan
+## Confirmed with the plan
 
 These go beyond the intent's words:
 

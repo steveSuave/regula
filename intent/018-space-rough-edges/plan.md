@@ -1,6 +1,6 @@
 # Plan: the rough edges of working in 3D
 
-Written 2026-12-26 from [spec](spec.md) · Status: waiting for approval · Branch: `intent-018-space-rough-edges`
+Written 2026-12-26 from [spec](spec.md) · Status: approved 2026-12-26, in progress · Branch: `intent-018-space-rough-edges`
 
 Two stages. Each is merged to `main` when complete, which deploys it.
 
@@ -57,4 +57,4 @@ Two stages. Each is merged to `main` when complete, which deploys it.
 
 ## Progress
 
-Nothing built yet.
+**Baseline** (2026-12-26, at `533e3fbd`): analyze clean, 4866 VM tests, 47 browser tests.
