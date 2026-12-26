@@ -1,0 +1,39 @@
+README.md
+  s_ff520511e72c8c::t_cc67c6e0868aa2 78-79
+docs/DECISIONS.md
+  s_ff520511e72c8c::t_d9428ca1bb7d39 826
+intent/018-space-rough-edges/plan.md
+  s_ff520511e72c8c::t_54d62938a2e26b 65-69
+lib/application/providers/box_select_provider.dart
+  s_ff520511e72c8c::t_3491cbb9f97af9 1-53
+lib/application/providers/box_select_provider.g.dart
+  s_ff520511e72c8c::t_c0d95db2e0af53 1-103
+lib/application/providers/tool_provider.g.dart
+  s_ff520511e72c8c::t_fc5e36eb8ffc6b 59
+lib/main.dart
+  s_ff520511e72c8c::t_70966bee332d45 25,1121-1122,1129
+lib/presentation/canvas/geometry_canvas.dart
+  s_ff520511e72c8c::t_df8e47141f86b7 11,77-78,347-349,670-673,675-678,811,814-818,1114
+lib/presentation/canvas/view_controls.dart
+  s_ff520511e72c8c::t_b39b7fd74f25c2 6,16-17,86-89,91-98,294-314
+test/presentation/box_select_flow_test.dart
+  s_ff520511e72c8c::t_6aa336b5ded610 1-2,6-7,10,16,19,23,48,70-76,100-127,154-327
+test/presentation/canvas/view_controls_test.dart
+  s_ff520511e72c8c::t_5d96c09125b71a 48,145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d5cb13876bbf66bff708fcfc477e2660e1829fa0",
+  "prompts": {},
+  "sessions": {
+    "s_ff520511e72c8c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_ff520511e72c8c",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
