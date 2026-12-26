@@ -1,6 +1,6 @@
 # Intent: the rough edges of working in 3D
 
-Author: SLevantis, drafted with Claude · Status: accepted 2026-12-26, outcomes 1 to 6; [spec](spec.md), [plan](plan.md)
+Author: SLevantis, drafted with Claude · Status: done 2026-12-26, outcomes 1 to 6; [spec](spec.md), [plan](plan.md)
 
 ## Problem
 

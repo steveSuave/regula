@@ -95,3 +95,12 @@ Two stages. Each is merged to `main` when complete, which deploys it.
 **Step 9, the round solids' base**, done 2026-12-26. Tests in `test/application/providers/round_solid_base_test.dart`, for a cone and a cylinder each, through the tool notifier. The tool's own tests pass unedited.
 
 - A *new* point on an edge that lies in the plane can be the centre or the rim too. The rule is the same one, and the planar Circle tool takes such a tap.
+
+**Step 10, gate and look**, done 2026-12-26. Gate: analyze clean, 4944 VM tests, 47 browser tests. Looked at on the release build in headless Chrome, 1280 × 800 with a mouse and 400 × 800 with touch, on a square pyramid with one corner behind it:
+
+- Segment from the hidden corner C, and one ending at it: named and ringed each time, and gone after the next tap.
+- With a side face active, a cone about the apex O through the base corner A: both ringed, the base circle in the face's plane, its far point handed over with its lift handle.
+- On a phone a small figure is a hazard of its own: a finger's reach finds a hidden edge before the face, so the face does not become active. That is how taps have worked since intent 004, and nothing here changed it.
+- No console errors. Not looked at on a real phone.
+
+**The intent is complete.**
