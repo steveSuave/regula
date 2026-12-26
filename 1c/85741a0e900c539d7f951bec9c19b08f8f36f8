@@ -1,0 +1,33 @@
+docs/DECISIONS.md
+  s_2594eb19026bd6::t_92920e537a898a 975
+intent/018-space-rough-edges/plan.md
+  s_2594eb19026bd6::t_86a6f8afb2ed64 87-93
+lib/application/providers/tool_provider.dart
+  s_2594eb19026bd6::t_c03d1aa823d085 73-84,125,147,255-256,279-285,302-304,309-313,329,352-361
+lib/domain/tools/plane_scope.dart
+  s_2594eb19026bd6::t_ad07b4a576056e 195-200,207-214
+lib/domain/tools/tool.dart
+  s_2594eb19026bd6::t_3dd2f4d26e19e7 63,121-126,145
+lib/presentation/canvas/active_plane_chip.dart
+  s_2594eb19026bd6::t_fc0d2b6067a381 110-111,124-127,130,151-156,167-197
+lib/presentation/canvas/geometry_canvas.dart
+  s_2594eb19026bd6::t_da04c4be57ef05 49,374-381,1305-1325,1406-1407
+test/presentation/hidden_point_test.dart
+  s_2594eb19026bd6::t_fd0720cfb8f2d3 1-288
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1c85741a0e900c539d7f951bec9c19b08f8f36f8",
+  "prompts": {},
+  "sessions": {
+    "s_2594eb19026bd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_2594eb19026bd6",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
