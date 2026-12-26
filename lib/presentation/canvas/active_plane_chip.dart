@@ -105,8 +105,9 @@ class ActivePlaneChip extends ConsumerWidget {
 
 /// Says why a tap was turned away (intent 004, milestone 2): the tapped
 /// object does not lie in the active plane by construction, so a tool
-/// that builds in that plane cannot take it. Shown until the next tap
-/// that goes through, or a change of tool.
+/// that builds in that plane cannot take it. In the 3D view also why a
+/// tool ignored a tap, and that what it built cannot be seen yet (intent
+/// 018). Shown until the next tap that goes through, or a change of tool.
 ///
 /// A refusal with no reason reads as a broken tool. This one has a rule
 /// behind it that the user can act on: work in a plane that holds the
@@ -158,6 +159,21 @@ class ScopeRefusalHint extends ConsumerWidget {
                   ScopeRefusal.notAWholeCircle =>
                     'A cone or a cylinder stands on a whole circle: not an '
                         'arc, a sector or another conic',
+                  ScopeRefusal.cannotCombine =>
+                    'Intersection cannot combine those two',
+                  ScopeRefusal.noCommonPlane =>
+                    'Those two are not in one plane by construction, so they '
+                        'have no intersection',
+                  ScopeRefusal.alreadyThere => 'That is already in the figure',
+                  ScopeRefusal.notAnArea =>
+                    'Area takes a polygon, a circle or a flat face',
+                  ScopeRefusal.wantsPlaneAndSolid =>
+                    'Section takes a plane and a solid',
+                  ScopeRefusal.wantsPlane => 'Now tap a plane',
+                  ScopeRefusal.wantsSolid => 'Now tap a solid',
+                  ScopeRefusal.notUsable => 'This tool cannot use that',
+                  ScopeRefusal.nothingToShow =>
+                    'Built, but there is nothing to show in this position',
                 },
                 style: theme.textTheme.labelMedium!.copyWith(
                   color: theme.colorScheme.onSecondaryContainer,

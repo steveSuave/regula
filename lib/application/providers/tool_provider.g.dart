@@ -56,7 +56,7 @@ final class ToolNotifierProvider
   }
 }
 
-String _$toolNotifierHash() => r'7de82c48662e31e64312f14c5aa97f908eb54eac';
+String _$toolNotifierHash() => r'84c682bf7d8d42baf56d4ddc792fa00ad150a02e';
 
 /// The active construction tool and the funnel for canvas input.
 ///

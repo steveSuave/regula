@@ -67,3 +67,9 @@ Two stages. Each is merged to `main` when complete, which deploys it.
 
 - The hint on turning the figure is not shown while Select is on: the next drag would not turn it.
 - **A bug that was there before, in 2D too, fixed in a commit of its own.** When the last finger of a pinch lifted without moving, the canvas went on navigating, and the next one-finger drag panned. It broke requirement 7. A first pointer now always starts a new gesture.
+
+**Step 5, taps that do nothing**, done 2026-12-26. Gate: analyze clean, 4920 VM tests, 47 browser tests. No existing test had to change. Three departures, all now in the spec:
+
+- "Built, but there is nothing to show in this position", and not "until the two meet": an angle between parallel planes is built and unseen too, and those two never meet.
+- The skew message is for two lines only. `liesIn` does not know which planes hold a circle, so of a circle and a line it could deny a plane that is there. Those two are told that Intersection cannot combine them.
+- Area gives its own message for any object it cannot measure, not only for round solids.

@@ -124,7 +124,7 @@ class AngleTool extends TwoLineOrThreePointTool implements ScopedTool {
                     (identical(o.line1, second) && identical(o.line2, line))),
           )) {
         reset();
-        return const ToolIgnored();
+        return const ToolIgnored(ScopeRefusal.alreadyThere);
       }
       _line = null;
       return super.onInput(input);
@@ -176,7 +176,7 @@ class AngleTool extends TwoLineOrThreePointTool implements ScopedTool {
                   o.side1 == -angle.side2 &&
                   o.side2 == -angle.side1)),
     )) {
-      return const ToolIgnored();
+      return const ToolIgnored(ScopeRefusal.alreadyThere);
     }
     return _commit(angle, [first, second]);
   }
@@ -188,7 +188,7 @@ class AngleTool extends TwoLineOrThreePointTool implements ScopedTool {
           identical(o.line, line) &&
           identical(o.plane, target.plane),
     )) {
-      return const ToolIgnored();
+      return const ToolIgnored(ScopeRefusal.alreadyThere);
     }
     return _commit(
       LinePlaneAngle(id: newId(), line: line, plane: target.plane),

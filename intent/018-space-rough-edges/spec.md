@@ -32,14 +32,14 @@ Outcomes 1 to 6 of the intent, in two stages. Each stage ships by itself.
 | Tap | Message |
 |---|---|
 | Intersection: two round solids, a circle and a round solid, a circle and a plane | Intersection cannot combine those two |
-| Intersection: two curves that no plane holds | Those two are not in one plane by construction, so they have no intersection |
+| Intersection: two lines that no plane holds | Those two are not in one plane by construction, so they have no intersection |
 | Intersection, Section, Area, Volume, Distance, Angle: it exists | That is already in the figure |
-| Area: a sphere, the side of a cone or a cylinder | Area takes a polygon, a circle or a flat face |
+| Area: anything else, such as a sphere or the side of a cone | Area takes a polygon, a circle or a flat face |
 | Section, first tap | Section takes a plane and a solid |
 | Section, second tap, with a solid or a plane held | Now tap a plane / Now tap a solid |
 | Any other object that a tool ignores | This tool cannot use that |
 
-12. **An object that is built but cannot be drawn yet is announced**: "Built, but there is nothing to show until the two meet". A Section by a plane that misses the solid does this today without a word.
+12. **An object that is built but cannot be drawn yet is announced**: "Built, but there is nothing to show in this position". A Section by a plane that misses the solid does this today without a word.
 13. **Empty taps stay silent**, except a second tap of Section. Hide, Delete, Name Points and Copy Style stay as intent 010 left them, and so does the 2D view.
 
 ## Requirements, stage 2

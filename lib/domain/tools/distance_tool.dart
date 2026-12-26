@@ -77,7 +77,7 @@ class DistanceTool extends TwoPointTool {
           identical(o.point, point) &&
           identical(o.plane, target.plane),
     )) {
-      return const ToolIgnored();
+      return const ToolIgnored(ScopeRefusal.alreadyThere);
     }
     // A point the first tap made is not in the construction yet.
     final pointIsNew = !constructionObjects.any((o) => identical(o, point));

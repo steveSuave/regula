@@ -109,7 +109,14 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
         _ => null,
       };
       if (meet == null) {
-        return const ToolIgnored();
+        final offered =
+            first is GeoLine ||
+            first is GeoPlane ||
+            hit is GeoLine ||
+            hit is GeoPlane;
+        return ToolIgnored(
+          offered ? ScopeRefusal.alreadyThere : ScopeRefusal.cannotCombine,
+        );
       }
       _first = null;
       return ToolCommitted(AddObjectCommand(meet));
@@ -133,8 +140,11 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
         // in a line, and that line meets the circle. Not offered yet.
         _ => null,
       };
-      if (meet == null || _existingMeet(input.objects, meet)) {
-        return const ToolIgnored();
+      if (meet == null) {
+        return const ToolIgnored(ScopeRefusal.cannotCombine);
+      }
+      if (_existingMeet(input.objects, meet)) {
+        return const ToolIgnored(ScopeRefusal.alreadyThere);
       }
       _first = null;
       return ToolCommitted(AddObjectCommand(meet));
@@ -161,7 +171,13 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
         hit,
       ], preferred: input.plane).firstOrNull;
       if (plane == null) {
-        return const ToolIgnored();
+        // Of a circle that would be saying too much: `liesIn` does not
+        // know which planes hold one.
+        return ToolIgnored(
+          first is GeoLine && hit is GeoLine
+              ? ScopeRefusal.noCommonPlane
+              : ScopeRefusal.cannotCombine,
+        );
       }
       GeoObject? read(GeoObject curve) {
         if (identical(curve.sheet.plane, plane) && !inSpace(curve)) {
@@ -182,7 +198,7 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
       final read1 = read(first);
       final read2 = read(hit);
       if (read1 == null || read2 == null) {
-        return const ToolIgnored();
+        return const ToolIgnored(ScopeRefusal.cannotCombine);
       }
       curve1 = read1;
       curve2 = read2;
@@ -216,7 +232,7 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
       absolute: input.absolute,
     );
     if (_existingIntersection(input.objects, candidate, input.absolute)) {
-      return const ToolIgnored();
+      return const ToolIgnored(ScopeRefusal.alreadyThere);
     }
     // The structural check above misses points that sit on the crossing
     // by *theorem* rather than by incident parents — a centroid built as
@@ -228,7 +244,7 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
           absolute: input.absolute,
         ) !=
         null) {
-      return const ToolIgnored();
+      return const ToolIgnored(ScopeRefusal.alreadyThere);
     }
     _first = null;
     return ToolCommitted(
