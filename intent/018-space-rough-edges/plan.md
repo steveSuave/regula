@@ -84,3 +84,10 @@ Two stages. Each is merged to `main` when complete, which deploys it.
 **Stage 1 is complete** and merged to `main`. Next: step 7.
 
 **Step 7, the hiders move out of the painter**, done 2026-12-26: `hidersOf` in `lib/presentation/canvas/hiders.dart`. The goldens, the painter's tests and the hidden-line tests (235) pass before and after, unedited.
+
+**Step 8, the hidden point**, done 2026-12-26. Tests in `test/presentation/hidden_point_test.dart`, wide with a mouse and at 400 px with touch.
+
+- Hidden includes *inside* a solid, because an edge there is dashed: the centre of a sphere, and the base centre of a cylinder seen from above, are announced too.
+- Hide, Delete, Name Points and Copy Style say nothing, as in step 5.
+- When the tap also built something that cannot be seen yet, both messages show, one under the other.
+- **Found on the way and fixed:** a point used a second time through an adapter was not ringed, because only an adapter still waiting for its first commit was traced back to the point the user sees.

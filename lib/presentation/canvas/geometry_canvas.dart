@@ -46,6 +46,7 @@ import 'canvas_hit_tester.dart';
 import 'canvas_viewport.dart';
 import 'geometry_painter.dart';
 import 'grid_layout.dart';
+import 'hiders.dart';
 import 'label_layout.dart';
 import 'lift_handle.dart';
 import 'marker_handle.dart';
@@ -370,12 +371,14 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
                 : const [],
             // An adapter the tool was handed stands for its source, which
             // is the object the user tapped and the one to halo.
-            previewObjectIds: tool is ToolInputPreview
-                ? {
-                    for (final id in tool.previewObjectIds)
-                      ref.read(toolProvider.notifier).previewSourceId(id),
-                  }
-                : const {},
+            // And the point the last tap took from behind a solid, also
+            // when that tap finished what was being built.
+            previewObjectIds: {
+              if (tool is ToolInputPreview)
+                for (final id in tool.previewObjectIds)
+                  ref.read(toolProvider.notifier).previewSourceId(id),
+              ?ref.read(toolProvider.notifier).tookHidden?.id,
+            },
             labelDragPreview: switch (_labelDrag) {
               null => null,
               final drag => (id: drag.id, offset: drag.offset),
@@ -1299,6 +1302,27 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
         );
   }
 
+  /// Whether a solid is in front of [point] as the camera stands, by the
+  /// rule the painter dashes an edge by (`hidersOf`).
+  bool _isBehindSolid(
+    Construction construction,
+    CanvasViewport viewport,
+    GeoPoint point,
+  ) {
+    final at = point.spacePosition;
+    if (at == null) {
+      return false;
+    }
+    final hiders = hidersOf(
+      construction.objects,
+      viewport,
+      context.size ?? Size.zero,
+    );
+    final seenAt = viewport.spaceToScreen(at);
+    final depth = viewport.depthOf(at);
+    return hiders.all.any((hider) => hider.hides(seenAt, depth, hiders.margin));
+  }
+
   void _handleTap(
     WidgetRef ref,
     CanvasViewport viewport,
@@ -1379,6 +1403,8 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
             spaceLineParameterAt(viewport, line, screen),
         viewerSide: _viewerSide(viewport, active),
         placed: picked != null,
+        hitBehindSolid:
+            hit is GeoPoint && _isBehindSolid(construction, viewport, hit),
         faceUnder: (solid) => screenInkOf(
           construction.objects,
           viewport,

@@ -107,7 +107,8 @@ class ActivePlaneChip extends ConsumerWidget {
 /// object does not lie in the active plane by construction, so a tool
 /// that builds in that plane cannot take it. In the 3D view also why a
 /// tool ignored a tap, and that what it built cannot be seen yet (intent
-/// 018). Shown until the next tap that goes through, or a change of tool.
+/// 018), and that a tool took a point from behind a solid. Shown until the
+/// next tap that goes through, or a change of tool.
 ///
 /// A refusal with no reason reads as a broken tool. This one has a rule
 /// behind it that the user can act on: work in a plane that holds the
@@ -120,10 +121,13 @@ class ScopeRefusalHint extends ConsumerWidget {
     // The tool state's revision bumps on every refusal and every input
     // that clears one.
     ref.watch(toolProvider);
-    final refusal = ref.read(toolProvider.notifier).lastRefusal;
-    if (refusal == null) {
+    final notifier = ref.read(toolProvider.notifier);
+    final refusal = notifier.lastRefusal;
+    final hidden = notifier.tookHidden;
+    if (refusal == null && hidden == null) {
       return const SizedBox.shrink();
     }
+    final name = hidden?.attributes.name ?? '';
     final base =
         !ref.watch(spaceViewProvider) ||
         activePlaneOf(
@@ -144,37 +148,12 @@ class ScopeRefusalHint extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: Text(
-                switch (refusal) {
-                  ScopeRefusal.notInPlane =>
-                    base
-                        ? 'That is not in the base plane, where this tool is '
-                              'working'
-                        : 'That is not in the active plane by construction',
-                  ScopeRefusal.planeEdgeOn =>
-                    base
-                        ? 'The base plane is seen edge-on from here: turn the '
-                              'view to place something in it'
-                        : 'The active plane is seen edge-on from here: turn '
-                              'the view to place something in it',
-                  ScopeRefusal.notAWholeCircle =>
-                    'A cone or a cylinder stands on a whole circle: not an '
-                        'arc, a sector or another conic',
-                  ScopeRefusal.cannotCombine =>
-                    'Intersection cannot combine those two',
-                  ScopeRefusal.noCommonPlane =>
-                    'Those two are not in one plane by construction, so they '
-                        'have no intersection',
-                  ScopeRefusal.alreadyThere => 'That is already in the figure',
-                  ScopeRefusal.notAnArea =>
-                    'Area takes a polygon, a circle or a flat face',
-                  ScopeRefusal.wantsPlaneAndSolid =>
-                    'Section takes a plane and a solid',
-                  ScopeRefusal.wantsPlane => 'Now tap a plane',
-                  ScopeRefusal.wantsSolid => 'Now tap a solid',
-                  ScopeRefusal.notUsable => 'This tool cannot use that',
-                  ScopeRefusal.nothingToShow =>
-                    'Built, but there is nothing to show in this position',
-                },
+                [
+                  if (hidden != null)
+                    'Took ${name.isEmpty ? 'a point' : name}, which is hidden '
+                        'behind a solid',
+                  if (refusal != null) _reason(refusal, base: base),
+                ].join('\n'),
                 style: theme.textTheme.labelMedium!.copyWith(
                   color: theme.colorScheme.onSecondaryContainer,
                 ),
@@ -185,4 +164,35 @@ class ScopeRefusalHint extends ConsumerWidget {
       ),
     );
   }
+
+  static String _reason(ScopeRefusal refusal, {required bool base}) =>
+      switch (refusal) {
+        ScopeRefusal.notInPlane =>
+          base
+              ? 'That is not in the base plane, where this tool is '
+                    'working'
+              : 'That is not in the active plane by construction',
+        ScopeRefusal.planeEdgeOn =>
+          base
+              ? 'The base plane is seen edge-on from here: turn the '
+                    'view to place something in it'
+              : 'The active plane is seen edge-on from here: turn '
+                    'the view to place something in it',
+        ScopeRefusal.notAWholeCircle =>
+          'A cone or a cylinder stands on a whole circle: not an '
+              'arc, a sector or another conic',
+        ScopeRefusal.cannotCombine => 'Intersection cannot combine those two',
+        ScopeRefusal.noCommonPlane =>
+          'Those two are not in one plane by construction, so they '
+              'have no intersection',
+        ScopeRefusal.alreadyThere => 'That is already in the figure',
+        ScopeRefusal.notAnArea =>
+          'Area takes a polygon, a circle or a flat face',
+        ScopeRefusal.wantsPlaneAndSolid => 'Section takes a plane and a solid',
+        ScopeRefusal.wantsPlane => 'Now tap a plane',
+        ScopeRefusal.wantsSolid => 'Now tap a solid',
+        ScopeRefusal.notUsable => 'This tool cannot use that',
+        ScopeRefusal.nothingToShow =>
+          'Built, but there is nothing to show in this position',
+      };
 }

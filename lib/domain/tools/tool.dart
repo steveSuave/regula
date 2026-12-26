@@ -60,6 +60,7 @@ class ToolInput {
     this.faceUnder,
     this.spacePointOn,
     this.placed = true,
+    this.hitBehindSolid = false,
   });
 
   final Vec2 position;
@@ -117,6 +118,12 @@ class ToolInput {
   /// the ones that need no point of the plane included.
   final bool placed;
 
+  /// Whether [hit] is a point with a solid in front of it: the canvas's
+  /// answer, by the rule that dashes a hidden edge (intent 018). No tool
+  /// reads it, and what a tap takes does not depend on it. It is for the
+  /// notifier, which says so when the tool took the point.
+  final bool hitBehindSolid;
+
   /// This input with its hits replaced: what the active plane's scope
   /// hands a tool once it has decided which hits the tool may see.
   ToolInput withHits(List<GeoObject> hits) => ToolInput(
@@ -135,6 +142,7 @@ class ToolInput {
     faceUnder: faceUnder,
     spacePointOn: spacePointOn,
     placed: placed,
+    hitBehindSolid: hitBehindSolid,
   );
 
   /// Every in-threshold candidate, best first: [hit] (when non-null)
