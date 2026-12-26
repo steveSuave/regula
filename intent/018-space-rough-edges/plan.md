@@ -60,3 +60,5 @@ Two stages. Each is merged to `main` when complete, which deploys it.
 **Baseline** (2026-12-26, at `533e3fbd`): analyze clean, 4866 VM tests, 47 browser tests.
 
 **Step 2, the delete dialog**, done 2026-12-26. The tests are a file of their own, `test/presentation/delete_dialog_space_test.dart`; all five failed before the change.
+
+**Step 3, what a box takes**, done 2026-12-26. Per kind under five cameras in `test/presentation/canvas/box_contents_test.dart`; the canvas with 3D off in `test/presentation/box_select_flow_test.dart`, which without the change takes the base and leaves the rest, as the intent says. In plan, base-plane objects are handed to the planar test and not only held equal to it.

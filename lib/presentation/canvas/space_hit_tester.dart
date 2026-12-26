@@ -1,6 +1,12 @@
 import 'dart:ui';
 
 import '../../domain/construction/geo_object.dart';
+import '../../domain/construction/objects/round_section.dart';
+import '../../domain/construction/objects/segment.dart';
+import '../../domain/math/vec2.dart';
+import '../../domain/projective/conic_matrix.dart';
+import '../../domain/projective/conic_shape.dart';
+import 'canvas_hit_tester.dart';
 import 'canvas_viewport.dart';
 import 'screen_figure.dart';
 
@@ -119,6 +125,118 @@ class SpaceHitTester {
     thresholdPx,
     includeHidden: includeHidden,
   ).firstOrNull;
+
+  /// The visible, defined objects of which everything drawn is inside
+  /// the screen rectangle [box], edges included (intent 018).
+  ///
+  /// The screen sibling of `CanvasHitTester.objectsContainedIn`, for any
+  /// camera and for objects of space: a solid by its outline, a plane by
+  /// its patch, a curve as the screen shows it. An angle counts by its
+  /// vertex and a text by the place it hangs from, as there, and what
+  /// runs off to infinity is never inside. With the camera looking
+  /// straight down, an object on the base plane is asked of the planar
+  /// test itself, so the answer in plan is the one it always was.
+  List<GeoObject> objectsWithin(
+    Iterable<GeoObject> objects,
+    CanvasViewport viewport,
+    Size canvasSize,
+    Rect box,
+  ) => [
+    for (final object in objects)
+      if (object.attributes.visible &&
+          object.isDefined &&
+          !object.isInternal &&
+          _within(objects, viewport, canvasSize, object, box))
+        object,
+  ];
+
+  bool _within(
+    Iterable<GeoObject> objects,
+    CanvasViewport camera,
+    Size canvasSize,
+    GeoObject object,
+    Rect box,
+  ) {
+    // Not `Rect.contains`, which leaves out the right and bottom edges.
+    bool inside(Offset p) =>
+        p.dx >= box.left &&
+        p.dx <= box.right &&
+        p.dy >= box.top &&
+        p.dy <= box.bottom;
+    if (!camera.isTilted && object.sheet.isBase && !drawnInSpace(object)) {
+      return const CanvasHitTester()
+          .objectsContainedIn(
+            [object],
+            (p) => inside(camera.worldToScreen(p)),
+            cardinalAngle: -camera.state.rotation,
+          )
+          .isNotEmpty;
+    }
+    final viewport = camera.forObject(object);
+    bool all(Iterable<Offset> points) =>
+        points.isNotEmpty && points.every(inside);
+    switch (object) {
+      case GeoLine() when object is! Segment:
+        return false;
+      case GeoAngle(:final angle):
+        final vertex = object.spaceAngle?.vertex;
+        return inside(
+          angle != null
+              ? viewport.worldToScreen(angle.vertex)
+              : camera.spaceToScreen(vertex!),
+        );
+      case GeoMeasurement(:final anchor):
+        return inside(
+          anchor != null
+              ? viewport.worldToScreen(anchor)
+              : camera.spaceToScreen(object.spaceAnchor!),
+        );
+      case GeoText(:final anchor):
+        return inside(viewport.worldToScreen(anchor));
+      // Every sample: the ink of a locus is thinned out.
+      case GeoLocus(:final samples?):
+        return all(samples.whereType<Vec2>().map(viewport.worldToScreen));
+      // A conic's ink is cut to the canvas, and part of a curve inside
+      // the box is not the curve. Only an ellipse has an end to it.
+      case GeoCircle(circle: null, :final conic?) when object is! RoundSection:
+        return all(_wholeEllipse(conic, viewport));
+      default:
+        final ink = screenInkOf(objects, camera, canvasSize, object);
+        return all([
+          ?ink.dot,
+          for (final (a, b) in ink.segments) ...[a, b],
+          ...?ink.fill,
+          for (final face in ink.faces) ...face.loop,
+        ]);
+    }
+  }
+
+  /// The points of the ellipse [conic] as [viewport] shows it, all the
+  /// way round; none for a conic that is no ellipse.
+  static List<Offset> _wholeEllipse(
+    ConicMatrix conic,
+    CanvasViewport viewport,
+  ) {
+    final shape = ConicShape.of(conic);
+    final x = shape.extentAlong(1, 0);
+    final y = shape.extentAlong(0, 1);
+    if (x == null || y == null) {
+      return const [];
+    }
+    final slack = 1e-6 * (x.max - x.min + y.max - y.min);
+    return [
+      for (final stroke in shape.polylines(
+        min: Vec2(x.min - slack, y.min - slack),
+        max: Vec2(x.max + slack, y.max + slack),
+        flatness: viewport.screenToWorldLength(_boxFlatness),
+      ))
+        for (final point in stroke.points) viewport.worldToScreen(point),
+    ];
+  }
+
+  /// How far, in pixels, the points of an ellipse asked whole may be
+  /// from it.
+  static const double _boxFlatness = 0.25;
 
   /// Depths closer than this are one depth: objects on one sheet differ
   /// only by rounding.

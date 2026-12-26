@@ -885,10 +885,7 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
     bool includeHidden = false,
   }) {
     final thresholdPx = GeometryCanvas.hitThresholdFor(kind);
-    // Also with the view off while something is lifted: seen from
-    // straight above it is still drawn, and must still be reachable.
-    if (ref.read(spaceViewProvider) ||
-        construction.objects.any((o) => o.isDefined && drawnInSpace(o))) {
+    if (_measuredOnScreen(construction)) {
       return const SpaceHitTester().hitTestAll(
         construction.objects,
         viewport,
@@ -906,6 +903,14 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
       includeHidden: includeHidden,
     );
   }
+
+  /// Whether taps and boxes are asked of what the screen shows, and not
+  /// of base-plane coordinates: in the space view, and also with the view
+  /// off while something is lifted. Seen from straight above it is still
+  /// drawn, and must still be reachable.
+  bool _measuredOnScreen(Construction construction) =>
+      ref.read(spaceViewProvider) ||
+      construction.objects.any((o) => o.isDefined && drawnInSpace(o));
 
   /// Opens an orbit at [screen] about the figure's centre, from the
   /// camera as it stands.
@@ -1091,6 +1096,25 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
       _bandAnchor = null;
     });
     final construction = ref.read(constructionProvider).construction;
+    ref.read(selectionProvider.notifier).selectMany([
+      for (final object in _objectsIn(construction, viewport, band)) object.id,
+    ], additive: HardwareKeyboard.instance.isShiftPressed);
+  }
+
+  /// The objects a finished [band] takes: those drawn wholly inside it.
+  List<GeoObject> _objectsIn(
+    Construction construction,
+    CanvasViewport viewport,
+    Rect band,
+  ) {
+    if (_measuredOnScreen(construction)) {
+      return const SpaceHitTester().objectsWithin(
+        construction.objects,
+        viewport,
+        context.size ?? Size.zero,
+        band,
+      );
+    }
     // Containment is a screen-space predicate (Phase 43): under view
     // rotation the band's screen rect maps to a rotated world quad, so
     // "inside the band" must be judged where the band actually is —
@@ -1104,14 +1128,11 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
           screen.dy <= band.bottom;
     }
 
-    final banded = const CanvasHitTester().objectsContainedIn(
+    return const CanvasHitTester().objectsContainedIn(
       construction.objects,
       within,
       cardinalAngle: -viewport.state.rotation,
     );
-    ref.read(selectionProvider.notifier).selectMany([
-      for (final object in banded) object.id,
-    ], additive: HardwareKeyboard.instance.isShiftPressed);
   }
 
   /// Which side of the active plane the camera is on: +1 for the side
