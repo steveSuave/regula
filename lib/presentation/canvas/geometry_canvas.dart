@@ -506,6 +506,10 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
     _endGlide();
     _downPointers += 1;
     if (_downPointers == 1) {
+      // A first pointer is a new gesture. The recognizer does not say so
+      // when the last finger of a pinch lifts without having moved: it had
+      // ended with the other finger, and never started again.
+      _navLatched = false;
       _firstDown = event.localPosition;
       _firstDownKind = event.kind;
     }
