@@ -1,0 +1,25 @@
+docs/DECISIONS.md
+  s_ef8b6f5371a06a::t_0d1c721d0748bd 994
+intent/018-space-rough-edges/plan.md
+  s_ef8b6f5371a06a::t_f2adf2e4728d7c 94-97
+lib/domain/tools/round_solid_tool.dart
+  s_ef8b6f5371a06a::t_4477aa7605879d 5,13,15,19-30,36-41,68-69,86,92,114-136,155-156,159,166,169-170,175-176,182,198-202,208
+test/application/providers/round_solid_base_test.dart
+  s_ef8b6f5371a06a::t_bcb844cecb4ed3 1-289
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "335a8ebb01165774dc43d778df24ab032fae575f",
+  "prompts": {},
+  "sessions": {
+    "s_ef8b6f5371a06a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_ef8b6f5371a06a",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
