@@ -1,6 +1,6 @@
 # Intent: a point can be frozen
 
-Author: SLevantis, drafted with Claude · Status: draft 2026-12-26, waiting for acceptance
+Author: SLevantis, drafted with Claude · Status: accepted 2026-12-26, with the proposed answer on each open question
 
 ## Problem
 

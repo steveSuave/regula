@@ -26,12 +26,12 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 020 | [A section is something to build on](020-section-edges/intent.md) | draft 2026-12-25, **waiting for acceptance** | 015 |
 | 021 | [A plane cuts a solid in two](021-cut-solid/intent.md) | draft 2026-12-25, **waiting for acceptance** | 015; shares a question with 020 |
 | 022 | [A point that slides on a sphere](022-point-on-sphere/intent.md) | draft 2026-12-25, **waiting for acceptance**, and for a decision on an invariant | 004 |
-| 023 | [A picture behind the construction](023-background-picture/intent.md) | draft 2026-12-26, **waiting for acceptance** | 012 |
-| 024 | [A point can be frozen](024-freeze-point/intent.md) | draft 2026-12-26, **waiting for acceptance** | — |
+| 023 | [A picture behind the construction](023-background-picture/intent.md) | accepted 2026-12-26; [spec](023-background-picture/spec.md) and [plan](023-background-picture/plan.md) written, **plan waiting for approval, no code** | 012 |
+| 024 | [A point can be frozen](024-freeze-point/intent.md) | accepted 2026-12-26; [spec](024-freeze-point/spec.md) and [plan](024-freeze-point/plan.md) written, **plan waiting for approval, no code** | — |
 
 ## Where the next session starts
 
-**Intents 023 and 024 are drafts and wait for the user** in the same way as 017 to 022 below. They are independent of each other and of 3D; 024 is the smaller one.
+**Intents 023 and 024 are accepted, and their plans wait for approval** ([023 plan](023-background-picture/plan.md), [024 plan](024-freeze-point/plan.md)). They are independent. 024 is proposed first, since it is much smaller; the next session starts at step 1 of whichever plan is approved.
 
 **Intents 017 to 022 are drafts, and each waits for the user** to accept, correct or drop it. Together they are what intents 004 and 015 left for later in 3D. Each ends with its open questions; a spec follows acceptance. They are independent, except that 020 and 021 both have to name a section's corners.
 
