@@ -1,0 +1,21 @@
+intent/025-far-from-origin/intent.md
+  s_4512b77b6ea37c::t_581456b2191210 1,16-17,32-45,51-52,63,71-72
+intent/README.md
+  s_4512b77b6ea37c::t_b8d747da3d3714 31,35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5b8c1ebb22bb9b5d0dcb12e40da0f157278eae29",
+  "prompts": {},
+  "sessions": {
+    "s_4512b77b6ea37c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_4512b77b6ea37c",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
