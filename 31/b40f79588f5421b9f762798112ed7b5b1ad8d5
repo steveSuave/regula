@@ -1,0 +1,25 @@
+intent/025-far-from-origin/figures/right-angle-flicker.rgl
+  s_87f42195025eca::t_01658930cf5c1c 1-883
+intent/025-far-from-origin/figures/tangency-trade.rgl
+  s_87f42195025eca::t_c802802c55fa1c 1-322
+intent/025-far-from-origin/intent.md
+  s_87f42195025eca::t_676c79780164d8 1-53
+intent/README.md
+  s_87f42195025eca::t_7ff1a0e46af147 31,35-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "31b40f79588f5421b9f762798112ed7b5b1ad8d5",
+  "prompts": {},
+  "sessions": {
+    "s_87f42195025eca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_87f42195025eca",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
