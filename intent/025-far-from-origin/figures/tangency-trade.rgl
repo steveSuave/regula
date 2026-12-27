@@ -1,0 +1,322 @@
+{
+ "version": 1,
+ "viewport": {
+  "pan": [
+   756.72,
+   -314.62
+  ],
+  "scale": 50,
+  "rotation": 0
+ },
+ "showAxes": false,
+ "showGrid": false,
+ "snapToGrid": false,
+ "objects": [
+  {
+   "id": "64d90f39-8603-4edd-90fd-8e4ec69d03c0",
+   "type": "FreePoint",
+   "parents": [],
+   "params": {
+    "x": 774,
+    "y": -324
+   },
+   "attributes": {
+    "name": "A",
+    "colorArgb": null,
+    "visible": true,
+    "labelVisible": true,
+    "showValue": false,
+    "valueDecimals": null,
+    "labelDx": 6,
+    "labelDy": -18,
+    "labelFontSize": 16,
+    "strokeWidth": 2,
+    "dashPeriod": 0,
+    "tickMarks": 0,
+    "pointSize": 4,
+    "angleMarkerRadius": 28,
+    "fillAlpha": null,
+    "lineClip": 0
+   }
+  },
+  {
+   "id": "725ac633-1e4e-4467-b89a-b509fc211ec0",
+   "type": "FixedRadiusCircle",
+   "parents": [
+    "64d90f39-8603-4edd-90fd-8e4ec69d03c0"
+   ],
+   "params": {
+    "radius": 2
+   },
+   "attributes": {
+    "name": "a",
+    "colorArgb": null,
+    "visible": true,
+    "labelVisible": false,
+    "showValue": false,
+    "valueDecimals": null,
+    "labelDx": 6,
+    "labelDy": -18,
+    "labelFontSize": 16,
+    "strokeWidth": 2,
+    "dashPeriod": 0,
+    "tickMarks": 0,
+    "pointSize": 4,
+    "angleMarkerRadius": 28,
+    "fillAlpha": null,
+    "lineClip": 0
+   }
+  },
+  {
+   "id": "b95ad874-6a81-4561-8c8e-0b86c126f66e",
+   "type": "FixedRadiusCircle",
+   "parents": [
+    "64d90f39-8603-4edd-90fd-8e4ec69d03c0"
+   ],
+   "params": {
+    "radius": 3
+   },
+   "attributes": {
+    "name": "b",
+    "colorArgb": null,
+    "visible": true,
+    "labelVisible": false,
+    "showValue": false,
+    "valueDecimals": null,
+    "labelDx": 6,
+    "labelDy": -18,
+    "labelFontSize": 16,
+    "strokeWidth": 2,
+    "dashPeriod": 0,
+    "tickMarks": 0,
+    "pointSize": 4,
+    "angleMarkerRadius": 28,
+    "fillAlpha": null,
+    "lineClip": 0
+   }
+  },
+  {
+   "id": "59f0e64f-e1d1-47f4-beec-f9b21f439c5e",
+   "type": "FixedRadiusCircle",
+   "parents": [
+    "64d90f39-8603-4edd-90fd-8e4ec69d03c0"
+   ],
+   "params": {
+    "radius": 4
+   },
+   "attributes": {
+    "name": "c",
+    "colorArgb": null,
+    "visible": true,
+    "labelVisible": false,
+    "showValue": false,
+    "valueDecimals": null,
+    "labelDx": 6,
+    "labelDy": -18,
+    "labelFontSize": 16,
+    "strokeWidth": 2,
+    "dashPeriod": 0,
+    "tickMarks": 0,
+    "pointSize": 4,
+    "angleMarkerRadius": 28,
+    "fillAlpha": null,
+    "lineClip": 0
+   }
+  },
+  {
+   "id": "f27fdf42-c6e5-4a72-9276-a927bbb7b1a8",
+   "type": "PointOnObject",
+   "parents": [
+    "59f0e64f-e1d1-47f4-beec-f9b21f439c5e"
+   ],
+   "params": {
+    "parameter": -2.4568529464441644
+   },
+   "attributes": {
+    "name": "B",
+    "colorArgb": null,
+    "visible": true,
+    "labelVisible": true,
+    "showValue": false,
+    "valueDecimals": null,
+    "labelDx": 6,
+    "labelDy": -18,
+    "labelFontSize": 16,
+    "strokeWidth": 2,
+    "dashPeriod": 0,
+    "tickMarks": 0,
+    "pointSize": 4,
+    "angleMarkerRadius": 28,
+    "fillAlpha": null,
+    "lineClip": 0
+   }
+  },
+  {
+   "id": "6e64ef89-a5bf-4a72-8546-0284f040600c",
+   "type": "PointOnObject",
+   "parents": [
+    "59f0e64f-e1d1-47f4-beec-f9b21f439c5e"
+   ],
+   "params": {
+    "parameter": -0.6621295910824001
+   },
+   "attributes": {
+    "name": "C",
+    "colorArgb": null,
+    "visible": true,
+    "labelVisible": true,
+    "showValue": false,
+    "valueDecimals": null,
+    "labelDx": 6,
+    "labelDy": -18,
+    "labelFontSize": 16,
+    "strokeWidth": 2,
+    "dashPeriod": 0,
+    "tickMarks": 0,
+    "pointSize": 4,
+    "angleMarkerRadius": 28,
+    "fillAlpha": null,
+    "lineClip": 0
+   }
+  },
+  {
+   "id": "d7c08d29-71ef-4757-8f78-791475ed5746",
+   "type": "Segment",
+   "parents": [
+    "6e64ef89-a5bf-4a72-8546-0284f040600c",
+    "f27fdf42-c6e5-4a72-9276-a927bbb7b1a8"
+   ],
+   "params": {},
+   "attributes": {
+    "name": "d",
+    "colorArgb": null,
+    "visible": true,
+    "labelVisible": false,
+    "showValue": false,
+    "valueDecimals": null,
+    "labelDx": 6,
+    "labelDy": -18,
+    "labelFontSize": 16,
+    "strokeWidth": 2,
+    "dashPeriod": 0,
+    "tickMarks": 0,
+    "pointSize": 4,
+    "angleMarkerRadius": 28,
+    "fillAlpha": null,
+    "lineClip": 0
+   }
+  },
+  {
+   "id": "53654d41-1af0-479f-ae3e-f09ad08f83d6",
+   "type": "IntersectionPoint",
+   "parents": [
+    "b95ad874-6a81-4561-8c8e-0b86c126f66e",
+    "d7c08d29-71ef-4757-8f78-791475ed5746"
+   ],
+   "params": {
+    "branchIndex": 0
+   },
+   "attributes": {
+    "name": "D",
+    "colorArgb": null,
+    "visible": true,
+    "labelVisible": true,
+    "showValue": false,
+    "valueDecimals": null,
+    "labelDx": 6,
+    "labelDy": -18,
+    "labelFontSize": 16,
+    "strokeWidth": 2,
+    "dashPeriod": 0,
+    "tickMarks": 0,
+    "pointSize": 4,
+    "angleMarkerRadius": 28,
+    "fillAlpha": null,
+    "lineClip": 0
+   }
+  },
+  {
+   "id": "58c7c68b-a35f-49a5-b871-1e2a79f9e8ce",
+   "type": "PerpendicularLine",
+   "parents": [
+    "53654d41-1af0-479f-ae3e-f09ad08f83d6",
+    "d7c08d29-71ef-4757-8f78-791475ed5746"
+   ],
+   "params": {},
+   "attributes": {
+    "name": "e",
+    "colorArgb": null,
+    "visible": true,
+    "labelVisible": false,
+    "showValue": false,
+    "valueDecimals": null,
+    "labelDx": 6,
+    "labelDy": -18,
+    "labelFontSize": 16,
+    "strokeWidth": 2,
+    "dashPeriod": 0,
+    "tickMarks": 0,
+    "pointSize": 4,
+    "angleMarkerRadius": 28,
+    "fillAlpha": null,
+    "lineClip": 0
+   }
+  },
+  {
+   "id": "eb7d61ba-7113-4e15-8159-a3c0606cea20",
+   "type": "DiameterCircle",
+   "parents": [
+    "f27fdf42-c6e5-4a72-9276-a927bbb7b1a8",
+    "6e64ef89-a5bf-4a72-8546-0284f040600c"
+   ],
+   "params": {},
+   "attributes": {
+    "name": "f",
+    "colorArgb": null,
+    "visible": true,
+    "labelVisible": false,
+    "showValue": false,
+    "valueDecimals": null,
+    "labelDx": 6,
+    "labelDy": -18,
+    "labelFontSize": 16,
+    "strokeWidth": 2,
+    "dashPeriod": 0,
+    "tickMarks": 0,
+    "pointSize": 4,
+    "angleMarkerRadius": 28,
+    "fillAlpha": null,
+    "lineClip": 0
+   }
+  },
+  {
+   "id": "0b4b6c59-4d28-4226-a767-3a5e93a17780",
+   "type": "IntersectionPoint",
+   "parents": [
+    "58c7c68b-a35f-49a5-b871-1e2a79f9e8ce",
+    "eb7d61ba-7113-4e15-8159-a3c0606cea20"
+   ],
+   "params": {
+    "branchIndex": 0
+   },
+   "attributes": {
+    "name": "E",
+    "colorArgb": null,
+    "visible": true,
+    "labelVisible": true,
+    "showValue": false,
+    "valueDecimals": null,
+    "labelDx": 6,
+    "labelDy": -18,
+    "labelFontSize": 16,
+    "strokeWidth": 2,
+    "dashPeriod": 0,
+    "tickMarks": 0,
+    "pointSize": 4,
+    "angleMarkerRadius": 28,
+    "fillAlpha": null,
+    "lineClip": 0
+   }
+  }
+ ]
+}
