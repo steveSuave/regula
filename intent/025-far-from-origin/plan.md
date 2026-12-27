@@ -1,6 +1,6 @@
 # Plan: a figure works the same wherever it is drawn, and a circle of radius 2 is not a dot
 
-Written 2026-12-27 from [spec](spec.md) · Status: draft, **not approved; no code yet** · Branch: `intent-025-far-from-origin`
+Written 2026-12-27 from [spec](spec.md) · Status: written, **not started: the user put the implementation off on 2026-12-27**; confirm the plan with them before step 1 · Branch: `intent-025-far-from-origin`
 
 Three stages. Each is useful alone and is merged to `main` when complete, which deploys it.
 
