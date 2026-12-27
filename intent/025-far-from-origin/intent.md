@@ -1,4 +1,4 @@
-# Intent: line and conic meets are accurate far from the origin
+# Intent: a figure works the same wherever it is drawn, and a circle of radius 2 is not a dot
 
 Author: SLevantis, drafted with Claude · Status: draft 2026-12-27 (express), **waiting for one decision, below**; no spec, no plan, no code
 
@@ -12,6 +12,8 @@ Two reported figures sit about 840 units from the coordinate origin and are abou
 | [tangency-trade](figures/tangency-trade.rgl): C dragged until chord BC leaves the circle of radius 3, and back | D and E change sides after a fast drag and not after a slow one: 3 of 3 at up to 8 frames a leg, 0 of 3 at 33 and 60 | change sides once per trip, always |
 
 DECISIONS §"A round trip is honest" says the second figure must trade once per trip at any speed.
+
+**How a figure gets there without anyone meaning it.** The app opens at one pixel per unit with the origin in the canvas's top-left corner, so the middle of an empty sheet is about 840 units out and the axes are marked in steps of 50 or 100. The user needed circles of radius 2, 3 and 4. They came out as dots a few pixels wide, and had to be zoomed into where they stood.
 
 There are three causes, found on 2026-12-27:
 
@@ -27,11 +29,27 @@ There are three causes, found on 2026-12-27:
 
 B is a larger change than an express intent usually holds. A could ship first, but B makes most of it unnecessary.
 
+**The default view alone is not enough.** Both figures, about 8 units across, moved to different distances and run on today's code:
+
+| Distance from the origin | Square lost, of 1440 positions | Trips that trade correctly, of 30 |
+|---|---|---|
+| 0, 5, 10 | 0 | 30 |
+| 20 | 0 | 25 |
+| 40 | 0 | 22 |
+| 80 | 0 | 19 |
+| 160 | 0 | 18 |
+| 320 | 2 | 15 |
+| 839 | 19 | 7 |
+
+At 50 pixels per unit with the origin in the middle, a 1500-pixel window reaches 15 units each way. A new figure would start where both work, and one pan of the canvas would take it to where trips begin to fail. Existing documents and links stay where they are. So the view is worth changing for its own sake (outcomes 4 and 5), and B is still what repairs the defect.
+
 ## Proposed outcome
 
 1. Lines meet circles, ellipses, hyperbolas and parabolas as accurately far from the origin as near it.
 2. The first figure keeps its square all the way round.
 3. With B: the second figure trades D and E once per trip, at any drag speed.
+4. **An empty sheet opens with the origin in the middle and the axes marked in ones**, at about 50 pixels per unit. File > New and the view reset agree with it.
+5. **A circle drawn with a typed radius can be seen as a circle.** On an empty sheet outcome 4 does this for a radius of 2. At any other zoom, a circle that would come out as a dot, or larger than the window, brings the view to it. Otherwise the view does not move.
 
 **Not in this intent**
 
@@ -42,7 +60,7 @@ B is a larger change than an express intent usually holds. A could ship first, b
 ## Constraints
 
 - **No tolerance is loosened** to make a figure pass.
-- **Saved files, displayed coordinates and measured values do not change.** With B the frame is internal, and the format version does not move.
+- **A saved document or a link opens exactly as it does now**, with its own view. **Saved files, displayed coordinates and measured values do not change.** With B the frame is internal, and the format version does not move.
 - **Branch order does not change** on real transverse meets (`test/v1_oracle/`).
 - Both figures become regression tests, the second through `DragSession` and the command it commits.
 
@@ -50,4 +68,6 @@ B is a larger change than an express intent usually holds. A could ship first, b
 
 - **Re-centring on the chord's midpoint is not the answer for A.** It was tried on all four conics. Circles and ellipses came out below 1e-10 and hyperbolas at 2e-8, but a parabola got worse (1e-2), because the midpoint runs off to infinity as the line nears the axis direction.
 - For B: how the frame's origin is chosen, and when it may move. It must not move during a gesture.
+- For outcome 4: find everything that assumes one pixel per unit, such as default sizes in world units, the tests' canvas, and the hyperbolic and space views.
+- For outcome 5: the sizes that count as a dot and as too large, and whether a segment of typed length follows the same rule.
 - Intent 011 changes the same traced pass. Whichever is built second is measured again.
