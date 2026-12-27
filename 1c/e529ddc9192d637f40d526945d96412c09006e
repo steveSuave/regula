@@ -1,0 +1,31 @@
+intent/025-far-from-origin/harness/distance_probe.dart.txt
+  s_396bb8098fb454::t_13c9daa316b01b 1-66
+intent/025-far-from-origin/harness/prototype.patch
+  s_396bb8098fb454::t_e41bcca3e573c0 1-361
+intent/025-far-from-origin/harness/trip_probe.dart.txt
+  s_396bb8098fb454::t_7f6f9b171c607a 1-54
+intent/025-far-from-origin/intent.md
+  s_396bb8098fb454::t_ece0f82b6b9f87 3,26-27
+intent/025-far-from-origin/plan.md
+  s_396bb8098fb454::t_fe1aae69ff6b70 1-62
+intent/025-far-from-origin/spec.md
+  s_396bb8098fb454::t_24ec6dbce3437f 1-75
+intent/README.md
+  s_396bb8098fb454::t_1ac5b22fa1eda0 31,35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1ce529ddc9192d637f40d526945d96412c09006e",
+  "prompts": {},
+  "sessions": {
+    "s_396bb8098fb454": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_396bb8098fb454",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
