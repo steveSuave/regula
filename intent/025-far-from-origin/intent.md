@@ -1,6 +1,6 @@
 # Intent: a figure works the same wherever it is drawn, and a circle of radius 2 is not a dot
 
-Author: SLevantis, drafted with Claude · Status: draft 2026-12-27 (express), **waiting for one decision, below**; no spec, no plan, no code
+Author: SLevantis, drafted with Claude · Status: accepted 2026-12-27, with B and the two view outcomes
 
 ## Problem
 
@@ -22,6 +22,8 @@ There are three causes, found on 2026-12-27:
 3. **The stored coefficients have already lost the digits.** A circle keeps centre² − radius², and a line its offset from the origin. At an exact tangency the two roots come out 3.6e-6 apart even from an accurate solver, and tracing accepts a meeting only below `doubleRootEpsilon`, 1e-6. So the pass runs out of budget or bails, and the trade is lost.
 
 ## The decision
+
+**Answered 2026-12-27: B.**
 
 **A. Repair the line–conic solver only.** It fixes the first figure. Tried in a scratch copy for circles: the square is lost at 0 of 1440 positions, and one test that expects exactly −2.0 gets −2.0000000000000004. It does not fix the second figure, nor does adding cause 2's repair: with both, trips toward B never trade.
 

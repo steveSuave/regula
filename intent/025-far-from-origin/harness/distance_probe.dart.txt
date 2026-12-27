@@ -1,0 +1,66 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:regula/application/persistence/construction_codec.dart';
+import 'package:regula/domain/construction/geo_object.dart';
+import 'package:regula/domain/math/vec2.dart';
+import 'package:regula/domain/projective/kernel_origin.dart';
+import 'package:regula/domain/tools/drag_session.dart';
+void main() {
+  test('distance', () {
+    for (final dist in [20.0, 50.0, 80.0, 110.0, 839.0, 5000.0]) {
+      final o = Vec2(dist * 774 / 839.07, -dist * 324 / 839.07);
+      kernelOrigin = Vec2(o.x.roundToDouble() + 3, o.y.roundToDouble() - 2);
+      Map<String, dynamic> load(String f) {
+        final j = jsonDecode(File('intent/025-far-from-origin/figures/$f').readAsStringSync()) as Map<String, dynamic>;
+        (j['objects'][0]['params'] as Map)..['x'] = o.x..['y'] = o.y;
+        return j;
+      }
+      var lost = 0; var worst = 0.0;
+      {
+        final c = decodeDocument(load('right-angle-flicker.rgl')).construction;
+        T n<T>(String s) => c.objects.firstWhere((x) => x.attributes.name == s) as T;
+        final p = n<GeoPoint>("C'"); final a = n<GeoAngle>('α');
+        final t0 = (p.position! - o).angle;
+        final s = DragSession.start(c, p, p.position!)!;
+        for (var i = 1; i <= 1440; i++) {
+          final t = t0 + 2 * math.pi * i / 1440;
+          s.update(o + Vec2(math.cos(t), math.sin(t)) * 4);
+          final d = (a.angle!.sweep - math.pi / 2).abs();
+          if (d > 1e-9) lost++;
+          if (d > worst) worst = d;
+        }
+      }
+      var ok = 0, all = 0;
+      const b = -2.4568529464441644;
+      final phi = 2 * math.acos(3 / 4);
+      for (final far in [b + phi - 0.35, b + 2 * math.pi - phi + 0.35]) {
+        for (final frames in [6, 13, 20, 33, 60]) {
+          for (final phase in [0.0, 0.3, 0.6]) {
+            final c = decodeDocument(load('tangency-trade.rgl')).construction;
+            GeoPoint n(String s) => c.objects.firstWhere((x) => x.attributes.name == s) as GeoPoint;
+            final p = n('C'); final t0 = (p.position! - o).angle;
+            final d0 = n('D').position! , e0 = n('E').position!;
+            Vec2 at(double t) => o + Vec2(math.cos(t), math.sin(t)) * 4;
+            for (final out in [true, false]) {
+              final s = DragSession.start(c, p, p.position!)!;
+              for (var i = 1; i <= frames; i++) {
+                final x = i == frames ? 1.0 : (i - phase) / frames;
+                s.update(at(t0 + (far - t0) * (out ? x : 1 - x)));
+              }
+              s.end()?.apply(c);
+            }
+            final d1 = n('D').position, e1 = n('E').position;
+            final side = (p.position! - n('B').position!).normalized();
+            all++;
+            // traded once: D moved along the chord, E kept its side of the chord
+            if (d1 != null && e1 != null && (d1 - d0).norm > 0.5 &&
+                (side.cross(e1 - d1) > 0) == (side.cross(e0 - d0) > 0)) ok++;
+          }
+        }
+      }
+      print('ZZ distance ${dist.toStringAsFixed(0).padLeft(4)}: square lost $lost/1440 (worst ${worst.toStringAsExponential(1)}); trips trading correctly $ok/$all');
+    }
+  });
+}

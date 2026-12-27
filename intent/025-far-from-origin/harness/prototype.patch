@@ -1,0 +1,361 @@
+diff -ru lib/domain/construction/construction.dart lib-prototype/domain/construction/construction.dart
+--- lib/domain/construction/construction.dart	2026-12-25 14:18:10
++++ lib-prototype/domain/construction/construction.dart	2026-12-27 17:52:48
+@@ -1,3 +1,4 @@
++import '../projective/kernel_origin.dart';
+ import 'dart:collection';
+ import 'dart:math' as math;
+ 
+@@ -385,8 +386,8 @@
+         final anchor = form.pointOnLine;
+         final direction = form.direction;
+         return (p) => ProjPoint(
+-          Complex(anchor.x) + p.scale(direction.x),
+-          Complex(anchor.y) + p.scale(direction.y),
++          Complex(anchor.x - kernelOrigin.x) + p.scale(direction.x),
++          Complex(anchor.y - kernelOrigin.y) + p.scale(direction.y),
+           Complex.one,
+         );
+       case GeoCircle(:final ownParameter?) when !ownParameter.isEmpty:
+@@ -395,8 +396,8 @@
+         final center = form.center;
+         final radius = form.radius;
+         return (p) => ProjPoint(
+-          Complex(center.x) + p.cos.scale(radius),
+-          Complex(center.y) + p.sin.scale(radius),
++          Complex(center.x - kernelOrigin.x) + p.cos.scale(radius),
++          Complex(center.y - kernelOrigin.y) + p.sin.scale(radius),
+           Complex.one,
+         );
+       // A general conic (Phase 132): the pencil evaluation, continued.
+@@ -565,6 +566,25 @@
+     // recomputes the same values.
+     driveReal(0);
+     _recomputeAffected(affectedCore);
++    var minX = double.infinity, minY = double.infinity;
++    var maxX = -double.infinity, maxY = -double.infinity;
++    for (final o in _objects.values) {
++      if (o is! GeoPoint) continue;
++      final p = o.projPoint?.localVec2();
++      if (p == null) continue;
++      if (p.x < minX) minX = p.x;
++      if (p.x > maxX) maxX = p.x;
++      if (p.y < minY) minY = p.y;
++      if (p.y > maxY) maxY = p.y;
++    }
++    final half = minX.isFinite
++        ? ((maxX - minX) > (maxY - minY) ? maxX - minX : maxY - minY) / 2
++        : 0.0;
++    _dragBalance = (
++      minX.isFinite ? (minX + maxX) / 2 : 0.0,
++      minX.isFinite ? (minY + maxY) / 2 : 0.0,
++      half > 0 ? half * BSCALE : 1.0,
++    );
+     final seeded = <IntersectionPoint>[];
+     for (final o in _objects.values) {
+       if (o is IntersectionPoint &&
+@@ -594,8 +614,9 @@
+           // drag. Left unseeded, the slot simply resolves canonically,
+           // which is exact when the candidates coincide, and the pass's
+           // other slots keep tracing.
+-          if (TracedBranch.candidateSeparation(candidates) >
+-              doubleRootEpsilon) {
++          if (_balancedSeparation(candidates) > doubleRootEpsilon) {
++            final (cx, cy, k) = _dragBalance;
++            o.tracedBranch.setBalance(cx: cx, cy: cy, scale: k);
+             o.tracedBranch.seed(p, candidates: candidates);
+             seeded.add(o);
+           }
+@@ -1043,6 +1064,18 @@
+   /// roots, so the slots are restored afterwards exactly as
+   /// [_probeIsReal]-style probes do. The construction is left at the
+   /// last probe; the next trial re-drives it.
++  static const BSCALE = 1.0;
++  (double, double, double) _dragBalance = (0, 0, 1);
++
++  double _balancedSeparation(List<ProjPoint> candidates) {
++    final (cx, cy, k) = _dragBalance;
++    return TracedBranch.candidateSeparation([
++      for (final p in candidates)
++        ProjPoint((p.x - p.w.scale(cx)).scale(1 / k),
++            (p.y - p.w.scale(cy)).scale(1 / k), p.w),
++    ]);
++  }
++
+   SeparationMinimum? _measureCollision(
+     List<IntersectionPoint> culprits,
+     void Function(double) driveReal,
+@@ -1063,7 +1096,7 @@
+         _recomputeAffected(affectedCore);
+         var min = double.infinity;
+         for (final o in culprits) {
+-          final sep = TracedBranch.candidateSeparation(
++          final sep = _balancedSeparation(
+             intersectionCandidates(
+               o.curve1,
+               o.curve2,
+diff -ru lib/domain/construction/objects/free_point.dart lib-prototype/domain/construction/objects/free_point.dart
+--- lib/domain/construction/objects/free_point.dart	2026-11-25 23:31:32
++++ lib-prototype/domain/construction/objects/free_point.dart	2026-12-27 17:46:45
+@@ -1,3 +1,4 @@
++import '../../projective/kernel_origin.dart';
+ import '../../math/vec2.dart';
+ import '../../math/vec3.dart';
+ import '../../projective/absolute.dart';
+@@ -57,7 +58,7 @@
+   /// The stored coordinates in the sheet: where the point is when
+   /// [height] is 0, and its foot on the sheet otherwise. What a drag
+   /// sets and the save format stores.
+-  Vec2 get chartPosition => Vec2(_projPoint.x.re, _projPoint.y.re);
++  Vec2 get chartPosition => Vec2(_projPoint.x.re, _projPoint.y.re) + kernelOrigin;
+ 
+   /// Mutated only by `Construction.moveFreePoint` (via commands) so every
+   /// move goes through dependent recomputation.
+diff -ru lib/domain/construction/objects/locus.dart lib-prototype/domain/construction/objects/locus.dart
+--- lib/domain/construction/objects/locus.dart	2026-12-25 14:18:10
++++ lib-prototype/domain/construction/objects/locus.dart	2026-12-27 17:46:45
+@@ -1,3 +1,4 @@
++import '../../projective/kernel_origin.dart';
+ import 'dart:math' as math;
+ 
+ import '../../math/angle_geometry.dart';
+@@ -688,8 +689,8 @@
+           evalComplex: (x) {
+             final u = Complex(start) + x.scale(sweep);
+             return ProjPoint(
+-              Complex(c.x) + u.cos.scale(r),
+-              Complex(c.y) + u.sin.scale(r),
++              Complex(c.x - kernelOrigin.x) + u.cos.scale(r),
++              Complex(c.y - kernelOrigin.y) + u.sin.scale(r),
+               Complex.one,
+             );
+           },
+@@ -815,8 +816,8 @@
+         final d = line.direction;
+         ProjPoint atT(double t) => ProjPoint.lift(line.pointAt(t));
+         ProjPoint atComplexT(Complex t) => ProjPoint(
+-          Complex(anchor.x) + t.scale(d.x),
+-          Complex(anchor.y) + t.scale(d.y),
++          Complex(anchor.x - kernelOrigin.x) + t.scale(d.x),
++          Complex(anchor.y - kernelOrigin.y) + t.scale(d.y),
+           Complex.one,
+         );
+         final (min, max) = parameterExtent ?? (null, null);
+diff -ru lib/domain/construction/objects/point_on_object.dart lib-prototype/domain/construction/objects/point_on_object.dart
+--- lib/domain/construction/objects/point_on_object.dart	2026-12-25 14:18:10
++++ lib-prototype/domain/construction/objects/point_on_object.dart	2026-12-27 17:47:27
+@@ -1,3 +1,5 @@
++import 'dart:math' as math;
++import '../../projective/kernel_origin.dart';
+ import '../../math/vec2.dart';
+ import '../../math/vec3.dart';
+ import '../../projective/absolute.dart';
+@@ -207,7 +209,7 @@
+     // `w` is exactly one (the lift of a chart evaluation) — read the chart
+     // coordinates back directly; `toVec2` would impose a relative
+     // at-infinity cutoff V1 never had.
+-    final p => Vec2(p.x.re, p.y.re),
++    final p => Vec2(p.x.re, p.y.re) + kernelOrigin,
+   };
+ 
+   @override
+@@ -259,6 +261,16 @@
+       GeoSolid() ||
+       GeoText() => throw StateError('PointOnObject parent must be a curve'),
+     };
++    if (curve case GeoCircle(ownParameter: null, :final circle?, :final conic?)) {
++      final host = curve as GeoCircle;
++      final angle = host.clampAngle(parameter);
++      final cx = -(conic.xw / conic.xx).re, cy = -(conic.yw / conic.xx).re;
++      _point = ProjPoint.real(
++        cx + circle.radius * math.cos(angle),
++        cy + circle.radius * math.sin(angle),
++      );
++      return;
++    }
+     _point = switch (chartPoint) {
+       null => null,
+       final p => ProjPoint.lift(p),
+@@ -266,5 +278,5 @@
+   }
+ 
+   static Vec2? _chartOf(ProjPoint p) =>
+-      p.w.re == 0 && p.w.im == 0 ? null : Vec2(p.x.re, p.y.re);
++      p.w.re == 0 && p.w.im == 0 ? null : Vec2(p.x.re, p.y.re) + kernelOrigin;
+ }
+diff -ru lib/domain/construction/objects/ratio_apollonius_circle.dart lib-prototype/domain/construction/objects/ratio_apollonius_circle.dart
+--- lib/domain/construction/objects/ratio_apollonius_circle.dart	2026-11-23 16:45:31
++++ lib-prototype/domain/construction/objects/ratio_apollonius_circle.dart	2026-12-27 17:46:45
+@@ -85,7 +85,7 @@
+     final centre = (a - b * k2) * w;
+     final r = ratio.toDouble() * a.distanceTo(b) * w.abs();
+     final k = circleWithRadius(
+-      ProjPoint(Complex(centre.x), Complex(centre.y), Complex.one),
++      ProjPoint.lift(centre),
+       r,
+     );
+     _conic = k.isZero ? null : k;
+diff -ru lib/domain/projective/conic_intersection.dart lib-prototype/domain/projective/conic_intersection.dart
+--- lib/domain/projective/conic_intersection.dart	2026-11-23 16:45:31
++++ lib-prototype/domain/projective/conic_intersection.dart	2026-12-27 17:46:45
+@@ -269,7 +269,7 @@
+ /// [_realCenter]'s answer on a circle (the adjugate's third column comes
+ /// out `xx·(−xw, −yw, xx)`), without forming the adjugate.
+ Vec2? _circleCenter(ConicMatrix c, double eps) =>
+-    ProjPoint(-c.xw, -c.yw, c.xx).toVec2(eps);
++    ProjPoint(-c.xw, -c.yw, c.xx).localVec2(eps);
+ 
+ /// The largest centroid shift the circle route will balance by, matching
+ /// the general route's guard against a bogus far pole flinging the
+@@ -345,7 +345,7 @@
+ /// (pole at infinity), non-real conics, and degenerate values.
+ Vec2? _realCenter(ConicMatrix m, double eps) {
+   final adj = _adjugate(_frobNormalized(m));
+-  return ProjPoint(adj.xw, adj.yw, adj.ww).toVec2(eps);
++  return ProjPoint(adj.xw, adj.yw, adj.ww).localVec2(eps);
+ }
+ 
+ /// `TᵀMT` for the translation `T` taking the origin to `(tx, ty)` — the
+@@ -548,7 +548,7 @@
+ 
+ class _OrderKey {
+   factory _OrderKey(ProjPoint p, Vec2? direction, double eps) {
+-    final v = p.toVec2(eps);
++    final v = p.localVec2(eps);
+     if (v != null) {
+       // Real finite: V1 circle∩circle order — left of the directed center
+       // line first, i.e. descending cross product against it.
+diff -ru lib/domain/projective/conic_matrix.dart lib-prototype/domain/projective/conic_matrix.dart
+--- lib/domain/projective/conic_matrix.dart	2026-11-23 16:45:31
++++ lib-prototype/domain/projective/conic_matrix.dart	2026-12-27 17:46:45
+@@ -1,3 +1,4 @@
++import 'kernel_origin.dart';
+ import 'dart:math' as math;
+ 
+ import '../math/circle_eq.dart';
+@@ -84,11 +85,11 @@
+         Complex.one,
+         Complex.zero,
+         Complex.one,
+-        Complex(-circle.center.x),
+-        Complex(-circle.center.y),
++        Complex(-(circle.center.x - kernelOrigin.x)),
++        Complex(-(circle.center.y - kernelOrigin.y)),
+         Complex(
+-          circle.center.x * circle.center.x +
+-              circle.center.y * circle.center.y -
++          (circle.center.x - kernelOrigin.x) * (circle.center.x - kernelOrigin.x) +
++              (circle.center.y - kernelOrigin.y) * (circle.center.y - kernelOrigin.y) -
+               circle.radius * circle.radius,
+         ),
+       );
+@@ -395,7 +396,7 @@
+     if (!cx.isFinite || !cy.isFinite || !r2.isFinite) return null;
+     final r2Scale = math.max(1.0, cx * cx + cy * cy + f.abs());
+     if (r2 < -eps * r2Scale) return null;
+-    return CircleEq(Vec2(cx, cy), math.sqrt(math.max(0, r2)));
++    return CircleEq(Vec2(cx, cy) + kernelOrigin, math.sqrt(math.max(0, r2)));
+   }
+ 
+   @override
+@@ -505,8 +506,8 @@
+     dy = -l.a.im;
+   }
+   if (dx == 0 && dy == 0) return [p1, p2];
+-  final v1 = p1.toVec2(eps);
+-  final v2 = p2.toVec2(eps);
++  final v1 = p1.localVec2(eps);
++  final v2 = p2.localVec2(eps);
+   if (v1 != null && v2 != null) {
+     if (v2.x * dx + v2.y * dy < v1.x * dx + v1.y * dy) return [p2, p1];
+     return [p1, p2];
+diff -ru lib/domain/projective/conic_shape.dart lib-prototype/domain/projective/conic_shape.dart
+--- lib/domain/projective/conic_shape.dart	2026-11-23 16:45:31
++++ lib-prototype/domain/projective/conic_shape.dart	2026-12-27 17:46:45
+@@ -258,7 +258,7 @@
+     ConicMatrix a,
+     double eps,
+   ) {
+-    final centre = a.poleOf(ProjLine.infinity).toVec2(eps) ?? Vec2.zero;
++    final centre = a.poleOf(ProjLine.infinity).localVec2(eps) ?? Vec2.zero;
+     final centred = ProjTransform.translation(
+       -centre.x,
+       -centre.y,
+Only in lib-prototype/domain/projective: kernel_origin.dart
+diff -ru lib/domain/projective/proj_line.dart lib-prototype/domain/projective/proj_line.dart
+--- lib/domain/projective/proj_line.dart	2026-11-23 16:45:31
++++ lib-prototype/domain/projective/proj_line.dart	2026-12-27 17:46:45
+@@ -1,3 +1,4 @@
++import 'kernel_origin.dart';
+ import 'dart:math' as math;
+ 
+ import '../math/line_eq.dart';
+@@ -22,7 +23,7 @@
+     : this(Complex(a), Complex(b), Complex(c));
+ 
+   /// Lifts the affine line [l] coefficient-wise.
+-  ProjLine.lift(LineEq l) : this(Complex(l.a), Complex(l.b), Complex(l.c));
++  ProjLine.lift(LineEq l) : this(Complex(l.a), Complex(l.b), Complex(l.c + l.a * kernelOrigin.x + l.b * kernelOrigin.y));
+ 
+   /// The line at infinity, `w = 0` — every point at infinity lies on it.
+   static const ProjLine infinity = ProjLine(
+@@ -111,7 +112,7 @@
+     final na = n.a.re;
+     final nb = n.b.re;
+     if (na == 0 && nb == 0) return null;
+-    return LineEq(na, nb, n.c.re);
++    return LineEq(na, nb, n.c.re - na * kernelOrigin.x - nb * kernelOrigin.y);
+   }
+ 
+   /// [toLineEq] with the orientation carried by the representative: the
+diff -ru lib/domain/projective/proj_point.dart lib-prototype/domain/projective/proj_point.dart
+--- lib/domain/projective/proj_point.dart	2026-11-23 16:45:31
++++ lib-prototype/domain/projective/proj_point.dart	2026-12-27 17:53:02
+@@ -1,6 +1,7 @@
+ import 'dart:math' as math;
+ 
+ import '../math/vec2.dart';
++import 'kernel_origin.dart';
+ import 'complex.dart';
+ import 'proj_line.dart';
+ import 'tolerances.dart';
+@@ -32,7 +33,7 @@
+     : this(Complex(x), Complex(y), Complex(w));
+ 
+   /// Lifts the affine point [p] to `[p.x, p.y, 1]`.
+-  ProjPoint.lift(Vec2 p) : this(Complex(p.x), Complex(p.y), Complex.one);
++  ProjPoint.lift(Vec2 p) : this(Complex(p.x - kernelOrigin.x), Complex(p.y - kernelOrigin.y), Complex.one);
+ 
+   final Complex x;
+   final Complex y;
+@@ -152,6 +153,11 @@
+   /// Projection to the affine chart — the rendering question. Returns
+   /// `(x/w, y/w)` when the point is real and finite (at [eps]), else null.
+   Vec2? toVec2([double eps = projectiveEpsilon]) {
++    final v = localVec2(eps);
++    return v == null || kernelOrigin == Vec2.zero ? v : v + kernelOrigin;
++  }
++
++  Vec2? localVec2([double eps = projectiveEpsilon]) {
+     if (!isReal(eps) || !isFinite(eps)) return null;
+     return Vec2((x / w).re, (y / w).re);
+   }
+diff -ru lib/domain/projective/tracing/drag_path.dart lib-prototype/domain/projective/tracing/drag_path.dart
+--- lib/domain/projective/tracing/drag_path.dart	2026-08-17 19:08:56
++++ lib-prototype/domain/projective/tracing/drag_path.dart	2026-12-27 17:46:45
+@@ -1,3 +1,4 @@
++import '../kernel_origin.dart';
+ import '../../math/vec2.dart';
+ import '../complex.dart';
+ import '../proj_point.dart';
+@@ -34,8 +35,8 @@
+   ProjPoint evaluate(Complex t) {
+     final s = Complex.one - t;
+     return ProjPoint(
+-      s.scale(start.x) + t.scale(end.x),
+-      s.scale(start.y) + t.scale(end.y),
++      s.scale(start.x - kernelOrigin.x) + t.scale(end.x - kernelOrigin.x),
++      s.scale(start.y - kernelOrigin.y) + t.scale(end.y - kernelOrigin.y),
+       Complex.one,
+     );
+   }

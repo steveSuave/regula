@@ -1,0 +1,54 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:regula/application/persistence/construction_codec.dart';
+import 'package:regula/domain/construction/geo_object.dart';
+import 'package:regula/domain/math/vec2.dart';
+import 'package:regula/domain/projective/kernel_origin.dart';
+import 'package:regula/domain/tools/drag_session.dart';
+void main() {
+  test('distance', () {
+    for (final off in [Vec2.zero, const Vec2(1, 1), const Vec2(3, -2), const Vec2(6, 4), const Vec2(12, -9), const Vec2(60, 40)]) { const dist = 839.0;
+      final o = Vec2(dist * 774 / 839.07, -dist * 324 / 839.07);
+      kernelOrigin = o + off;
+      Map<String, dynamic> load(String f) {
+        final j = jsonDecode(File('intent/025-far-from-origin/figures/$f').readAsStringSync()) as Map<String, dynamic>;
+        (j['objects'][0]['params'] as Map)..['x'] = o.x..['y'] = o.y;
+        return j;
+      }
+      var ok = 0, all = 0; final miss = <String>[];
+      const b = -2.4568529464441644;
+      final phi = 2 * math.acos(3 / 4);
+      for (final far in [b + phi - 0.35, b + 2 * math.pi - phi + 0.35]) {
+        for (final frames in [5, 8, 11, 14, 17, 21, 26, 31, 37, 44, 52, 61]) {
+          for (final phase in [0.0, 0.1, 0.23, 0.37, 0.5, 0.61, 0.77, 0.9]) {
+            final c = decodeDocument(load('tangency-trade.rgl')).construction;
+            GeoPoint n(String s) => c.objects.firstWhere((x) => x.attributes.name == s) as GeoPoint;
+            final p = n('C'); final t0 = (p.position! - o).angle;
+            final d0 = n('D').position! , e0 = n('E').position!;
+            Vec2 at(double t) => o + Vec2(math.cos(t), math.sin(t)) * 4;
+            final log = <String>[];
+            for (final out in [true, false]) {
+              final s = DragSession.start(c, p, p.position!)!;
+              for (var i = 1; i <= frames; i++) {
+                final x = i == frames ? 1.0 : (i - phase) / frames;
+                s.update(at(t0 + (far - t0) * (out ? x : 1 - x)));
+                final st = s.traceStats; if (st != null && (st.bailed || st.detours > 0 || st.reached < 1)) log.add('${out ? "out" : "in"}$i:${st.bailed ? "BAIL" : "d${st.detours}"}${st.reached < 1 ? "@${st.reached.toStringAsFixed(2)}" : ""}');
+              }
+              s.end()?.apply(c);
+            }
+            final d1 = n('D').position, e1 = n('E').position;
+            final side = (p.position! - n('B').position!).normalized();
+            all++;
+            // traded once: D moved along the chord, E kept its side of the chord
+            if (d1 != null && e1 != null && (d1 - d0).norm > 0.5 &&
+                (side.cross(e1 - d1) > 0) == (side.cross(e0 - d0) > 0)) { ok++; } else { miss.add('far=${far.toStringAsFixed(2)} n=$frames ph=$phase $log'); }
+          }
+        }
+      }
+      for (final m in miss) print('   ZM $m');
+      print('ZZ off=$off distance ${dist.toStringAsFixed(0).padLeft(4)}: trips trading correctly $ok/$all');
+    }
+  });
+}

@@ -28,11 +28,11 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 022 | [A point that slides on a sphere](022-point-on-sphere/intent.md) | draft 2026-12-25, **waiting for acceptance**, and for a decision on an invariant | 004 |
 | 023 | [A picture behind the construction](023-background-picture/intent.md) | accepted 2026-12-26; [spec](023-background-picture/spec.md) and [plan](023-background-picture/plan.md) written, **plan waiting for approval, no code** | 012 |
 | 024 | [A point can be frozen](024-freeze-point/intent.md) | accepted 2026-12-26; [spec](024-freeze-point/spec.md) and [plan](024-freeze-point/plan.md) written, **plan waiting for approval, no code** | — |
-| 025 | [A figure works the same wherever it is drawn, and a circle of radius 2 is not a dot](025-far-from-origin/intent.md) | draft 2026-12-27 (express), **waiting for a decision on its scope, no code** | touches the same traced pass as 011 |
+| 025 | [A figure works the same wherever it is drawn, and a circle of radius 2 is not a dot](025-far-from-origin/intent.md) | accepted 2026-12-27; [spec](025-far-from-origin/spec.md) and [plan](025-far-from-origin/plan.md) written, **plan waiting for approval, no code** | touches the same traced pass as 011 |
 
 ## Where the next session starts
 
-**Intent 025 waits for one decision** ([intent](025-far-from-origin/intent.md)): repair the line–conic solver only, or compute every figure in a frame near itself. It also changes the default view, so that small typed radii are visible. Two reported figures are in its folder. The spec follows the answer.
+**Intent 025 is accepted and its plan waits for approval** ([plan](025-far-from-origin/plan.md)): the opening view and typed sizes, then the drag's measure, then a kernel origin near the figure. The next session starts at step 1 once it is approved.
 
 **Intents 023 and 024 are accepted, and their plans wait for approval** ([023 plan](023-background-picture/plan.md), [024 plan](024-freeze-point/plan.md)). They are independent. 024 is proposed first, since it is much smaller; the next session starts at step 1 of whichever plan is approved.
 
