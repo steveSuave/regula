@@ -4,7 +4,7 @@ Author: SLevantis, drafted with Claude · Status: draft 2026-12-28, waiting for 
 
 ## Problem
 
-The app has the composite tools somebody wrote for it: Square, Kite, Regular polygon and others. A user who needs another one draws it step by step, every time. A Miquel point takes three circles and an intersection, a nine-point configuration more, and a teacher repeats them for every figure.
+The app has the composite tools somebody wrote for it: Square, Kite, Regular polygon and others. A user who needs another one draws it step by step, every time. An excircle takes bisectors, perpendiculars and a circle; a Miquel point takes three circles and an intersection. The app has neither, and a teacher repeats the steps for every figure.
 
 Nothing carries a construction over to new givens: there is no tool made by a user, and no copy and paste of part of a figure.
 
@@ -23,7 +23,7 @@ The user chose, on 2026-12-28, a tool defined **from an example**, whose use lea
 
 **Not in this intent**
 
-- A composite object: one "kite" in the tree, which would change when its tool does.
+- A composite object: one entry in the tree for the whole result, which would change when its tool does.
 - Recording, a written definition, and repetition ("do this *n* times").
 - Editing a tool's steps. Make it again from a figure.
 - A gallery, or sharing a tool other than in a document.
@@ -45,9 +45,8 @@ The user chose, on 2026-12-28, a tool defined **from an example**, whose use lea
 
 ## Acceptance fixtures
 
-- **Kite**: made from a kite drawn by hand, three given points. It agrees with the built-in Kite on random givens, and through a drag.
+- **Excircle**: made on an acute triangle, three given corners, and used on an obtuse one. On random triangles, and through a drag, it touches the three side lines, and its radius is the triangle's area divided by (s − a), with s half the perimeter and a the side it touches.
 - **Miquel point**, from a triangle's corners and a point on each side, and from four lines. On 1,000 random givens it lies on all the circles, and is never the shared corner.
-- **Orthocentre**, made from an acute triangle and used on an obtuse one.
 - A result that hangs on a free point not marked as given: refused, with that point shown.
 - A tool used twice on the same givens adds nothing the second time.
 - A document with a tool, saved, opened and sent as a link: the tool is there and works.
