@@ -1,0 +1,23 @@
+intent/026-space-transforms/intent.md
+  s_a571e3810ac9e4::t_c3b959b555e6b0 1-62
+intent/027-transform-many/intent.md
+  s_a571e3810ac9e4::t_8bb9811c2f8822 1-60
+intent/README.md
+  s_a571e3810ac9e4::t_d62e86f89b89f0 32-33,45-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a34c68741be87c7d8470db0c89da9a15e56de246",
+  "prompts": {},
+  "sessions": {
+    "s_a571e3810ac9e4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_a571e3810ac9e4",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
