@@ -1,0 +1,21 @@
+intent/028-user-tools/intent.md
+  s_a61f5198de0a44::t_461ce1ecfa4a36 1-64
+intent/README.md
+  s_a61f5198de0a44::t_87cd6636eef8c2 34,46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "71a242793415e9953fbd564a3c3da05c02317e7a",
+  "prompts": {},
+  "sessions": {
+    "s_a61f5198de0a44": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_a61f5198de0a44",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
