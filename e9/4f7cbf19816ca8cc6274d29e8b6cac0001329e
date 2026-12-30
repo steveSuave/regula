@@ -1,0 +1,25 @@
+intent/017-space-measurements/intent.md
+  s_b2cf5a85a74e14::t_ac09d843ca44ce 3,55,60
+intent/017-space-measurements/plan.md
+  s_b2cf5a85a74e14::t_2ab77f7e2e6841 1-75
+intent/017-space-measurements/spec.md
+  s_b2cf5a85a74e14::t_52aee5f4734d66 1-186
+intent/README.md
+  s_b2cf5a85a74e14::t_29eb9648c568f5 23,44-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e94f7cbf19816ca8cc6274d29e8b6cac0001329e",
+  "prompts": {},
+  "sessions": {
+    "s_b2cf5a85a74e14": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_b2cf5a85a74e14",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
