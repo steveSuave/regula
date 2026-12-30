@@ -61,7 +61,7 @@ class StatedRadiusCircle extends GeoCircle {
     final r = radius.toDouble();
     final k = circleWithRadius(c, r);
     _conic = k.isZero ? null : k;
-    final projected = _conic == null ? null : c.toVec2();
+    final projected = _conic == null ? null : worldPoint(c);
     _circle = projected == null ? null : CircleEq(projected, r);
   }
 }

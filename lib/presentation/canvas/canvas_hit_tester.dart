@@ -201,7 +201,7 @@ class CanvasHitTester {
     ].every(within),
     GeoCircle() =>
       object.circle == null
-          ? _conicContained(object.conic!, within, cardinalAngle)
+          ? _conicContained(object.worldConic!, within, cardinalAngle)
           : _branchExtremes(
               object.circle!,
               (_) => true,
@@ -310,7 +310,7 @@ class CanvasHitTester {
     // bracketed search and not a Newton step).
     GeoCircle() =>
       object.circle?.distanceTo(point) ??
-          ConicShape.of(object.conic!).distanceTo(point),
+          ConicShape.of(object.worldConic!).distanceTo(point),
     // Segments and rays measure to their extent, not the infinite
     // carrier: t clamps to [0, 1] and [0, ∞) respectively.
     Segment() => _clampedDistance(object.start!, object.end!, point, 1),

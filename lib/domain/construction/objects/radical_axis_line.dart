@@ -66,7 +66,7 @@ class RadicalAxisLine extends GeoLine {
     }
     final axis = radicalAxisOf(c1, c2);
     _carrier = axis.isZero ? null : _oriented(axis, c1, c2);
-    _line = _carrier?.toOrientedLineEq();
+    _line = worldLine(_carrier);
   }
 
   /// [axis] with its representative sign carrying the V1 orientation

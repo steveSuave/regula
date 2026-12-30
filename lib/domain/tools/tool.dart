@@ -1,5 +1,7 @@
 import '../commands/command.dart';
 import '../construction/geo_object.dart';
+import '../construction/kernel_frame.dart';
+import '../construction/objects/free_point.dart';
 import '../math/vec2.dart';
 import '../math/vec3.dart';
 import '../projective/absolute.dart';
@@ -61,6 +63,7 @@ class ToolInput {
     this.spacePointOn,
     this.placed = true,
     this.hitBehindSolid = false,
+    this.frame,
   });
 
   final Vec2 position;
@@ -143,6 +146,31 @@ class ToolInput {
     spacePointOn: spacePointOn,
     placed: placed,
     hitBehindSolid: hitBehindSolid,
+    frame: frame,
+  );
+
+  /// The frame of the construction the tool is working in (intent 025),
+  /// or null where there is none to speak of: a test driving a tool over
+  /// a figure built by hand at the world's origin.
+  final KernelFrame? frame;
+
+  /// A new free point at [position], [position] of this input by default,
+  /// in the active [plane].
+  ///
+  /// **Every free point a tool makes is made here.** The point takes the
+  /// construction's [frame] at once, so what the tool builds on it before
+  /// anything is added, a preview or the rest of a macro, is written
+  /// beside the same origin as the figure it is built into.
+  FreePoint freePoint({
+    required String id,
+    Vec2? position,
+    double height = 0,
+  }) => FreePoint(
+    id: id,
+    position: position ?? this.position,
+    height: height,
+    plane: plane,
+    frame: frame,
   );
 
   /// Every in-threshold candidate, best first: [hit] (when non-null)

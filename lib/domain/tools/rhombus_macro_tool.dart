@@ -126,8 +126,8 @@ class RhombusMacroTool extends MultiPointTool {
     final chart = circle.circle;
     final degenerate = chart != null
         ? target == chart.center
-        : circle.conic == null ||
-              ConicShape.of(circle.conic!).parameterNear(target) == null;
+        : circle.worldConic == null ||
+              ConicShape.of(circle.worldConic!).parameterNear(target) == null;
     return degenerate
         ? PointOnObject(id: newId(), curve: circle, parameter: 0)
         : PointOnObject.near(id: newId(), curve: circle, position: target);

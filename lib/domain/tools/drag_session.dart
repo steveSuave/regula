@@ -298,7 +298,7 @@ class _GlueTracker {
     // Mirrors PointOnObject.recompute's dispatch: a CircleEq projection
     // wins, and only a general conic takes the pencil angle.
     if (host.circle != null) return const _PolarFrame();
-    final conic = host.conic;
+    final conic = host.worldConic;
     if (conic == null) return null;
     final shape = ConicShape.of(conic);
     return shape.isParameterized ? _PencilFrame(shape) : null;
@@ -776,8 +776,8 @@ class _SlideDragSession implements DragSession {
     // (Phase 132). The shape is built once per gesture rather than per
     // frame: a slide moves the point along its host, never the host.
     final shape = switch (curve) {
-      GeoCircle(ownParameter: null, circle: null, :final conic?) =>
-        ConicShape.of(conic),
+      GeoCircle(ownParameter: null, circle: null, :final worldConic?) =>
+        ConicShape.of(worldConic),
       _ => null,
     };
     final project = switch (curve) {

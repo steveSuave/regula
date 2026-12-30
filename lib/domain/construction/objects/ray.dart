@@ -123,6 +123,6 @@ class Ray extends GeoLine {
     _carrier = sheet.exists ? carrierThrough(origin, through) : null;
     final p1 = origin.position;
     final p2 = through.position;
-    _line = (p1 == null || p2 == null) ? null : _carrier?.toOrientedLineEq();
+    _line = (p1 == null || p2 == null) ? null : worldLine(_carrier);
   }
 }

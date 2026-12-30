@@ -138,6 +138,6 @@ class Segment extends GeoLine {
     // hit tester and [parameterExtent] see exactly what they saw before.
     // The orientation is the carrier's own (Phase 137): the join of
     // w-positive representatives runs p1 → p2 by itself.
-    _line = (p1 == null || p2 == null) ? null : _carrier?.toOrientedLineEq();
+    _line = (p1 == null || p2 == null) ? null : worldLine(_carrier);
   }
 }

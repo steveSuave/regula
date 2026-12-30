@@ -69,7 +69,7 @@ class FixedRadiusCircle extends GeoCircle {
         ? circleWithRadius(c, radius)
         : ckCircleWithRadius(absolute, c, radius);
     _conic = k.isZero ? null : k;
-    final projected = _conic == null ? null : c.toVec2();
+    final projected = _conic == null ? null : worldPoint(c);
     _circle = projected == null ? null : CircleEq(projected, radius);
   }
 }

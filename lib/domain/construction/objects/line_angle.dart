@@ -76,7 +76,7 @@ class LineAngle extends GeoAngle {
     final p1 = line1.projLine;
     final p2 = line2.projLine;
     if (l1 != null && l2 != null && p1 != null && p2 != null) {
-      final v = p1.meet(p2).toVec2();
+      final v = line1.worldPoint(p1.meet(p2));
       if (v != null) {
         s1 = (tap1 - v).dot(l1.direction) < 0 ? -1 : 1;
         s2 = (tap2 - v).dot(l2.direction) < 0 ? -1 : 1;
@@ -132,7 +132,7 @@ class LineAngle extends GeoAngle {
     }
     // Parallel carriers meet at infinity, coincident ones on the zero
     // triple — both project to null: no vertex to mark.
-    final vertex = p1.meet(p2).toVec2();
+    final vertex = worldPoint(p1.meet(p2));
     if (vertex == null) {
       _angle = null;
       _measure = null;

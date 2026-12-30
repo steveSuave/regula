@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import '../math/vec2.dart';
 import '../projective/complex.dart';
 import '../projective/conic_shape.dart';
+import '../projective/kernel_origin.dart';
 import '../projective/proj_point.dart';
 import '../projective/tolerances.dart';
 import '../projective/tracing/drag_path.dart';
@@ -14,6 +15,7 @@ import '../projective/tracing/traced_branch.dart';
 import 'document_kernel.dart';
 import 'geo_object.dart';
 import 'geometry_change.dart';
+import 'kernel_frame.dart';
 import 'liftable.dart';
 import 'object_attributes.dart';
 import 'objects/expression_text.dart';
@@ -59,6 +61,38 @@ class Construction {
   DocumentKernel get kernel => _kernel;
   DocumentKernel _kernel;
 
+  /// Where this construction's kernel values are measured from (intent
+  /// 025). Every object [add] takes is put in it; a free point a tool
+  /// makes for this construction is given it at once, so a preview built
+  /// on that point is written beside the same origin as the figure.
+  final KernelFrame kernelFrame = KernelFrame();
+
+  /// The origin the base plane's kernel values are written relative to.
+  KernelOrigin get kernelOrigin => kernelFrame.origin;
+
+  /// Moves the kernel's origin to [origin] and writes every value again:
+  /// each free point from its stored coordinates, then everything derived,
+  /// in insertion (= topological) order.
+  ///
+  /// **Between gestures only.** No stored number changes: not a free
+  /// point's coordinates, not a glued point's parameter, not a branch.
+  /// Those are all in the world's terms, and the figure recomputed beside
+  /// another origin is the same figure.
+  void moveKernelOrigin(KernelOrigin origin) {
+    if (origin == kernelFrame.origin) return;
+    if (!origin.isZero && !kernel.absolute.isEuclidean) {
+      throw StateError(
+        'A hyperbolic or elliptic plane is centred on the world origin',
+      );
+    }
+    kernelFrame.origin = origin;
+    for (final object in _objects.values) {
+      if (object is FreePoint) object.reanchor();
+      object.recompute(kernel.absolute);
+    }
+    _notify();
+  }
+
   final LinkedHashMap<String, GeoObject> _objects =
       LinkedHashMap<String, GeoObject>();
 
@@ -94,6 +128,78 @@ class Construction {
     return '${object.runtimeType}#${id.length > 6 ? id.substring(0, 6) : id}';
   }
 
+  /// How many figure-widths the middle of the figure may be from the
+  /// origin before [settleKernelOrigin] moves the origin to it.
+  ///
+  /// Measured on the two figures of intent 025, each 8 units across, with
+  /// the origin left at zero: the right angle first reads as not right at
+  /// 30 widths and the tangency first fails to trade at 40. A locus is
+  /// lost sooner: the fixture `locus-miss`, 294 units across, traces one
+  /// curve 2.6 widths from the origin, where it has always stood, and
+  /// another at 5.5.
+  static const double kernelOriginReach = 2;
+
+  /// Puts the kernel's origin near the figure if it is not (intent 025).
+  /// Called between gestures: when a document has been loaded, and after
+  /// each command, undo and redo.
+  ///
+  /// The figure is measured by the points a gesture sets, the free points
+  /// and the points glued to an object, on the base plane: as in
+  /// [_traceFrame], a derived point is no measure of where a figure is.
+  /// While their middle is within [kernelOriginReach] times their extent
+  /// of the origin, nothing happens: an origin that is near enough stays,
+  /// so ordinary edits do not move it, and a figure near the world's
+  /// origin is computed from it, bit for bit as it always was. Otherwise
+  /// the origin goes back to the world's if that is near enough, and else
+  /// to the middle, rounded to whole units, or to a finer power of two
+  /// for a figure smaller than one.
+  ///
+  /// A hyperbolic or elliptic document keeps the origin at zero: its
+  /// plane is centred there.
+  void settleKernelOrigin() {
+    if (!kernel.absolute.isEuclidean) {
+      moveKernelOrigin(KernelOrigin.zero);
+      return;
+    }
+    var minX = double.infinity, minY = double.infinity;
+    var maxX = -double.infinity, maxY = -double.infinity;
+    for (final object in _objects.values) {
+      final at = switch (object) {
+        FreePoint(plane: null, :final chartPosition) => chartPosition,
+        PointOnObject(:final position?) when object.sheet.isBase => position,
+        _ => null,
+      };
+      if (at == null || !at.x.isFinite || !at.y.isFinite) continue;
+      minX = math.min(minX, at.x);
+      maxX = math.max(maxX, at.x);
+      minY = math.min(minY, at.y);
+      maxY = math.max(maxY, at.y);
+    }
+    final extent = math.max(maxX - minX, maxY - minY);
+    // No points, or one, or several in one place: nothing to measure a
+    // figure by, and nothing that loses digits either.
+    if (!(extent > 0) || !extent.isFinite) return;
+    final middle = Vec2((minX + maxX) / 2, (minY + maxY) / 2);
+    final origin = kernelFrame.origin;
+    final away = middle.distanceTo(Vec2(origin.x, origin.y));
+    if (away <= kernelOriginReach * extent) return;
+    // The world's origin when that is near enough: a figure that comes
+    // back from far away is computed from it again, as it was before.
+    if (middle.norm <= kernelOriginReach * extent) {
+      moveKernelOrigin(KernelOrigin.zero);
+      return;
+    }
+    final grid = extent >= 1
+        ? 1.0
+        : math.pow(2, (math.log(extent) / math.ln2).floor()).toDouble();
+    moveKernelOrigin(
+      KernelOrigin(
+        (middle.x / grid).roundToDouble() * grid,
+        (middle.y / grid).roundToDouble() * grid,
+      ),
+    );
+  }
+
   /// Adds [object] to the construction.
   ///
   /// Its parents must already be present (the *same instances* — the graph
@@ -115,6 +221,7 @@ class Construction {
     for (final parent in object.parents) {
       _dependents.putIfAbsent(parent.id, () => {}).add(object.id);
     }
+    object.attachTo(kernelFrame);
     object.recompute(kernel.absolute);
     _notify();
   }
@@ -314,10 +421,21 @@ class Construction {
     if (object is! FreePoint) {
       throw ArgumentError('$id is not a FreePoint in this construction');
     }
+    // The path is the world's, and the pass walks it in the kernel's
+    // coordinates (intent 025): one path beside the origin serves the real
+    // steps and the detours alike, so a detour rejoins the real axis on
+    // the very value a real step has there, and the end of the walk is
+    // the value the commit's `moveFreePoint` writes.
+    final o = object.kernelOrigin;
+    final walked = o.isZero
+        ? path
+        : DragPath(o.toKernel(path.start), o.toKernel(path.end));
     return _traceAlong(
       id: id,
-      driveReal: (t) => object.chartPosition = path.at(t),
-      driveComplex: (t) => object.tracedPosition = path.evaluate(t),
+      driveReal: o.isZero
+          ? (t) => object.chartPosition = path.at(t)
+          : (t) => object.tracedPosition = ProjPoint.lift(walked.at(t)),
+      driveComplex: (t) => object.tracedPosition = walked.evaluate(t),
       stepBudget: stepBudget,
       startStep: startStep,
       seedMemory: seedMemory,
@@ -396,18 +514,36 @@ class Construction {
   /// dependent candidate-free, nothing seeds, and the pass collapses to
   /// the static solve without ever detouring.
   static ProjPoint Function(Complex) _chartEvaluator(PointOnObject object) {
+    // The kernel's forms of the host, the ones `PointOnObject.recompute`
+    // evaluates on (intent 025).
+    final onLine = object.kernelLine;
+    final onCircle = object.kernelCircle;
     switch (object.curve) {
-      case GeoLine(line: final form?):
+      case GeoLine() when onLine != null:
+        final (form, shift) = onLine;
         final anchor = form.pointOnLine;
         final direction = form.direction;
+        if (shift == 0) {
+          return (p) => ProjPoint(
+            Complex(anchor.x) + p.scale(direction.x),
+            Complex(anchor.y) + p.scale(direction.y),
+            Complex.one,
+          );
+        }
+        final back = Complex(shift);
         return (p) => ProjPoint(
-          Complex(anchor.x) + p.scale(direction.x),
-          Complex(anchor.y) + p.scale(direction.y),
+          Complex(anchor.x) + (p - back).scale(direction.x),
+          Complex(anchor.y) + (p - back).scale(direction.y),
           Complex.one,
         );
       case GeoCircle(:final ownParameter?) when !ownParameter.isEmpty:
-        return ownParameter.pointAt;
-      case GeoCircle(ownParameter: null, circle: final form?):
+        // A section's own parameter answers in its sheet's coordinates.
+        final o = object.kernelOrigin;
+        return o.isZero
+            ? ownParameter.pointAt
+            : (p) => o.projPointToKernel(ownParameter.pointAt(p));
+      case GeoCircle(ownParameter: null) when onCircle != null:
+        final form = onCircle;
         final center = form.center;
         final radius = form.radius;
         return (p) => ProjPoint(
@@ -428,10 +564,16 @@ class Construction {
       // leaves — arbitrary in scale and *sign* — and `tracedPosition`
       // hands that straight to consumers that read the chart back
       // without dividing (Phase 132c).
-      case GeoCircle(ownParameter: null, conic: final matrix?)
+      //
+      // The shape is the world's (`GeoCircle.worldConic`), so its points
+      // come back to the kernel's coordinates.
+      case GeoCircle(ownParameter: null, worldConic: final matrix?)
           when ConicShape.of(matrix).isParameterized:
         final shape = ConicShape.of(matrix);
-        return shape.chartLiftAt;
+        final o = object.kernelOrigin;
+        return o.isZero
+            ? shape.chartLiftAt
+            : (p) => o.projPointToKernel(shape.chartLiftAt(p));
       default:
         return (_) => throw StateError(
           'No chart to continue: the carrier of ${object.id} is undefined',
@@ -1184,6 +1326,11 @@ class Construction {
     if (kernel == from) {
       return GeometryChange(from: from, to: kernel);
     }
+    // A hyperbolic or elliptic plane is centred on the world origin, so
+    // the figure is written from it before the switch reads anything.
+    if (!kernel.absolute.isEuclidean) {
+      moveKernelOrigin(KernelOrigin.zero);
+    }
     // Where each intersection point sits *now*, in the old geometry. Read
     // before anything is touched: this is the only evidence of which
     // crossing the user meant, and the switch destroys it.
@@ -1270,6 +1417,9 @@ class Construction {
   /// identity. A command that performed the switch holds both address
   /// maps and can restore either exactly.
   void replayKernel(DocumentKernel kernel, Map<String, int> addresses) {
+    if (!kernel.absolute.isEuclidean) {
+      moveKernelOrigin(KernelOrigin.zero);
+    }
     _kernel = kernel;
     for (final object in _objects.values) {
       if (object is IntersectionPoint) {

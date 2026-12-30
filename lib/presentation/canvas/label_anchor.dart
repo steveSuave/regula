@@ -45,7 +45,7 @@ Vec2 labelAnchor(GeoObject object) => switch (object) {
     // is `ConicShape.isDrawable`, which guarantees ink but not that
     // the scan finds a *finite* point of it, so the origin is the
     // last resort — the same fallback an all-gap locus takes.
-    null => ConicShape.of(object.conic!).anchorPoint ?? Vec2.zero,
+    null => ConicShape.of(object.worldConic!).anchorPoint ?? Vec2.zero,
   },
   GeoAngle() => object.angle!.vertex,
   // Every corner of every piece: a section in several hangs its name

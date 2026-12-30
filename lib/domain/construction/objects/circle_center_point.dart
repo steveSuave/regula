@@ -58,6 +58,6 @@ class CircleCenterPoint extends GeoCircle {
         ? circleThrough(c, p)
         : ckCircleThrough(absolute, c, p);
     _conic = k.isZero ? null : k;
-    _circle = _conic?.toCircleEq();
+    _circle = worldCircle(_conic);
   }
 }

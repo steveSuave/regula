@@ -85,7 +85,7 @@ class FocalConic extends GeoCircle {
     }
     final k = focalConicOf(f, l, Complex(eccentricity));
     _conic = k.isZero ? null : k;
-    _circle = _conic?.toCircleEq();
+    _circle = worldCircle(_conic);
     _drawable = _conic != null && ConicShape.of(_conic!).isDrawable;
   }
 }

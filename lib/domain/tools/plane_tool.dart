@@ -1,7 +1,6 @@
 import '../commands/add_object_command.dart';
 import '../commands/macro_command.dart';
 import '../construction/geo_object.dart';
-import '../construction/objects/free_point.dart';
 import '../construction/objects/line_point_plane.dart';
 import '../construction/objects/three_point_plane.dart';
 import '../math/vec2.dart';
@@ -61,14 +60,7 @@ class PlaneTool implements ToolInputPreview, ScopedTool {
     } else if (hit == null || hit is GeoPoint) {
       final resolved = hit is GeoPoint
           ? (point: hit, isNew: false)
-          : (
-              point: FreePoint(
-                id: newId(),
-                position: input.position,
-                plane: input.plane,
-              ),
-              isNew: true,
-            );
+          : (point: input.freePoint(id: newId()), isNew: true);
       if (_points.any((p) => identical(p.point, resolved.point))) {
         return const ToolIgnored();
       }

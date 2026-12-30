@@ -59,7 +59,7 @@ class LineThroughTwoPoints extends GeoLine {
     _carrier = sheet.exists ? carrierThrough(point1, point2) : null;
     // The join of w-positive representatives runs p1 → p2 by itself
     // (Phase 137): the chart direction of `p1 × p2` is `w₁w₂·(p2 − p1)`.
-    _line = _carrier?.toOrientedLineEq();
+    _line = worldLine(_carrier);
   }
 }
 

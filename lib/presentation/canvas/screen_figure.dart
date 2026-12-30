@@ -396,7 +396,7 @@ ScreenInk screenInkOf(
         // the sampling density the box asks for — a hyperbola's two arms
         // give two chains, not one.
         final box = viewport.visibleWorldBox(canvasSize);
-        final strokes = ConicShape.of(object.conic!).polylines(
+        final strokes = ConicShape.of(object.worldConic!).polylines(
           min: box.min,
           max: box.max,
           flatness: viewport.screenToWorldLength(_conicFlatness),

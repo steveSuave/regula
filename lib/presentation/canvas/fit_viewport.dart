@@ -118,7 +118,7 @@ const double fitMarginPx = 48;
       // function already gives a line: a hyperbola has two real tangents
       // normal to a direction and runs out between them, so a box built
       // on them would frame a curve that is not there.
-      case GeoCircle(:final conic?):
+      case GeoCircle(worldConic: final conic?):
         final box = _conicViewBox(conic, cos, sin);
         if (box != null) {
           extend(box.min.x, box.min.y);

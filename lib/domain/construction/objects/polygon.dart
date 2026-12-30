@@ -76,7 +76,7 @@ class Polygon extends GeoPolygon {
     }
     final positions = <Vec2>[];
     for (final vertex in vertices) {
-      final position = vertex.projPoint?.toVec2();
+      final position = worldPoint(vertex.projPoint);
       if (position == null) {
         _polygonVertices = null;
         return;

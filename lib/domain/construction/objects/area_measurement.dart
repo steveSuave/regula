@@ -115,7 +115,7 @@ class AreaMeasurement extends GeoMeasurement {
       // a fraction of the radius; the guards are the θ → 0 limits of the
       // exact formulas, where numerator and denominator both vanish.
       case Sector(:final conic?, :final startAngle?, :final sweep?):
-        final circle = conic.toCircleEq();
+        final circle = worldCircle(conic);
         if (circle == null) return;
         final r = circle.radius;
         _value = r * r * sweep / 2;
@@ -123,7 +123,7 @@ class AreaMeasurement extends GeoMeasurement {
         final t = sweep < 1e-6 ? 2 / 3 : 4 * math.sin(sweep / 2) / (3 * sweep);
         _anchor = circle.center.lerp(circle.pointAt(startAngle + sweep / 2), t);
       case Arc(:final conic?, :final startAngle?, :final sweep?):
-        final circle = conic.toCircleEq();
+        final circle = worldCircle(conic);
         if (circle == null) return;
         final r = circle.radius;
         final theta = sweep.abs();
@@ -139,7 +139,7 @@ class AreaMeasurement extends GeoMeasurement {
         _value = cut?.area;
         _anchor = cut?.centre;
       case GeoCircle(:final conic?):
-        final circle = conic.toCircleEq();
+        final circle = worldCircle(conic);
         if (circle == null) return;
         _value = math.pi * circle.radius * circle.radius;
         _anchor = circle.center;

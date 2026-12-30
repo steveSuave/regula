@@ -70,6 +70,6 @@ abstract class RelativeLine extends GeoLine {
     // The orientation is the carrier's own (Phase 137): the join of a
     // w-positive through-point with the reference's direction point picks
     // up the reference representative's orientation covariantly.
-    _line = _carrier?.toOrientedLineEq();
+    _line = worldLine(_carrier);
   }
 }

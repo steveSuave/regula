@@ -89,7 +89,7 @@ class LengthMeasurement extends GeoMeasurement {
       return;
     }
     final curve = subject as GeoCircle;
-    final circle = curve.conic?.toCircleEq();
+    final circle = worldCircle(curve.conic);
     if (circle == null) {
       _value = null;
       _anchor = null;

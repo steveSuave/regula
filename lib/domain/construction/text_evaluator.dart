@@ -165,8 +165,8 @@ class GeoObjectEnv implements ExpressionEnv {
         ),
       ('perimeter', [GeoPolygon(:final spaceVertices?)]) =>
         euclidean ? _loopLength(spaceVertices) : null,
-      ('x', [final GeoPoint p]) => p.projPoint?.toVec2()?.x,
-      ('y', [final GeoPoint p]) => p.projPoint?.toVec2()?.y,
+      ('x', [final GeoPoint p]) => p.worldPoint(p.projPoint)?.x,
+      ('y', [final GeoPoint p]) => p.worldPoint(p.projPoint)?.y,
       _ => null,
     };
   }

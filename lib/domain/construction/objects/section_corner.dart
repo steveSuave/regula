@@ -116,7 +116,7 @@ class SectionCorner extends GeoPoint {
   ProjPoint? get projPoint => _point;
 
   @override
-  Vec2? get position => _point?.toVec2();
+  Vec2? get position => worldPoint(_point);
 
   @override
   List<GeoObject> get parents => [section];
@@ -124,6 +124,6 @@ class SectionCorner extends GeoPoint {
   @override
   void recompute([Absolute absolute = Absolute.euclidean]) {
     final at = (section as SectionParts).cornerAt(name);
-    _point = at == null ? null : ProjPoint.lift(at);
+    _point = at == null ? null : ProjPoint.lift(at, kernelOrigin);
   }
 }

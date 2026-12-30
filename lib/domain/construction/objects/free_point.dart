@@ -1,10 +1,12 @@
 import '../../math/vec2.dart';
 import '../../math/vec3.dart';
 import '../../projective/absolute.dart';
+import '../../projective/kernel_origin.dart';
 import '../../projective/proj_point.dart';
 import '../../projective/space/plane_frame.dart';
 import '../../projective/space/point3.dart';
 import '../geo_object.dart';
+import '../kernel_frame.dart';
 import '../liftable.dart';
 
 /// A user-placed point — the only directly mutable object in the graph.
@@ -37,8 +39,18 @@ class FreePoint extends Liftable {
     required Vec2 position,
     this.height = 0,
     this.plane,
+    KernelFrame? frame,
     super.attributes,
-  }) : _projPoint = ProjPoint.lift(position);
+  }) : _chart = position,
+       _beside = plane == null && frame != null
+           ? frame.origin
+           : KernelOrigin.zero,
+       _projPoint = ProjPoint.lift(
+         position,
+         plane == null && frame != null ? frame.origin : KernelOrigin.zero,
+       ) {
+    if (frame != null) super.attachTo(frame);
+  }
 
   /// The plane the point was placed in, or null for the base plane. Its
   /// coordinates are that plane's, so it moves with the plane; it is the
@@ -52,16 +64,54 @@ class FreePoint extends Liftable {
     final plane => Sheet.of(plane),
   };
 
+  /// The kernel value: [_chart] written relative to [kernelOrigin], derived
+  /// from it and never the other way round outside a tracing pass.
   ProjPoint _projPoint;
+
+  /// The origin [_projPoint] was last written beside. A point a tool is
+  /// still holding is in no construction, so nothing tells it when the
+  /// origin moves; it finds out here, the next time it is read.
+  KernelOrigin _beside;
+
+  ProjPoint get _current {
+    if (!identical(_beside, kernelOrigin) && _beside != kernelOrigin) {
+      reanchor();
+    }
+    return _projPoint;
+  }
+
+  /// The stored coordinates, in the sheet's own: the world's on the base
+  /// plane. Kept beside the kernel value because subtracting an origin
+  /// and adding it back is not exact, and a number that was not edited is
+  /// saved as it was read (intent 025).
+  Vec2 _chart;
 
   /// The stored coordinates in the sheet: where the point is when
   /// [height] is 0, and its foot on the sheet otherwise. What a drag
   /// sets and the save format stores.
-  Vec2 get chartPosition => Vec2(_projPoint.x.re, _projPoint.y.re);
+  Vec2 get chartPosition => _chart;
 
   /// Mutated only by `Construction.moveFreePoint` (via commands) so every
   /// move goes through dependent recomputation.
-  set chartPosition(Vec2 value) => _projPoint = ProjPoint.lift(value);
+  set chartPosition(Vec2 value) {
+    _chart = value;
+    reanchor();
+  }
+
+  /// Entering a construction, or its origin moving, writes the kernel
+  /// value again from the stored coordinates.
+  @override
+  void attachTo(KernelFrame frame) {
+    super.attachTo(frame);
+    reanchor();
+  }
+
+  /// Writes the kernel value again relative to [kernelOrigin], which has moved.
+  /// The stored coordinates do not change.
+  void reanchor() {
+    _beside = kernelOrigin;
+    _projPoint = ProjPoint.lift(_chart, _beside);
+  }
 
   /// The height above the sheet along its normal. Mutated only by
   /// `Construction.setFreePointHeight`.
@@ -76,7 +126,7 @@ class FreePoint extends Liftable {
   bool get isLifted => height != 0;
 
   @override
-  ProjPoint? get projPoint => isLifted ? null : _projPoint;
+  ProjPoint? get projPoint => isLifted ? null : _current;
 
   @override
   Vec2? get position => isLifted ? null : chartPosition;
@@ -93,7 +143,8 @@ class FreePoint extends Liftable {
   @override
   Vec3? get spacePosition {
     // A complex detour leaves the chart; there is no real position then.
-    if (_projPoint.x.im != 0 || _projPoint.y.im != 0) {
+    final stored = _current;
+    if (stored.x.im != 0 || stored.y.im != 0) {
       return null;
     }
     return sheetFrame?.lift(chartPosition, height);
@@ -105,11 +156,14 @@ class FreePoint extends Liftable {
   /// this, with `DragPath.evaluate`'s shape (`w` exactly one, so
   /// [chartPosition]'s real-part read stays chart-consistent), and it
   /// must leave the point real before the pass returns or throws.
-  set tracedPosition(ProjPoint value) => _projPoint = value;
+  set tracedPosition(ProjPoint value) {
+    _projPoint = value;
+    _chart = kernelOrigin.toWorld(Vec2(value.x.re, value.y.re));
+  }
 
   /// The stored homogeneous value whatever the height: what a tracing
   /// pass saves and restores.
-  ProjPoint get storedPoint => _projPoint;
+  ProjPoint get storedPoint => _current;
 
   @override
   List<GeoObject> get parents => switch (plane) {

@@ -1368,6 +1368,7 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
             objects: fresh.objects,
             text: content,
             absolute: fresh.kernel.absolute,
+            frame: fresh.kernelFrame,
           ),
         );
   }
@@ -1475,6 +1476,7 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
         // that address is only meaningful against the absolute the
         // candidate list was filtered by (Phase 126).
         absolute: construction.kernel.absolute,
+        frame: construction.kernelFrame,
         plane: active,
         spaceParameterOn: (line) =>
             spaceLineParameterAt(viewport, line, screen),

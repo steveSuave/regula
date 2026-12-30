@@ -89,6 +89,6 @@ class RatioApolloniusCircle extends GeoCircle {
       r,
     );
     _conic = k.isZero ? null : k;
-    _circle = _conic == null ? null : CircleEq(centre, r);
+    _circle = _conic == null ? null : CircleEq(kernelOrigin.toWorld(centre), r);
   }
 }

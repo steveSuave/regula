@@ -171,10 +171,9 @@ ResolvedPoint resolvePoint(ToolInput input, String Function() newId) {
     );
   }
   return (
-    point: FreePoint(
+    point: input.freePoint(
       id: newId(),
       position: snapToGrid(input.position, input.gridSnapStep),
-      plane: input.plane,
     ),
     isNew: true,
   );
@@ -253,7 +252,8 @@ bool _isOfferedCorner(GeoPoint point, ToolInput input) =>
   int? bestIndex;
   var bestDistance = double.infinity;
   for (var i = 0; i < candidates.length; i++) {
-    final p = candidates[i].toVec2();
+    // The candidates are the kernel's and the tap is the world's.
+    final p = curve1.worldPoint(candidates[i]);
     if (p == null) {
       continue;
     }

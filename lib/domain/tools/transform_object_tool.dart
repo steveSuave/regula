@@ -12,7 +12,6 @@ import '../construction/objects/circle_segment.dart';
 import '../construction/objects/compass_circle.dart';
 import '../construction/objects/diameter_circle.dart';
 import '../construction/objects/five_point_conic.dart';
-import '../construction/objects/free_point.dart';
 import '../construction/objects/homothetic_point.dart';
 import '../construction/objects/inscribed_circle.dart';
 import '../construction/objects/line_through_two_points.dart';
@@ -234,11 +233,7 @@ class TransformObjectTool implements ToolInputPreview {
       }
       return const ToolIgnored();
     }
-    _point = FreePoint(
-      id: newId(),
-      position: input.position,
-      plane: input.plane,
-    );
+    _point = input.freePoint(id: newId());
     _pointIsNew = true;
     return const ToolAccepted();
   }
@@ -309,11 +304,7 @@ class TransformObjectTool implements ToolInputPreview {
         if (_point != null || mirror == null) {
           return const ToolIgnored();
         }
-        _point = FreePoint(
-          id: newId(),
-          position: input.position,
-          plane: input.plane,
-        );
+        _point = input.freePoint(id: newId());
         _pointIsNew = true;
         return _commitPoint(input.objects, mirror: mirror);
     }

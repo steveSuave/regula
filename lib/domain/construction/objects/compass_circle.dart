@@ -58,6 +58,6 @@ class CompassCircle extends GeoCircle {
         ? compassCircleOf(c, r1, r2)
         : ckCompassCircleOf(absolute, c, r1, r2);
     _conic = k.isZero ? null : k;
-    _circle = _conic?.toCircleEq();
+    _circle = worldCircle(_conic);
   }
 }

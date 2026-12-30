@@ -210,7 +210,14 @@ class PyramidTool extends SolidTool {
     GeoPlane? plane,
     Vec2 mean,
     double height,
-  ) => FreePoint(id: newId(), position: mean, height: height, plane: plane);
+  ) => FreePoint(
+    id: newId(),
+    position: mean,
+    height: height,
+    plane: plane,
+    // The base's own frame: the apex is one more point of that figure.
+    frame: base.first.kernelFrame,
+  );
 
   @override
   ({List<GeoObject> created, List<GeoPoint> corners, GeoPolyhedron solid})

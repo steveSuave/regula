@@ -327,6 +327,9 @@ DecodedDocument decodeDocument(Map<String, dynamic> json) {
       throw FormatException('Object "${entry['id']}": ${error.message}');
     }
   }
+  // A loaded document is between gestures: its kernel origin goes near the
+  // figure before anything reads a crossing (intent 025).
+  construction.settleKernelOrigin();
   final separated = _separateDuplicateBranches(construction);
   return DecodedDocument(
     construction: construction,

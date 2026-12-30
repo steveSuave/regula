@@ -21,6 +21,7 @@ Auto-loaded into every session. A dynamic geometry app for web, Android and iOS,
 Kernel, long form in DECISIONS §Architecture:
 
 - **Projective is canonical; affine is a view.** Domain code reads `projPoint` / `projLine` / `conic` only. `position` / `line` / `circle` are projections for the painter, hit-tester, codec and the chart reads §Parameterization sanctions.
+- **Kernel values are relative to an origin near the figure; views are the world's.** `projPoint` / `projLine` / `conic` on the base plane are written beside the construction's `KernelOrigin`. Project through `worldPoint` / `worldLine` / `worldCircle`, never a bare `toVec2`; build a `ConicShape` from `worldConic`, never `conic`; make a tool's free point with `ToolInput.freePoint`. The origin moves only between gestures. (§"Kernel values are relative to an origin near the figure")
 - **The projective value is total, the projection is nullable.** A projective accessor is null only when a parent's is, or the value is the zero triple.
 - **`Vec2`, `LineEq`, `CircleEq` are view structs.** Reach them through `toVec2` / `toLineEq` / `toCircleEq`. `LineEq` / `CircleEq` throw on degenerate arguments, so never construct one in a recompute without a guard.
 - **Branch orderings are load-bearing.** Intersection functions agree with V1's canonical order on real transverse cases, with I and J filtered.

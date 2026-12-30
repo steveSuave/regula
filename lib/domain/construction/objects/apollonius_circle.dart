@@ -72,6 +72,6 @@ class ApolloniusCircle extends GeoCircle {
     }
     final k = apolloniusCircleOf(a, b, c);
     _conic = k.isZero ? null : k;
-    _circle = _conic?.toCircleEq();
+    _circle = worldCircle(_conic);
   }
 }

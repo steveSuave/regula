@@ -85,6 +85,6 @@ class DistanceMeasurement extends GeoMeasurement {
     _value = distanceKindOf(absolute) == MeasureKind.parabolic
         ? p1.distanceTo(p2)
         : distanceBetween(absolute, point1.projPoint!, point2.projPoint!);
-    _anchor = p1.lerp(p2, 0.5);
+    _anchor = kernelOrigin.toWorld(p1.lerp(p2, 0.5));
   }
 }

@@ -134,10 +134,12 @@ class RoundSection extends GeoCircle implements SectionParts {
     if (frame == null || shape is! DiscSolidShape || !absolute.isEuclidean) {
       return;
     }
+    // The section is found in the sheet's coordinates, where the cut
+    // stays; the kernel writes the conic beside its origin.
     final conic = discSolidConic(shape, frame);
     _conic = conic == null || conic.isZero || !conic.norm2.isFinite
         ? null
-        : conic;
+        : kernelOrigin.conicToKernel(conic);
     _cut = _conic == null ? null : cutDiscSolid(shape, frame);
   }
 }

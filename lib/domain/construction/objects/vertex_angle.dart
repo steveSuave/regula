@@ -72,9 +72,11 @@ class VertexAngle extends GeoAngle {
     final a = arm1.projPoint?.toVec2();
     final v = vertex.projPoint?.toVec2();
     final b = arm2.projPoint?.toVec2();
+    // Measured beside the origin, where the arms keep their digits, and
+    // put in the world by its vertex alone.
     _angle = (a == null || v == null || b == null)
         ? null
-        : AngleGeometry.fromRays(a, v, b);
+        : worldAngle(AngleGeometry.fromRays(a, v, b));
     _euclidean = absolute.isEuclidean;
     _measure = _ckMeasure(absolute);
     _space = null;

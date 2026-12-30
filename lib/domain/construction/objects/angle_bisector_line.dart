@@ -59,7 +59,7 @@ class AngleBisectorLine extends GeoLine {
     // A canonical vertex has w = 1, so the carrier's raw representative
     // direction is exactly the kernel's (dx, dy) — V1's direction on real
     // inputs. The oriented projection carries it to the chart (Phase 137).
-    _line = _carrier?.toOrientedLineEq();
+    _line = worldLine(_carrier);
   }
 
   /// The chart-canonical representative the kernel's selection rules are
