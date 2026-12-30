@@ -1,6 +1,6 @@
 # Plan: a figure works the same wherever it is drawn, and a circle of radius 2 is not a dot
 
-Written 2026-12-27 from [spec](spec.md) · Status: **approved 2026-12-30; stages 1 and 2 done and merged 2026-12-30, stage 3 in progress (step 8 done)** · Branch: `intent-025-far-from-origin`
+Written 2026-12-27 from [spec](spec.md) · Status: **approved 2026-12-30; stages 1 and 2 done and merged 2026-12-30, stage 3 in progress (steps 8 and 9 done)** · Branch: `intent-025-far-from-origin`
 
 Three stages. Each is useful alone and is merged to `main` when complete, which deploys it.
 
@@ -87,4 +87,9 @@ Three stages. Each is useful alone and is merged to `main` when complete, which 
   - **A locus is compared as a curve**, each sample of either against the other's polyline, within 1e-6. Its sampling is adaptive, so the moved locus has other samples and not as many (332 against 327 in `locus-hyperbola-chords`), and comparing sample by sample called four loci different that are the same curve to 1e-10.
   - **Open, for step 12: `locus-miss`'s locus is a different curve when moved**, and this is not rounding. The moved locus has samples along an arm near x = 480, from y = −168 to −1210 in the unmoved figure's coordinates, that are 3 to 31 units from anything the unmoved locus draws. Not looked into further. If the origin does not make the two agree, find out which of the two is right before the stage closes.
   - **Not tested in step 8, because nothing can be yet**: the spec's "every fixture saved again without edits has the same numbers" passes trivially until an origin exists, and is a test of step 12.
-- **Stage 3 continues at step 9**: conversions take an origin, passed as zero everywhere, and nothing may change, bit for bit.
+- **Step 9 done, 2026-12-30.** `KernelOrigin` (`lib/domain/projective/kernel_origin.dart`) is the value, and `ProjPoint.lift` / `toVec2`, `ProjLine.lift` / `toLineEq` / `toOrientedLineEq`, `ConicMatrix.lift` / `toCircleEq` and `DragPath` take one as a last optional argument. VM suite 5208, goldens 47, nothing moved. Departures from the plan:
+  - **No call site passes zero.** The argument defaults to zero, and a conversion without one is in the kernel's own coordinates. So the kernel's internal conversions (the conic solvers' centres, the order keys, `ConicShape`) are relative by saying nothing, and needed no change. The cost is that a call site in `construction/` or `presentation/` that forgets the origin compiles; step 10 goes through every one of them by search, and the moved-fixture test is what catches a miss.
+  - **At zero a conversion returns its argument**, the same object, through `KernelOrigin.toKernel` / `toWorld` and their line and circle twins. That is the prototype's −0.0 gotcha answered in one place.
+  - **`LineEq.translated`** is new: a line moved without its normal being normalized again.
+  - The comment in `kernel_origin.dart` cannot cite its DECISIONS section until step 12 writes it: `decision_citations_test.dart` fails on a citation that does not resolve.
+- **Stage 3 continues at step 10**: objects carry the origin, tools create with it, views add it back, with the origin still zero and the assertion on.

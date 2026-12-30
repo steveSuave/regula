@@ -1,5 +1,6 @@
 import '../../math/vec2.dart';
 import '../complex.dart';
+import '../kernel_origin.dart';
 import '../proj_point.dart';
 
 /// One free point's drag from [start] to [end], parameterized by
@@ -16,10 +17,15 @@ import '../proj_point.dart';
 /// *previous* preview position — matching continuity across paths rides
 /// on `start` being where the construction currently sits.
 class DragPath {
-  const DragPath(this.start, this.end);
+  const DragPath(this.start, this.end, [this.origin = KernelOrigin.zero]);
 
   final Vec2 start;
   final Vec2 end;
+
+  /// What [evaluate] is written relative to: the origin of the construction
+  /// the point is dragged in (intent 025). [start], [end] and [at] are
+  /// points of the world.
+  final KernelOrigin origin;
 
   /// The dragged point's chart position at real parameter [t] — the
   /// affine interpolation `start·(1−t) + end·t`, exact at both endpoints
@@ -33,9 +39,11 @@ class DragPath {
   /// point off the real plane (the Phase 115 detour).
   ProjPoint evaluate(Complex t) {
     final s = Complex.one - t;
+    final from = origin.toKernel(start);
+    final to = origin.toKernel(end);
     return ProjPoint(
-      s.scale(start.x) + t.scale(end.x),
-      s.scale(start.y) + t.scale(end.y),
+      s.scale(from.x) + t.scale(to.x),
+      s.scale(from.y) + t.scale(to.y),
       Complex.one,
     );
   }

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../math/circle_eq.dart';
 import '../math/vec2.dart';
 import 'complex.dart';
+import 'kernel_origin.dart';
 import 'proj_line.dart';
 import 'proj_point.dart';
 import 'tolerances.dart';
@@ -79,19 +80,29 @@ class ConicMatrix {
 
   /// Lifts the circle `(x−cx)² + (y−cy)² = r²` to its conic matrix
   /// (unit quadratic part: `xx = yy = 1`).
-  ConicMatrix.lift(CircleEq circle)
-    : this(
-        Complex.one,
-        Complex.zero,
-        Complex.one,
-        Complex(-circle.center.x),
-        Complex(-circle.center.y),
-        Complex(
-          circle.center.x * circle.center.x +
-              circle.center.y * circle.center.y -
-              circle.radius * circle.radius,
-        ),
-      );
+  ///
+  /// With an [origin], [circle] is a circle of the world and the lift is
+  /// written relative to it (intent 025), which is where it matters most:
+  /// the last entry is centre² − radius², and far from where it is
+  /// measured the radius is lost in it.
+  factory ConicMatrix.lift(
+    CircleEq circle, [
+    KernelOrigin origin = KernelOrigin.zero,
+  ]) {
+    final center = origin.toKernel(circle.center);
+    return ConicMatrix(
+      Complex.one,
+      Complex.zero,
+      Complex.one,
+      Complex(-center.x),
+      Complex(-center.y),
+      Complex(
+        center.x * center.x +
+            center.y * center.y -
+            circle.radius * circle.radius,
+      ),
+    );
+  }
 
   /// The degenerate conic `ghᵀ + hgᵀ` whose zero set is the two lines [g]
   /// and [h] — rank 2 when they are distinct, rank 1 when `g = h` (a double
@@ -377,7 +388,13 @@ class ConicMatrix {
   /// normalization, which costs an ulp: the circle constructors put `xx`
   /// at a product of unit `w`s, and raw ratios keep integer centers and
   /// radii bit-exact for them.
-  CircleEq? toCircleEq([double eps = projectiveEpsilon]) {
+  ///
+  /// With an [origin] the answer is a circle of the world: the origin this
+  /// value is written relative to is added back (intent 025).
+  CircleEq? toCircleEq([
+    double eps = projectiveEpsilon,
+    KernelOrigin origin = KernelOrigin.zero,
+  ]) {
     if (!isReal(eps)) return null;
     final quadScale = math.sqrt(math.max(xx.abs2, math.max(xy.abs2, yy.abs2)));
     if (quadScale == 0 ||
@@ -395,7 +412,7 @@ class ConicMatrix {
     if (!cx.isFinite || !cy.isFinite || !r2.isFinite) return null;
     final r2Scale = math.max(1.0, cx * cx + cy * cy + f.abs());
     if (r2 < -eps * r2Scale) return null;
-    return CircleEq(Vec2(cx, cy), math.sqrt(math.max(0, r2)));
+    return CircleEq(origin.toWorld(Vec2(cx, cy)), math.sqrt(math.max(0, r2)));
   }
 
   @override

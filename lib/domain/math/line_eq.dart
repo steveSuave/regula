@@ -60,6 +60,10 @@ class LineEq {
   final double b;
   final double c;
 
+  /// This line moved by [by], with the same normal and orientation. The
+  /// normal is not normalized again, so it is carried over bit for bit.
+  LineEq translated(Vec2 by) => LineEq._(a, b, c - a * by.x - b * by.y);
+
   /// Unit normal of the line.
   Vec2 get normal => Vec2(a, b);
 

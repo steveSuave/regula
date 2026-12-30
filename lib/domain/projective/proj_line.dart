@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../math/line_eq.dart';
 import 'complex.dart';
+import 'kernel_origin.dart';
 import 'proj_point.dart';
 import 'tolerances.dart';
 
@@ -22,7 +23,13 @@ class ProjLine {
     : this(Complex(a), Complex(b), Complex(c));
 
   /// Lifts the affine line [l] coefficient-wise.
-  ProjLine.lift(LineEq l) : this(Complex(l.a), Complex(l.b), Complex(l.c));
+  ///
+  /// With an [origin], [l] is a line of the world and the lift is written
+  /// relative to it (intent 025).
+  factory ProjLine.lift(LineEq l, [KernelOrigin origin = KernelOrigin.zero]) {
+    final k = origin.lineToKernel(l);
+    return ProjLine(Complex(k.a), Complex(k.b), Complex(k.c));
+  }
 
   /// The line at infinity, `w = 0` — every point at infinity lies on it.
   static const ProjLine infinity = ProjLine(
@@ -105,13 +112,19 @@ class ProjLine {
   /// Projection to the affine chart — the rendering question. Returns the
   /// implicit-form line (orientation unspecified) when this line is real and
   /// affinely representable (at [eps]), else null.
-  LineEq? toLineEq([double eps = projectiveEpsilon]) {
+  ///
+  /// With an [origin] the answer is a line of the world: the origin this
+  /// value is written relative to is added back (intent 025).
+  LineEq? toLineEq([
+    double eps = projectiveEpsilon,
+    KernelOrigin origin = KernelOrigin.zero,
+  ]) {
     if (!isReal(eps) || !isFinite(eps)) return null;
     final n = normalized;
     final na = n.a.re;
     final nb = n.b.re;
     if (na == 0 && nb == 0) return null;
-    return LineEq(na, nb, n.c.re);
+    return origin.lineToWorld(LineEq(na, nb, n.c.re));
   }
 
   /// [toLineEq] with the orientation carried by the representative: the
@@ -128,8 +141,11 @@ class ProjLine {
   /// representative — the kernel's own rule (`intersectionCandidates`
   /// used the same one to re-anchor orderings before Phase 137 made the
   /// re-anchor a no-op).
-  LineEq? toOrientedLineEq([double eps = projectiveEpsilon]) {
-    final projected = toLineEq(eps);
+  LineEq? toOrientedLineEq([
+    double eps = projectiveEpsilon,
+    KernelOrigin origin = KernelOrigin.zero,
+  ]) {
+    final projected = toLineEq(eps, origin);
     if (projected == null) return null;
     final d = projected.direction;
     final reNorm = a.re * a.re + b.re * b.re;

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../math/vec2.dart';
 import 'complex.dart';
+import 'kernel_origin.dart';
 import 'proj_line.dart';
 import 'tolerances.dart';
 
@@ -32,7 +33,14 @@ class ProjPoint {
     : this(Complex(x), Complex(y), Complex(w));
 
   /// Lifts the affine point [p] to `[p.x, p.y, 1]`.
-  ProjPoint.lift(Vec2 p) : this(Complex(p.x), Complex(p.y), Complex.one);
+  ///
+  /// With an [origin], [p] is a point of the world and the lift is written
+  /// relative to it (intent 025). Without one the lift is of the kernel's
+  /// own coordinates, which is what the kernel's internal conversions mean.
+  factory ProjPoint.lift(Vec2 p, [KernelOrigin origin = KernelOrigin.zero]) {
+    final k = origin.toKernel(p);
+    return ProjPoint(Complex(k.x), Complex(k.y), Complex.one);
+  }
 
   final Complex x;
   final Complex y;
@@ -151,9 +159,15 @@ class ProjPoint {
 
   /// Projection to the affine chart — the rendering question. Returns
   /// `(x/w, y/w)` when the point is real and finite (at [eps]), else null.
-  Vec2? toVec2([double eps = projectiveEpsilon]) {
+  ///
+  /// With an [origin] the answer is a point of the world: the origin this
+  /// value is written relative to is added back (intent 025).
+  Vec2? toVec2([
+    double eps = projectiveEpsilon,
+    KernelOrigin origin = KernelOrigin.zero,
+  ]) {
     if (!isReal(eps) || !isFinite(eps)) return null;
-    return Vec2((x / w).re, (y / w).re);
+    return origin.toWorld(Vec2((x / w).re, (y / w).re));
   }
 
   @override
