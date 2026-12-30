@@ -571,12 +571,13 @@ class GeometryToolbar extends ConsumerWidget {
               AppAction.diameterCircleTool,
             ),
             (
-              'Circle by radius (tap the center)…',
+              'Circle by radius (any size, e.g. sqrt(2); tap the center)…',
               circleRadiusPick,
               AppAction.fixedRadiusCircleTool,
             ),
             (
-              'Circle with stated radius (tap the center)…',
+              'Circle with stated radius '
+                  '(exact value, usable in proofs; tap the center)…',
               statedRadiusPick,
               AppAction.statedRadiusCircleTool,
             ),

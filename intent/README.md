@@ -32,7 +32,7 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 026 | [Objects of space can be moved, mirrored and turned](026-space-transforms/intent.md) | draft 2026-12-28, **waiting for acceptance** | 004; proposed after 027 |
 | 027 | [A whole figure is transformed at once](027-transform-many/intent.md) | draft 2026-12-28, **waiting for acceptance** | — |
 | 028 | [A user can make a tool of their own from a figure](028-user-tools/intent.md) | draft 2026-12-28, **waiting for acceptance** | — |
-| 029 | [The stated radius appears with the prover](029-stated-radius/intent.md) | draft 2026-12-30, **waiting for acceptance** | 003 |
+| 029 | [The two circles of a typed radius say how they differ](029-stated-radius/intent.md) | done 2026-12-30 (express, no spec or plan) | — |
 
 ## Where the next session starts
 
@@ -49,8 +49,6 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 **Intents 019 to 022 and 026 are drafts, and each waits for the user** to accept, correct or drop it. With 017 they are what intents 004 and 015 left for later in 3D. Each ends with its open questions; a spec follows acceptance. They are independent, except that 020 and 021 both have to name a section's corners.
 
 **Intents 026, 027 and 028 are drafts from 2026-12-28, and wait for the user**, who wants to go through their details in a later session: transforms for objects of space (026), transforms of a polygon or a selection in one go (027, proposed before 026), and tools a user makes from a figure (028). Each ends with its open questions.
-
-**Intent 029 is a draft from 2026-12-30, and waits for the user**: "Circle with stated radius…" is offered only while the prover is on, since without it the tool does nothing that "Circle by radius…" does not. It is small and independent of the others, and ends with two open questions.
 
 **Intent 014 has a spec and no plan** ([intent](014-readable-prover/intent.md), [spec](014-readable-prover/spec.md)): the prover's statements drawn on the figure, a shorter list, and proofs that can be walked. It waits for the user to decide to build it; the first step then is `plan.md`, for approval.
 

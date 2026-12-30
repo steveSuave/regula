@@ -836,6 +836,33 @@ void main() {
     expect(circle.radius, closeTo(math.pi, 1e-12));
   });
 
+  testWidgets('the two circles of a typed radius say how they differ '
+      '(intent 029)', (tester) async {
+    await pumpEditor(tester);
+    await tester.tap(find.byIcon(Icons.circle_outlined));
+    await tester.pumpAndSettle();
+
+    Finder inRowOf(String name, String subtitle) => find.descendant(
+      of: find.ancestor(
+        of: find.text(name),
+        matching: find.byType(ToolMenuRow),
+      ),
+      matching: find.text(subtitle),
+    );
+    // The parentheses of sqrt(2) must not end the subtitle early.
+    expect(
+      inRowOf('Circle by radius…', 'any size, e.g. sqrt(2); tap the center'),
+      findsOneWidget,
+    );
+    expect(
+      inRowOf(
+        'Circle with stated radius…',
+        'exact value, usable in proofs; tap the center',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('Points flyout: intersection sits directly below Point, above '
       'Midpoint; the homothetic row is gone (Phase 68)', (tester) async {
     await pumpEditor(tester);
@@ -1620,6 +1647,8 @@ void main() {
     await pumpEditor(tester);
 
     await tester.tap(find.byIcon(Icons.circle_outlined));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Apollonius circle'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Apollonius circle'));
     await tester.pumpAndSettle();
