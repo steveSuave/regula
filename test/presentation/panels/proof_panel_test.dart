@@ -42,6 +42,7 @@ import 'package:regula/main.dart';
 import 'package:regula/presentation/canvas/geometry_canvas.dart';
 import 'package:regula/presentation/canvas/geometry_painter.dart';
 import 'package:regula/presentation/panels/proof_panel.dart';
+import 'package:regula/presentation/panels/proof_sheet.dart';
 
 import '../../editor_container.dart';
 import '../../settle_reading.dart';
@@ -2704,6 +2705,191 @@ void main() {
         (container.read(proverProvider) as ProverReady).reachedFixpoint,
         isTrue,
       );
+    });
+
+    /// A free point drawn 200 px right of and 120 px below the canvas's
+    /// corner, above where the sheet opens: something to drag.
+    FreePoint seedHandle() {
+      final point = free('z', 'Z', 200, -120);
+      container.read(constructionProvider).construction.add(point);
+      return point;
+    }
+
+    /// Drags [point] by [delta] on screen, by touch.
+    Future<void> dragPoint(
+      WidgetTester tester,
+      GeoPoint point,
+      Offset delta,
+    ) async {
+      final origin = tester.getTopLeft(find.byType(GeometryCanvas));
+      final world = point.position!;
+      await tester.dragFrom(origin + Offset(world.x, -world.y), delta);
+      await settle(tester);
+    }
+
+    testWidgets('the figure above the sheet takes a drag (intent 014)', (
+      tester,
+    ) async {
+      seedVarignon();
+      final point = seedHandle();
+      await pumpPhoneEditor(tester);
+      await openSheet(tester);
+      final canvasTop = tester.getTopLeft(find.byType(GeometryCanvas)).dy;
+      final panelTop = tester.getTopLeft(find.byType(ProofPanel)).dy;
+      expect(panelTop, greaterThan(canvasTop + 200), reason: 'rig sanity');
+
+      // A point of the figure, above the panel: a modal route would
+      // have swallowed the drag.
+      await dragPoint(tester, point, const Offset(60, 40));
+      expect(point.position!.x, closeTo(260, 1));
+      expect(point.position!.y, closeTo(-160, 1));
+      expect(find.byType(ProofPanel), findsOneWidget);
+      // One reversible command, as with no sheet open.
+      container.read(commandStackProvider.notifier).undo();
+      expect(point.position!.x, closeTo(200, 1e-9));
+    });
+
+    testWidgets('a touch that starts on the sheet does not reach the '
+        'figure under it', (tester) async {
+      seedVarignon();
+      // Under the sheet's header row, which has gaps between its parts.
+      final hidden = free('z', 'Z', 150, -500);
+      container.read(constructionProvider).construction.add(hidden);
+      await pumpPhoneEditor(tester);
+      await openSheet(tester);
+      final origin = tester.getTopLeft(find.byType(GeometryCanvas));
+      final at = origin + const Offset(150, 500);
+      expect(
+        tester.getTopLeft(find.byKey(ProofSheet.handleKey)).dy,
+        lessThan(at.dy),
+        reason: 'rig sanity: the point is under the sheet',
+      );
+      await tester.dragFrom(at, const Offset(40, 30));
+      await settle(tester);
+      expect(hidden.position!.x, 150);
+      expect(hidden.position!.y, -500);
+      expect(container.read(selectionProvider), isEmpty);
+    });
+
+    testWidgets('the handle resizes the sheet with a mouse, between its '
+        'smallest and its largest (intent 014)', (tester) async {
+      seedVarignon();
+      await pumpPhoneEditor(tester);
+      await openSheet(tester);
+      double height() => tester.getSize(find.byType(ProofPanel)).height;
+      final area = tester.getSize(find.byType(ProofSheet).first).height;
+
+      Future<void> dragHandle(double dy) async {
+        await tester.drag(
+          find.byKey(ProofSheet.handleKey),
+          Offset(0, dy),
+          kind: PointerDeviceKind.mouse,
+        );
+        await settle(tester);
+      }
+
+      final opened = height();
+      await dragHandle(-150);
+      expect(height(), closeTo(opened + 150, 30));
+      await dragHandle(-2000);
+      expect(
+        height() + ProofSheet.handleHeight,
+        closeTo(area * ProofSheet.maxSize, 2),
+      );
+      await dragHandle(2000);
+      expect(
+        height() + ProofSheet.handleHeight,
+        closeTo(area * ProofSheet.minSize, 2),
+      );
+      expect(find.byType(ProofPanel), findsOneWidget);
+    });
+
+    testWidgets('a proof being walked shrinks to a strip and comes back, '
+        'the same proof at the same step (intent 014)', (tester) async {
+      final rig = seedVarignon();
+      final point = seedHandle();
+      await pumpPhoneEditor(tester);
+      await openSheet(tester);
+      await tester.tap(find.byTooltip('Prove'));
+      await settle(tester);
+      // No strip is offered from the list.
+      expect(find.byTooltip('Shrink to a strip'), findsNothing);
+
+      await expandGroup(tester, const KindGroup(PredicateKind.para));
+      final row = find.text(readFact(rig.goal));
+      await tester.scrollUntilVisible(
+        row,
+        60,
+        scrollable: inPanel(find.byType(Scrollable)),
+      );
+      await tester.ensureVisible(row);
+      await settle(tester);
+      await openProof(tester, rig.goal);
+      await settle(tester);
+      final ready = container.read(proverProvider) as ProverReady;
+      final proof = ready.proofOf(rig.goal)!;
+      final whole = tester.getSize(find.byType(ProofPanel)).height;
+      final opened = container.read(proofWalkProvider)!.current!;
+
+      await tester.tap(find.byTooltip('Shrink to a strip'));
+      await settle(tester);
+
+      // Small, at the bottom, and it says the step: its sentence in the
+      // two colours of the marks, and why it holds.
+      final strip = tester.getRect(find.byType(ProofPanel));
+      expect(strip.height, lessThan(whole / 2));
+      expect(strip.height, lessThan(140));
+      expect(strip.bottom, closeTo(phone.height, 1));
+      final step = proof.steps[opened - 1];
+      final sentence = tester.widget<Text>(
+        inPanel(find.text(readFact(step.fact))),
+      );
+      expect(
+        (sentence.textSpan! as TextSpan).children!.whereType<TextSpan>().where(
+          (span) => span.style?.color != null,
+        ),
+        isNotEmpty,
+      );
+      expect(inPanel(find.textContaining(ruleReason(step.rule!))), findsOne);
+      expect(find.byTooltip('Back to the list'), findsNothing);
+
+      // The figure has the rest of the screen, and takes a drag there.
+      await dragPoint(tester, point, const Offset(-60, 300));
+      expect(point.position!.x, closeTo(140, 1));
+      expect(point.position!.y, closeTo(-420, 1));
+
+      // Next and previous work from the strip.
+      final walk = container.read(proofWalkProvider)!;
+      final next = walk.next ?? walk.previous!;
+      await tester.tap(
+        find.byTooltip(
+          walk.next != null ? 'Next step  ( . )' : 'Previous step  ( , )',
+        ),
+      );
+      await settle(tester);
+      expect(container.read(proofWalkProvider)!.current, next);
+      expect(
+        inPanel(find.text(readFact(proof.steps[next - 1].fact))),
+        findsOneWidget,
+      );
+
+      // Back to the whole proof: the same one, where the reader was.
+      await tester.tap(find.byTooltip('Show the whole proof'));
+      await settle(tester);
+      expect(find.byTooltip('Back to the list'), findsOneWidget);
+      expect(container.read(proofWalkProvider)!.current, next);
+      expect(
+        tester.getSize(find.byType(ProofPanel)).height,
+        greaterThan(strip.height),
+      );
+
+      // Leaving the proof leaves the strip: the next one opens whole.
+      await tester.tap(find.byTooltip('Shrink to a strip'));
+      await settle(tester);
+      container.read(proverProvider.notifier).clear();
+      await settle(tester);
+      expect(find.byTooltip('Show the whole proof'), findsNothing);
+      expect(find.byTooltip('Prove'), findsOneWidget);
     });
 
     testWidgets('the docked panel owns its own scrolling — no controller, '

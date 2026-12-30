@@ -425,7 +425,22 @@ class ProofPanel extends ConsumerStatefulWidget {
       'lines, a line and two points, or three or four points; or build '
       'any question from the Ask button above.';
 
-  const ProofPanel({super.key, this.scrollController});
+  const ProofPanel({
+    super.key,
+    this.scrollController,
+    this.strip = false,
+    this.onStrip,
+  });
+
+  /// Whether the panel is shrunk to a strip: the step being read, why
+  /// it holds, previous and next (intent 014, requirement 17). The
+  /// phone's sheet asks for it so that the figure has the screen while
+  /// a proof is walked. It is the same panel, with the same proof open.
+  final bool strip;
+
+  /// Asks the call site to shrink the panel to a strip, or to bring it
+  /// back. Null where there is no strip: the docked panel.
+  final ValueChanged<bool>? onStrip;
 
   /// The controller of whatever scrollable is currently the panel's body,
   /// when the call site owns one.
@@ -742,6 +757,7 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
     _walkNow = ref.watch(proofWalkProvider);
     ref.listen(proverProvider, (_, next) => _syncWalk(next));
     ref.listen<ProofWalk?>(proofWalkProvider, _onWalk);
+    if (widget.strip) return _strip(theme);
     final questions = askableQuestions(
       ref.watch(constructionProvider).construction.objects,
       selectedIds: selectedIds,
@@ -921,12 +937,11 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
 
   /// Opens the builder on [template] (Phase 160). The bar is the
   /// editor's, over the canvas, because it is filled by tapping the
-  /// figure — and in a sheet this panel *covers* the figure, so the
-  /// sheet closes first. The editor reopens it when the question is
-  /// asked.
+  /// figure. On a phone it takes the sheet's place: the editor does not
+  /// build the sheet while a question is being built, and brings it
+  /// back when the question is asked.
   void _build(QuestionTemplate template) {
     ref.read(questionDraftProvider.notifier).open(template);
-    if (widget.scrollController != null) Navigator.of(context).pop();
   }
 
   Future<void> _prove() async {
@@ -1258,6 +1273,67 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
   /// The height of the bar holding previous and next.
   static const double walkBarHeight = 44;
 
+  Widget _previousButton() => IconButton(
+    tooltip: 'Previous step  ( , )',
+    icon: const Icon(Icons.navigate_before),
+    onPressed: _walkNow?.previous == null ? null : _walk.previous,
+  );
+
+  Widget _nextButton() => IconButton(
+    tooltip: 'Next step  ( . )',
+    icon: const Icon(Icons.navigate_next),
+    onPressed: _walkNow?.next == null ? null : _walk.next,
+  );
+
+  /// The panel as a strip (see [ProofPanel.strip]): the step being
+  /// read in the two colours its marks have, its number and why it
+  /// holds, and the way back to the whole proof.
+  Widget _strip(ThemeData theme) {
+    final view = _walked;
+    final number = _readingStep;
+    final step = view == null || number == null
+        ? null
+        : view.proof.steps[number - 1];
+    final quiet = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Material(
+      color: theme.colorScheme.surfaceContainerLow,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        child: Row(
+          children: [
+            _previousButton(),
+            Expanded(
+              child: step == null
+                  ? Text('No step is being read', style: quiet)
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _sentence(theme, step.fact, read: true),
+                        Text(
+                          '[$number]  '
+                          '${stepReason(step, cites: _citesOf(view!, number!))}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: quiet,
+                        ),
+                      ],
+                    ),
+            ),
+            _nextButton(),
+            IconButton(
+              tooltip: 'Show the whole proof',
+              icon: const Icon(Icons.unfold_more),
+              onPressed: () => widget.onStrip?.call(false),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// Previous and next, in place while the steps scroll (requirement
   /// 12), with where the reader is between them.
   Widget _walkBar(ThemeData theme) {
@@ -1268,11 +1344,7 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
       height: walkBarHeight,
       child: Row(
         children: [
-          IconButton(
-            tooltip: 'Previous step  ( , )',
-            icon: const Icon(Icons.navigate_before),
-            onPressed: walk?.previous == null ? null : _walk.previous,
-          ),
+          _previousButton(),
           Expanded(
             child: Text(
               current == null
@@ -1287,11 +1359,13 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
               ),
             ),
           ),
-          IconButton(
-            tooltip: 'Next step  ( . )',
-            icon: const Icon(Icons.navigate_next),
-            onPressed: walk?.next == null ? null : _walk.next,
-          ),
+          _nextButton(),
+          if (widget.onStrip case final onStrip?)
+            IconButton(
+              tooltip: 'Shrink to a strip',
+              icon: const Icon(Icons.unfold_less),
+              onPressed: () => onStrip(true),
+            ),
         ],
       ),
     );

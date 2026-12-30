@@ -138,7 +138,12 @@ Document and workspace:
 Also built in, as an experimental feature that is off by default: a JGEX-style
 deductive-database theorem prover whose proofs replay step by step on the figure.
 Open it from the geometry menu (the globe): **Experimental → Prover**, which
-shows its panel. Stereometry is in progress (spheres, cones and cylinders come
+shows its panel. Its list opens on the results that took the most steps and
+folds away what the construction already says; a statement being read is drawn
+on the figure (equal angles as arcs, equal lengths as ticks, the two sides in
+two colours); and a proof is walked with `.` and `,`, each step with its reason
+in words. On a phone the proof is a sheet over the bottom of the canvas that
+shrinks to a strip, and the figure stays in reach. Stereometry is in progress (spheres, cones and cylinders come
 next); see `intent/README.md`.
 
 ## Non-goals
