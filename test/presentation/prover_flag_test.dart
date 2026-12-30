@@ -138,17 +138,40 @@ void main() {
   });
 
   group('phone:', () {
-    testWidgets('dismissing the sheet turns the prover off', (tester) async {
+    testWidgets('the sheet is not a route: a tap on the figure above it '
+        'leaves it open, and its close button turns the prover off', (
+      tester,
+    ) async {
       await pumpEditor(tester, screen: phone);
       await toggleProver(tester);
       expect(find.byType(ProofPanel), findsOneWidget);
+      expect(find.byType(ModalBarrier), findsOneWidget, reason: 'the root');
 
-      // The scrim, above the sheet.
+      // Where the scrim was until intent 014: now the canvas.
       await tester.tapAt(const Offset(200, 100));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProofPanel), findsOneWidget);
+      expect(proverOn(), isTrue);
+
+      await tester.tap(find.byTooltip('Close the proof'));
       await tester.pumpAndSettle();
 
       expect(find.byType(ProofPanel), findsNothing);
       expect(proverOn(), isFalse);
+    });
+
+    testWidgets('the system back gesture closes the sheet, as it did when '
+        'the sheet was a route', (tester) async {
+      await pumpEditor(tester, screen: phone);
+      await toggleProver(tester);
+      expect(find.byType(ProofPanel), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ProofPanel), findsNothing);
+      expect(proverOn(), isFalse);
+      expect(find.byType(EditorScreen), findsOneWidget);
     });
 
     testWidgets('the sheet steps aside for a question and comes back when '
@@ -156,12 +179,11 @@ void main() {
       await pumpEditor(tester, screen: phone);
       await toggleProver(tester);
 
-      // What the panel's template chips do on a phone: open the draft,
-      // then pop the sheet so the figure can be tapped.
+      // What the panel's template chips do: open the draft. The bar is
+      // filled by tapping the figure, and takes the sheet's place.
       container
           .read(questionDraftProvider.notifier)
           .open(QuestionTemplate.perp);
-      Navigator.of(tester.element(find.byType(ProofPanel))).pop();
       await tester.pumpAndSettle();
       expect(find.byType(ProofPanel), findsNothing);
       expect(find.byType(QuestionBuilderBar), findsOneWidget);

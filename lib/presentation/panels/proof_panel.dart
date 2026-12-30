@@ -22,6 +22,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../application/providers/command_stack_provider.dart';
 import '../../application/providers/construction_provider.dart';
 import '../../application/providers/proof_highlight_provider.dart';
+import '../../application/providers/proof_walk_provider.dart';
 import '../../application/providers/prover_provider.dart';
 import '../../application/providers/question_draft_provider.dart';
 import '../../application/providers/selection_provider.dart';
@@ -31,11 +32,13 @@ import '../../domain/prover/carriers.dart';
 import '../../domain/prover/derived_listing.dart';
 import '../../domain/prover/fact.dart';
 import '../../domain/prover/fact_database.dart';
+import '../../domain/prover/folded_proof.dart';
 import '../../domain/prover/predicate.dart';
 import '../../domain/prover/proof.dart';
 import '../../domain/prover/proof_reading.dart';
 import '../../domain/prover/question_template.dart';
 import '../../domain/prover/questions.dart';
+import '../../domain/prover/rule_reasons.dart';
 import '../theme/app_theme.dart';
 import 'object_kind_label.dart';
 
@@ -211,25 +214,33 @@ bool startsFolded(GoalGroup group, ListedGoals listed) => switch (group) {
     listed.mostSteps.isNotEmpty || listed.listedCount > shortListLength,
 };
 
-/// The reason column for one step: `given`, or the rule and the steps it
-/// cites.
+/// The reason for one step, as a sentence: `given`, or why the rule
+/// that derived it holds and the steps it rests on (intent 014,
+/// requirement 16).
 ///
-/// The rule keeps its own name — the panel does not carry a display-name
-/// table for the twenty-three DD rules, because a second spelling of a
-/// rule's name is a thing that drifts from the rule set and then lies
-/// about which rule ran. Underscores become spaces, which is mechanical
-/// and cannot drift.
+/// The words come from `ruleReasons`, a table over rule names. Until
+/// intent 014 this function refused one and printed the rule's name
+/// with spaces for underscores, because a rule name is an open string
+/// and a table over open strings can fall behind the rule set and then
+/// describe a rule that did not run. `rule_reasons_test.dart` walks the
+/// rule set and fails on a missing or a stale entry, which is what
+/// `readFact` gets from the compiler over `PredicateKind`. The rule's
+/// own name stays on screen as the tooltip of the words.
 ///
-/// That argument is about **strings**, and it is why this function is
-/// untouched by Phase 157 while every fact around it became prose:
-/// `readFact`'s table is over `PredicateKind`, a closed enum the
-/// compiler checks exhaustively, so a kind added without a reading is a
-/// build error rather than a silent drift. A rule name is an open string
-/// a table can quietly fall behind. Same shape, opposite safety.
-String stepReason(ProofStep step) => step.isGiven
+/// [cites] are the steps to name when they are not the step's own
+/// premises: a folded view of the proof cites through the steps it
+/// folds (`FoldedStep.cites`).
+///
+/// The panel shows the same words in pieces, so that each citation can
+/// be tapped; this is the sentence as a whole.
+String stepReason(ProofStep step, {List<int>? cites}) => step.isGiven
     ? 'given'
-    : '${step.rule!.replaceAll('_', ' ')} '
-          'from ${step.premiseSteps.map((n) => '[$n]').join(', ')}';
+    : '${ruleReason(step.rule!)}, '
+          'from ${(cites ?? step.premiseSteps).map((n) => '[$n]').join(', ')}';
+
+/// The line under a step that has [count] folded steps.
+String smallStepsLabel(int count) =>
+    count == 1 ? '1 small step' : '$count small steps';
 
 /// The chase under an AR step — `angle_arithmetic` or
 /// `length_arithmetic` — cited against [proof]'s own numbering, and
@@ -414,7 +425,22 @@ class ProofPanel extends ConsumerStatefulWidget {
       'lines, a line and two points, or three or four points; or build '
       'any question from the Ask button above.';
 
-  const ProofPanel({super.key, this.scrollController});
+  const ProofPanel({
+    super.key,
+    this.scrollController,
+    this.strip = false,
+    this.onStrip,
+  });
+
+  /// Whether the panel is shrunk to a strip: the step being read, why
+  /// it holds, previous and next (intent 014, requirement 17). The
+  /// phone's sheet asks for it so that the figure has the screen while
+  /// a proof is walked. It is the same panel, with the same proof open.
+  final bool strip;
+
+  /// Asks the call site to shrink the panel to a strip, or to bring it
+  /// back. Null where there is no strip: the docked panel.
+  final ValueChanged<bool>? onStrip;
 
   /// The controller of whatever scrollable is currently the panel's body,
   /// when the call site owns one.
@@ -442,11 +468,31 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
   /// selection, and an index would silently retarget when it did.
   Fact? _goal;
 
-  /// The step number whose statement is drawn on the figure, or null
-  /// when none is. Local state, mirrored into `proofHighlightProvider`
-  /// for the canvas to read — the number is this panel's business, the
-  /// statement is the canvas's.
-  int? _readingStep;
+  /// The walk through the open proof as of this build: which step is
+  /// being read. It lives in `proofWalkProvider`, so that the editor's
+  /// keys can move it; the statement drawn on the figure is derived
+  /// from it in [_onWalk].
+  ProofWalk? _walkNow;
+
+  int? get _readingStep => _walkNow?.current;
+
+  /// The folded view of the proof on screen, kept for the state it was
+  /// built from: extracting a proof walks the database, and a build is
+  /// not the place to do that twice.
+  Object? _viewOf;
+  Fact? _viewGoal;
+  FoldedProof? _view;
+
+  /// The view the walk was opened on.
+  FoldedProof? _walked;
+
+  /// A key per step row, by number, so that next, previous and a tapped
+  /// citation can bring the row into view.
+  final Map<int, GlobalKey> _rowKeys = {};
+
+  /// The visible steps whose "small steps" line the reader has flipped
+  /// from how it started ([_smallOpen]).
+  final Set<int> _smallToggled = {};
 
   /// The spelling each fact is read in, chosen the first time it is
   /// shown and kept (intent 014): an equal-angles fact has many
@@ -482,11 +528,43 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
   /// for the first time inside `dispose` on a panel nobody touched,
   /// which is the very moment `ref` is unavailable.
   late final ProofHighlightNotifier _highlight;
+  late final ProofWalkNotifier _walk;
 
   @override
   void initState() {
     super.initState();
     _highlight = ref.read(proofHighlightProvider.notifier);
+    _walk = ref.read(proofWalkProvider.notifier);
+    // A panel can be born onto a proof: the phone's sheet comes back
+    // after the question builder with the answer already there.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncWalk(ref.read(proverProvider));
+    });
+  }
+
+  @override
+  void didUpdateWidget(ProofPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Back from the strip the steps are a new scrollable, at its top:
+    // bring the step the reader walked to into view.
+    if (oldWidget.strip && !widget.strip) _showRow(_readingStep);
+  }
+
+  /// Scrolls the row of step [number] into view after this frame, if
+  /// it has one. A row already in view does not move.
+  void _showRow(int? number) {
+    if (number == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final row = _rowKeys[number]?.currentContext;
+      if (row == null || !row.mounted) return;
+      // Twice: once for each edge it could be past.
+      for (final policy in const [
+        ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      ]) {
+        Scrollable.ensureVisible(row, alignmentPolicy: policy);
+      }
+    });
   }
 
   @override
@@ -496,22 +574,169 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
     // is looking at. Scheduled rather than called: a provider may not be
     // modified inside a life-cycle, and this *is* one.
     final highlight = _highlight;
-    WidgetsBinding.instance.addPostFrameCallback((_) => highlight.clear());
+    final walk = _walk;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      highlight.clear();
+      walk.close();
+    });
     super.dispose();
   }
 
-  /// Emphasizes [step]'s objects on the figure, or clears the emphasis
-  /// when the step already being read is tapped again — a highlight the
-  /// user cannot turn off is one they have to close the panel to escape.
-  void _readStep(ProofStep step) {
-    if (_readingStep == step.number) {
-      setState(() => _readingStep = null);
+  /// The folded view of the proof [state] puts on screen, or null when
+  /// it puts none: an answer's proof, or the proof of the goal that was
+  /// opened from the list.
+  ///
+  /// What is obvious is the run's to say (`ProverReady.listing`). An
+  /// answer with no run behind it folds nothing.
+  FoldedProof? _shownView(ProverState state) {
+    switch (state) {
+      case ProverAnswered(:final answer, :final run):
+        final proof = answer.proof;
+        if (proof == null) return null;
+        if (!identical(_viewOf, proof)) {
+          _viewOf = proof;
+          _viewGoal = null;
+          _view = FoldedProof.of(proof, run?.listing.isObvious ?? (_) => false);
+        }
+        return _view;
+      case ProverReady(:final database):
+        final goal = _goal;
+        // A held goal outlives a re-run only if the new run reached it
+        // too; otherwise the list is the honest place to be.
+        if (goal == null || !database.contains(goal)) return null;
+        if (!identical(_viewOf, state) || _viewGoal != goal) {
+          _viewOf = state;
+          _viewGoal = goal;
+          _view = FoldedProof.of(
+            Proof.of(goal, database),
+            state.listing.isObvious,
+          );
+        }
+        return _view;
+      default:
+        return null;
+    }
+  }
+
+  /// Opens the walk on the proof [state] shows, or closes it when it
+  /// shows none. A proof opens on its first step that is not given
+  /// (requirement 12): the givens are the figure, and the reader came
+  /// for what follows.
+  void _syncWalk(ProverState state) {
+    final view = _shownView(state);
+    if (view == null) {
+      _walked = null;
+      _walk.close();
+      return;
+    }
+    final before = _walked;
+    if (identical(view, before)) return;
+    final numbers = [for (final folded in view.steps) folded.step.number];
+    // The same goal after a longer run: stay on the step being read
+    // when the new proof still has it.
+    final kept = before != null && before.proof.goal == view.proof.goal
+        ? ref.read(proofWalkProvider)?.current
+        : null;
+    final first = view.steps
+        .where((folded) => !folded.step.isGiven)
+        .firstOrNull
+        ?.step
+        .number;
+    _walked = view;
+    _rowKeys.clear();
+    _smallToggled.clear();
+    _walk.open(
+      numbers,
+      current: kept != null && numbers.contains(kept) ? kept : first,
+    );
+  }
+
+  /// The steps step [number] of [view] rests on, as the reader sees
+  /// them: a visible step's citations go through what is folded, a
+  /// folded step's are its own premises.
+  List<int> _citesOf(FoldedProof view, int number) {
+    for (final folded in view.steps) {
+      if (folded.step.number == number) return folded.cites;
+    }
+    return view.proof.steps[number - 1].premiseSteps;
+  }
+
+  /// The walk moved: draw the step now being read, with the steps it
+  /// cites faint behind it (requirement 13), and bring its row into
+  /// view.
+  void _onWalk(ProofWalk? previous, ProofWalk? next) {
+    if (next == null) {
+      // A row of the list may have been lit since; that is not ours.
+      if (previous != null && _litGoal == null) _highlight.clear();
+      return;
+    }
+    final view = _walked;
+    final number = next.current;
+    if (view == null || number == null) {
       _highlight.clear();
       return;
     }
-    setState(() => _readingStep = step.number);
-    _highlight.show(ProofReading(statement: _spellingOf(step.fact)));
+    final steps = view.proof.steps;
+    _highlight.show(
+      ProofReading(
+        statement: _spellingOf(steps[number - 1].fact),
+        cited: [
+          for (final cited in _citesOf(view, number))
+            _spellingOf(steps[cited - 1].fact),
+        ],
+      ),
+    );
+    // Not when the proof opens: it opens at its top, where an answer's
+    // verdict is, and the reader moves from there.
+    if (previous == null || previous.current == number) return;
+    _showRow(number);
   }
+
+  /// Opens the proof of [goal], a row of the list [state] shows.
+  void _openProof(Fact goal, ProverState state) {
+    setState(() {
+      _goal = goal;
+      _litGoal = null;
+    });
+    _highlight.clear();
+    _syncWalk(state);
+  }
+
+  /// Whether the folded steps under [folded] are shown. They start
+  /// folded, except under an arithmetic step whose chase cites one of
+  /// them: the chase names the step by number, and a number with no row
+  /// is a citation the reader cannot follow (requirement 14).
+  bool _smallOpen(FoldedStep folded) {
+    final citedByChase =
+        folded.step.chase != null &&
+        folded.small.any(
+          (small) => folded.step.premiseSteps.contains(small.number),
+        );
+    return citedByChase != _smallToggled.contains(folded.step.number);
+  }
+
+  /// Reads step [number], opening the small steps it is folded under
+  /// when it is one of those: where a tapped citation lands.
+  void _goTo(int number) {
+    final view = _walked;
+    if (view == null) return;
+    for (final folded in view.steps) {
+      if (folded.small.any((small) => small.number == number) &&
+          !_smallOpen(folded)) {
+        final owner = folded.step.number;
+        setState(() {
+          if (!_smallToggled.remove(owner)) _smallToggled.add(owner);
+        });
+      }
+    }
+    _walk.read(number);
+  }
+
+  /// Reads [step], drawing it on the figure, or stops reading when it
+  /// is the step already being read: a drawing the user cannot turn off
+  /// is one they have to close the panel to escape.
+  void _readStep(ProofStep step) =>
+      _walk.read(_readingStep == step.number ? null : step.number);
 
   /// Emphasizes [goal]'s points on the figure, or clears the emphasis
   /// when the goal already lit is tapped again — the same toggle as
@@ -530,9 +755,10 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
   /// Back to the goal list, or to a different goal: either way no step
   /// is being read any more, and no goal is lit.
   void _stopReading() {
-    _readingStep = null;
     _litGoal = null;
     _highlight.clear();
+    _walked = null;
+    _walk.close();
   }
 
   @override
@@ -542,6 +768,10 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
     final state = ref.watch(proverProvider);
     final selectedIds = ref.watch(selectionProvider);
     final theme = Theme.of(context);
+    _walkNow = ref.watch(proofWalkProvider);
+    ref.listen(proverProvider, (_, next) => _syncWalk(next));
+    ref.listen<ProofWalk?>(proofWalkProvider, _onWalk);
+    if (widget.strip) return _strip(theme);
     final questions = askableQuestions(
       ref.watch(constructionProvider).construction.objects,
       selectedIds: selectedIds,
@@ -721,12 +951,11 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
 
   /// Opens the builder on [template] (Phase 160). The bar is the
   /// editor's, over the canvas, because it is filled by tapping the
-  /// figure — and in a sheet this panel *covers* the figure, so the
-  /// sheet closes first. The editor reopens it when the question is
-  /// asked.
+  /// figure. On a phone it takes the sheet's place: the editor does not
+  /// build the sheet while a question is being built, and brings it
+  /// back when the question is asked.
   void _build(QuestionTemplate template) {
     ref.read(questionDraftProvider.notifier).open(template);
-    if (widget.scrollController != null) Navigator.of(context).pop();
   }
 
   Future<void> _prove() async {
@@ -769,13 +998,9 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
       case ProverAnswered():
         return _answer(theme, state);
       case ProverReady():
-        // A held goal outlives a re-run only if the new run reached it
-        // too; otherwise the list is the honest place to be.
-        final goal = _goal;
         _keepSpellingsOf(state.database);
-        if (goal != null && state.database.contains(goal)) {
-          return _proof(theme, Proof.of(goal, state.database));
-        }
+        final view = _shownView(state);
+        if (view != null) return _proof(theme, view);
         return _goals(theme, state, selectedIds);
     }
   }
@@ -788,11 +1013,13 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
   /// of a listed one.
   Widget _answer(ThemeData theme, ProverAnswered state) {
     final answer = state.answer;
-    final proof = answer.proof;
-    return ListView(
-      controller: widget.scrollController,
-      key: const PageStorageKey<String>('proof-answer'),
-      padding: const EdgeInsets.symmetric(vertical: 8),
+    final view = _shownView(state);
+    return _scrolled(
+      theme,
+      // Keyed by the answer and kept in no page storage: another
+      // question's answer opens at its top, where its verdict is.
+      key: ObjectKey(answer),
+      walked: view,
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
@@ -847,12 +1074,8 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
             onTap: () => ref.read(proverProvider.notifier).searchForPoint(),
           ),
         if (answer.auxiliary case final point?) _invented(theme, point),
-        if (proof != null)
-          ..._proofRows(
-            theme,
-            proof,
-            goalLabel: questionLabel(answer.question),
-          ),
+        if (view != null)
+          ..._proofRows(theme, view, goalLabel: questionLabel(answer.question)),
       ],
     );
   }
@@ -978,10 +1201,7 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
                   child: IconButton(
                     icon: const Icon(Icons.chevron_right, size: 18),
                     visualDensity: VisualDensity.compact,
-                    onPressed: () => setState(() {
-                      _goal = goal;
-                      _stopReading();
-                    }),
+                    onPressed: () => _openProof(goal, state),
                   ),
                 ),
                 onTap: () => _readGoal(goal),
@@ -1013,101 +1233,354 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
     onTap: () => ref.read(proverProvider.notifier).proveMore(),
   );
 
-  Widget _proof(ThemeData theme, Proof proof) => ListView(
-    controller: widget.scrollController,
-    key: const PageStorageKey<String>('proof-steps'),
-    padding: const EdgeInsets.symmetric(vertical: 8),
-    children: _proofRows(theme, proof),
+  Widget _proof(ThemeData theme, FoldedProof view) => _scrolled(
+    theme,
+    // Keyed by the proof and kept in no page storage: a proof opens at
+    // its top, not where the last one was left.
+    key: ObjectKey(view),
+    walked: view,
+    children: _proofRows(theme, view),
   );
+
+  /// [children] in the panel's one scrollable, with previous and next
+  /// pinned under it while a proof ([walked]) is among them.
+  ///
+  /// With a proof the rows are all built, not built lazily: next,
+  /// previous and a tapped citation scroll to a row, which a lazy list
+  /// has not made yet when it is far off. A proof is tens of rows.
+  Widget _scrolled(
+    ThemeData theme, {
+    required Key key,
+    required FoldedProof? walked,
+    required List<Widget> children,
+  }) {
+    if (walked == null) {
+      return ListView(
+        controller: widget.scrollController,
+        key: key,
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        children: children,
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              controller: widget.scrollController,
+              key: key,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              ),
+            ),
+          ),
+          // At the sheet's smallest there is no room for both, and the
+          // steps are what the reader came for; the keys still work.
+          if (constraints.maxHeight >= walkBarHeight * 2) ...[
+            const Divider(height: 1),
+            _walkBar(theme),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// The height of the bar holding previous and next.
+  static const double walkBarHeight = 44;
+
+  Widget _previousButton() => IconButton(
+    tooltip: 'Previous step  ( , )',
+    icon: const Icon(Icons.navigate_before),
+    onPressed: _walkNow?.previous == null ? null : _walk.previous,
+  );
+
+  Widget _nextButton() => IconButton(
+    tooltip: 'Next step  ( . )',
+    icon: const Icon(Icons.navigate_next),
+    onPressed: _walkNow?.next == null ? null : _walk.next,
+  );
+
+  /// The panel as a strip (see [ProofPanel.strip]): the step being
+  /// read in the two colours its marks have, its number and why it
+  /// holds, and the way back to the whole proof.
+  Widget _strip(ThemeData theme) {
+    final view = _walked;
+    final number = _readingStep;
+    final step = view == null || number == null
+        ? null
+        : view.proof.steps[number - 1];
+    final quiet = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Material(
+      color: theme.colorScheme.surfaceContainerLow,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        child: Row(
+          children: [
+            _previousButton(),
+            Expanded(
+              child: step == null
+                  ? Text('No step is being read', style: quiet)
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _sentence(theme, step.fact, read: true),
+                        Text(
+                          '[$number]  '
+                          '${stepReason(step, cites: _citesOf(view!, number!))}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: quiet,
+                        ),
+                      ],
+                    ),
+            ),
+            _nextButton(),
+            IconButton(
+              tooltip: 'Show the whole proof',
+              icon: const Icon(Icons.unfold_more),
+              onPressed: () => widget.onStrip?.call(false),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Previous and next, in place while the steps scroll (requirement
+  /// 12), with where the reader is between them.
+  Widget _walkBar(ThemeData theme) {
+    final walk = _walkNow;
+    final current = walk?.current;
+    final at = current == null ? -1 : walk!.steps.indexOf(current);
+    return SizedBox(
+      height: walkBarHeight,
+      child: Row(
+        children: [
+          _previousButton(),
+          Expanded(
+            child: Text(
+              current == null
+                  ? 'Tap a step to see it on the figure'
+                  : at < 0
+                  ? 'Small step [$current]'
+                  : 'Step ${at + 1} of ${walk!.steps.length}',
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          _nextButton(),
+          if (widget.onStrip case final onStrip?)
+            IconButton(
+              tooltip: 'Shrink to a strip',
+              icon: const Icon(Icons.unfold_less),
+              onPressed: () => onStrip(true),
+            ),
+        ],
+      ),
+    );
+  }
 
   /// The numbered steps as rows, so an asked question's proof and a
   /// listed goal's proof read identically — they are the same object.
+  ///
+  /// The rows are the folded view's (intent 014, requirements 14 and
+  /// 15): a step that only restates what a tool was told is under the
+  /// step that uses it, behind a "small steps" line, and the numbers
+  /// are the certificate's, so they have gaps.
   ///
   /// [goalLabel] is how an *asked* goal was phrased — the question's own
   /// spelling, or its sugar — so the goal row does not re-read the same
   /// statement in canonical order under the header that just read it.
   List<Widget> _proofRows(
     ThemeData theme,
-    Proof proof, {
+    FoldedProof view, {
     String? goalLabel,
-  }) => [
-    Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: rawSpellingTooltip(
-        message: describeFact(proof.goal),
-        child: Text(
-          goalLabel ?? readFact(proof.goal),
-          style: theme.textTheme.titleSmall,
-        ),
-      ),
-    ),
-    for (final step in proof.steps)
-      InkWell(
-        // Tapping a step points at what it is about. The row keeps the
-        // panel's plain look rather than becoming a ListTile: a proof
-        // is read as a numbered list, and rows that look tappable read
-        // as a menu.
-        onTap: () => _readStep(step),
-        child: Container(
-          color: _readingStep == step.number
-              ? theme.colorScheme.secondaryContainer
-              : null,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 28,
-                child: Text(
-                  '[${step.number}]',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    rawSpellingTooltip(
-                      message: describeFact(step.fact),
-                      child: _sentence(
-                        theme,
-                        step.fact,
-                        read: _readingStep == step.number,
-                      ),
-                    ),
-                    Text(
-                      stepReason(step),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    // An AR step's reason is a label for a sum, so the
-                    // sum is shown. Every other step's rule name *is*
-                    // its explanation and gets no second line — see
-                    // `AngleChase` and `LengthChase`.
-                    for (final line in chaseLines(step, proof))
-                      Padding(
-                        padding: const EdgeInsets.only(left: 12),
-                        child: Text(
-                          line,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
+  }) {
+    final proof = view.proof;
+    final current = _readingStep;
+    final cited = current == null || current > proof.steps.length
+        ? const <int>{}
+        : _citesOf(view, current).toSet();
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: rawSpellingTooltip(
+          message: describeFact(proof.goal),
+          child: Text(
+            goalLabel ?? readFact(proof.goal),
+            style: theme.textTheme.titleSmall,
           ),
         ),
       ),
-    if (conventionApplies([for (final step in proof.steps) step.fact]))
-      _conventionNote(theme),
-  ];
+      for (final folded in view.steps) ...[
+        _stepRow(theme, proof, folded.step, folded.cites, cited: cited),
+        if (folded.small.isNotEmpty) ...[
+          _smallLine(theme, folded),
+          if (_smallOpen(folded))
+            for (final small in folded.small)
+              _stepRow(
+                theme,
+                proof,
+                small,
+                small.premiseSteps,
+                cited: cited,
+                small: true,
+              ),
+        ],
+      ],
+      if (conventionApplies([for (final step in proof.steps) step.fact]))
+        _conventionNote(theme),
+    ];
+  }
+
+  /// One step: its number, its sentence, why it holds and what it
+  /// rests on. [small] rows are the folded ones, opened in place,
+  /// indented under the step that uses them.
+  Widget _stepRow(
+    ThemeData theme,
+    Proof proof,
+    ProofStep step,
+    List<int> cites, {
+    required Set<int> cited,
+    bool small = false,
+  }) {
+    final read = _readingStep == step.number;
+    final quiet = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return InkWell(
+      key: _rowKeys[step.number] ??= GlobalKey(debugLabel: 'step'),
+      // Tapping a step points at what it is about. The row keeps the
+      // panel's plain look rather than becoming a ListTile: a proof
+      // is read as a numbered list, and rows that look tappable read
+      // as a menu.
+      onTap: () => _readStep(step),
+      child: Container(
+        // The step being read, and fainter, the steps it rests on:
+        // the same two weights the figure draws them in.
+        color: read
+            ? theme.colorScheme.secondaryContainer
+            : cited.contains(step.number)
+            ? theme.colorScheme.surfaceContainerHighest
+            : null,
+        padding: EdgeInsets.fromLTRB(small ? 44 : 16, 4, 16, 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(width: 28, child: Text('[${step.number}]', style: quiet)),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  rawSpellingTooltip(
+                    message: describeFact(step.fact),
+                    child: _sentence(theme, step.fact, read: read),
+                  ),
+                  _reason(theme, step, cites, quiet),
+                  // An AR step's reason is a label for a sum, so the
+                  // sum is shown. Every other step's reason *is* its
+                  // explanation and gets no second line — see
+                  // `AngleChase` and `LengthChase`.
+                  for (final line in chaseLines(step, proof))
+                    Padding(
+                      padding: const EdgeInsets.only(left: 12),
+                      child: Text(
+                        line,
+                        style: quiet?.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Why [step] holds, in words whose tooltip is the rule's own name,
+  /// then each step it rests on as a number that goes there when
+  /// tapped (requirement 13).
+  Widget _reason(
+    ThemeData theme,
+    ProofStep step,
+    List<int> cites,
+    TextStyle? quiet,
+  ) {
+    if (step.isGiven) return Text('given', style: quiet);
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        rawSpellingTooltip(
+          message: step.rule!,
+          child: Text(
+            '${ruleReason(step.rule!)}${cites.isEmpty ? '' : ', from'}',
+            style: quiet,
+          ),
+        ),
+        for (final number in cites)
+          InkWell(
+            key: ValueKey('cite ${step.number} $number'),
+            borderRadius: BorderRadius.circular(4),
+            onTap: () => _goTo(number),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+              child: Text(
+                '[$number]',
+                style: quiet?.copyWith(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// The line under a step that has folded steps: how many, and a tap
+  /// opens them in place.
+  Widget _smallLine(ThemeData theme, FoldedStep folded) {
+    final open = _smallOpen(folded);
+    final count = folded.small.length;
+    final owner = folded.step.number;
+    return InkWell(
+      key: ValueKey('small $owner'),
+      onTap: () => setState(() {
+        if (!_smallToggled.remove(owner)) _smallToggled.add(owner);
+      }),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(40, 2, 16, 2),
+        child: Row(
+          children: [
+            Icon(
+              open ? Icons.expand_more : Icons.chevron_right,
+              size: 16,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              smallStepsLabel(count),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   /// [fact] as a sentence, in the spelling kept for it. While it is the
   /// one being [read], the names of its two sides carry the colours

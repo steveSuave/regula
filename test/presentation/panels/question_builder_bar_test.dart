@@ -23,6 +23,7 @@ import 'package:regula/presentation/panels/proof_panel.dart';
 import 'package:regula/presentation/panels/question_builder_bar.dart';
 
 import '../../editor_container.dart';
+import '../../settle_reading.dart';
 import '../../wide_window.dart';
 
 void main() {
@@ -156,7 +157,7 @@ void main() {
       expect(askButton(tester).onPressed, isNotNull);
 
       await tester.tap(find.text('Ask'));
-      await tester.pumpAndSettle();
+      await settleReading(tester, container);
 
       expect(find.byKey(QuestionBuilderBar.barKey), findsNothing);
       final state = container.read(proverProvider) as ProverAnswered;
@@ -308,7 +309,7 @@ void main() {
       expect(inBar(find.text('MN is parallel to PQ')), findsOneWidget);
 
       await tester.tap(find.text('Ask'));
-      await tester.pumpAndSettle();
+      await settleReading(tester, container);
 
       expect(find.byKey(QuestionBuilderBar.barKey), findsNothing);
       expect(find.byType(ProofPanel), findsOneWidget, reason: 'reopened');
@@ -396,7 +397,7 @@ void main() {
       expect(askButton(tester).onPressed, isNotNull);
 
       await tester.tap(find.text('Ask'));
-      await tester.pumpAndSettle();
+      await settleReading(tester, container);
       final state = container.read(proverProvider) as ProverAnswered;
       expect(state.answer.verdict, ProverVerdict.proved);
       expect(

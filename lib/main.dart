@@ -30,6 +30,7 @@ import 'application/providers/document_settings_provider.dart';
 import 'application/providers/experimental_prover_provider.dart';
 import 'application/providers/opens_empty_provider.dart';
 import 'application/providers/preferences_provider.dart';
+import 'application/providers/proof_walk_provider.dart';
 import 'application/providers/question_draft_provider.dart';
 import 'application/providers/selection_provider.dart';
 import 'application/providers/space_view_provider.dart';
@@ -127,6 +128,7 @@ import 'presentation/panels/geometry_menu.dart';
 import 'presentation/panels/intersection_report.dart';
 import 'presentation/panels/object_tree_panel.dart';
 import 'presentation/panels/proof_panel.dart';
+import 'presentation/panels/proof_sheet.dart';
 import 'presentation/panels/question_builder_bar.dart';
 import 'presentation/panels/toolbar.dart';
 import 'presentation/shortcuts/app_shortcuts.dart';
@@ -273,11 +275,6 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   /// and disappear with the selection, which made a tap on the canvas
   /// resize the canvas.
   bool _showInspector = false;
-
-  /// Whether the phone's proof sheet is up. The prover being on is the
-  /// panel being open (intent 007), and on a phone the panel is a modal
-  /// route, so this is what keeps a second sheet from stacking on it.
-  bool _proofSheetOpen = false;
 
   /// Whether [_openArrivingLinks] is at work.
   bool _openingLinks = false;
@@ -1224,6 +1221,11 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         setState(() => _showTraceOverlay = !_showTraceOverlay);
       case AppAction.dumpTraceDiagnostics:
         _dumpTraceDiagnostics();
+      case AppAction.nextProofStep:
+        // Nothing with no proof open: the walk is null then.
+        ref.read(proofWalkProvider.notifier).next();
+      case AppAction.previousProofStep:
+        ref.read(proofWalkProvider.notifier).previous();
       case AppAction.nudgeLeft:
         _nudgeView(const Offset(-_nudgeStep, 0));
       case AppAction.nudgeRight:
@@ -1507,18 +1509,6 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   /// touch targets. Canvas pixels matter most where the screen is
   /// smallest; the row's content is identical at every height.
   static const double _phoneBarHeight = 48;
-
-  /// The proof sheet's three sizes, as fractions of the screen.
-  ///
-  /// Initial keeps the docked-panel intent — the figure stays visible
-  /// and the proof is read alongside it. The minimum is a tuck rather
-  /// than a dismissal: enough sheet left to grab and to read the header,
-  /// so a reader can glance at the figure without losing the proof. The
-  /// maximum stops short of the full screen so the scrim is still
-  /// visible and tappable, which is how the sheet is closed.
-  static const double _proofSheetInitial = 0.5;
-  static const double _proofSheetMin = 0.25;
-  static const double _proofSheetMax = 0.95;
 
   /// The app bar's one row — tree toggle, title, then the full action
   /// cluster through undo/redo. The same chrome shows at every window
@@ -1871,58 +1861,6 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     );
   }
 
-  /// The proof panel where there is no room to dock it. A sheet rather
-  /// than a third drawer: the drawers are the object tree and the
-  /// inspector, and the panel is read alongside the figure, not instead
-  /// of it — so it opens at half the height and leaves the canvas
-  /// visible.
-  ///
-  /// Half is the *initial* size and not the ceiling (Phase 154). The
-  /// original bare [FractionallySizedBox] was right about the first
-  /// impression and wrong about the maximum: a proof of any length was
-  /// unreadable in half a phone, and there was no gesture that said
-  /// "now I want the proof, not the figure".
-  ///
-  /// The two gestures divide cleanly, which is why the drag handle
-  /// stays: dragging the *content* resizes the sheet between
-  /// [_proofSheetMin] and [_proofSheetMax], and the handle or the scrim
-  /// dismisses it. `shouldCloseOnMinExtent: false` is what keeps those
-  /// separate — dragging the list all the way down tucks the sheet away
-  /// rather than closing a proof the reader was in the middle of.
-  ///
-  /// The prover is on exactly while its panel is open (intent 007), so
-  /// dismissing the sheet turns it off — except when the sheet closed
-  /// itself to let a question be built on the figure, which reopens it
-  /// once the question is asked or the builder is closed.
-  void _openProofSheet() {
-    if (_proofSheetOpen) return;
-    _proofSheetOpen = true;
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      // Both required for a sheet taller than half: without it the route
-      // constrains itself to half the screen and the maximum is
-      // unreachable however the child is built.
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: _proofSheetInitial,
-        minChildSize: _proofSheetMin,
-        maxChildSize: _proofSheetMax,
-        shouldCloseOnMinExtent: false,
-        builder: (context, controller) =>
-            ProofPanel(scrollController: controller),
-      ),
-    ).then((_) {
-      _proofSheetOpen = false;
-      if (!mounted) return;
-      if (ref.read(questionDraftProvider) == null) {
-        ref.read(experimentalProverProvider.notifier).set(false);
-      }
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final undoRedo = ref.watch(commandStackProvider);
@@ -1959,23 +1897,12 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       toolProvider.select((state) => state.tool?.hasPartialInput ?? false),
     );
     // Every prover surface hangs off this one flag (intents 003, 007):
-    // on is the panel open. Docked, that is just the build below; on a
-    // phone the sheet is a route, opened here when the flag goes on and
-    // again when a question the sheet stepped aside for is done with.
-    // The flag's own notifier tears the prover down when it goes off,
-    // before it closes the draft, so the second listener sees it off.
+    // on is the panel open. Docked, that is the build below; where
+    // there is no room to dock it, a sheet over the bottom of the
+    // canvas, which is not a route (intent 014) and so is also just
+    // the build below. It is absent while a question is being built,
+    // whose bar takes its place, and so comes back by itself.
     final proverOn = ref.watch(experimentalProverProvider);
-    ref.listen(experimentalProverProvider, (_, on) {
-      if (on && compactPanels) _openProofSheet();
-    });
-    ref.listen(questionDraftProvider, (previous, next) {
-      if (previous != null &&
-          next == null &&
-          compactPanels &&
-          ref.read(experimentalProverProvider)) {
-        _openProofSheet();
-      }
-    });
     // On a phone the style panel covers the figure, so while a slider is
     // dragged there the scrim and the panel's surface clear (intent 008).
     final styling =
@@ -2084,6 +2011,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                           // canvas's bottom on every layout: it is
                           // filled by tapping the figure, which a
                           // phone's proof sheet would cover.
+                          if (proverOn && compactPanels && !buildingQuestion)
+                            const Positioned.fill(child: ProofSheet()),
                           if (proverOn && buildingQuestion)
                             Positioned(
                               left: 0,

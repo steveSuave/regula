@@ -144,7 +144,27 @@ The spec's acceptance, item by item: counts (steps 10, 11), angles (step 2, and 
 - **The panel tests' `expandGroup` folds the top section away first**, so a row a test looks for is on screen once; and it does nothing to a group that is already open (a short list). A leftover sanity check in the tooltip test (the hovered row is not the rig's goal) was dropped: longest-first puts the goal first, and the test never used the distinction.
 - **`ProverReady.objects` is empty for a state made by hand**, and its listing then calls nothing obvious but the trivial.
 
-**Next: stage 3, step 14** (`rule_reasons.dart`).
+**Stage 3 is complete** (steps 14 to 18, 2026-12-31), and with it the intent.
+
+- Step 14: `rule_reasons.dart`, a phrase for each of the 28 deductive rules and the two arithmetic ones, with a test that walks the rule lists so a new rule cannot arrive without words. The rule's name stays as the tooltip.
+- Steps 15 and 16: the panel shows a `FoldedProof`: numbers with gaps, "n small steps" opening in place (open from the start under a chase line that cites a folded step), citations as chips that go to the cited step. `proofWalkProvider` holds the walk; next and previous are buttons under the proof and the keys `.` and `,`. The step being read is tinted and drawn; the steps it cites are tinted fainter and drawn faint.
+- Step 17: `proof_sheet.dart`. On a phone the proof is a `DraggableScrollableSheet` in the canvas stack, not a route: no scrim, the figure takes a drag above it, a handle a mouse can drag, a close button, and system back closes the prover. A proof being walked shrinks to a strip (the sentence, its reason, previous and next) and comes back on the same step.
+- DECISIONS §"A proof is walked, and its reasons are sentences", and the sheet's paragraphs beside intent 007's.
+- Step 18: `flutter analyze` clean; VM suite 5456 passed; browser suite 52 passed. Looked at in headless Chrome: `provoleas2.json` at 1280 px with a mouse in both themes, a nine-step proof walked to its end with `.` and back with `,`, cited rows tinted and cited marks faint, a folded step shown as "1 small step"; at 400×800 with touch, the sheet over the bottom of the canvas with no scrim, the strip, a swipe from a point and a tap on a point of the step both leaving the strip alone, and the proof coming back on its step; at 500×700 with a mouse, the handle resizing the sheet and a free point dragged under an open proof, the marks following.
+
+**Departures and gotchas, stage 3**
+
+- **The walk is a provider, not panel state**, so the editor's shortcut layer can move it. The panel opens and closes it; the sheet only reads whether one exists.
+- **The keys do not auto-repeat.** A test pins that only viewport bindings repeat, and a held key running through a proof is not reading it.
+- **A proof opens at its top and does not scroll to its first derived step**, though that step is the one read: an answer's verdict and its "Add it" button are at the top. The view scrolls only when the walk moves, and when the proof comes back from the strip.
+- **A proof's steps are a `SingleChildScrollView` over a `Column`**, not a lazy list: `Scrollable.ensureVisible` needs the row built. Proofs are tens of rows.
+- **The scroll views are keyed by what they show** (`ObjectKey`), not by a `PageStorageKey`: a reopened proof restored the offset of the last one.
+- **The canvas pulses for as long as a proof is open**, since a proof now always has a step being read. `pumpAndSettle` therefore never settles with a proof open; tests use `settleReading` (`test/settle_reading.dart`). Whether the continuous repaint is acceptable on a slow phone has not been measured.
+- **An answered proof folds by the run behind it** (`run?.listing`); an answer with no run folds nothing.
+- **Tests restated, each for the sheet no longer being a route:** in `prover_flag_test.dart`, the phone group (a tap on the figure leaves the sheet where the barrier used to dismiss it; the close button; system back; the builder bar taking the sheet's place without a pop); in `proof_panel_test.dart`, the sheet tests of intents 003, 006 and 007 (finders on `ProofSheet` and its handle where they were on the modal sheet); in `question_builder_bar_test.dart`, `settleReading` after 'Ask'. `main.dart` lost `_proofSheetOpen`, `_openProofSheet` and their two listeners.
+- **A window resized across the 600 px breakpoint drops an open proof back to the list**: the docked panel and the sheet's panel are two widgets with their own state. Turning a phone does not cross it (the test is on the shorter side). Seen through the look's own driver, which drops its emulated size between runs and for a while looked like a defect in the strip. Left as it is.
+- **Never `await prove()` inside `testWidgets`**: it hangs in fake async. Tap 'Prove' and settle.
+- **Not looked at:** a real finger on a real phone, a tilted camera, and the sheet with the soft keyboard up.
 
 **Gotchas**
 
@@ -152,5 +172,4 @@ The spec's acceptance, item by item: counts (steps 10, 11), angles (step 2, and 
 - **`orbitArguments` starts at the points as given**, which is what lets `AngleReading.choose` keep a fact's own spelling when it already reads true. A change to that order would change sentences.
 - **Sentences of a fact can differ from `readPredicate(fact.statement)`** now, for `eqangle` with positions. Tests that compare the two use points at `Vec2.zero`, where no spelling can be preferred.
 - **The square of a perpendicular mark** opens towards the farther end of each segment from the crossing, and towards the first-named end on a tie.
-- **On a phone the marks are behind the sheet's scrim** until stage 3 removes the modal route.
 - Running `flutter test` while editing `lib/` reads the edited tree: the baseline's VM run overlapped the first edits to `fact_naming.dart`. It passed, and the count is the baseline's.

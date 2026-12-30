@@ -149,7 +149,7 @@ final class ProverNotifierProvider
   }
 }
 
-String _$proverNotifierHash() => r'f960cbcbf37f9fd928130c9a0b493284baba8dcf';
+String _$proverNotifierHash() => r'eb23e41482436156ba778a62df265d4e54489ee4';
 
 /// Runs the DD prover over the live construction, and holds what it
 /// derived (DECISIONS §M-P4).
