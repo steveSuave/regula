@@ -1,0 +1,21 @@
+test/domain/tools/drag_far_from_origin_test.dart
+  s_71949b6a4c178e::t_b8e986e6324fd0 1-107
+test/fixtures/tangency-trade.rgl
+  s_71949b6a4c178e::t_746161880f2437 1-322
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dc1eef4072c32dd8877b10a2ab03af880399d524",
+  "prompts": {},
+  "sessions": {
+    "s_71949b6a4c178e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_71949b6a4c178e",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
