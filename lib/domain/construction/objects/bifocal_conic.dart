@@ -106,7 +106,7 @@ class BifocalConic extends GeoCircle {
     }
     final k = bifocalConicOf(a, b, through, difference: difference);
     _conic = k.isZero ? null : k;
-    _circle = _conic?.toCircleEq();
+    _circle = worldCircle(_conic);
     _drawable = _conic != null && ConicShape.of(_conic!).isDrawable;
   }
 }

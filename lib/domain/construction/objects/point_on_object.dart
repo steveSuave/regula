@@ -1,3 +1,5 @@
+import '../../math/circle_eq.dart';
+import '../../math/line_eq.dart';
 import '../../math/vec2.dart';
 import '../../math/vec3.dart';
 import '../../projective/absolute.dart';
@@ -112,8 +114,8 @@ class PointOnObject extends GeoPoint {
       // A tap on a general conic glues to the point it selected, which
       // is the nearest point of the ink — the same search the hit tester
       // runs, not the arc of the join `parameterOf` would answer.
-      GeoCircle(:final conic?) =>
-        ConicShape.of(conic).parameterNear(position) ??
+      GeoCircle(:final worldConic?) =>
+        ConicShape.of(worldConic).parameterNear(position) ??
             (throw ArgumentError(
               'Cannot project onto a conic with no real curve',
             )),
@@ -207,7 +209,7 @@ class PointOnObject extends GeoPoint {
     // `w` is exactly one (the lift of a chart evaluation) — read the chart
     // coordinates back directly; `toVec2` would impose a relative
     // at-infinity cutoff V1 never had.
-    final p => Vec2(p.x.re, p.y.re),
+    final p => kernelOrigin.toWorld(Vec2(p.x.re, p.y.re)),
   };
 
   @override
@@ -229,26 +231,41 @@ class PointOnObject extends GeoPoint {
       }
       return;
     }
+    // The point is evaluated beside its host, in the kernel's own
+    // coordinates (intent 025): on the kernel's line or circle, and not on
+    // the world's projection of it with the origin taken off again, which
+    // would leave it as far from its host as the world's digits allow.
+    final o = kernelOrigin;
     final chartPoint = switch (curve) {
-      GeoLine(:final line) && final GeoLine host => line?.pointAt(
-        host.clampParameter(parameter),
-      ),
+      final GeoLine host => switch (kernelLine) {
+        null => null,
+        (final form, final shift) => form.pointAt(
+          host.clampParameter(parameter) - shift,
+        ),
+      },
       // A section of a cone or a cylinder is swept by the base circle's
       // angle (intent 015): its conic is more than what is drawn.
       GeoCircle(:final ownParameter?) =>
         ownParameter.isEmpty
             ? null
             : _chartOf(
-                ownParameter.pointAt(Complex(ownParameter.clamp(parameter))),
+                o.projPointToKernel(
+                  ownParameter.pointAt(Complex(ownParameter.clamp(parameter))),
+                ),
               ),
       // A circle keeps its polar angle: the parameter a document stores
       // means what it has always meant (see [parameter]).
-      GeoCircle(:final circle?) && final GeoCircle host => circle.pointAt(
+      GeoCircle(circle: _?) && final GeoCircle host => kernelCircle?.pointAt(
         host.clampAngle(parameter),
       ),
       // Any other conic — a five-point conic, a Cayley-Klein circle —
       // is swept by the pencil angle instead (Phase 132).
-      GeoCircle(:final conic?) => ConicShape.of(conic).chartPointAt(parameter),
+      // The angle is one of the world's frame (`GeoCircle.worldConic`).
+      GeoCircle(:final worldConic?) => switch (ConicShape.of(worldConic)
+          .chartPointAt(parameter)) {
+        null => null,
+        final at => o.toKernel(at),
+      },
       GeoCircle() => null,
       GeoPoint() ||
       GeoAngle() ||
@@ -263,6 +280,43 @@ class PointOnObject extends GeoPoint {
       null => null,
       final p => ProjPoint.lift(p),
     };
+  }
+
+  /// The host line as the kernel writes it, and what to take off a stored
+  /// parameter to read it on that line; null when the host is not a line
+  /// or has none now.
+  ///
+  /// The parameter is an arc length from the foot of the world's origin
+  /// (see [parameter]). The kernel's line has the same direction and its
+  /// foot is the kernel origin's, so the two parameters differ by the
+  /// origin's reach along the line. `Construction` and `Locus` continue
+  /// the point through complex parameters on this same form, so that a
+  /// real step and a detour's step agree bit for bit.
+  (LineEq, double)? get kernelLine {
+    final host = curve;
+    if (host is! GeoLine) return null;
+    final world = host.line;
+    if (world == null) return null;
+    final o = kernelOrigin;
+    // At the world's origin the kernel's line is the world's.
+    if (o.isZero) return (world, 0);
+    final form = host.projLine?.toOrientedLineEq();
+    if (form == null) return null;
+    return (form, form.direction.dot(Vec2(o.x, o.y)));
+  }
+
+  /// The host circle as the kernel writes it: the same radius and the
+  /// same angles as the world's, about the kernel's centre. Null when the
+  /// host is not a circle now.
+  CircleEq? get kernelCircle {
+    final host = curve;
+    if (host is! GeoCircle) return null;
+    final world = host.circle;
+    if (world == null || kernelOrigin.isZero) return world;
+    // The centre is read off the kernel's own value; the radius is the
+    // world's, which a circle of a typed radius holds exactly.
+    final centre = host.conic?.toCircleEq()?.center;
+    return centre == null ? null : CircleEq(centre, world.radius);
   }
 
   static Vec2? _chartOf(ProjPoint p) =>

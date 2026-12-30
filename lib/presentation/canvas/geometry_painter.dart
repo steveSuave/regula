@@ -1150,7 +1150,7 @@ class GeometryPainter extends CustomPainter {
           // radius — an ellipse, parabola, hyperbola or line pair.
           // Circles keep the arm below untouched, so their goldens do
           // not move.
-          _drawConic(canvas, size, object.conic!, paint, dashPeriod);
+          _drawConic(canvas, size, object.worldConic!, paint, dashPeriod);
           break;
         }
         final center = _flat.worldToScreen(circle.center);

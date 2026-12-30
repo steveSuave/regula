@@ -62,6 +62,6 @@ class ThreePointCircle extends GeoCircle {
         ? circumcircleOf(p1, p2, p3)
         : ckCircumcircleOf(absolute, p1, p2, p3);
     _conic = k.isZero ? null : k;
-    _circle = _conic?.toCircleEq();
+    _circle = worldCircle(_conic);
   }
 }

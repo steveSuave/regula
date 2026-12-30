@@ -383,9 +383,12 @@ class Locus extends GeoLocus {
         maxY = math.max(maxY, p.y);
       }
       if (minX.isFinite && maxX.isFinite && minY.isFinite && maxY.isFinite) {
+        // The scan is in the world and the roots it balances are the
+        // kernel's, so the centre is written beside the kernel's origin.
+        final o = traced.kernelOrigin;
         walker.balance = (
-          cx: (minX + maxX) / 2,
-          cy: (minY + maxY) / 2,
+          cx: (minX + maxX) / 2 - o.x,
+          cy: (minY + maxY) / 2 - o.y,
           scale: math.max(Vec2(maxX - minX, maxY - minY).norm / 2, 1e-9),
         );
       }
@@ -656,13 +659,23 @@ class _SweepDomain {
               ? [for (var i = 0; i < n; i++) i / n]
               : [for (var i = 0; i < n; i++) i / (n - 1)],
           cell: cyclic ? 1 / n : 1 / (n - 1),
-          evalReal: (x) => ownParameter.pointAt(Complex(start + sweep * x)),
-          evalComplex: (x) =>
-              ownParameter.pointAt(Complex(start) + x.scale(sweep)),
+          // A section's own parameter answers in its sheet's coordinates;
+          // the driver is written in the kernel's.
+          evalReal: (x) => driver.kernelOrigin.projPointToKernel(
+            ownParameter.pointAt(Complex(start + sweep * x)),
+          ),
+          evalComplex: (x) => driver.kernelOrigin.projPointToKernel(
+            ownParameter.pointAt(Complex(start) + x.scale(sweep)),
+          ),
           isCore: (_) => true,
         );
-      case GeoCircle(:final circle?, :final angularExtent) &&
-          final GeoCircle host:
+      case GeoCircle(circle: _?, :final angularExtent) && final GeoCircle host:
+        // The kernel's form of the host, the one the driver's own
+        // recompute evaluates on (intent 025).
+        final circle = driver.kernelCircle;
+        if (circle == null) {
+          return null;
+        }
         final c = circle.center;
         final r = circle.radius;
         // A bounded host (Arc, Sector) sweeps only its drawn extent,
@@ -723,9 +736,13 @@ class _SweepDomain {
       // exists today — `Arc` and `Sector` null their extent whenever
       // their carrier stops projecting to a `CircleEq` — and the pattern
       // says so rather than trusting that it stays true.
-      case GeoCircle(:final conic?, angularExtent: null)
+      case GeoCircle(worldConic: final conic?, angularExtent: null)
           when ConicShape.of(conic).isParameterized:
+        // The world's shape (`GeoCircle.worldConic`): the focus window
+        // below is read in it, and the driver's points come back to the
+        // kernel's coordinates.
         final shape = ConicShape.of(conic);
+        final o = driver.kernelOrigin;
         final cuts = shape.infinityParameters;
         // Arc `j` runs from one crossing to the next, the last wrapping
         // through `φ ≡ φ + π`. With no crossings there is one arc, and it
@@ -784,14 +801,17 @@ class _SweepDomain {
           // `PointOnObject.recompute` reads it — wrapped onto the period
           // the sweep covers and inverted through the same arc shares.
           seedX: _seedOnArcs(driver.parameter, from, span, arcs),
-          evalReal: (x) => shape.chartLiftAt(Complex(phiOf(x))),
+          evalReal: (x) =>
+              o.projPointToKernel(shape.chartLiftAt(Complex(phiOf(x)))),
           evalComplex: (x) {
             final j = arcAt(x.re);
-            return shape.chartLiftAt(
-              Complex(from[j]) +
-                  (x.scale(arcs.toDouble()) - Complex(j.toDouble())).scale(
-                    span[j],
-                  ),
+            return o.projPointToKernel(
+              shape.chartLiftAt(
+                Complex(from[j]) +
+                    (x.scale(arcs.toDouble()) - Complex(j.toDouble())).scale(
+                      span[j],
+                    ),
+              ),
             );
           },
           isCore: focus == null
@@ -807,16 +827,22 @@ class _SweepDomain {
       // [GeoCircle] the moment its `circle` became a null-check pattern.
       case GeoCircle():
         return null;
-      case GeoLine(:final line, :final parameterExtent) && final GeoLine host:
-        if (line == null) {
+      case GeoLine(:final parameterExtent) && final GeoLine host:
+        // The kernel's form of the host, and what a parameter of the
+        // world's loses on it: every `t` below is the world's, as the
+        // driver stores it (intent 025).
+        final onLine = driver.kernelLine;
+        if (onLine == null) {
           return null;
         }
+        final (line, shift) = onLine;
+        final back = Complex(shift);
         final anchor = line.pointOnLine;
         final d = line.direction;
-        ProjPoint atT(double t) => ProjPoint.lift(line.pointAt(t));
+        ProjPoint atT(double t) => ProjPoint.lift(line.pointAt(t - shift));
         ProjPoint atComplexT(Complex t) => ProjPoint(
-          Complex(anchor.x) + t.scale(d.x),
-          Complex(anchor.y) + t.scale(d.y),
+          Complex(anchor.x) + (t - back).scale(d.x),
+          Complex(anchor.y) + (t - back).scale(d.y),
           Complex.one,
         );
         final (min, max) = parameterExtent ?? (null, null);

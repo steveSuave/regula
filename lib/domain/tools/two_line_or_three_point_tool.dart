@@ -2,7 +2,6 @@ import '../commands/add_object_command.dart';
 import '../commands/command.dart';
 import '../commands/macro_command.dart';
 import '../construction/geo_object.dart';
-import '../construction/objects/free_point.dart';
 import '../math/vec2.dart';
 import 'tool.dart';
 
@@ -104,14 +103,7 @@ abstract class TwoLineOrThreePointTool implements ToolInputPreview {
         // `ToolInput.placed`.
         return const ToolIgnored();
       case null:
-        _points.add((
-          point: FreePoint(
-            id: newId(),
-            position: input.position,
-            plane: input.plane,
-          ),
-          isNew: true,
-        ));
+        _points.add((point: input.freePoint(id: newId()), isNew: true));
       default:
         return const ToolIgnored();
     }

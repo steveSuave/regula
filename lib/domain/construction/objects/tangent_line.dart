@@ -86,7 +86,7 @@ class TangentLine extends GeoLine {
       // root of a discriminant that is zero up to rounding, which moves the
       // touch by ~1e-8, half the time into the complex plane.
       _carrier = _oriented(polar, a, p);
-      _line = _carrier?.toOrientedLineEq();
+      _line = worldLine(_carrier);
       return;
     }
     final touches = intersectLineConic(polar, a);
@@ -98,7 +98,7 @@ class TangentLine extends GeoLine {
     final touch = _v1Ordered(touches, a, p)[branch];
     final tangent = a.polarLine(touch);
     _carrier = tangent.isZero ? null : _oriented(tangent, a, touch);
-    _line = _carrier?.toOrientedLineEq();
+    _line = worldLine(_carrier);
   }
 
   /// [tangent] with its representative sign carrying the V1 orientation

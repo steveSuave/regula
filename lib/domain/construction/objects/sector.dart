@@ -165,7 +165,7 @@ class Sector extends GeoCircle {
       _sweep = null;
       return;
     }
-    final circle = _circle = _conic?.toCircleEq();
+    final circle = _circle = worldCircle(_conic);
     if (circle == null) {
       _startAngle = null;
       _sweep = null;

@@ -58,7 +58,7 @@ class PolarLine extends GeoLine {
     }
     final polar = a.polarLine(p);
     _carrier = polar.isZero ? null : _oriented(polar, a, p);
-    _line = _carrier?.toOrientedLineEq();
+    _line = worldLine(_carrier);
   }
 
   /// [polar] with its representative sign carrying the V1 orientation

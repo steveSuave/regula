@@ -33,7 +33,7 @@ abstract class TriangleCenterPoint extends GeoPoint {
   ProjPoint? get projPoint => _center;
 
   @override
-  Vec2? get position => _center?.toVec2();
+  Vec2? get position => worldPoint(_center);
 
   @override
   List<GeoObject> get parents => [vertex1, vertex2, vertex3];

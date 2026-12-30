@@ -72,7 +72,9 @@ class SphereSectionCircle extends GeoCircle {
         !cut.centre.y.isFinite) {
       return;
     }
-    _conic = ball.sectionIn(frame);
+    // The section is found in the sheet's coordinates, and the kernel
+    // writes it beside its origin.
+    _conic = kernelOrigin.conicToKernel(ball.sectionIn(frame));
     if (cut.radiusSquared > 0) {
       _circle = CircleEq(cut.centre, math.sqrt(cut.radiusSquared));
     }

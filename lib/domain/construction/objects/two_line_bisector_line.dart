@@ -65,7 +65,7 @@ class TwoLineBisectorLine extends GeoLine {
     final p1 = line1.projLine;
     final p2 = line2.projLine;
     if (l1 != null && l2 != null && p1 != null && p2 != null) {
-      final v = p1.meet(p2).toVec2();
+      final v = line1.worldPoint(p1.meet(p2));
       if (v != null) {
         final s1 = (tap1 - v).dot(l1.direction) < 0 ? -1 : 1;
         final s2 = (tap2 - v).dot(l2.direction) < 0 ? -1 : 1;
@@ -108,7 +108,7 @@ class TwoLineBisectorLine extends GeoLine {
     }
     final carrier = twoLineBisectorOf(l1, l2, branch, absolute);
     _carrier = carrier.isZero ? null : _oriented(carrier, l1, l2, absolute);
-    _line = _carrier?.toOrientedLineEq();
+    _line = worldLine(_carrier);
   }
 
   /// [carrier] with its representative sign carrying the V1 orientation

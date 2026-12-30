@@ -53,6 +53,7 @@ import '../math/vec2.dart';
 import 'complex.dart';
 import 'conic_matrix.dart';
 import 'cubic.dart';
+import 'kernel_origin.dart';
 import 'proj_line.dart';
 import 'proj_point.dart';
 import 'tolerances.dart';
@@ -80,10 +81,21 @@ import 'tolerances.dart';
 ///   J = [1 : −i : 0] then I = [1 : i : 0]. Ties fall back to lexicographic
 ///   comparison of the normalized coordinates, then to solver order (which
 ///   keeps a doubled point's copies adjacent).
+///
+/// **The order of the non-real points is the world's** (intent 025). The
+/// measure that sorts them is not kept by a translation: `Im(x̄y)` takes up
+/// the other two when the frame moves, so the same two conics written
+/// beside another origin could name a conjugate pair the other way round.
+/// A stored branch is an index into this list, and which conjugate a point
+/// is on decides which real crossing it comes out at. So when the conics
+/// are written relative to an [origin], the non-real points are sorted as
+/// they would be from the world's. The real ones need nothing: their order
+/// is of differences.
 List<ProjPoint> intersectConicConic(
   ConicMatrix a0,
   ConicMatrix b0, [
   double eps = projectiveEpsilon,
+  KernelOrigin origin = KernelOrigin.zero,
 ]) {
   if (a0.isZero || b0.isZero) return const [];
   if (a0.closeTo(b0, coincidentConicEpsilon)) return const [];
@@ -97,6 +109,7 @@ List<ProjPoint> intersectConicConic(
       a0,
       b0,
       eps,
+      origin: origin,
       centerA: _circleCenter(a0, eps),
       centerB: _circleCenter(b0, eps),
     );
@@ -172,6 +185,7 @@ List<ProjPoint> intersectConicConic(
     a0,
     b0,
     eps,
+    origin: origin,
   );
 }
 
@@ -527,6 +541,7 @@ List<ProjPoint> _canonicalOrder(
   ConicMatrix a,
   ConicMatrix b,
   double eps, {
+  KernelOrigin origin = KernelOrigin.zero,
   Vec2? centerA,
   Vec2? centerB,
 }) {
@@ -537,7 +552,7 @@ List<ProjPoint> _canonicalOrder(
     final d = cb - ca;
     if (d.norm > 1e-12 * (1 + ca.norm + cb.norm)) direction = d;
   }
-  final keys = [for (final p in pts) _OrderKey(p, direction, eps)];
+  final keys = [for (final p in pts) _OrderKey(p, direction, eps, origin)];
   final order = List<int>.generate(pts.length, (i) => i);
   order.sort((i, j) {
     final c = keys[i].compareTo(keys[j]);
@@ -547,7 +562,12 @@ List<ProjPoint> _canonicalOrder(
 }
 
 class _OrderKey {
-  factory _OrderKey(ProjPoint p, Vec2? direction, double eps) {
+  factory _OrderKey(
+    ProjPoint p,
+    Vec2? direction,
+    double eps,
+    KernelOrigin origin,
+  ) {
     final v = p.toVec2(eps);
     if (v != null) {
       // Real finite: V1 circle∩circle order — left of the directed center
@@ -563,13 +583,16 @@ class _OrderKey {
     // and flips sign under conjugation, so conjugate mates order
     // negative-first by geometry, never by representation noise. (Hermitian
     // is fine here — this is classification, not kernel math.)
-    final f1 = (p.x.conj * p.y).im;
-    final f2 = (p.x.conj * p.w).im;
-    final f3 = (p.y.conj * p.w).im;
+    //
+    // Read on the point as the world writes it (see [intersectConicConic]).
+    final q = origin.projPointToWorld(p);
+    final f1 = (q.x.conj * q.y).im;
+    final f2 = (q.x.conj * q.w).im;
+    final f3 = (q.y.conj * q.w).im;
     var f = f1;
     if (f2.abs() > f.abs()) f = f2;
     if (f3.abs() > f.abs()) f = f3;
-    return _OrderKey._(2, f / p.norm2, p, null);
+    return _OrderKey._(2, f / q.norm2, q, null);
   }
 
   _OrderKey._(this.tier, this.primary, this._point, this._affine);

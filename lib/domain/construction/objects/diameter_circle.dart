@@ -60,6 +60,6 @@ class DiameterCircle extends GeoCircle {
         ? diameterCircleOf(a, b)
         : ckCircleThrough(absolute, midpointOf(a, b, absolute), a);
     _conic = k.isZero ? null : k;
-    _circle = _conic?.toCircleEq();
+    _circle = worldCircle(_conic);
   }
 }

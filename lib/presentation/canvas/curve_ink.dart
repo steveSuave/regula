@@ -225,7 +225,7 @@ List<InkCurve>? curveInkOf(
             ? null
             : [arc(circle, 0, 2 * math.pi, closed: true)];
       }
-      final strokes = ConicShape.of(object.conic!).polylines(
+      final strokes = ConicShape.of(object.worldConic!).polylines(
         min: box.min,
         max: box.max,
         flatness: flat.screenToWorldLength(conicFlatnessPx),

@@ -88,6 +88,6 @@ class ChartLine extends GeoLine {
     }
     final pulled = frame.pullLine(at);
     _carrier = pulled.isZero ? null : pulled;
-    _line = _carrier?.toOrientedLineEq();
+    _line = worldLine(_carrier);
   }
 }

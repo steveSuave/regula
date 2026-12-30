@@ -229,7 +229,7 @@ class IntersectionPoint extends GeoPoint {
   ProjPoint? get projPoint => _point;
 
   @override
-  Vec2? get position => _point?.toVec2();
+  Vec2? get position => worldPoint(_point);
 
   /// How many *distinct* real finite intersection points the parent curves
   /// currently have (0, 1 or 2), as of the last [recompute] — a double
@@ -507,7 +507,12 @@ List<ProjPoint> intersectionCandidates(
         return const [];
       }
       return [
-        for (final p in intersectConicConic(c1, c2))
+        for (final p in intersectConicConic(
+          c1,
+          c2,
+          projectiveEpsilon,
+          a.kernelOrigin,
+        ))
           if (!p.isZero && !_sharedWithAbsolute(p, absolute))
             _realSnapped(p).wPositive,
       ];

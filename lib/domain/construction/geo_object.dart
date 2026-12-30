@@ -9,6 +9,7 @@ import '../projective/absolute.dart';
 import '../projective/conic_matrix.dart';
 import '../projective/conic_shape.dart';
 import '../projective/curve_parameter.dart';
+import '../projective/kernel_origin.dart';
 import '../projective/proj_line.dart';
 import '../projective/proj_point.dart';
 import '../projective/space/line3.dart';
@@ -16,6 +17,8 @@ import '../projective/space/plane3.dart';
 import '../projective/space/plane_frame.dart';
 import '../projective/space/point3.dart';
 import '../projective/space/space_metric.dart';
+import '../projective/tolerances.dart';
+import 'kernel_frame.dart';
 import 'object_attributes.dart';
 
 /// The plane an object's planar values are written in: the base plane, a
@@ -175,6 +178,73 @@ sealed class GeoObject {
   /// while the plane it is has no frame (it is undefined).
   PlaneFrame? get sheetFrame => sheet.frame;
 
+  /// The frame of the construction this object is in, or null while it is
+  /// in none: a tool's preview, or a figure a test builds by hand.
+  KernelFrame? _kernelFrame;
+
+  /// The frame this object is written in: its construction's, or outside
+  /// one the frame its parents were made for. Null for a figure built by
+  /// hand, which is written from the world's origin.
+  KernelFrame? get kernelFrame =>
+      _kernelFrame ?? parents.firstOrNull?.kernelFrame;
+
+  /// Puts this object in [frame]. `Construction.add` calls it and then
+  /// recomputes the object; a free point made for a construction takes
+  /// the frame when it is made, so what a tool previews from it before
+  /// adding either is written beside the same origin.
+  void attachTo(KernelFrame frame) => _kernelFrame = frame;
+
+  /// The origin of the base plane of this object's construction (intent
+  /// 025). Outside a construction it is the parents', which must agree:
+  /// values written relative to two origins must never meet. With no
+  /// parents it is zero.
+  KernelOrigin get baseOrigin {
+    final frame = _kernelFrame;
+    if (frame != null) return frame.origin;
+    final all = parents;
+    if (all.isEmpty) return KernelOrigin.zero;
+    final first = all.first.baseOrigin;
+    assert(
+      all.every((parent) => parent.baseOrigin == first),
+      '$runtimeType $id is built from parents with different kernel origins',
+    );
+    return first;
+  }
+
+  /// What this object's planar values (`projPoint`, `projLine`, `conic`)
+  /// are written relative to: [baseOrigin] on the base plane, and zero on
+  /// any other sheet, whose coordinates are already the plane's own.
+  ///
+  /// The projections (`position`, `line`, `circle`) are in the sheet's
+  /// own coordinates, the world's on the base plane: a kind adds the
+  /// origin back through [worldPoint], [worldLine] and [worldCircle].
+  KernelOrigin get kernelOrigin =>
+      sheet.isBase ? baseOrigin : KernelOrigin.zero;
+
+  /// The projection of this object's kernel point [p] to its sheet.
+  Vec2? worldPoint(ProjPoint? p) => p?.toVec2(projectiveEpsilon, kernelOrigin);
+
+  /// The projection of this object's kernel line [l] to its sheet, with
+  /// the orientation its representative carries.
+  LineEq? worldLine(ProjLine? l) =>
+      l?.toOrientedLineEq(projectiveEpsilon, kernelOrigin);
+
+  /// An angle measured in the kernel's coordinates, in the sheet's: only
+  /// its vertex is a position.
+  AngleGeometry? worldAngle(AngleGeometry? relative) =>
+      relative == null || kernelOrigin.isZero
+      ? relative
+      : AngleGeometry(
+          kernelOrigin.toWorld(relative.vertex),
+          relative.startDirection,
+          relative.sweep,
+        );
+
+  /// The projection of this object's kernel conic [k] to its sheet, when
+  /// it is a circle.
+  CircleEq? worldCircle(ConicMatrix? k) =>
+      k?.toCircleEq(projectiveEpsilon, kernelOrigin);
+
   /// Whether this object is scaffolding rather than part of the figure:
   /// in the graph so that undo, deletion and saving treat it like any
   /// object, and never drawn, picked, named or listed. The adapters that
@@ -240,7 +310,11 @@ abstract class GeoPoint extends GeoObject {
   /// [spacePosition], and answer where [projPoint] cannot.
   Point3? get spacePoint {
     final p = projPoint;
-    return p == null ? null : sheetFrame?.liftPoint(p);
+    // The sheet's frame lifts its own coordinates, so the origin goes back
+    // on first.
+    return p == null
+        ? null
+        : sheetFrame?.liftPoint(kernelOrigin.projPointToWorld(p));
   }
 
   /// The real finite position in space, or null: the projection of
@@ -280,7 +354,9 @@ abstract class GeoLine extends GeoObject {
   /// plane (the line through two points of space) override this.
   Line3? get spaceLine {
     final l = projLine;
-    return l == null ? null : sheetFrame?.liftLine(l);
+    return l == null
+        ? null
+        : sheetFrame?.liftLine(kernelOrigin.projLineToWorld(l));
   }
 
   /// Whether the line has something to draw in space while it has no
@@ -401,6 +477,20 @@ abstract class GeoCircle extends GeoObject {
   /// ([ConicMatrix.toCircleEq]); angular-extent metadata
   /// ([angularExtent]) stays affine either way.
   ConicMatrix? get conic;
+
+  /// [conic] in the sheet's own coordinates, the world's on the base
+  /// plane (intent 025).
+  ///
+  /// **A `ConicShape` is always built from this, never from [conic].** Its
+  /// pencil angle is the parameter a point glued to a general conic
+  /// stores, and it is read off the coordinate lines of whatever frame
+  /// the matrix is written in: the same curve written beside another
+  /// origin gives the same angle to another point. Files hold angles of
+  /// the world's frame, so that is the frame they are always read in.
+  ConicMatrix? get worldConic => switch (conic) {
+    null => null,
+    final k => kernelOrigin.conicToWorld(k),
+  };
 
   /// The angular span of the carrier this object actually occupies, as
   /// `(start, sweep)` with a counter-clockwise sweep in [0, 2π) — or null

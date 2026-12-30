@@ -1,7 +1,6 @@
 import '../commands/add_object_command.dart';
 import '../commands/macro_command.dart';
 import '../construction/geo_object.dart';
-import '../construction/objects/free_point.dart';
 import '../math/vec2.dart';
 import 'tool.dart';
 
@@ -81,11 +80,7 @@ class PointAndLineTool implements ToolInputPreview, ScopedTool {
         return const ToolIgnored();
       case null:
         if (_point != null || !input.placed) return const ToolIgnored();
-        _point = FreePoint(
-          id: newId(),
-          position: input.position,
-          plane: input.plane,
-        );
+        _point = input.freePoint(id: newId());
         _pointIsNew = true;
     }
 

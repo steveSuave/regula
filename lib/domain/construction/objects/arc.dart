@@ -119,7 +119,7 @@ class Arc extends GeoCircle {
     }
     final k = circumcircleOf(s, v, e);
     _conic = k.isZero ? null : k;
-    final circle = _circle = _conic?.toCircleEq();
+    final circle = _circle = worldCircle(_conic);
     final sp = start.position;
     final vp = via.position;
     final ep = end.position;

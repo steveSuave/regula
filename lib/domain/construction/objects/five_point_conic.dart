@@ -72,7 +72,7 @@ class FivePointConic extends GeoCircle {
   @override
   void recompute([Absolute absolute = Absolute.euclidean]) {
     _conic = _through();
-    _circle = _conic?.toCircleEq();
+    _circle = worldCircle(_conic);
     _drawable = _conic != null && ConicShape.of(_conic!).isDrawable;
   }
 

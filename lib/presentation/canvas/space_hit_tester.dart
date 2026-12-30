@@ -239,7 +239,8 @@ class SpaceHitTester {
         return all(samples.whereType<Vec2>().map(viewport.worldToScreen));
       // A conic's ink is cut to the canvas, and part of a curve inside
       // the box is not the curve. Only an ellipse has an end to it.
-      case GeoCircle(circle: null, :final conic?) when object is! RoundSection:
+      case GeoCircle(circle: null, worldConic: final conic?)
+          when object is! RoundSection:
         return all(_wholeEllipse(conic, viewport));
       default:
         final ink = screenInkOf(objects, camera, canvasSize, object);

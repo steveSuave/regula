@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import '../math/vec2.dart';
 import '../projective/complex.dart';
 import '../projective/conic_shape.dart';
+import '../projective/kernel_origin.dart';
 import '../projective/proj_point.dart';
 import '../projective/tolerances.dart';
 import '../projective/tracing/drag_path.dart';
@@ -14,6 +15,7 @@ import '../projective/tracing/traced_branch.dart';
 import 'document_kernel.dart';
 import 'geo_object.dart';
 import 'geometry_change.dart';
+import 'kernel_frame.dart';
 import 'liftable.dart';
 import 'object_attributes.dart';
 import 'objects/expression_text.dart';
@@ -58,6 +60,33 @@ class Construction {
   /// §"The audit".
   DocumentKernel get kernel => _kernel;
   DocumentKernel _kernel;
+
+  /// Where this construction's kernel values are measured from (intent
+  /// 025). Every object [add] takes is put in it; a free point a tool
+  /// makes for this construction is given it at once, so a preview built
+  /// on that point is written beside the same origin as the figure.
+  final KernelFrame kernelFrame = KernelFrame();
+
+  /// The origin the base plane's kernel values are written relative to.
+  KernelOrigin get kernelOrigin => kernelFrame.origin;
+
+  /// Moves the kernel's origin to [origin] and writes every value again:
+  /// each free point from its stored coordinates, then everything derived,
+  /// in insertion (= topological) order.
+  ///
+  /// **Between gestures only.** No stored number changes: not a free
+  /// point's coordinates, not a glued point's parameter, not a branch.
+  /// Those are all in the world's terms, and the figure recomputed beside
+  /// another origin is the same figure.
+  void moveKernelOrigin(KernelOrigin origin) {
+    if (origin == kernelFrame.origin) return;
+    kernelFrame.origin = origin;
+    for (final object in _objects.values) {
+      if (object is FreePoint) object.reanchor();
+      object.recompute(kernel.absolute);
+    }
+    _notify();
+  }
 
   final LinkedHashMap<String, GeoObject> _objects =
       LinkedHashMap<String, GeoObject>();
@@ -115,6 +144,7 @@ class Construction {
     for (final parent in object.parents) {
       _dependents.putIfAbsent(parent.id, () => {}).add(object.id);
     }
+    object.attachTo(kernelFrame);
     object.recompute(kernel.absolute);
     _notify();
   }
@@ -314,10 +344,21 @@ class Construction {
     if (object is! FreePoint) {
       throw ArgumentError('$id is not a FreePoint in this construction');
     }
+    // The path is the world's, and the pass walks it in the kernel's
+    // coordinates (intent 025): one path beside the origin serves the real
+    // steps and the detours alike, so a detour rejoins the real axis on
+    // the very value a real step has there, and the end of the walk is
+    // the value the commit's `moveFreePoint` writes.
+    final o = object.kernelOrigin;
+    final walked = o.isZero
+        ? path
+        : DragPath(o.toKernel(path.start), o.toKernel(path.end));
     return _traceAlong(
       id: id,
-      driveReal: (t) => object.chartPosition = path.at(t),
-      driveComplex: (t) => object.tracedPosition = path.evaluate(t),
+      driveReal: o.isZero
+          ? (t) => object.chartPosition = path.at(t)
+          : (t) => object.tracedPosition = ProjPoint.lift(walked.at(t)),
+      driveComplex: (t) => object.tracedPosition = walked.evaluate(t),
       stepBudget: stepBudget,
       startStep: startStep,
       seedMemory: seedMemory,
@@ -396,18 +437,36 @@ class Construction {
   /// dependent candidate-free, nothing seeds, and the pass collapses to
   /// the static solve without ever detouring.
   static ProjPoint Function(Complex) _chartEvaluator(PointOnObject object) {
+    // The kernel's forms of the host, the ones `PointOnObject.recompute`
+    // evaluates on (intent 025).
+    final onLine = object.kernelLine;
+    final onCircle = object.kernelCircle;
     switch (object.curve) {
-      case GeoLine(line: final form?):
+      case GeoLine() when onLine != null:
+        final (form, shift) = onLine;
         final anchor = form.pointOnLine;
         final direction = form.direction;
+        if (shift == 0) {
+          return (p) => ProjPoint(
+            Complex(anchor.x) + p.scale(direction.x),
+            Complex(anchor.y) + p.scale(direction.y),
+            Complex.one,
+          );
+        }
+        final back = Complex(shift);
         return (p) => ProjPoint(
-          Complex(anchor.x) + p.scale(direction.x),
-          Complex(anchor.y) + p.scale(direction.y),
+          Complex(anchor.x) + (p - back).scale(direction.x),
+          Complex(anchor.y) + (p - back).scale(direction.y),
           Complex.one,
         );
       case GeoCircle(:final ownParameter?) when !ownParameter.isEmpty:
-        return ownParameter.pointAt;
-      case GeoCircle(ownParameter: null, circle: final form?):
+        // A section's own parameter answers in its sheet's coordinates.
+        final o = object.kernelOrigin;
+        return o.isZero
+            ? ownParameter.pointAt
+            : (p) => o.projPointToKernel(ownParameter.pointAt(p));
+      case GeoCircle(ownParameter: null) when onCircle != null:
+        final form = onCircle;
         final center = form.center;
         final radius = form.radius;
         return (p) => ProjPoint(
@@ -428,10 +487,16 @@ class Construction {
       // leaves — arbitrary in scale and *sign* — and `tracedPosition`
       // hands that straight to consumers that read the chart back
       // without dividing (Phase 132c).
-      case GeoCircle(ownParameter: null, conic: final matrix?)
+      //
+      // The shape is the world's (`GeoCircle.worldConic`), so its points
+      // come back to the kernel's coordinates.
+      case GeoCircle(ownParameter: null, worldConic: final matrix?)
           when ConicShape.of(matrix).isParameterized:
         final shape = ConicShape.of(matrix);
-        return shape.chartLiftAt;
+        final o = object.kernelOrigin;
+        return o.isZero
+            ? shape.chartLiftAt
+            : (p) => o.projPointToKernel(shape.chartLiftAt(p));
       default:
         return (_) => throw StateError(
           'No chart to continue: the carrier of ${object.id} is undefined',

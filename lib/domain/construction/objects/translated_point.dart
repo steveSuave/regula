@@ -39,7 +39,7 @@ class TranslatedPoint extends GeoPoint {
   ProjPoint? get projPoint => _point;
 
   @override
-  Vec2? get position => _point?.toVec2();
+  Vec2? get position => worldPoint(_point);
 
   bool get _offSheet =>
       !sheet.exists ||

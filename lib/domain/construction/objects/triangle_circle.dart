@@ -69,6 +69,6 @@ abstract class TriangleCircle extends GeoCircle {
     }
     final k = computeConic(a, b, c, absolute);
     _conic = (k == null || k.isZero) ? null : k;
-    _circle = _conic?.toCircleEq();
+    _circle = worldCircle(_conic);
   }
 }

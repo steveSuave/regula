@@ -37,7 +37,7 @@ class ProjectionPoint extends GeoPoint {
   ProjPoint? get projPoint => _point;
 
   @override
-  Vec2? get position => _point?.toVec2();
+  Vec2? get position => worldPoint(_point);
 
   @override
   List<GeoObject> get parents => [point, line];

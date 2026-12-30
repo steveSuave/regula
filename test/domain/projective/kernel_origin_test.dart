@@ -11,7 +11,6 @@ import 'package:regula/domain/projective/kernel_origin.dart';
 import 'package:regula/domain/projective/proj_line.dart';
 import 'package:regula/domain/projective/proj_point.dart';
 import 'package:regula/domain/projective/tolerances.dart';
-import 'package:regula/domain/projective/tracing/drag_path.dart';
 
 const _origin = KernelOrigin(774, -324);
 const _eps = projectiveEpsilon;
@@ -105,16 +104,6 @@ void main() {
       expect(back.center, const Vec2(774, -324));
       expect(back.radius, 2);
       expect(k.toCircleEq()!.center, Vec2.zero);
-    });
-
-    test('a drag path is walked beside the origin and read in the world', () {
-      const path = DragPath(Vec2(774, -324), Vec2(778, -320), _origin);
-      expect(path.at(0.5), const Vec2(776, -322));
-      expect(path.evaluate(const Complex(0.5)), ProjPoint.real(2, 2));
-      expect(path.evaluate(Complex.zero), ProjPoint.real(0, 0));
-      const plain = DragPath(Vec2(1, 2), Vec2(3, 4));
-      expect(plain.origin, KernelOrigin.zero);
-      expect(plain.evaluate(Complex.one), ProjPoint.real(3, 4));
     });
   });
 }

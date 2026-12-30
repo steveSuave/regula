@@ -14,7 +14,6 @@
 
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regula/application/persistence/construction_codec.dart';
@@ -25,25 +24,14 @@ import 'package:regula/domain/construction/objects/locus.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
 import 'package:regula/domain/math/vec2.dart';
 
+import '../../same_figure.dart';
+
 const _move = Vec2(774, -324);
-
-/// Two positions agree within this, relative to how far out they are.
-const _tolerance = 1e-9;
-
-/// A locus is a polyline through its curve, so two samplings of one curve
-/// agree only as closely as the polyline follows it.
-const _locusTolerance = 1e-6;
 
 /// The fixtures that are not the same figure when moved, until the kernel
 /// writes its values relative to an origin near the figure (intent 025,
 /// stage 3). What each one gets wrong today is in the intent's plan.
-const _waitingForTheOrigin = {
-  'apatitos-topos.rgl',
-  'locus-miss.json',
-  'provoleas2.json',
-  'right-angle-flicker.rgl',
-  'tangent-chase.rgl',
-};
+const _waitingForTheOrigin = {'locus-miss.json', 'provoleas2.json'};
 
 Map<String, dynamic> _read(File file) =>
     jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
@@ -110,121 +98,13 @@ double? _onMovedLine(
   return after.parameterAt(before.pointAt(t) + _move);
 }
 
-/// How far [moved] is from [still] moved, relative to how far out it is.
-double _off(Vec2 still, Vec2 moved) =>
-    (moved - _move).distanceTo(still) / math.max(1, still.norm);
-
-double _offValue(double still, double moved) =>
-    (moved - still).abs() / math.max(1, still.abs());
-
-/// The worst of [_off] over two lists, infinite when they do not line up.
-double _offAll(List<Vec2?> still, List<Vec2?> moved) {
-  if (still.length != moved.length) return double.infinity;
-  var worst = 0.0;
-  for (var i = 0; i < still.length; i++) {
-    final a = still[i];
-    final b = moved[i];
-    if ((a == null) != (b == null)) return double.infinity;
-    if (a != null && b != null) worst = math.max(worst, _off(a, b));
-  }
-  return worst;
-}
-
-/// How far two loci are from being the same curve: the furthest a sample of
-/// either lies from the other's polyline. A locus is sampled where its curve
-/// asks for it, so the two do not have the same samples, or as many.
-double _offCurve(List<Vec2?> still, List<Vec2?> moved) {
-  final there = [for (final p in still) p == null ? null : p + _move];
-  var worst = 0.0;
-  for (final (samples, curve) in [(there, moved), (moved, there)]) {
-    for (final p in samples.nonNulls) {
-      final off = _toPolyline(p, curve) / math.max(1, (p - _move).norm);
-      worst = math.max(worst, off);
-    }
-  }
-  return worst;
-}
-
-/// The distance from [p] to the nearest stretch of [curve], which a missing
-/// sample breaks.
-double _toPolyline(Vec2 p, List<Vec2?> curve) {
-  var best = double.infinity;
-  for (var i = 0; i + 1 < curve.length; i++) {
-    final a = curve[i];
-    final b = curve[i + 1];
-    if (a == null || b == null) continue;
-    final ab = b - a;
-    final t = ab.normSquared == 0
-        ? 0.0
-        : ((p - a).dot(ab) / ab.normSquared).clamp(0.0, 1.0);
-    best = math.min(best, p.distanceTo(a + ab * t));
-  }
-  return best;
-}
-
-/// Why [moved] is not [still] moved, or null when it is.
-String? _difference(GeoObject still, GeoObject moved) {
-  if (still.isDefined != moved.isDefined) {
-    return still.isDefined ? 'is no longer defined' : 'has become defined';
-  }
-  if (!still.isDefined) return null;
-  final off = switch ((still, moved)) {
-    (GeoPoint(position: final a?), GeoPoint(position: final b?)) => _off(a, b),
-    // The same carrier, pointing the same way: what is glued to a line or
-    // measured against it reads its direction.
-    (GeoLine(line: final a?), GeoLine(line: final b?)) =>
-      a.direction.dot(b.direction) <= 0
-          ? double.infinity
-          : math.max(
-              b.distanceTo(a.pointOnLine + _move) /
-                  math.max(1, a.pointOnLine.norm),
-              a.direction.cross(b.direction).abs(),
-            ),
-    (GeoCircle(circle: final a?), GeoCircle(circle: final b?)) => math.max(
-      _off(a.center, b.center),
-      _offValue(a.radius, b.radius),
-    ),
-    (GeoAngle(angle: final a?), GeoAngle(angle: final b?)) => [
-      _off(a.vertex, b.vertex),
-      _offValue(a.sweep, b.sweep),
-      a.startDirection.distanceTo(b.startDirection),
-    ].reduce(math.max),
-    (
-      GeoPolygon(polygonVertices: final a?),
-      GeoPolygon(polygonVertices: final b?),
-    ) =>
-      _offAll(a, b),
-    (GeoMeasurement(value: final a?), GeoMeasurement(value: final b?)) =>
-      _offValue(a, b),
-    (GeoLocus(samples: final a?), GeoLocus(samples: final b?)) => _offCurve(
-      a,
-      b,
-    ),
-    (GeoText(renderedText: final a), GeoText(renderedText: final b)) =>
-      a == b ? 0.0 : double.infinity,
-    _ => 0.0,
-  };
-  if (off <= (still is GeoLocus ? _locusTolerance : _tolerance)) return null;
-  return off.isFinite
-      ? 'is off by ${off.toStringAsExponential(1)}'
-      : 'is a different object';
-}
-
 /// Every object of [json] that the move changes, as one line each.
-List<String> _differencesWhenMoved(Map<String, dynamic> json) {
-  final still = decodeDocument(json).construction;
-  final movedJson = _moved(json);
-  final moved = decodeDocument(movedJson).construction;
-  final kinds = {
-    for (final entry in json['objects'] as List<dynamic>)
-      (entry as Map<String, dynamic>)['id'] as String: entry['type'] as String,
-  };
-  return [
-    for (final object in still.objects)
-      if (_difference(object, moved.byId(object.id)!) case final why?)
-        '${kinds[object.id]} ${still.nameOf(object.id)} $why',
-  ];
-}
+List<String> _differencesWhenMoved(Map<String, dynamic> json) =>
+    differencesBetween(
+      decodeDocument(json).construction,
+      decodeDocument(_moved(json)).construction,
+      move: _move,
+    );
 
 void main() {
   group('a fixture moved by (774, −324) is the same figure', () {
