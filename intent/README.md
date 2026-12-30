@@ -20,7 +20,7 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 014 | [A proof you can follow on the figure](014-readable-prover/intent.md) | accepted 2026-12-25; [spec](014-readable-prover/spec.md) written, **no plan, no code** | 003, 007 |
 | 015 | [A plane cuts a cone and a cylinder](015-round-sections/intent.md) | done 2026-12-25, both stages; [spec](015-round-sections/spec.md), [plan](015-round-sections/plan.md) | 004 |
 | 016 | [The style sliders' ranges, and counts on sliders](016-palette-ranges/intent.md) | done 2026-12-25 (express); [spec](016-palette-ranges/spec.md), [plan](016-palette-ranges/plan.md) | 008 |
-| 017 | [The measurements a solid geometry problem still asks for](017-space-measurements/intent.md) | draft 2026-12-25, **waiting for acceptance** | 004 |
+| 017 | [The measurements a solid geometry problem still asks for](017-space-measurements/intent.md) | accepted 2026-12-30; [spec](017-space-measurements/spec.md) and [plan](017-space-measurements/plan.md) written, **plan waiting for approval, no code** | 004 |
 | 018 | [The rough edges of working in 3D](018-space-rough-edges/intent.md) | done 2026-12-26, outcomes 1 to 6 in two stages; [spec](018-space-rough-edges/spec.md), [plan](018-space-rough-edges/plan.md) | 004, 010 |
 | 019 | [More ways to a sphere, and more that meets one](019-more-spheres/intent.md) | draft 2026-12-25, **waiting for acceptance** | 004 |
 | 020 | [A section is something to build on](020-section-edges/intent.md) | draft 2026-12-25, **waiting for acceptance** | 015 |
@@ -41,7 +41,9 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 
 **Intent 018 closed 2026-12-26** ([plan](018-space-rough-edges/plan.md)). Its Select button and its hidden-point ring have been looked at in Chrome with touch events, not under a finger on a phone.
 
-**Intents 017 and 019 to 022 are drafts, and each waits for the user** to accept, correct or drop it. Together they are what intents 004 and 015 left for later in 3D. Each ends with its open questions; a spec follows acceptance. They are independent, except that 020 and 021 both have to name a section's corners.
+**Intent 017 is accepted, and its plan waits for approval** ([spec](017-space-measurements/spec.md), [plan](017-space-measurements/plan.md)), on branch `intent-017-space-measurements`. Writing the spec found that Distance between lines reads noise for parallel edges of a tool-built cube on `main`, because they are parallel only to rounding; the spec's first decision is about that. The next session starts at the plan's step 1 once it is approved.
+
+**Intents 019 to 022 are drafts, and each waits for the user** to accept, correct or drop it. With 017 they are what intents 004 and 015 left for later in 3D. Each ends with its open questions; a spec follows acceptance. They are independent, except that 020 and 021 both have to name a section's corners.
 
 **Intents 026, 027 and 028 are drafts from 2026-12-28, and wait for the user**, who wants to go through their details in a later session: transforms for objects of space (026), transforms of a polygon or a selection in one go (027, proposed before 026), and tools a user makes from a figure (028). Each ends with its open questions.
 

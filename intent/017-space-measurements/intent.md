@@ -1,6 +1,6 @@
 # Intent: the measurements a solid geometry problem still asks for
 
-Author: SLevantis, drafted with Claude · Status: draft 2026-12-25, waiting for acceptance
+Author: SLevantis, drafted with Claude · Status: accepted 2026-12-30, with the four proposals below as drafted; [spec](spec.md), [plan](plan.md)
 
 ## Problem
 
@@ -52,9 +52,9 @@ Intent 004 promised that someone can "read off the angles, distances, areas and 
 - A cube of side a: a corner to a space diagonal not through it, a√6⁄3; opposite faces, a; an edge to the face opposite and parallel to it, a.
 - Each stays right while a base vertex or a height is dragged.
 
-## Open questions, to answer at acceptance
+## Open questions, answered at acceptance (2026-12-30): each proposal stands
 
 - **How is the distance to a line asked for?** A tap on a line with Distance already means "a point on this line", in every document there is. Proposed: the Distance-between-lines tool becomes "distance between lines and planes" and takes a point too, so nothing learned changes.
 - **How is total or lateral chosen?** Proposed: a tap on a solid with Area reads one face, as now, and a separate Surface area tool gives the total, with a switch to lateral in the inspector. For a sphere the two are one.
 - **Oblique cones and cylinders.** Their side has no closed form in elementary functions, only an integral. Proposed: computed to the last digits shown, not refused.
-- **Is outcome 4 in?** It is the one part that also changes texts, and could be an intent of its own.
+- **Is outcome 4 in?** It is the one part that also changes texts, and could be an intent of its own. *Answered: in, as the last stage.*
