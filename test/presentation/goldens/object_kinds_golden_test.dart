@@ -1237,6 +1237,27 @@ void main() {
     );
   });
 
+  // Intent 020, stage C: a prism over a U cut across both arms. One
+  // section in two pieces, each filled and outlined, dashed where the
+  // prism hides it, with its area and its perimeter.
+  testWidgets('a section in two pieces, oblique camera — light', (
+    tester,
+  ) async {
+    final construction = buildUPrismSection();
+    await expectSceneGolden(
+      tester,
+      construction: construction,
+      theme: AppTheme.light(),
+      golden: 'section_pieces_light',
+      viewport: fittedViewport(
+        construction.objects,
+        canvasSize,
+        rotation: 0.4,
+        tilt: math.pi / 3,
+      ),
+    );
+  });
+
   // Stage B: what is behind is dashed, curves too. A sphere's equator
   // on its far side; a cube's edges behind the sphere, and inside
   // itself; the sphere's outline where the cube is in front of it; a

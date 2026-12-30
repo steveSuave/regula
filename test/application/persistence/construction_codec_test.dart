@@ -55,6 +55,7 @@ void main() {
       ('the sections of round solids', buildRoundSections),
       ('a cube\'s hexagon, its corners and sides', buildCubeHexagon),
       ('a cone\'s triangle and its sides', buildConeAxialSection),
+      ('a section in two pieces', buildUPrismSection),
       ('a line\'s meets with round solids', buildSolidMeets),
     ]) {
       test('reproduces every object kind in $name: ids, order, parents, '

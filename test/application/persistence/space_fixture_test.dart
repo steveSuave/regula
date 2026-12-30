@@ -972,6 +972,7 @@ void sectionPartsFixtures() {
   for (final (name, build, corners) in [
     ('cube_hexagon', buildCubeHexagon, 18),
     ('cone_axial_section', buildConeAxialSection, 8),
+    ('u_prism_section', buildUPrismSection, 0),
   ]) {
     test('$name.rgl is a version 4 document, what the builder builds, and '
         'the encoder says so again', () {
@@ -1037,6 +1038,33 @@ void sectionPartsFixtures() {
           lessThan(1e-9),
         );
       }
+    });
+  });
+
+  group('u_prism_section.rgl', () {
+    test('a U prism cut across both arms: one section in two pieces, one '
+        'area and one perimeter; lowered, the pieces join', () {
+      final c = decodeDocument(read('u_prism_section')).construction;
+      final section = c.byId('pieces')! as SectionPolygon;
+      final slant = math.sqrt(1.25);
+      expect(section.polygonLoops, hasLength(2));
+      expect(section.polygonVertices, isNull);
+      expect(valueOf(c, 'area'), closeTo(2 * 60 * 90 * slant, 1e-9));
+      expect(valueOf(c, 'around'), closeTo(2 * (120 + 180 * slant), 1e-9));
+      // The plane lowered 45 down the U: its two points on the ground
+      // by a drag each, and the lifted one, which has no place in the
+      // base plane for a planar drag to start from, by its foot.
+      for (final id in ['w0', 'w1']) {
+        final point = c.byId(id)! as FreePoint;
+        final session = DragSession.start(c, point, point.position!)!
+          ..update(Vec2(point.position!.x, 90));
+        session.end()!.apply(c);
+      }
+      c.moveFreePoint('w2', const Vec2(-30, 45));
+      expect(section.polygonLoops, hasLength(1));
+      expect(section.polygonVertices, hasLength(8));
+      // Two thirds of the height over the arms, a third over the bar.
+      expect(valueOf(c, 'area'), closeTo((120 * 60 + 180 * 30) * slant, 1e-9));
     });
   });
 

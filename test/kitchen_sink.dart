@@ -94,6 +94,7 @@ import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/projective/space/round_section.dart';
 import 'package:regula/domain/tools/regular_solid_tool.dart';
 import 'package:regula/domain/tools/section_parts.dart';
+import 'package:regula/domain/tools/solid_tool.dart';
 import 'package:regula/domain/tools/tool.dart';
 
 /// A construction using every concrete [GeoObject] kind at least once,
@@ -1348,8 +1349,9 @@ Construction buildConeAxialSection() {
 /// its top edge passes y = 60 (the notch's floor), the two pieces join
 /// into one.
 ///
-/// Ids: `u0` to `u7` the base, `ut` over `u0`, `u` the prism; `w0` to
-/// `w2` on the plane `cut`; `pieces` the section; `area` and `around`.
+/// Ids: `u0` to `u7` the base, `ut` over `u0` and `f1` to `f7` over the
+/// others, `u` the prism, `e0` on its edges; `w0` to `w2` on the plane
+/// `cut`; `pieces` the section; `area` and `around`.
 Construction buildUPrismSection() {
   const outline = [
     (0.0, 0.0),
@@ -1366,7 +1368,20 @@ Construction buildUPrismSection() {
       FreePoint(id: 'u$i', position: Vec2(outline[i].$1, outline[i].$2)),
   ];
   final top = RaisedPoint(id: 'ut', foot: base[0], height: 90);
-  final prism = Prism(id: 'u', base: base, top: top);
+  // As the Prism tool builds it: the far corners, the solid, and every
+  // edge a segment.
+  final names = [for (var i = 1; i < outline.length; i++) 'f$i', 'u'].iterator;
+  final built = PrismTool(
+    newId: () {
+      names.moveNext();
+      return names.current;
+    },
+  ).build(base, top, null);
+  final prism = built.solid;
+  final edges = [
+    for (final (k, (i, j)) in prism.edges.indexed)
+      Segment(id: 'e$k', point1: built.corners[i], point2: built.corners[j]),
+  ];
   final on = [
     FreePoint(id: 'w0', position: const Vec2(-30, 135)),
     FreePoint(id: 'w1', position: const Vec2(210, 135)),
@@ -1388,7 +1403,8 @@ Construction buildUPrismSection() {
   for (final object in <GeoObject>[
     ...base,
     top,
-    prism,
+    ...built.created,
+    ...edges,
     ...on,
     plane,
     section,
