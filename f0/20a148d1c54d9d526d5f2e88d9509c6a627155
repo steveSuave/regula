@@ -1,0 +1,183 @@
+intent/025-far-from-origin/plan.md
+  s_2097d3eb932d27::t_b5ca97c85676ce 3,85,88,94-108
+intent/README.md
+  s_2097d3eb932d27::t_0bc7e0e03a66ab 31,39
+lib/domain/construction/construction.dart
+  s_2097d3eb932d27::t_6962922fc45c25 7,18,64-90,147,347-355,358-361,440-443,445-446,449-456,458-459,463-469,490-493,496-499
+lib/domain/construction/geo_object.dart
+  s_2097d3eb932d27::t_041524e2fc3312 12,20-21,181-247,313-317,357-359,481-494
+lib/domain/construction/kernel_frame.dart
+  s_2097d3eb932d27::t_39bc3113429467 1-19
+lib/domain/construction/objects/angle_bisector_line.dart
+  s_2097d3eb932d27::t_6efb18eebcc454 62
+lib/domain/construction/objects/apollonius_circle.dart
+  s_2097d3eb932d27::t_f4c380eabd0869 75
+lib/domain/construction/objects/arc.dart
+  s_2097d3eb932d27::t_fbfe4bfb9a8f34 122
+lib/domain/construction/objects/area_measurement.dart
+  s_2097d3eb932d27::t_0b0bfed918ac77 118,126,142
+lib/domain/construction/objects/bifocal_conic.dart
+  s_2097d3eb932d27::t_51d8d4a419f5ae 109
+lib/domain/construction/objects/central_reflection_point.dart
+  s_2097d3eb932d27::t_f9a0a5aee89d73 36
+lib/domain/construction/objects/chart_line.dart
+  s_2097d3eb932d27::t_29abd2ea5094b3 91
+lib/domain/construction/objects/chart_point.dart
+  s_2097d3eb932d27::t_e7959500024c33 52
+lib/domain/construction/objects/circle_center.dart
+  s_2097d3eb932d27::t_2d777b2574088c 32
+lib/domain/construction/objects/circle_center_point.dart
+  s_2097d3eb932d27::t_82b66943c60695 61
+lib/domain/construction/objects/compass_circle.dart
+  s_2097d3eb932d27::t_874d0d3a6186e1 61
+lib/domain/construction/objects/diameter_circle.dart
+  s_2097d3eb932d27::t_3dc58eac3ea9b2 63
+lib/domain/construction/objects/distance_measurement.dart
+  s_2097d3eb932d27::t_4f97ac5f0768d8 88
+lib/domain/construction/objects/five_point_conic.dart
+  s_2097d3eb932d27::t_dc621f9a3a15a5 75
+lib/domain/construction/objects/fixed_radius_circle.dart
+  s_2097d3eb932d27::t_513442e10a4f5e 72
+lib/domain/construction/objects/focal_conic.dart
+  s_2097d3eb932d27::t_25c0defe16b56c 88
+lib/domain/construction/objects/free_point.dart
+  s_2097d3eb932d27::t_8761be3787b8d8 4,9,42,44-50,64-65,68-73,77,81-96,140-143
+lib/domain/construction/objects/harmonic_conjugate_point.dart
+  s_2097d3eb932d27::t_5ea95ab64cc2b7 40
+lib/domain/construction/objects/homothetic_point.dart
+  s_2097d3eb932d27::t_e618f9cd3e6599 46
+lib/domain/construction/objects/intersection_point.dart
+  s_2097d3eb932d27::t_1c517dda4282a1 232,510-515
+lib/domain/construction/objects/length_measurement.dart
+  s_2097d3eb932d27::t_b15c7a686180f8 92
+lib/domain/construction/objects/line_angle.dart
+  s_2097d3eb932d27::t_3de8c765cb268b 79,135
+lib/domain/construction/objects/line_through_two_points.dart
+  s_2097d3eb932d27::t_5e316b3c43167c 62
+lib/domain/construction/objects/locus.dart
+  s_2097d3eb932d27::t_48b26a30b4eef1 386-388,390-391,662-669,672-678,739,741-743,745,804-805,808-814,830-835,838-839,842,844-845
+lib/domain/construction/objects/midpoint.dart
+  s_2097d3eb932d27::t_ce6ac7d1f3b892 37
+lib/domain/construction/objects/perpendicular_bisector_line.dart
+  s_2097d3eb932d27::t_2ec63f62bbb019 58
+lib/domain/construction/objects/point_on_object.dart
+  s_2097d3eb932d27::t_d295c5d20d3e28 1-2,117-118,212,234-238,240-245,252-254,258,263-268,285-321
+lib/domain/construction/objects/polar_line.dart
+  s_2097d3eb932d27::t_ac95e1b58f6fce 61
+lib/domain/construction/objects/polygon.dart
+  s_2097d3eb932d27::t_aedb3d94b7e7d9 79
+lib/domain/construction/objects/projection_point.dart
+  s_2097d3eb932d27::t_3fbb1917fa5a43 40
+lib/domain/construction/objects/radical_axis_line.dart
+  s_2097d3eb932d27::t_481eacc254fde4 69
+lib/domain/construction/objects/ratio_apollonius_circle.dart
+  s_2097d3eb932d27::t_f38dbdcba8e91a 92
+lib/domain/construction/objects/ray.dart
+  s_2097d3eb932d27::t_9207f2dfec242e 126
+lib/domain/construction/objects/reflected_point.dart
+  s_2097d3eb932d27::t_a2d7fd76d3e03a 37
+lib/domain/construction/objects/relative_line.dart
+  s_2097d3eb932d27::t_cb5e343989eedb 73
+lib/domain/construction/objects/rotated_point.dart
+  s_2097d3eb932d27::t_082a86e0dedc59 52
+lib/domain/construction/objects/round_section.dart
+  s_2097d3eb932d27::t_f37a60809251f6 137-138,142
+lib/domain/construction/objects/scaled_compass_circle.dart
+  s_2097d3eb932d27::t_9d46592aa0f7d9 74
+lib/domain/construction/objects/section_corner.dart
+  s_2097d3eb932d27::t_c474c0d8a726eb 119,127
+lib/domain/construction/objects/sector.dart
+  s_2097d3eb932d27::t_8f771182d56c13 168
+lib/domain/construction/objects/segment.dart
+  s_2097d3eb932d27::t_6bd6380cb22ef6 141
+lib/domain/construction/objects/segment_ratio_point.dart
+  s_2097d3eb932d27::t_22f0b4fe4c1f5c 44
+lib/domain/construction/objects/sphere_section_circle.dart
+  s_2097d3eb932d27::t_5f3d86640dabfb 75-77
+lib/domain/construction/objects/stated_radius_circle.dart
+  s_2097d3eb932d27::t_a8be486e1c52c2 64
+lib/domain/construction/objects/tangent_line.dart
+  s_2097d3eb932d27::t_1e44294d8b86c6 89,101
+lib/domain/construction/objects/three_point_circle.dart
+  s_2097d3eb932d27::t_f1fed18e8615b8 65
+lib/domain/construction/objects/translated_point.dart
+  s_2097d3eb932d27::t_d1de9bf915c814 42
+lib/domain/construction/objects/triangle_center_point.dart
+  s_2097d3eb932d27::t_f8f82c1e67f5d5 36
+lib/domain/construction/objects/triangle_circle.dart
+  s_2097d3eb932d27::t_af7b12bff1867d 72
+lib/domain/construction/objects/two_line_bisector_line.dart
+  s_2097d3eb932d27::t_15fa684930222e 68,111
+lib/domain/construction/objects/vertex_angle.dart
+  s_2097d3eb932d27::t_c5c338117e2779 75-76,79
+lib/domain/construction/text_evaluator.dart
+  s_2097d3eb932d27::t_1a74679c122a30 168-169
+lib/domain/projective/conic_intersection.dart
+  s_2097d3eb932d27::t_e0b28331777ac9 56,84-93,98,112,188,544,555,565-570,586-591,595
+lib/domain/projective/kernel_origin.dart
+  s_2097d3eb932d27::t_ee30e326d716cb 4-6,55-116
+lib/domain/projective/tracing/drag_path.dart
+  s_2097d3eb932d27::t_5aed83a97184b5 19,37-38
+lib/domain/tools/drag_session.dart
+  s_2097d3eb932d27::t_3657bc6a15a874 301,779-780
+lib/domain/tools/plane_tool.dart
+  s_2097d3eb932d27::t_d63dbf2394f250 63
+lib/domain/tools/point_and_line_tool.dart
+  s_2097d3eb932d27::t_5d455a12091359 83
+lib/domain/tools/point_and_plane_tool.dart
+  s_2097d3eb932d27::t_27885a88343cad 62
+lib/domain/tools/point_resolution.dart
+  s_2097d3eb932d27::t_7c6744e6c0d4c6 174,255-256
+lib/domain/tools/random_shape_stamp_tool.dart
+  s_2097d3eb932d27::t_650eb3a3a0af1d 88
+lib/domain/tools/rhombus_macro_tool.dart
+  s_2097d3eb932d27::t_d95e3413629585 129-130
+lib/domain/tools/solid_tool.dart
+  s_2097d3eb932d27::t_1caed1ca7557c3 213-220
+lib/domain/tools/tool.dart
+  s_2097d3eb932d27::t_87246ca45f9fe2 3-4,66,149-173
+lib/domain/tools/transform_object_tool.dart
+  s_2097d3eb932d27::t_b15bece035220b 236,307
+lib/domain/tools/two_line_or_three_point_tool.dart
+  s_2097d3eb932d27::t_29ea707a68364a 106
+lib/presentation/canvas/canvas_hit_tester.dart
+  s_2097d3eb932d27::t_2d19a556978e47 204,313
+lib/presentation/canvas/curve_ink.dart
+  s_2097d3eb932d27::t_81e1008e88b07a 228
+lib/presentation/canvas/fit_viewport.dart
+  s_2097d3eb932d27::t_a7f48c74fa4e46 121
+lib/presentation/canvas/geometry_canvas.dart
+  s_2097d3eb932d27::t_b0b1c40924da17 1371,1479
+lib/presentation/canvas/geometry_painter.dart
+  s_2097d3eb932d27::t_aed77cf3fae4c2 1153
+lib/presentation/canvas/label_anchor.dart
+  s_2097d3eb932d27::t_a5bd7e287ab5a1 48
+lib/presentation/canvas/screen_figure.dart
+  s_2097d3eb932d27::t_d58f91e336a84e 399
+lib/presentation/canvas/space_hit_tester.dart
+  s_2097d3eb932d27::t_5d354a0f7fcc37 242-243
+test/application/persistence/kernel_origin_fixture_test.dart
+  s_2097d3eb932d27::t_d5b4be7f39193e 1-133
+test/application/persistence/moved_fixture_test.dart
+  s_2097d3eb932d27::t_7d4037fcb4a49a 27,29,34,102-107
+test/domain/construction/kernel_frame_test.dart
+  s_2097d3eb932d27::t_c7c2cf030efd1d 1-374
+test/same_figure.dart
+  s_2097d3eb932d27::t_119033b32daa71 1-201
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f020a148d1c54d9d526d5f2e88d9509c6a627155",
+  "prompts": {},
+  "sessions": {
+    "s_2097d3eb932d27": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_2097d3eb932d27",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
