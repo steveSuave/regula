@@ -1,0 +1,35 @@
+intent/020-section-edges/plan.md
+  s_e1ce067eff7554::t_6628b85791f031 71-77
+lib/application/persistence/construction_codec.dart
+  s_e1ce067eff7554::t_a15f5b88fbba8e 76,615,790-798,962-969,1625-1642
+lib/domain/construction/objects/round_section.dart
+  s_e1ce067eff7554::t_d2757e50906f54 3,11,36,87-127
+lib/domain/construction/objects/section_corner.dart
+  s_e1ce067eff7554::t_171e7119250fd4 1-129
+lib/domain/construction/objects/section_polygon.dart
+  s_e1ce067eff7554::t_31685a8714530f 2,5,7,27,42-45,58-153,157,163,167,169
+lib/domain/construction/space_incidence.dart
+  s_e1ce067eff7554::t_bcbac8fedee980 1,5,23-25,103-107,193-240
+lib/presentation/panels/object_kind_label.dart
+  s_e1ce067eff7554::t_92c27dae3407eb 57,98
+test/domain/construction/objects/section_corner_test.dart
+  s_e1ce067eff7554::t_9d3c61c8dc7ba2 1-568
+test/domain/projective/space/round_section_test.dart
+  s_e1ce067eff7554::t_b375acdb18089b 737
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "90c8c938eb1d1522a2f24f60d92b9e1d1e2933a3",
+  "prompts": {},
+  "sessions": {
+    "s_e1ce067eff7554": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_e1ce067eff7554",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
