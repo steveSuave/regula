@@ -106,7 +106,7 @@ class AngleTool extends TwoLineOrThreePointTool implements ScopedTool {
     for (final hit in input.hits)
       if (hit is! GeoPlane &&
           hit is! GeoSolid &&
-          !(hit is GeoPolygon && hit.polygonVertices == null))
+          !(hit is GeoPolygon && hit.polygonLoops.isEmpty))
         hit,
   ]);
 

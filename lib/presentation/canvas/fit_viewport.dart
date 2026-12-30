@@ -85,9 +85,11 @@ const double fitMarginPx = 48;
         extend(cx + circle.radius, cy + circle.radius);
       case GeoAngle(:final angle?):
         include(angle.vertex.x, angle.vertex.y);
-      case GeoPolygon(:final polygonVertices?):
-        for (final vertex in polygonVertices) {
-          include(vertex.x, vertex.y);
+      case GeoPolygon(:final polygonLoops) when polygonLoops.isNotEmpty:
+        for (final loop in polygonLoops) {
+          for (final vertex in loop) {
+            include(vertex.x, vertex.y);
+          }
         }
       case GeoMeasurement(:final anchor?):
         include(anchor.x, anchor.y);

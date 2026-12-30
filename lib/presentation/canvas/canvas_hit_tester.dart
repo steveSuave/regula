@@ -210,7 +210,7 @@ class CanvasHitTester {
             ).every(within),
     GeoLine() => false, // infinite (rays included): never contained
     GeoAngle() => within(object.angle!.vertex),
-    GeoPolygon() => object.polygonVertices!.every(within),
+    GeoPolygon() => object.polygonLoops.every((loop) => loop.every(within)),
     // A measurement is its text, which is screen-sized like an angle
     // marker; the anchor stands in for it (cf. GeoAngle above).
     GeoMeasurement() => within(object.anchor!),
@@ -398,22 +398,24 @@ class CanvasHitTester {
     return math.min(arc, math.min(edge1, edge2));
   }
 
+  /// To the nearest piece: a section can be in several (intent 020).
   double _polygonDistance(GeoPolygon object, Vec2 p) {
-    final vertices = object.polygonVertices!;
-    if (_pointInPolygon(vertices, p)) {
-      return 0;
-    }
     var best = double.infinity;
-    for (var i = 0; i < vertices.length; i++) {
-      best = math.min(
-        best,
-        _clampedDistance(
-          vertices[i],
-          vertices[(i + 1) % vertices.length],
-          p,
-          1,
-        ),
-      );
+    for (final vertices in object.polygonLoops) {
+      if (_pointInPolygon(vertices, p)) {
+        return 0;
+      }
+      for (var i = 0; i < vertices.length; i++) {
+        best = math.min(
+          best,
+          _clampedDistance(
+            vertices[i],
+            vertices[(i + 1) % vertices.length],
+            p,
+            1,
+          ),
+        );
+      }
     }
     return best;
   }

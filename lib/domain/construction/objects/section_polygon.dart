@@ -20,10 +20,13 @@ import 'section_corner.dart';
 /// corner has that corner once and a plane that only touches the solid
 /// has no section.
 ///
-/// **One loop or nothing.** A solid that is not convex can be cut in
-/// several pieces; a polygon is one loop, and an area that silently
-/// read one piece of several would be a lie, so the section is then
-/// undefined. Every solid over a convex base gives at most one.
+/// **One object, in as many pieces as the cut has** (intent 020). A
+/// solid that is not convex can be cut in several pieces, and the
+/// section is all of them: [polygonLoops] holds each, and its area and
+/// perimeter are sums. [polygonVertices] is the loop when there is one
+/// and null when there are several, so that a reader of one loop sees
+/// nothing and never one piece of several. Every solid over a convex
+/// base gives at most one.
 class SectionPolygon extends GeoPolygon implements SectionParts {
   SectionPolygon({
     required super.id,
@@ -38,6 +41,7 @@ class SectionPolygon extends GeoPolygon implements SectionParts {
   final GeoPolyhedron solid;
 
   List<Vec2>? _vertices;
+  List<List<Vec2>> _loops = const [];
 
   /// The cut the vertices were read from, with its names; empty while
   /// there is no section.
@@ -46,8 +50,26 @@ class SectionPolygon extends GeoPolygon implements SectionParts {
   @override
   List<Vec2>? get polygonVertices => _vertices;
 
-  /// How many sides the section has now; 0 while there is none.
-  int get sideCount => _vertices?.length ?? 0;
+  @override
+  List<List<Vec2>> get polygonLoops => _loops;
+
+  /// Defined while the plane cuts the solid at all, in one piece or in
+  /// several.
+  @override
+  bool get isDefined => _loops.isNotEmpty;
+
+  /// How many sides the section has now, over all its pieces; 0 while
+  /// there is none.
+  int get sideCount {
+    var count = 0;
+    for (final loop in _loops) {
+      count += loop.length;
+    }
+    return count;
+  }
+
+  /// How many pieces the section is in now; 0 while there is none.
+  int get pieceCount => _loops.length;
 
   @override
   Sheet get sheet => Sheet.of(plane);
@@ -154,6 +176,7 @@ class SectionPolygon extends GeoPolygon implements SectionParts {
   @override
   void recompute([Absolute absolute = Absolute.euclidean]) {
     _vertices = null;
+    _loops = const [];
     _cut = const [];
     final frame = plane.frame;
     final vertices = solid.spaceVertices;
@@ -161,12 +184,18 @@ class SectionPolygon extends GeoPolygon implements SectionParts {
       return;
     }
     final loops = sectionCut(vertices, solid.faces, frame.origin, frame.normal);
-    if (loops.length != 1) {
+    if (loops.isEmpty) {
       return;
     }
     _cut = loops;
-    _vertices = List.unmodifiable([
-      for (final corner in loops.single.corners) frame.pull(corner.point),
+    _loops = List.unmodifiable([
+      for (final loop in loops)
+        List<Vec2>.unmodifiable([
+          for (final corner in loop.corners) frame.pull(corner.point),
+        ]),
     ]);
+    if (_loops.length == 1) {
+      _vertices = _loops.single;
+    }
   }
 }

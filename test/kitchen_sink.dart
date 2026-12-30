@@ -1337,3 +1337,65 @@ Construction buildConeAxialSection() {
   c.add(LengthMeasurement(id: 'around', subject: section));
   return c;
 }
+
+/// Intent 020, stage C: a prism over a U, cut aslant across both arms.
+/// The section is in two pieces, each a rectangle 60 by 90·√1.25, and
+/// it is one object: one area and one perimeter, the sums.
+///
+/// The U is 180 wide and 150 deep with a notch 60 wide from y = 60 up,
+/// and the prism is 90 high. The plane is y + z⁄2 = 135: across the
+/// arms from y = 135 at the bottom to y = 90 at the top. Lowered until
+/// its top edge passes y = 60 (the notch's floor), the two pieces join
+/// into one.
+///
+/// Ids: `u0` to `u7` the base, `ut` over `u0`, `u` the prism; `w0` to
+/// `w2` on the plane `cut`; `pieces` the section; `area` and `around`.
+Construction buildUPrismSection() {
+  const outline = [
+    (0.0, 0.0),
+    (180.0, 0.0),
+    (180.0, 150.0),
+    (120.0, 150.0),
+    (120.0, 60.0),
+    (60.0, 60.0),
+    (60.0, 150.0),
+    (0.0, 150.0),
+  ];
+  final base = [
+    for (var i = 0; i < outline.length; i++)
+      FreePoint(id: 'u$i', position: Vec2(outline[i].$1, outline[i].$2)),
+  ];
+  final top = RaisedPoint(id: 'ut', foot: base[0], height: 90);
+  final prism = Prism(id: 'u', base: base, top: top);
+  final on = [
+    FreePoint(id: 'w0', position: const Vec2(-30, 135)),
+    FreePoint(id: 'w1', position: const Vec2(210, 135)),
+    FreePoint(id: 'w2', position: const Vec2(-30, 90), height: 90),
+  ];
+  final plane = ThreePointPlane(
+    id: 'cut',
+    point1: on[0],
+    point2: on[1],
+    point3: on[2],
+  );
+  final section = SectionPolygon(
+    id: 'pieces',
+    plane: plane,
+    solid: prism,
+    attributes: const ObjectAttributes(name: 's', fillAlpha: 0.35),
+  );
+  final c = Construction();
+  for (final object in <GeoObject>[
+    ...base,
+    top,
+    prism,
+    ...on,
+    plane,
+    section,
+    AreaMeasurement(id: 'area', subject: section),
+    LengthMeasurement(id: 'around', subject: section),
+  ]) {
+    c.add(object);
+  }
+  return c;
+}

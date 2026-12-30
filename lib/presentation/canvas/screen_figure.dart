@@ -31,7 +31,7 @@ const double _conicFlatness = 3;
 bool drawnInSpace(GeoObject object) => switch (object) {
   GeoPoint() => object.position == null,
   GeoLine() => object.line == null,
-  GeoPolygon() => object.polygonVertices == null,
+  GeoPolygon() => object.polygonLoops.isEmpty,
   // An angle of space (intent 004, milestone 4): its marker is in the
   // plane of its two arms, which is no sheet.
   GeoAngle() => object.angle == null,
@@ -172,6 +172,10 @@ class ScreenInk {
   Offset? dot;
   final List<(Offset, Offset)> segments = [];
   List<Offset>? fill;
+
+  /// The other pieces of a region in several: a section of a solid that
+  /// is not convex (intent 020). Empty for everything else.
+  final List<List<Offset>> moreFills = [];
   Offset? anchor;
 
   /// For a space-drawn object, the camera depth at each end of each of
@@ -226,7 +230,8 @@ class ScreenInk {
   /// the answer for any object drawn on it.
   ({double distance, double depth}) nearest(Offset p, double sheetDepth) {
     final region = fill;
-    if (region != null && _inside(region, p)) {
+    if (region != null &&
+        (_inside(region, p) || moreFills.any((piece) => _inside(piece, p)))) {
       return (distance: 0, depth: fillDepth?.call(p) ?? sheetDepth);
     }
     final face = faceAt(p);
@@ -419,12 +424,19 @@ ScreenInk screenInkOf(
     case GeoAngle():
       _addAngleMarker(flat, object, chords);
     case GeoPolygon():
-      final points = [
-        for (final vertex in object.polygonVertices!)
-          flat.worldToScreen(vertex),
-      ];
-      chords([...points, points.first]);
-      ink.fill = [for (final p in points) map(p)];
+      final loops = object.polygonLoops;
+      for (var k = 0; k < loops.length; k++) {
+        final points = [
+          for (final vertex in loops[k]) flat.worldToScreen(vertex),
+        ];
+        chords([...points, points.first]);
+        final region = [for (final p in points) map(p)];
+        if (k == 0) {
+          ink.fill = region;
+        } else {
+          ink.moreFills.add(region);
+        }
+      }
     case GeoMeasurement() || GeoText():
       // Pure text: no ink but the label.
       ink.anchor = map(flat.worldToScreen(labelAnchor(object)));

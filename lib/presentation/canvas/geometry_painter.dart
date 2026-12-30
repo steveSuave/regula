@@ -1686,7 +1686,21 @@ class GeometryPainter extends CustomPainter {
 
   /// The closed screen-space outline over a polygon's vertex loop —
   /// shared by the stroke, fill and halo passes.
-  Path _polygonPath(GeoPolygon object) => _loopPath(object.polygonVertices!);
+  ///
+  /// One path with a closed contour for each piece: a section can be in
+  /// several (intent 020). The pieces do not overlap, so no fill rule
+  /// has anything to decide.
+  Path _polygonPath(GeoPolygon object) {
+    final loops = object.polygonLoops;
+    if (loops.length == 1) {
+      return _loopPath(loops.single);
+    }
+    final path = Path();
+    for (final loop in loops) {
+      path.addPath(_loopPath(loop), Offset.zero);
+    }
+    return path;
+  }
 
   /// The closed screen path through [vertices], world points in order.
   Path _loopPath(List<Vec2> vertices) {

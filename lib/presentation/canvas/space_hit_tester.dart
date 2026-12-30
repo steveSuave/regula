@@ -247,6 +247,7 @@ class SpaceHitTester {
           ?ink.dot,
           for (final (a, b) in ink.segments) ...[a, b],
           ...?ink.fill,
+          for (final piece in ink.moreFills) ...piece,
           for (final face in ink.faces) ...face.loop,
         ]);
     }
