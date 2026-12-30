@@ -1104,7 +1104,9 @@ const List<InfoRow> infoRows = [
   ),
   InfoRow(
     display: 'dist(A, B)',
-    label: 'Distance between two points',
+    label:
+        'Distance between two points, in space too; either may be a '
+        'line or a plane',
     section: ShortcutSection.textCalc,
   ),
   InfoRow(
@@ -1127,6 +1129,16 @@ const List<InfoRow> infoRows = [
   InfoRow(
     display: 'perimeter(p)',
     label: 'Perimeter of a polygon',
+    section: ShortcutSection.textCalc,
+  ),
+  InfoRow(
+    display: 'volume(S)',
+    label: 'Volume of a solid',
+    section: ShortcutSection.textCalc,
+  ),
+  InfoRow(
+    display: 'surface(S), lateral(S)',
+    label: 'Surface area of a solid: all of it, or without its ends',
     section: ShortcutSection.textCalc,
   ),
   InfoRow(

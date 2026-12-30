@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import '../math/expression.dart';
 import '../math/polygon_math.dart';
 import '../math/vec2.dart';
+import '../math/vec3.dart';
+import '../projective/space/space_metric.dart';
 import 'geo_object.dart';
 import 'objects/arc.dart';
 import 'objects/circle_segment.dart';
@@ -57,10 +59,26 @@ List<GeoObject> bindReferences(
 /// An [ExpressionEnv] over a fixed name → object binding (built once at
 /// creation from the template's `referenceNames`, so later renames don't
 /// change what a text measures).
+///
+/// **Texts read space** (intent 017). Each accessor reads its arguments
+/// in their sheet when they share one and have values there, which is
+/// every text of a planar document, and reads what it read before, to
+/// the bit. When they do not — a point was lifted, or they were built in
+/// different planes — it reads their places in space, by
+/// `DistanceMeasurement`'s gate. Before that intent such a call rendered
+/// `?`, or for points of two sheets a number that meant nothing: each
+/// point's coordinates in its own plane, subtracted. `dist` also takes a
+/// line or a plane in either place, and `volume`, `surface` and
+/// `lateral` read a solid. Space is Euclidean, so everything read in
+/// space is `?` under another geometry ([euclidean]).
 class GeoObjectEnv implements ExpressionEnv {
-  const GeoObjectEnv(this.bindings);
+  const GeoObjectEnv(this.bindings, {this.euclidean = true});
 
   final Map<String, GeoObject> bindings;
+
+  /// Whether the document's geometry is Euclidean: the readings of
+  /// space, and a distance to a line, exist only there.
+  final bool euclidean;
 
   /// Bare-name sugar: a segment reads as its length, a measurement as its
   /// value, an angle as its degree measure. Other kinds have no obvious
@@ -68,7 +86,7 @@ class GeoObjectEnv implements ExpressionEnv {
   /// area) and stay accessor-only.
   @override
   double? variable(String name) => switch (bindings[name]) {
-    Segment(:final start?, :final end?) => start.distanceTo(end),
+    final Segment segment => _segmentLength(segment),
     GeoMeasurement(:final value) => value,
     GeoAngle(:final measure?) => measure * _degPerRad,
     _ => null,
@@ -88,35 +106,144 @@ class GeoObjectEnv implements ExpressionEnv {
       args.add(object);
     }
     return switch ((name, args)) {
-      ('dist', [final GeoPoint p, final GeoPoint q]) => _distance(
-        p.projPoint?.toVec2(),
-        q.projPoint?.toVec2(),
-      ),
-      ('len', [Segment(:final start?, :final end?)]) => start.distanceTo(end),
+      ('dist', [final GeoPoint p, final GeoPoint q]) =>
+        _onOneSheet([p, q])
+            ? _distance(p.projPoint?.toVec2(), q.projPoint?.toVec2())
+            : _inSpace((
+                p.spacePosition,
+                q.spacePosition,
+              ), (ends) => ends.$1.distanceTo(ends.$2)),
+      ('dist', [final a, final b]) => euclidean ? _spaceDistance(a, b) : null,
+      ('len', [final Segment segment]) => _segmentLength(segment),
+      ('volume', [final GeoSolid solid]) => euclidean ? solid.volume : null,
+      ('surface', [final GeoSolid solid]) =>
+        euclidean ? solid.surfaceArea : null,
+      ('lateral', [final GeoSolid solid]) =>
+        euclidean ? solid.lateralArea : null,
       // A section of a cone or a cylinder has an area and nothing else to
       // read: see `LengthMeasurement`.
       ('area', [RoundSection(:final cut)]) => cut?.area,
       ('len' || 'radius', [RoundSection()]) => null,
       ('len', [final GeoCircle curve]) => _circleLength(curve),
       ('angle', [final GeoPoint a, final GeoPoint b, final GeoPoint c]) =>
-        _angleDegrees(
-          a.projPoint?.toVec2(),
-          b.projPoint?.toVec2(),
-          c.projPoint?.toVec2(),
-        ),
+        _onOneSheet([a, b, c])
+            ? _angleDegrees(
+                a.projPoint?.toVec2(),
+                b.projPoint?.toVec2(),
+                c.projPoint?.toVec2(),
+              )
+            : _spaceAngleDegrees(
+                a.spacePosition,
+                b.spacePosition,
+                c.spacePosition,
+              ),
       ('area', [GeoPolygon(:final polygonVertices?)]) => polygonSignedArea(
         polygonVertices,
       ).abs(),
+      // A loop over points of space: `AreaMeasurement`'s reading of it.
+      ('area', [GeoPolygon(:final spaceVertices?)]) =>
+        euclidean ? vectorArea(spaceVertices).norm : null,
       ('area', [final GeoCircle curve]) => _circleArea(curve),
       ('radius', [GeoCircle(:final conic?)]) => conic.toCircleEq()?.radius,
       ('perimeter', [GeoPolygon(:final polygonVertices?)]) => _polygonPerimeter(
         polygonVertices,
       ),
+      ('perimeter', [GeoPolygon(:final spaceVertices?)]) =>
+        euclidean ? _loopLength(spaceVertices) : null,
       ('x', [final GeoPoint p]) => p.projPoint?.toVec2()?.x,
       ('y', [final GeoPoint p]) => p.projPoint?.toVec2()?.y,
       _ => null,
     };
   }
+
+  /// A segment's length: between its ends in their sheet when they
+  /// share one, and in space when they do not.
+  double? _segmentLength(Segment segment) {
+    if (_onOneSheet([segment.point1, segment.point2])) {
+      return switch (segment) {
+        Segment(:final start?, :final end?) => start.distanceTo(end),
+        _ => null,
+      };
+    }
+    return _inSpace((
+      segment.spaceStart,
+      segment.spaceEnd,
+    ), (ends) => ends.$1.distanceTo(ends.$2));
+  }
+
+  /// [read] of two places in space, or null when either is missing or
+  /// the geometry is not Euclidean.
+  double? _inSpace((Vec3?, Vec3?) ends, double Function((Vec3, Vec3)) read) =>
+      switch (ends) {
+        (final a?, final b?) when euclidean => read((a, b)),
+        _ => null,
+      };
+
+  double? _spaceAngleDegrees(Vec3? a, Vec3? vertex, Vec3? c) {
+    if (!euclidean || a == null || vertex == null || c == null) {
+      return null;
+    }
+    final angle = angleBetween(a - vertex, c - vertex);
+    return angle == null ? null : angle * _degPerRad;
+  }
+}
+
+/// Whether [points] have values in one sheet: they share it, and none
+/// has left it. This is the gate `DistanceMeasurement` reads itself by.
+/// A point that is complex or at infinity in its sheet still has a
+/// value there, and what reads it stays undefined, as it always was.
+bool _onOneSheet(List<GeoPoint> points) {
+  final sheet = points.first.sheet;
+  return sheet.exists &&
+      points.every((p) => p.sheet == sheet && p.projPoint != null);
+}
+
+/// The distance between two objects of which at least one is a line or
+/// a plane, as the measurement of that pair reads it (intent 017): a
+/// point to its foot, two lines along their common perpendicular, and
+/// for a plane the gap when the other is parallel to it and 0 when it
+/// meets it. Null for a pair with no such distance, or while either is
+/// undefined.
+double? _spaceDistance(GeoObject a, GeoObject b) => switch ((a, b)) {
+  (final GeoPoint p, final GeoLine l) || (final GeoLine l, final GeoPoint p) =>
+    switch ((p.spacePosition, l.spaceLine)) {
+      (final at?, final line?) => switch (footOnLine(at, line)) {
+        final foot? => at.distanceTo(foot),
+        null => null,
+      },
+      _ => null,
+    },
+  (final GeoLine l, final GeoLine m) => switch ((l.spaceLine, m.spaceLine)) {
+    (final one?, final other?) => commonPerpendicular(one, other)?.distance,
+    _ => null,
+  },
+  (final GeoPoint p, final GeoPlane q) ||
+  (final GeoPlane q, final GeoPoint p) => switch ((p.spacePosition, q.frame)) {
+    (final at?, final frame?) => frame.heightOf(at).abs(),
+    _ => null,
+  },
+  (final GeoPlane p, final GeoPlane q) => switch ((p.frame, q.frame)) {
+    (final one?, final other?) =>
+      planeGap(one, other, other.origin)?.distance ?? 0,
+    _ => null,
+  },
+  (final GeoLine l, final GeoPlane q) ||
+  (final GeoPlane q, final GeoLine l) => switch ((l.spaceLine, q.frame)) {
+    (final line?, final frame?) => switch (line.anchor) {
+      final on? => linePlaneGap(line, frame, on)?.distance ?? 0,
+      null => null,
+    },
+    _ => null,
+  },
+  _ => null,
+};
+
+double _loopLength(List<Vec3> vertices) {
+  var sum = 0.0;
+  for (var i = 0; i < vertices.length; i++) {
+    sum += vertices[i].distanceTo(vertices[(i + 1) % vertices.length]);
+  }
+  return sum;
 }
 
 double? _distance(Vec2? p, Vec2? q) =>
