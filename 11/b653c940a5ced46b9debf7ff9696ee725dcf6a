@@ -1,0 +1,43 @@
+docs/DECISIONS.md
+  s_a246d60cc1f4ca::t_b442b61815388a 16,828-838
+lib/application/providers/proof_walk_provider.dart
+  s_a246d60cc1f4ca::t_af3e54afd7eaad 1-106
+lib/application/providers/proof_walk_provider.g.dart
+  s_a246d60cc1f4ca::t_c267d4bde6118e 1-107
+lib/application/providers/prover_provider.g.dart
+  s_a246d60cc1f4ca::t_acc7971d095e56 152
+lib/domain/prover/rule_reasons.dart
+  s_a246d60cc1f4ca::t_b40a4b71edee72 1-61
+lib/main.dart
+  s_a246d60cc1f4ca::t_852a1f7f6b894c 33,1228-1232
+lib/presentation/panels/proof_panel.dart
+  s_a246d60cc1f4ca::t_826296fbad1ed4 25,35,41,217-219,221-228,230-236,238-243,456-480,516,522-527,537-541,545-635,639-703,706-711,731-732,742-744,973-974,987-989,991,1046-1047,1173,1205-1206,1208-1209,1212-1299,1303-1307,1313,1315-1329,1332-1344,1346-1407,1410-1451,1454,1456-1487,1490-1491
+lib/presentation/shortcuts/shortcut_table.dart
+  s_a246d60cc1f4ca::t_b15a3b644aee36 41-43,538-555
+test/application/providers/proof_walk_provider_test.dart
+  s_a246d60cc1f4ca::t_9c5822896d876d 1-67
+test/domain/prover/rule_reasons_test.dart
+  s_a246d60cc1f4ca::t_ef5f7296074caf 1-49
+test/presentation/panels/proof_panel_test.dart
+  s_a246d60cc1f4ca::t_1f8e4cf6433ded 6,15,36,40,47,120-123,154,297-317,362,374,380-397,401-407,421,445,478,508,516,567,575,583-585,628,636,644-650,652,678,686,707,715,729,853,867,942,1010,1072,1109,1115-1117,1151,1201,1243,1249,1273,1279,1302,1321,1323,1344,1365,1367,1397,1420,1439,1479,1514,1524,1559,1588,1610,1618,1620,1645,1665,1780,1821,1869,1891,1913,1957,2001,2072,2128,2136,2161-2162,2165,2167,2169-2175,2272-2556,2578,2591,2617,2649,2668,2675,2682,2696,2702,2715,2723
+test/presentation/panels/question_builder_bar_test.dart
+  s_a246d60cc1f4ca::t_c49720fa5b5855 26,160,312,400
+test/settle_reading.dart
+  s_a246d60cc1f4ca::t_0e9baea9377521 1-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "11b653c940a5ced46b9debf7ff9696ee725dcf6a",
+  "prompts": {},
+  "sessions": {
+    "s_a246d60cc1f4ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_a246d60cc1f4ca",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
