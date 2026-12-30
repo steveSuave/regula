@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../application/object_ids.dart';
 import '../../application/providers/construction_provider.dart';
+import '../../application/providers/space_view_provider.dart';
 import '../../application/providers/tool_provider.dart';
 import '../../domain/construction/geo_object.dart';
 import '../../domain/construction/object_attributes.dart';
@@ -300,6 +301,9 @@ class GeometryToolbar extends ConsumerWidget {
         tool is RightTriangleMacroTool ||
         tool is RegularPolygonMacroTool ||
         tool is RandomShapeStampTool;
+    // Distance between lines and planes is in two menus (intent 017):
+    // it lights the one for the view it is being used in.
+    final inSpace = ref.watch(spaceViewProvider);
     final spaceActive =
         tool is PlaneTool ||
         tool is PointAndPlaneTool ||
@@ -308,9 +312,10 @@ class GeometryToolbar extends ConsumerWidget {
         tool is SphereTool ||
         tool is RoundSolidTool ||
         tool is SectionTool ||
-        tool is LineDistanceTool ||
+        (tool is LineDistanceTool && inSpace) ||
         tool is VolumeTool;
     final measureActive =
+        (tool is LineDistanceTool && !inSpace) ||
         tool is AreaTool ||
         tool is SlopeTool ||
         tool is LocusTool ||

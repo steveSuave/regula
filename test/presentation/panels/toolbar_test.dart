@@ -407,6 +407,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(container.read(toolProvider).tool, isA<LineDistanceTool>());
       expect(container.read(spaceViewProvider), isFalse);
+      final theme = Theme.of(tester.element(find.byType(AppBar)));
+      expect(iconColor(tester, Icons.straighten), theme.colorScheme.primary);
+      expect(
+        iconColor(tester, Icons.layers_outlined),
+        isNot(theme.colorScheme.primary),
+      );
     });
 
     testWidgets('Volume: its chord turns the space view on with the tool, '
