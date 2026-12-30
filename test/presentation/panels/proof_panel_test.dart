@@ -28,6 +28,7 @@ import 'package:regula/domain/construction/objects/tangent_line.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/prover/angle_translation.dart';
 import 'package:regula/domain/prover/carriers.dart';
+import 'package:regula/domain/prover/derived_listing.dart';
 import 'package:regula/domain/prover/fact.dart';
 import 'package:regula/domain/prover/fact_database.dart';
 import 'package:regula/domain/prover/predicate.dart';
@@ -118,6 +119,20 @@ void main() {
   /// (Phase 158), so a test that reaches a row opens its group first,
   /// the way a user does; the whole header row is the fold target.
   Future<void> expandGroup(WidgetTester tester, GoalGroup group) async {
+    Finder foldedHeader(Finder header) => find.descendant(
+      of: find.ancestor(of: header, matching: find.byType(InkWell)).first,
+      matching: find.byIcon(Icons.chevron_right),
+    );
+    // The top section starts open (intent 014) and repeats rows of the
+    // kinds below it. Folded away, a row a test looks for is on screen
+    // once, as it was before there was a top section.
+    final top = inPanel(find.text(const MostStepsGroup().label));
+    if (group is! MostStepsGroup &&
+        top.evaluate().isNotEmpty &&
+        foldedHeader(top).evaluate().isEmpty) {
+      await tester.tap(top);
+      await tester.pump();
+    }
     final header = inPanel(find.text(group.label));
     // Scroll first, then ensure: a lazy list builds a header only near
     // the fold, and `ensureVisible` needs it built (session 168).
@@ -128,9 +143,24 @@ void main() {
     );
     await tester.ensureVisible(header);
     await tester.pumpAndSettle();
+    // A short list opens unfolded: then there is nothing to do.
+    if (foldedHeader(header).evaluate().isEmpty) return;
     await tester.tap(header);
     await tester.pump();
   }
+
+  /// The groups of the panel's own list as [expandGroup] leaves them:
+  /// without the top section, whose rows are in their kinds too.
+  Map<GoalGroup, List<Fact>> panelGroups({Set<String> selectedIds = const {}}) {
+    final ready = container.read(proverProvider) as ProverReady;
+    return {...listedGroups(ready.listing.view(selectedIds: selectedIds))}
+      ..remove(const MostStepsGroup());
+  }
+
+  /// The group whose rows hold [goal].
+  GoalGroup groupOf(Fact goal) => panelGroups().entries
+      .firstWhere((entry) => entry.value.contains(goal))
+      .key;
 
   /// Opens [goal]'s proof through its row's arrow — the row itself
   /// points at the figure (Phase 158b).
@@ -378,8 +408,13 @@ void main() {
 
       container.read(selectionProvider.notifier).select(id);
       await tester.pump();
-      final carriers = (container.read(proverProvider) as ProverReady).carriers;
-      for (final kind in groupedGoals(narrowed, carriers: carriers).keys) {
+      final groups = panelGroups(selectedIds: {id});
+      expect(
+        groups.values.expand((facts) => facts).toSet(),
+        narrowed.toSet(),
+        reason: 'the list sorts the narrowed facts and loses none',
+      );
+      for (final kind in groups.keys) {
         await expandGroup(tester, kind);
       }
 
@@ -389,16 +424,13 @@ void main() {
       final narrowedTexts = {for (final goal in narrowed) readFact(goal)};
       // Back to the top (opening the groups scrolled to the foot), then
       // down through the rows in the panel's own order — group by group,
-      // database order within — so a downward search meets each one.
+      // longest proof first within — so a downward search meets each one.
       await tester.drag(
         inPanel(find.byType(Scrollable)),
         const Offset(0, 5000),
       );
       await tester.pumpAndSettle();
-      final inListOrder = groupedGoals(
-        narrowed,
-        carriers: carriers,
-      ).values.expand((facts) => facts);
+      final inListOrder = groups.values.expand((facts) => facts);
       for (final goal in inListOrder) {
         await tester.scrollUntilVisible(
           find.text(readFact(goal)),
@@ -1224,7 +1256,7 @@ void main() {
       expect(step.chase, isNotNull);
 
       final goalRow = find.text(readFact(goal));
-      await expandGroup(tester, KindGroup(goal.kind));
+      await expandGroup(tester, groupOf(goal));
       await tester.scrollUntilVisible(
         goalRow,
         60,
@@ -1551,7 +1583,7 @@ void main() {
       // gone the moment the list scrolls. The crash itself is only
       // reproducible under the real engine's mouse tracker — these pin
       // the behaviour each guard exists to provide.
-      final rig = seedVarignon();
+      seedVarignon();
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
@@ -1562,15 +1594,12 @@ void main() {
       // wheel would move nothing, which is no test of the guard. The
       // hovered row is the first of the first group: at the top of the
       // list, no scrolling needed to reach it.
-      final groups = groupedGoals(
-        provableGoals(database),
-        carriers: (container.read(proverProvider) as ProverReady).carriers,
-      );
+      final groups = panelGroups();
+      expect(provableGoals(database), isNotEmpty);
       for (final kind in groups.keys) {
         await expandGroup(tester, kind);
       }
       final goal = groups.values.first.first;
-      expect(rig.goal, isNot(goal), reason: 'rig sanity: distinct facts');
       // Opening the groups scrolled the list to its foot; back to the top.
       await tester.scrollUntilVisible(
         find.text(readFact(goal)),
@@ -1686,51 +1715,69 @@ void main() {
       );
     });
 
-    testWidgets('groups start folded with a count, open on a tap, and '
-        'list their rows in database order', (tester) async {
+    testWidgets('the list opens on what took the most steps; the other '
+        'groups are folded with a count, open on a tap, and list their '
+        'rows longest proof first (intent 014)', (tester) async {
       seedVarignon();
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
       await tester.pumpAndSettle();
       final ready = container.read(proverProvider) as ProverReady;
-      final groups = groupedGoals(
-        provableGoals(ready.database),
-        carriers: ready.carriers,
-      );
-      expect(groups.length, greaterThan(1), reason: 'rig sanity');
+      final listed = ready.listing.view();
+      final groups = listedGroups(listed);
+      expect(groups.keys.first, const MostStepsGroup(), reason: 'rig sanity');
+      expect(groups.length, greaterThan(2), reason: 'rig sanity');
 
-      // Every kind with something has a header, every header is folded
-      // and carries its count, and no row is on screen.
+      Finder headerOf(GoalGroup group) => find.ancestor(
+        of: inPanel(find.text(group.label)),
+        matching: find.byType(InkWell),
+      );
+
+      // The top section is open and its rows are the only rows; every
+      // other group is folded and carries its count.
       for (final MapEntry(key: group, value: facts) in groups.entries) {
-        final header = find.ancestor(
-          of: inPanel(find.text(group.label)),
-          matching: find.byType(InkWell),
+        final header = headerOf(group);
+        await tester.scrollUntilVisible(
+          inPanel(find.text(group.label)),
+          60,
+          scrollable: inPanel(find.byType(Scrollable)),
         );
         expect(header, findsOneWidget);
+        final open = group is MostStepsGroup;
         expect(
           find.descendant(of: header, matching: find.text('${facts.length}')),
-          findsOneWidget,
+          open ? findsNothing : findsOneWidget,
         );
         expect(
           find.descendant(
             of: header,
-            matching: find.byIcon(Icons.chevron_right),
+            matching: find.byIcon(
+              open ? Icons.expand_more : Icons.chevron_right,
+            ),
           ),
           findsOneWidget,
         );
       }
-      expect(inPanel(find.byType(ListTile)), findsNothing);
+      await tester.drag(
+        inPanel(find.byType(Scrollable)),
+        const Offset(0, 5000),
+      );
+      await tester.pumpAndSettle();
+      final top = groups[const MostStepsGroup()]!;
+      expect(top.length, lessThanOrEqualTo(DerivedListing.mostStepsCount));
+      expect(inPanel(find.byType(ListTile)), findsNWidgets(top.length));
+      final steps = top.map(ready.listing.lengthOf).toList();
+      expect(steps.every((count) => count >= 2), isTrue);
+      expect(steps, [...steps]..sort((a, b) => b.compareTo(a)));
 
-      // Opening one group shows its rows, in the order the database
-      // holds them, and the count steps aside for them.
-      final group = groups.keys.first;
+      // Opening a kind (the helper folds the top section away first)
+      // shows its rows in the listing's order, and the count steps
+      // aside for them.
+      final group = groups.keys.whereType<KindGroup>().first;
       final facts = groups[group]!;
       await expandGroup(tester, group);
-      final header = find.ancestor(
-        of: inPanel(find.text(group.label)),
-        matching: find.byType(InkWell),
-      );
+      final header = headerOf(group);
       expect(
         find.descendant(of: header, matching: find.text('${facts.length}')),
         findsNothing,
@@ -1747,12 +1794,59 @@ void main() {
           tester.getTopLeft(find.text(readFact(fact))).dy,
       ];
       expect(tops, [...tops]..sort());
+      final lengths = facts.map(ready.listing.lengthOf).toList();
+      expect(lengths, [...lengths]..sort((a, b) => b.compareTo(a)));
       // The other groups stayed folded.
       expect(inPanel(find.byType(ListTile)), findsNWidgets(facts.length));
 
       // And a second tap folds it again.
-      await expandGroup(tester, group);
+      await tester.tap(inPanel(find.text(group.label)));
+      await tester.pump();
       expect(inPanel(find.byType(ListTile)), findsNothing);
+    });
+
+    testWidgets('a short list with no result of two steps opens unfolded '
+        '(intent 014, plan decision 1)', (tester) async {
+      loadPerpFixture(name: 'C');
+      await pumpEditor(tester);
+      await openPanel(tester);
+      await tester.tap(find.byTooltip('Prove'));
+      await tester.pumpAndSettle();
+      final ready = container.read(proverProvider) as ProverReady;
+      final listed = ready.listing.view();
+      expect(listed.mostSteps, isEmpty, reason: 'rig sanity');
+      expect(listed.listedCount, 2);
+      expect(find.text(const MostStepsGroup().label), findsNothing);
+      // Both results are on screen with nothing tapped, and the folded
+      // group is still folded: 43 of the 45 derived facts are in it.
+      for (final fact in listed.byKind.values.expand((facts) => facts)) {
+        expect(find.text(readFact(fact)), findsOneWidget);
+      }
+      expect(inPanel(find.byType(ListTile)), findsNWidgets(2));
+      expect(listed.obviousAndRepeated, hasLength(43));
+      expect(find.text(obviousGroupNote), findsNothing);
+    });
+
+    testWidgets('the listing is worked out once per run, not per build '
+        '(intent 014)', (tester) async {
+      final c = loadPerpFixture(name: 'C');
+      await pumpEditor(tester);
+      await openPanel(tester);
+      await tester.tap(find.byTooltip('Prove'));
+      await tester.pumpAndSettle();
+      final ready = container.read(proverProvider) as ProverReady;
+      final listing = ready.listing;
+      expect(ready.objects, isNotEmpty);
+
+      // A selection rebuilds the panel and narrows the list; the run,
+      // and what it knows to be obvious, are the same objects.
+      container.read(selectionProvider.notifier).select(c.id);
+      await tester.pump();
+      container.read(selectionProvider.notifier).clear();
+      await tester.pump();
+      final after = container.read(proverProvider) as ProverReady;
+      expect(identical(after, ready), isTrue);
+      expect(identical(after.listing, listing), isTrue);
     });
 
     testWidgets('a kind with nothing in it has no header — with and '
@@ -1764,8 +1858,8 @@ void main() {
       await tester.pumpAndSettle();
       final database = (container.read(proverProvider) as ProverReady).database;
 
-      final carriers = (container.read(proverProvider) as ProverReady).carriers;
-      final all = groupedGoals(provableGoals(database), carriers: carriers);
+      expect(provableGoals(database), isNotEmpty);
+      final all = panelGroups();
       expect(
         all.length,
         lessThan(PredicateKind.values.length),
@@ -1780,11 +1874,12 @@ void main() {
 
       // Under a selection the survivors are the answer, and the kinds
       // the selection emptied are gone rather than shown at zero.
-      final narrowed = groupedGoals(
-        provableGoals(database, selectedIds: {c.id}),
-        carriers: carriers,
+      final narrowed = panelGroups(selectedIds: {c.id});
+      expect(
+        narrowed.keys.toSet(),
+        isNot(all.keys.toSet()),
+        reason: 'rig sanity: the selection must empty a kind',
       );
-      expect(narrowed.length, lessThan(all.length), reason: 'rig sanity');
       container.read(selectionProvider.notifier).select(c.id);
       await tester.pump();
       for (final kind in PredicateKind.values) {
@@ -1850,9 +1945,15 @@ void main() {
       await tester.tap(find.byTooltip('Prove'));
       await tester.pumpAndSettle();
 
-      // Nothing opened, and the note is at the foot regardless: it is
-      // about how every row reads, not about one kind's rows.
-      expect(inPanel(find.byIcon(Icons.expand_more)), findsNothing);
+      // Nothing opened but the top section, which starts open, and the
+      // note is at the foot regardless: it is about how every row
+      // reads, not about one kind's rows.
+      expect(inPanel(find.byIcon(Icons.expand_more)), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text(factReadingConvention),
+        200,
+        scrollable: inPanel(find.byType(Scrollable)),
+      );
       await tester.ensureVisible(find.text(factReadingConvention));
       expect(find.text(factReadingConvention), findsOneWidget);
     });
@@ -1875,10 +1976,10 @@ void main() {
       final groups = groupedGoals([selfPara, realPara], carriers: carriers);
       expect(groups.keys, const [
         KindGroup(PredicateKind.para),
-        TrivialGroup(),
+        ObviousGroup(),
       ]);
       expect(groups[const KindGroup(PredicateKind.para)], [realPara]);
-      expect(groups[const TrivialGroup()], [selfPara]);
+      expect(groups[const ObviousGroup()], [selfPara]);
 
       // Nothing trivial, no group — the empty-bucket rule.
       expect(groupedGoals([realPara], carriers: carriers).keys, const [
@@ -1907,8 +2008,8 @@ void main() {
       },
     );
 
-    testWidgets('the Trivial header is last, folded, and counts what the '
-        'closure calls trivial', (tester) async {
+    testWidgets('the Obvious and repeated header is last, folded, and '
+        'counts what the list folds away', (tester) async {
       loadPerpFixture(name: 'C');
       await pumpEditor(tester);
       await openPanel(tester);
@@ -1918,23 +2019,29 @@ void main() {
       final goals = provableGoals(ready.database);
       final trivial = goals.where(ready.carriers.isTrivial).toList();
       expect(trivial.length, greaterThan(1), reason: 'the rig must pollute');
-      final groups = groupedGoals(goals, carriers: ready.carriers);
-      expect(groups.keys.last, const TrivialGroup());
-      expect(groups[const TrivialGroup()], trivial);
+      final groups = listedGroups(ready.listing.view());
+      expect(groups.keys.last, const ObviousGroup());
+      final folded = groups[const ObviousGroup()]!;
+      // Everything the closure calls trivial, and more: what a tool was
+      // told, and repeats (intent 014).
+      expect(folded.toSet().containsAll(trivial), isTrue);
+      expect(folded.length, greaterThan(trivial.length));
 
       final header = find.ancestor(
-        of: inPanel(find.text('Trivial')),
+        of: inPanel(find.text('Obvious and repeated')),
         matching: find.byType(InkWell),
       );
       expect(header, findsOneWidget);
       expect(
-        find.descendant(of: header, matching: find.text('${trivial.length}')),
+        find.descendant(of: header, matching: find.text('${folded.length}')),
         findsOneWidget,
       );
       // Below every kind header.
-      final top = tester.getTopLeft(inPanel(find.text('Trivial'))).dy;
+      final top = tester
+          .getTopLeft(inPanel(find.text('Obvious and repeated')))
+          .dy;
       for (final group in groups.keys) {
-        if (group is TrivialGroup) continue;
+        if (group is ObviousGroup) continue;
         expect(
           tester.getTopLeft(inPanel(find.text(group.label))).dy,
           lessThan(top),
@@ -1942,19 +2049,19 @@ void main() {
       }
       // Its rows are not in their kind's group — on this fixture every
       // derived parallel is a line with itself, so the parallel group
-      // is gone entirely, and no kind group holds a trivial fact.
+      // is gone entirely, and no kind group holds a folded fact.
       expect(groups.containsKey(const KindGroup(PredicateKind.para)), isFalse);
       for (final MapEntry(key: group, value: facts) in groups.entries) {
         if (group is KindGroup) {
-          expect(facts.any(ready.carriers.isTrivial), isFalse);
+          expect(facts.any(ready.listing.isObvious), isFalse);
         }
       }
-      expect(find.text(trivialGroupNote), findsNothing);
+      expect(find.text(obviousGroupNote), findsNothing);
 
       // Opened, it says what it is, then lists them.
-      await expandGroup(tester, const TrivialGroup());
-      expect(find.text(trivialGroupNote), findsOneWidget);
-      expect(find.text(readFact(trivial.first)), findsOneWidget);
+      await expandGroup(tester, const ObviousGroup());
+      expect(find.text(obviousGroupNote), findsOneWidget);
+      expect(find.text(readFact(folded.first)), findsOneWidget);
     });
 
     testWidgets('a tap on a row lights its points; the arrow opens the '
@@ -2214,14 +2321,7 @@ void main() {
       // A goal open, so the header carries the back arrow. Groups start
       // folded, so open the first one before reaching for its row —
       // otherwise the first tile is *Keep going*.
-      final ready = container.read(proverProvider) as ProverReady;
-      await expandGroup(
-        tester,
-        groupedGoals(
-          provableGoals(ready.database),
-          carriers: ready.carriers,
-        ).keys.first,
-      );
+      await expandGroup(tester, panelGroups().keys.first);
       await tester.tap(inPanel(find.byTooltip('Show proof')).first);
       await tester.pumpAndSettle();
       await dragPanel(tester, 400);

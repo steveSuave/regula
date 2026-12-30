@@ -5,11 +5,13 @@ import '../../domain/construction/space_content.dart';
 import '../../domain/math/rational.dart';
 import '../../domain/prover/auxiliary_search.dart';
 import '../../domain/prover/carriers.dart';
+import '../../domain/prover/derived_listing.dart';
 import '../../domain/prover/diagram_filter.dart';
 import '../../domain/prover/event_loop_yield.dart';
 import '../../domain/prover/fact.dart';
 import '../../domain/prover/fact_database.dart';
 import '../../domain/prover/hypotheses.dart';
+import '../../domain/prover/obvious.dart';
 import '../../domain/prover/predicate.dart';
 import '../../domain/prover/proof.dart';
 import '../../domain/prover/prover.dart';
@@ -239,9 +241,16 @@ class ProverReady extends ProverState {
     required this.database,
     required this.applications,
     required this.reachedFixpoint,
+    this.objects = const [],
   });
 
   final int revision;
+
+  /// The objects the run read, as it read them: what each tool was
+  /// told, which [listing] needs to tell a result from a restatement.
+  /// Empty for a state made by hand, whose listing then calls nothing
+  /// obvious but the trivial.
+  final List<GeoObject> objects;
 
   /// Every fact the run derived, each carrying the derivation it was
   /// discovered with — the proof DAG, already stored.
@@ -255,6 +264,20 @@ class ProverReady extends ProverState {
   /// is the angle side's and may trail the database after a stop, while
   /// this is the closure of exactly the facts this state publishes.
   late final CarrierIndex carriers = CarrierIndex.over(database.facts);
+
+  /// The derived facts sorted for the list (intent 014, stage 2): what
+  /// is obvious or repeated, how long each proof is, which results took
+  /// the most steps. Worked out once per run, on first use, not per
+  /// build of the panel.
+  late final DerivedListing listing = DerivedListing(
+    database: database,
+    carriers: carriers,
+    obvious: ObviousIndex.of(
+      objects: objects,
+      database: database,
+      carriers: carriers,
+    ),
+  );
 
   /// Rule applications spent, cumulative across
   /// [ProverNotifier.proveMore] — so it is bounded by
@@ -404,6 +427,9 @@ class ProverNotifier extends _$ProverNotifier {
   /// resumable shape; this is a consumer using it for what it is for.
   Prover? _engine;
 
+  /// The objects [_engine] was built over; see [ProverReady.objects].
+  List<GeoObject> _objects = const [];
+
   /// Set by [stop], read once per pass through `stopWhen` — the hook
   /// `Prover.runChunked` already checks — and reset at the top of every
   /// run method, so a stop belongs to the run it interrupted and never
@@ -477,6 +503,7 @@ class ProverNotifier extends _$ProverNotifier {
     );
     if (generation != _generation) return;
     _engine = engine;
+    if (!reusable) _objects = objects;
     state = _readyFrom(engine, snapshot.revision);
   }
 
@@ -570,6 +597,7 @@ class ProverNotifier extends _$ProverNotifier {
             return Prover(database: database, filter: filter);
           }();
 
+    if (!reusable) _objects = objects;
     if (!engine.filter.holds(question.canonical)) {
       _engine = engine;
       state = ProverAnswered(
@@ -771,6 +799,7 @@ class ProverNotifier extends _$ProverNotifier {
     database: engine.database,
     applications: engine.applications,
     reachedFixpoint: engine.isComplete,
+    objects: _objects,
   );
 
   /// Publishes [run] as the current state — how a consumer goes back
@@ -808,6 +837,7 @@ class ProverNotifier extends _$ProverNotifier {
   void clear() {
     _generation++;
     _engine = null;
+    _objects = const [];
     state = const ProverIdle();
   }
 }
