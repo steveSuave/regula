@@ -30,6 +30,7 @@ import 'application/providers/document_settings_provider.dart';
 import 'application/providers/experimental_prover_provider.dart';
 import 'application/providers/opens_empty_provider.dart';
 import 'application/providers/preferences_provider.dart';
+import 'application/providers/proof_walk_provider.dart';
 import 'application/providers/question_draft_provider.dart';
 import 'application/providers/selection_provider.dart';
 import 'application/providers/space_view_provider.dart';
@@ -1224,6 +1225,11 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         setState(() => _showTraceOverlay = !_showTraceOverlay);
       case AppAction.dumpTraceDiagnostics:
         _dumpTraceDiagnostics();
+      case AppAction.nextProofStep:
+        // Nothing with no proof open: the walk is null then.
+        ref.read(proofWalkProvider.notifier).next();
+      case AppAction.previousProofStep:
+        ref.read(proofWalkProvider.notifier).previous();
       case AppAction.nudgeLeft:
         _nudgeView(const Offset(-_nudgeStep, 0));
       case AppAction.nudgeRight:

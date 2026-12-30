@@ -38,6 +38,9 @@ enum AppAction {
   nudgeRight,
   nudgeUp,
   nudgeDown,
+  // Walking a proof (intent 014): live only while one is open.
+  nextProofStep,
+  previousProofStep,
   // Tools (single letter).
   pointTool,
   lineTool,
@@ -531,6 +534,24 @@ final List<ShortcutBinding> shortcutTable = [
     display: '↓',
     repeats: true,
     showInCheatSheet: false,
+  ),
+  // Walking a proof (intent 014, requirement 12). The two keys under
+  // `<` and `>`, unshifted, so a hand on the keyboard steps through a
+  // proof while the other drags the figure. They do nothing unless a
+  // proof is open; the arrows stay the view's.
+  const ShortcutBinding(
+    sequence: [KeyStroke(LogicalKeyboardKey.period)],
+    action: AppAction.nextProofStep,
+    label: 'Next step of the open proof',
+    section: ShortcutSection.appLevel,
+    display: '.',
+  ),
+  const ShortcutBinding(
+    sequence: [KeyStroke(LogicalKeyboardKey.comma)],
+    action: AppAction.previousProofStep,
+    label: 'Previous step of the open proof',
+    section: ShortcutSection.appLevel,
+    display: ',',
   ),
   // ── Tools ────────────────────────────────────────────────────────
   const ShortcutBinding(

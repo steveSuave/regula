@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +12,7 @@ import 'package:regula/application/providers/command_stack_provider.dart';
 import 'package:regula/application/providers/construction_provider.dart';
 import 'package:regula/application/providers/experimental_prover_provider.dart';
 import 'package:regula/application/providers/proof_highlight_provider.dart';
+import 'package:regula/application/providers/proof_walk_provider.dart';
 import 'package:regula/application/providers/prover_provider.dart';
 import 'package:regula/application/providers/selection_provider.dart';
 import 'package:regula/domain/construction/construction.dart';
@@ -31,15 +33,18 @@ import 'package:regula/domain/prover/carriers.dart';
 import 'package:regula/domain/prover/derived_listing.dart';
 import 'package:regula/domain/prover/fact.dart';
 import 'package:regula/domain/prover/fact_database.dart';
+import 'package:regula/domain/prover/folded_proof.dart';
 import 'package:regula/domain/prover/predicate.dart';
 import 'package:regula/domain/prover/proof.dart';
 import 'package:regula/domain/prover/questions.dart';
+import 'package:regula/domain/prover/rule_reasons.dart';
 import 'package:regula/main.dart';
 import 'package:regula/presentation/canvas/geometry_canvas.dart';
 import 'package:regula/presentation/canvas/geometry_painter.dart';
 import 'package:regula/presentation/panels/proof_panel.dart';
 
 import '../../editor_container.dart';
+import '../../settle_reading.dart';
 import '../../wide_window.dart';
 
 void main() {
@@ -112,6 +117,10 @@ void main() {
   /// The editor has several scrollables (the app bar, the toolbar) and
   /// the inspector renders its own [ListTile]s once something is
   /// selected — so every structural finder is scoped to the panel.
+  /// `pumpAndSettle`, for a panel that may have a proof open: see
+  /// [settleReading].
+  Future<void> settle(WidgetTester tester) => settleReading(tester, container);
+
   Finder inPanel(Finder matching) =>
       find.descendant(of: find.byType(ProofPanel), matching: matching);
 
@@ -142,7 +151,7 @@ void main() {
       scrollable: inPanel(find.byType(Scrollable)),
     );
     await tester.ensureVisible(header);
-    await tester.pumpAndSettle();
+    await settle(tester);
     // A short list opens unfolded: then there is nothing to do.
     if (foldedHeader(header).evaluate().isEmpty) return;
     await tester.tap(header);
@@ -285,7 +294,27 @@ void main() {
         rule: 'midline_para',
         premiseSteps: const [1, 2],
       );
-      expect(stepReason(deduced), 'midline para from [1], [2]');
+      expect(
+        stepReason(deduced),
+        'the line through two midpoints of a triangle, from [1], [2]',
+      );
+      // A folded view cites through the steps it folds.
+      expect(
+        stepReason(deduced, cites: const [1]),
+        'the line through two midpoints of a triangle, from [1]',
+      );
+      // A rule the table has not seen reads as its own name.
+      expect(
+        stepReason(
+          ProofStep(
+            number: 2,
+            fact: given.fact,
+            rule: 'some_rule',
+            premiseSteps: const [1],
+          ),
+        ),
+        'some rule, from [1]',
+      );
     });
   });
 
@@ -330,7 +359,7 @@ void main() {
       await openPanel(tester);
 
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       // The goal list, and the Varignon conclusion is in it. The list
       // is long enough to scroll, so reach the row the way a user does.
@@ -342,23 +371,40 @@ void main() {
         scrollable: inPanel(find.byType(Scrollable)),
       );
       await tester.ensureVisible(find.text(goalText));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.text(goalText), findsOneWidget);
 
       await openProof(tester, rig.goal);
       await tester.pump();
 
-      // The step list, rendered from `Proof.steps`: every step's
-      // statement and reason, the goal's own row last.
-      final proof = (container.read(proverProvider) as ProverReady).proofOf(
-        rig.goal,
-      )!;
-      for (final step in proof.steps) {
-        expect(find.text('[${step.number}]'), findsOneWidget);
-        expect(find.text(stepReason(step)), findsWidgets);
+      // The step list, rendered from the folded view of `Proof.steps`:
+      // every visible step's number and reason, the goal's own row
+      // last. A number is on its row and on each citation of it.
+      final ready = container.read(proverProvider) as ProverReady;
+      final proof = ready.proofOf(rig.goal)!;
+      final view = FoldedProof.of(proof, ready.listing.isObvious);
+      expect(view.steps.last.step.fact, rig.goal);
+      for (final FoldedStep(:step, :cites) in view.steps) {
+        expect(find.text('[${step.number}]'), findsWidgets);
+        if (!step.isGiven) {
+          expect(find.text('${ruleReason(step.rule!)}, from'), findsWidgets);
+          for (final cited in cites) {
+            expect(
+              find.byKey(ValueKey('cite ${step.number} $cited')),
+              findsOneWidget,
+            );
+          }
+        }
       }
       expect(find.text('given'), findsNWidgets(proof.givens.length));
       expect(find.byTooltip('Back to the list'), findsOneWidget);
+      // It opens on its first step that is not given, already read.
+      final first = view.steps.firstWhere((folded) => !folded.step.isGiven);
+      expect(container.read(proofWalkProvider)!.current, first.step.number);
+      expect(
+        container.read(proofHighlightProvider)!.statement.points,
+        isNotEmpty,
+      );
 
       await tester.tap(find.byTooltip('Back to the list'));
       await tester.pump();
@@ -372,7 +418,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.byTooltip('Prove'), findsOneWidget);
       await expandGroup(tester, const KindGroup(PredicateKind.para));
 
@@ -396,7 +442,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       final database = (container.read(proverProvider) as ProverReady).database;
       final id = rig.midpoints[0].id;
       final narrowed = provableGoals(database, selectedIds: {id});
@@ -429,7 +475,7 @@ void main() {
         inPanel(find.byType(Scrollable)),
         const Offset(0, 5000),
       );
-      await tester.pumpAndSettle();
+      await settle(tester);
       final inListOrder = groups.values.expand((facts) => facts);
       for (final goal in inListOrder) {
         await tester.scrollUntilVisible(
@@ -459,7 +505,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await expandGroup(tester, const KindGroup(PredicateKind.para));
       await tester.scrollUntilVisible(
         find.text(readFact(rig.goal)),
@@ -467,7 +513,7 @@ void main() {
         scrollable: inPanel(find.byType(Scrollable)),
       );
       await tester.ensureVisible(find.text(readFact(rig.goal)));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       List<InlineSpan>? spans() =>
           (tester.widget<Text>(find.text(readFact(rig.goal))).textSpan
@@ -518,7 +564,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await expandGroup(tester, const KindGroup(PredicateKind.para));
       await tester.scrollUntilVisible(
         find.text(readFact(rig.goal)),
@@ -526,15 +572,17 @@ void main() {
         scrollable: inPanel(find.byType(Scrollable)),
       );
       await tester.ensureVisible(find.text(readFact(rig.goal)));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await openProof(tester, rig.goal);
       await tester.pump();
-      expect(container.read(proofHighlightProvider), isNull);
 
       final proof = (container.read(proverProvider) as ProverReady).proofOf(
         rig.goal,
       )!;
       final step = proof.steps.first;
+      expect(step.isGiven, isTrue, reason: 'rig sanity');
+      // The proof opened on another step; a tap moves the reading.
+      expect(container.read(proofWalkProvider)!.current, isNot(step.number));
       await tester.tap(find.text(readFact(step.fact)).first);
       await tester.pump();
 
@@ -577,7 +625,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await expandGroup(tester, const KindGroup(PredicateKind.para));
       await tester.scrollUntilVisible(
         find.text(readFact(rig.goal)),
@@ -585,7 +633,7 @@ void main() {
         scrollable: inPanel(find.byType(Scrollable)),
       );
       await tester.ensureVisible(find.text(readFact(rig.goal)));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await openProof(tester, rig.goal);
       await tester.pump();
       final proof = (container.read(proverProvider) as ProverReady).proofOf(
@@ -593,9 +641,15 @@ void main() {
       )!;
       final stepText = readFact(proof.steps.first.fact);
 
-      // Nothing highlighted: the pulse is parked.
+      // A proof opens on a step being read (intent 014); tapping that
+      // step stops the reading, and the pulse is parked.
+      final opened = container.read(proofWalkProvider)!.current!;
+      await tester.tap(find.text(readFact(proof.steps[opened - 1].fact)).last);
+      await tester.pump();
+      expect(container.read(proofHighlightProvider), isNull);
+      final rest = pulse();
       await tester.pump(const Duration(milliseconds: 200));
-      expect(pulse(), 0);
+      expect(pulse(), rest);
 
       await tester.tap(find.text(stepText).first);
       await tester.pump();
@@ -621,7 +675,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await expandGroup(tester, const KindGroup(PredicateKind.para));
       await tester.scrollUntilVisible(
         find.text(readFact(rig.goal)),
@@ -629,7 +683,7 @@ void main() {
         scrollable: inPanel(find.byType(Scrollable)),
       );
       await tester.ensureVisible(find.text(readFact(rig.goal)));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await openProof(tester, rig.goal);
       await tester.pump();
       final proof = (container.read(proverProvider) as ProverReady).proofOf(
@@ -650,7 +704,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await expandGroup(tester, const KindGroup(PredicateKind.para));
       await tester.scrollUntilVisible(
         find.text(readFact(rig.goal)),
@@ -658,7 +712,7 @@ void main() {
         scrollable: inPanel(find.byType(Scrollable)),
       );
       await tester.ensureVisible(find.text(readFact(rig.goal)));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await openProof(tester, rig.goal);
       await tester.pump();
       final proof = (container.read(proverProvider) as ProverReady).proofOf(
@@ -672,7 +726,7 @@ void main() {
       // step nobody is looking at. The clear is post-frame (a provider
       // may not be modified inside `dispose`), so settle for it.
       container.read(experimentalProverProvider.notifier).set(false);
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       expect(container.read(proofHighlightProvider), isNull);
     });
@@ -796,7 +850,7 @@ void main() {
 
       await tester.ensureVisible(find.text(questionLabel(question)));
       await tester.tap(find.text(questionLabel(question)));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       final state = container.read(proverProvider) as ProverAnswered;
       expect(state.answer.verdict, ProverVerdict.proved);
@@ -810,7 +864,7 @@ void main() {
         await tester.pump();
         await tester.ensureVisible(find.text(questionLabel(other)));
         await tester.tap(find.text(questionLabel(other)));
-        await tester.pumpAndSettle();
+        await settle(tester);
         expect(
           (container.read(proverProvider) as ProverAnswered).answer.verdict,
           ProverVerdict.refuted,
@@ -885,7 +939,7 @@ void main() {
         expect(question.reading, isNotNull);
         await tester.ensureVisible(find.text(question.reading!));
         await tester.tap(find.text(question.reading!));
-        await tester.pumpAndSettle();
+        await settle(tester);
         return container.read(proverProvider) as ProverAnswered;
       }
 
@@ -953,7 +1007,7 @@ void main() {
       // put back, with the tangency and two radii as the givens.
       await tester.ensureVisible(find.text('angles BCE and BDC are equal'));
       await tester.tap(find.text('angles BCE and BDC are equal'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       final state = container.read(proverProvider) as ProverAnswered;
       expect(state.answer.verdict, ProverVerdict.proved);
       expect(
@@ -1015,7 +1069,7 @@ void main() {
       final question = questions.first;
       await tester.ensureVisible(find.text(questionLabel(question)));
       await tester.tap(find.text(questionLabel(question)));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(
         find.text(questionLabel(question)),
         findsNWidgets(2),
@@ -1052,14 +1106,15 @@ void main() {
 
       await tester.ensureVisible(find.text(chip));
       await tester.tap(find.text(chip));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       // Proved, and the proof reads as the step list already does.
       final state = container.read(proverProvider) as ProverAnswered;
       expect(state.answer.verdict, ProverVerdict.proved);
       expect(find.textContaining('proved'), findsOneWidget);
-      // The numbered steps, read from the top (the list virtualizes).
-      expect(find.text('[1]'), findsOneWidget);
+      // The numbered steps, read from the top: on its row, and on each
+      // citation of it.
+      expect(find.text('[1]'), findsWidgets);
       // And it still points at the figure.
       await tester.tap(
         find.text(readFact(state.answer.proof!.steps.first.fact)).first,
@@ -1093,7 +1148,7 @@ void main() {
       );
       await tester.ensureVisible(chip);
       await tester.tap(chip);
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       final state = container.read(proverProvider) as ProverAnswered;
       expect(state.answer.verdict, ProverVerdict.refuted);
@@ -1143,7 +1198,7 @@ void main() {
         find.textContaining('is perpendicular to').first,
       );
       await tester.tap(find.textContaining('is perpendicular to').first);
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       final state = container.read(proverProvider) as ProverAnswered;
       expect(state.answer.verdict, ProverVerdict.unproved);
@@ -1185,13 +1240,13 @@ void main() {
         find.textContaining('is perpendicular to').first,
       );
       await tester.tap(find.textContaining('is perpendicular to').first);
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       final offer = find.text('Look for a point that would settle it');
       expect(offer, findsOneWidget);
       await tester.ensureVisible(offer);
       await tester.tap(offer);
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       final state = container.read(proverProvider) as ProverAnswered;
       expect(state.answer.verdict, ProverVerdict.proved);
@@ -1215,13 +1270,13 @@ void main() {
       // And accepting it is an ordinary reversible command.
       expect(construction.objects.contains(state.answer.auxiliary), isFalse);
       await tester.tap(find.text('Add it'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(
         container.read(constructionProvider).construction.objects,
         contains(state.answer.auxiliary),
       );
       container.read(commandStackProvider.notifier).undo();
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(
         container.read(constructionProvider).construction.objects,
         isNot(contains(state.answer.auxiliary)),
@@ -1244,7 +1299,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       final ready = container.read(proverProvider) as ProverReady;
       final goal = provableGoals(ready.database).firstWhere(
@@ -1263,9 +1318,9 @@ void main() {
         scrollable: inPanel(find.byType(Scrollable)),
       );
       await tester.ensureVisible(goalRow);
-      await tester.pumpAndSettle();
+      await settle(tester);
       await openProof(tester, goal);
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       final lines = chaseLines(step, proof);
       expect(lines, isNotEmpty);
@@ -1286,7 +1341,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       // A midline is parallel to the diagonal: one `midline_para` step
       // over `midp` givens, which the angle algebra cannot read — so this
       // proof is all DD, and adding a second line to every step would be
@@ -1307,9 +1362,9 @@ void main() {
         scrollable: inPanel(find.byType(Scrollable)),
       );
       await tester.ensureVisible(find.text(readFact(midline)));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await openProof(tester, midline);
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       final proof = (container.read(proverProvider) as ProverReady).proofOf(
         midline,
@@ -1339,7 +1394,7 @@ void main() {
       );
       await tester.ensureVisible(chip);
       await tester.tap(chip);
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(container.read(proverProvider), isA<ProverAnswered>());
 
       await tester.tap(find.byTooltip('Back to the list'));
@@ -1362,7 +1417,7 @@ void main() {
       await openPanel(tester);
 
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       expect(find.textContaining('Euclidean'), findsOneWidget);
       expect(inPanel(find.byType(ListTile)), findsNothing);
@@ -1381,7 +1436,7 @@ void main() {
 
       expect(find.text('Keep going'), findsOneWidget);
       await tester.tap(find.text('Keep going'));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       expect(find.text('Keep going'), findsNothing);
       expect(
@@ -1421,7 +1476,7 @@ void main() {
       expect(find.textContaining('steps so far'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Stop'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await pending;
 
       final state = container.read(proverProvider) as ProverReady;
@@ -1456,7 +1511,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       await expandGroup(tester, const KindGroup(PredicateKind.para));
 
@@ -1466,7 +1521,7 @@ void main() {
         scrollable: inPanel(find.byType(Scrollable)),
       );
       await tester.ensureVisible(find.text(readFact(rig.goal)));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.text(readFact(rig.goal)), findsOneWidget);
       expect(
         find.text(describeFact(rig.goal)),
@@ -1501,7 +1556,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       final ready = container.read(proverProvider) as ProverReady;
       expect(
@@ -1530,7 +1585,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await expandGroup(tester, const KindGroup(PredicateKind.eqangle));
 
       final ready = container.read(proverProvider) as ProverReady;
@@ -1552,7 +1607,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await expandGroup(tester, const KindGroup(PredicateKind.para));
       await tester.scrollUntilVisible(
         find.text(readFact(rig.goal)),
@@ -1560,9 +1615,9 @@ void main() {
         scrollable: inPanel(find.byType(Scrollable)),
       );
       await tester.ensureVisible(find.text(readFact(rig.goal)));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await openProof(tester, rig.goal);
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       final proof = (container.read(proverProvider) as ProverReady).proofOf(
         rig.goal,
@@ -1587,7 +1642,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       final database = (container.read(proverProvider) as ProverReady).database;
       // Every group open, so the list overflows and a wheel actually
       // scrolls it — folded, Varignon's overview fits the panel and a
@@ -1607,7 +1662,7 @@ void main() {
         scrollable: inPanel(find.byType(Scrollable)),
       );
       await tester.ensureVisible(find.text(readFact(goal)));
-      await tester.pumpAndSettle();
+      await settle(tester);
       final overlayText = find.text(describeFact(goal));
 
       final mouse = await tester.createGesture(
@@ -1722,7 +1777,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       final ready = container.read(proverProvider) as ProverReady;
       final listed = ready.listing.view();
       final groups = listedGroups(listed);
@@ -1763,7 +1818,7 @@ void main() {
         inPanel(find.byType(Scrollable)),
         const Offset(0, 5000),
       );
-      await tester.pumpAndSettle();
+      await settle(tester);
       final top = groups[const MostStepsGroup()]!;
       expect(top.length, lessThanOrEqualTo(DerivedListing.mostStepsCount));
       expect(inPanel(find.byType(ListTile)), findsNWidgets(top.length));
@@ -1811,7 +1866,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       final ready = container.read(proverProvider) as ProverReady;
       final listed = ready.listing.view();
       expect(listed.mostSteps, isEmpty, reason: 'rig sanity');
@@ -1833,7 +1888,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       final ready = container.read(proverProvider) as ProverReady;
       final listing = ready.listing;
       expect(ready.objects, isNotEmpty);
@@ -1855,7 +1910,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       final database = (container.read(proverProvider) as ProverReady).database;
 
       expect(provableGoals(database), isNotEmpty);
@@ -1899,7 +1954,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       final database = (container.read(proverProvider) as ProverReady).database;
       expect(
         provableGoals(database, selectedIds: {stranger.id}),
@@ -1943,7 +1998,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       // Nothing opened but the top section, which starts open, and the
       // note is at the foot regardless: it is about how every row
@@ -2014,7 +2069,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       final ready = container.read(proverProvider) as ProverReady;
       final goals = provableGoals(ready.database);
       final trivial = goals.where(ready.carriers.isTrivial).toList();
@@ -2070,7 +2125,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await expandGroup(tester, const KindGroup(PredicateKind.para));
       await tester.scrollUntilVisible(
         find.text(readFact(rig.goal)),
@@ -2078,7 +2133,7 @@ void main() {
         scrollable: inPanel(find.byType(Scrollable)),
       );
       await tester.ensureVisible(find.text(readFact(rig.goal)));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(container.read(proofHighlightProvider), isNull);
 
       await tester.tap(find.text(readFact(rig.goal)));
@@ -2103,12 +2158,21 @@ void main() {
       await tester.pump();
       expect(container.read(proofHighlightProvider), isNull);
 
-      // The arrow opens the proof, and opening drops the emphasis.
+      // The arrow opens the proof, and the emphasis moves from the row
+      // to the step the proof opens on (intent 014).
       await tester.tap(find.text(readFact(rig.goal)));
       await tester.pump();
+      final lit = container.read(proofHighlightProvider);
       await openProof(tester, rig.goal);
+      await tester.pump();
       expect(find.byTooltip('Back to the list'), findsOneWidget);
-      expect(container.read(proofHighlightProvider), isNull);
+      final walk = container.read(proofWalkProvider)!;
+      final proof = (container.read(proverProvider) as ProverReady).proofOf(
+        rig.goal,
+      )!;
+      final reading = container.read(proofHighlightProvider)!;
+      expect(reading, isNot(same(lit)));
+      expect(Fact.of(reading.statement), proof.steps[walk.current! - 1].fact);
     });
   });
 
@@ -2205,6 +2269,291 @@ void main() {
   /// The tests here are about the *gesture*, not the numbers — asserting
   /// an initial fraction would pin the shape of the bug rather than the
   /// behaviour that fixes it.
+  group('walking a proof (intent 014, stage 3)', () {
+    /// `provoleas2.json` proved, and the first of its longest proofs
+    /// that folds something opened from the top section.
+    Future<FoldedProof> openFoldedProof(WidgetTester tester) async {
+      final construction = decodeDocument(
+        jsonDecode(File('test/fixtures/provoleas2.json').readAsStringSync())
+            as Map<String, dynamic>,
+      ).construction;
+      container.read(constructionProvider.notifier).replace(construction);
+      await pumpEditor(tester);
+      await openPanel(tester);
+      await tester.tap(find.byTooltip('Prove'));
+      await settle(tester);
+      final ready = container.read(proverProvider) as ProverReady;
+      final view = [
+        for (final goal in ready.listing.view().mostSteps)
+          FoldedProof.of(ready.proofOf(goal)!, ready.listing.isObvious),
+      ].firstWhere((view) => view.steps.any((step) => step.small.isNotEmpty));
+      final row = find.text(readFact(view.proof.goal)).first;
+      await tester.ensureVisible(row);
+      await tester.pump();
+      await tester.tap(
+        find.descendant(
+          of: find.ancestor(of: row, matching: find.byType(ListTile)),
+          matching: find.byTooltip('Show proof'),
+        ),
+      );
+      await settle(tester);
+      return view;
+    }
+
+    Finder rowNumber(int number) => find.byWidgetPredicate(
+      (widget) =>
+          widget is Text &&
+          widget.data == '[$number]' &&
+          widget.style?.fontWeight != FontWeight.w600,
+    );
+
+    testWidgets('folded steps leave gaps in the numbers, and a "small '
+        'steps" line opens them in place', (tester) async {
+      final view = await openFoldedProof(tester);
+      final visible = {for (final folded in view.steps) folded.step.number};
+      expect(
+        visible.length,
+        lessThan(view.proof.steps.length),
+        reason: 'rig sanity: something is folded',
+      );
+      // The certificate's numbers, never renumbered: the goal keeps the
+      // last one.
+      expect(view.steps.last.step.number, view.proof.steps.length);
+      for (final step in view.proof.steps) {
+        final shown = visible.contains(step.number);
+        expect(
+          rowNumber(step.number),
+          shown ? findsOneWidget : findsNothing,
+          reason: 'step ${step.number}',
+        );
+      }
+
+      final owner = view.steps.firstWhere(
+        (folded) => folded.small.isNotEmpty && folded.step.chase == null,
+      );
+      final line = find.byKey(ValueKey('small ${owner.step.number}'));
+      expect(line, findsOneWidget);
+      expect(
+        find.descendant(
+          of: line,
+          matching: find.text(smallStepsLabel(owner.small.length)),
+        ),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(line);
+      await tester.pump();
+      await tester.tap(line);
+      await tester.pump();
+      double top(int number) => tester.getTopLeft(rowNumber(number)).dy;
+      for (final small in owner.small) {
+        expect(rowNumber(small.number), findsOneWidget);
+        // In place: under the step that uses them.
+        expect(top(small.number), greaterThan(top(owner.step.number)));
+      }
+      // And a second tap folds them again.
+      await tester.tap(line);
+      await tester.pump();
+      expect(rowNumber(owner.small.first.number), findsNothing);
+    });
+
+    testWidgets('next and previous move through the visible steps, by the '
+        'buttons and by the keys, and the figure is told what is cited', (
+      tester,
+    ) async {
+      final view = await openFoldedProof(tester);
+      final numbers = [for (final folded in view.steps) folded.step.number];
+      int? current() => container.read(proofWalkProvider)?.current;
+      final first = view.steps.firstWhere((folded) => !folded.step.isGiven);
+      expect(current(), first.step.number);
+
+      // The step being read is drawn, and the steps it rests on are
+      // handed over to be drawn faintly.
+      void expectReading(FoldedStep folded) {
+        final reading = container.read(proofHighlightProvider)!;
+        expect(Fact.of(reading.statement), folded.step.fact);
+        expect(reading.cited.map(Fact.of).toList(), [
+          for (final cited in folded.cites) view.proof.steps[cited - 1].fact,
+        ]);
+      }
+
+      expectReading(first);
+
+      final at = numbers.indexOf(first.step.number);
+      expect(find.text('Step ${at + 1} of ${numbers.length}'), findsOneWidget);
+      await tester.tap(find.byTooltip('Next step  ( . )'));
+      await tester.pump();
+      expect(current(), numbers[at + 1]);
+      expectReading(view.steps[at + 1]);
+      await tester.sendKeyEvent(LogicalKeyboardKey.period);
+      await tester.pump();
+      expect(current(), numbers[at + 2]);
+      await tester.sendKeyEvent(LogicalKeyboardKey.comma);
+      await tester.pump();
+      expect(current(), numbers[at + 1]);
+      await tester.tap(find.byTooltip('Previous step  ( , )'));
+      await tester.pump();
+      expect(current(), numbers[at]);
+
+      // To the end and no further; the buttons stay where they were.
+      final bar = tester.getTopLeft(find.byTooltip('Next step  ( . )'));
+      for (var i = 0; i < numbers.length + 2; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.period);
+        await tester.pump();
+      }
+      await settle(tester);
+      expect(current(), numbers.last);
+      expect(tester.getTopLeft(find.byTooltip('Next step  ( . )')), bar);
+      expect(
+        tester
+            .widget<IconButton>(
+              find.widgetWithIcon(IconButton, Icons.navigate_next),
+            )
+            .onPressed,
+        isNull,
+      );
+      // The goal's row was scrolled into view to be read.
+      final goalRow = tester.getRect(rowNumber(numbers.last));
+      expect(goalRow.bottom, lessThanOrEqualTo(bar.dy));
+
+      // Back in the list the keys do nothing.
+      await tester.tap(find.byTooltip('Back to the list'));
+      await tester.pump();
+      expect(container.read(proofWalkProvider), isNull);
+      await tester.sendKeyEvent(LogicalKeyboardKey.period);
+      await tester.pump();
+      expect(container.read(proofWalkProvider), isNull);
+      expect(container.read(proofHighlightProvider), isNull);
+    });
+
+    testWidgets('a citation goes to the step it names, and the rows a '
+        'step rests on are tinted', (tester) async {
+      final view = await openFoldedProof(tester);
+      final goal = view.steps.last;
+      expect(goal.cites, isNotEmpty);
+      final target = goal.cites.first;
+      final chip = find.byKey(ValueKey('cite ${goal.step.number} $target'));
+      await tester.ensureVisible(chip);
+      await tester.pump();
+
+      Color? tint(int number) => tester
+          .widget<Container>(
+            find
+                .ancestor(
+                  of: rowNumber(number),
+                  matching: find.byType(Container),
+                )
+                .first,
+          )
+          .color;
+
+      // Read the goal: its cited rows are tinted, in one colour that is
+      // not the colour of the row being read.
+      container.read(proofWalkProvider.notifier).read(goal.step.number);
+      await tester.pump();
+      final reading = tint(goal.step.number);
+      expect(reading, isNotNull);
+      for (final cited in goal.cites) {
+        expect(tint(cited), isNotNull);
+        expect(tint(cited), isNot(reading));
+      }
+      final uncited = view.steps
+          .map((folded) => folded.step.number)
+          .firstWhere(
+            (number) =>
+                number != goal.step.number && !goal.cites.contains(number),
+          );
+      expect(tint(uncited), isNull);
+
+      await tester.tap(chip);
+      await tester.pump();
+      expect(container.read(proofWalkProvider)!.current, target);
+      expect(tint(target), reading);
+    });
+
+    testWidgets('a chase that cites a folded step shows it opened', (
+      tester,
+    ) async {
+      // Looked for across the fixtures that derive by arithmetic: a
+      // visible arithmetic step one of whose own premises is folded.
+      // On the fixtures the proofs that have one are of repeated
+      // results, in the folded group, which is searched too.
+      bool citesFolded(FoldedStep folded) =>
+          folded.step.chase != null &&
+          folded.small.any(
+            (small) => folded.step.premiseSteps.contains(small.number),
+          );
+      for (final name in ['perp-true-unproved.rgl', 'provoleas2.json']) {
+        final construction = decodeDocument(
+          jsonDecode(File('test/fixtures/$name').readAsStringSync())
+              as Map<String, dynamic>,
+        ).construction;
+        container.read(constructionProvider.notifier).replace(construction);
+        await pumpEditor(tester);
+        await openPanel(tester);
+        await tester.tap(find.byTooltip('Prove'));
+        await settle(tester);
+        final ready = container.read(proverProvider) as ProverReady;
+        for (final MapEntry(key: group, value: facts)
+            in panelGroups().entries) {
+          for (final goal in facts) {
+            final owner = FoldedProof.of(
+              ready.proofOf(goal)!,
+              ready.listing.isObvious,
+            ).steps.where(citesFolded).firstOrNull;
+            if (owner == null) continue;
+
+            await expandGroup(tester, group);
+            final row = find.text(readFact(goal));
+            await tester.scrollUntilVisible(
+              row,
+              60,
+              scrollable: inPanel(find.byType(Scrollable)),
+            );
+            await tester.ensureVisible(row);
+            await settle(tester);
+            await openProof(tester, goal);
+            await settle(tester);
+            for (final small in owner.small) {
+              expect(rowNumber(small.number), findsOneWidget);
+            }
+            // It can still be folded by hand.
+            final line = find.byKey(ValueKey('small ${owner.step.number}'));
+            await tester.ensureVisible(line);
+            await tester.pump();
+            await tester.tap(line);
+            await tester.pump();
+            expect(rowNumber(owner.small.first.number), findsNothing);
+            return;
+          }
+        }
+        // Not on this fixture: close the panel's editor and try the next.
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump();
+      }
+      fail('no fixture has an arithmetic step citing a folded step');
+    });
+
+    testWidgets('a reason is words, and the rule\'s own name is its '
+        'tooltip', (tester) async {
+      final view = await openFoldedProof(tester);
+      final step = view.steps.firstWhere((f) => !f.step.isGiven).step;
+      final words = find.text('${ruleReason(step.rule!)}, from').first;
+      expect(words, findsOneWidget);
+      expect(
+        tester
+            .widget<Tooltip>(
+              find.ancestor(of: words, matching: find.byType(Tooltip)).first,
+            )
+            .message,
+        step.rule,
+      );
+      expect(
+        find.textContaining(step.rule!.replaceAll('_', ' ')),
+        findsNothing,
+      );
+    });
+  });
+
   group('the proof sheet on a phone', () {
     const phone = Size(400, 800);
 
@@ -2226,7 +2575,7 @@ void main() {
 
     Future<void> openSheet(WidgetTester tester) async {
       container.read(experimentalProverProvider.notifier).set(true);
-      await tester.pumpAndSettle();
+      await settle(tester);
     }
 
     /// Drags the panel's own scrollable by [dy] — negative is upwards,
@@ -2239,7 +2588,7 @@ void main() {
         ),
         Offset(0, dy),
       );
-      await tester.pumpAndSettle();
+      await settle(tester);
     }
 
     testWidgets('the button opens a sheet, not a docked panel', (tester) async {
@@ -2265,7 +2614,7 @@ void main() {
       await pumpPhoneEditor(tester);
       await openSheet(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       final opened = tester.getSize(find.byType(ProofPanel)).height;
       await dragPanel(tester, -300);
@@ -2297,7 +2646,7 @@ void main() {
       await pumpPhoneEditor(tester);
       await openSheet(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       final opened = tester.getSize(find.byType(ProofPanel)).height;
       await dragPanel(tester, 400);
@@ -2316,21 +2665,21 @@ void main() {
       await pumpPhoneEditor(tester);
       await openSheet(tester);
       await container.read(proverProvider.notifier).prove(applicationBudget: 3);
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       // A goal open, so the header carries the back arrow. Groups start
       // folded, so open the first one before reaching for its row —
       // otherwise the first tile is *Keep going*.
       await expandGroup(tester, panelGroups().keys.first);
       await tester.tap(inPanel(find.byTooltip('Show proof')).first);
-      await tester.pumpAndSettle();
+      await settle(tester);
       await dragPanel(tester, 400);
 
       // The header is outside the scrollable and pinned, so shrinking
       // cannot hide it.
       expect(find.byTooltip('Back to the list'), findsOneWidget);
       await tester.tap(find.byTooltip('Back to the list'));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       // And the run's own control is reachable by scrolling within
       // whatever height is left. Both moves, in this order: the list is
@@ -2344,13 +2693,13 @@ void main() {
         scrollable: inPanel(find.byType(Scrollable)),
       );
       await tester.ensureVisible(find.text('Keep going'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(
         tester.getRect(find.text('Keep going')).bottom,
         lessThanOrEqualTo(phone.height),
       );
       await tester.tap(find.text('Keep going'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(
         (container.read(proverProvider) as ProverReady).reachedFixpoint,
         isTrue,
@@ -2363,7 +2712,7 @@ void main() {
       await pumpEditor(tester);
       await openPanel(tester);
       await tester.tap(find.byTooltip('Prove'));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       final panel = tester.widget<ProofPanel>(find.byType(ProofPanel));
       expect(panel.scrollController, isNull);
@@ -2371,7 +2720,7 @@ void main() {
       final list = inPanel(find.byType(Scrollable));
       final before = tester.getSize(find.byType(ProofPanel));
       await tester.drag(list, const Offset(0, -60));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       // A docked panel is sized by its column, not by a gesture: the
       // drag scrolled and did not resize anything.
