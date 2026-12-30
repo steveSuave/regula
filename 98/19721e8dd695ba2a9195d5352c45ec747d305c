@@ -1,0 +1,45 @@
+README.md
+  s_756f2889b75b52::t_65d0c0b6361b8f 101-105
+docs/DECISIONS.md
+  s_756f2889b75b52::t_dfec634ba215fa 20,1041,1045-1060
+intent/020-section-edges/plan.md
+  s_756f2889b75b52::t_1164ad9ce64116 82,87-91
+intent/020-section-edges/spec.md
+  s_756f2889b75b52::t_5600f49966769b 80
+intent/README.md
+  s_756f2889b75b52::t_3edaf266e459d0 26,44,46
+lib/domain/tools/plane_scope.dart
+  s_756f2889b75b52::t_ed15db872335c1 8,108-115,232-237
+lib/domain/tools/point_resolution.dart
+  s_756f2889b75b52::t_b360678d0c9611 60-63,94-98,124-130,183-220
+test/application/persistence/construction_codec_test.dart
+  s_756f2889b75b52::t_464b4d99c234a1 56-57
+test/application/persistence/space_fixture_test.dart
+  s_756f2889b75b52::t_d6af8e9f14e53a 20,40,958-1083
+test/kitchen_sink.dart
+  s_756f2889b75b52::t_20f2c81643b7b0 74-75,94,96,1180-1330
+test/presentation/goldens/object_kinds_golden_test.dart
+  s_756f2889b75b52::t_e5cb7edf6703d9 1220-1239
+test/presentation/section_parts_flow_test.dart
+  s_756f2889b75b52::t_b4838d19047938 283-308
+test/space_fixtures/cone_axial_section.rgl
+  s_756f2889b75b52::t_431df6dbf79f67 1-681
+test/space_fixtures/cube_hexagon.rgl
+  s_756f2889b75b52::t_66d4341605d61f 1-1497
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9819721e8dd695ba2a9195d5352c45ec747d305c",
+  "prompts": {},
+  "sessions": {
+    "s_756f2889b75b52": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_756f2889b75b52",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
