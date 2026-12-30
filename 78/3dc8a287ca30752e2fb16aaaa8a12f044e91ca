@@ -1,0 +1,33 @@
+intent/014-readable-prover/plan.md
+  s_e723e9dbd5fa2e::t_ec2670fe675881 3
+intent/README.md
+  s_e723e9dbd5fa2e::t_d0a8c67631a379 20
+lib/domain/prover/angle_reading.dart
+  s_e723e9dbd5fa2e::t_e81605c3837d7b 1-147
+lib/domain/prover/fact_naming.dart
+  s_e723e9dbd5fa2e::t_43fe501c1122b6 3,81,85,90-92,94-127,133-135,137-169,171-180,195-199,201,203,210-212,214-223,225-229
+lib/domain/prover/proof.dart
+  s_e723e9dbd5fa2e::t_2571497b55e8c4 14-15,19,22-24
+lib/domain/prover/questions.dart
+  s_e723e9dbd5fa2e::t_7207423dd39a39 2,278-285,287-290
+test/domain/prover/angle_reading_test.dart
+  s_e723e9dbd5fa2e::t_d6e2af600f9770 1-198
+test/domain/prover/fact_naming_test.dart
+  s_e723e9dbd5fa2e::t_98e50f3f115c9e 4,239-286,288-290
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "783dc8a287ca30752e2fb16aaaa8a12f044e91ca",
+  "prompts": {},
+  "sessions": {
+    "s_e723e9dbd5fa2e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_e723e9dbd5fa2e",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
