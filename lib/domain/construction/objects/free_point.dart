@@ -42,6 +42,9 @@ class FreePoint extends Liftable {
     KernelFrame? frame,
     super.attributes,
   }) : _chart = position,
+       _beside = plane == null && frame != null
+           ? frame.origin
+           : KernelOrigin.zero,
        _projPoint = ProjPoint.lift(
          position,
          plane == null && frame != null ? frame.origin : KernelOrigin.zero,
@@ -65,6 +68,18 @@ class FreePoint extends Liftable {
   /// from it and never the other way round outside a tracing pass.
   ProjPoint _projPoint;
 
+  /// The origin [_projPoint] was last written beside. A point a tool is
+  /// still holding is in no construction, so nothing tells it when the
+  /// origin moves; it finds out here, the next time it is read.
+  KernelOrigin _beside;
+
+  ProjPoint get _current {
+    if (!identical(_beside, kernelOrigin) && _beside != kernelOrigin) {
+      reanchor();
+    }
+    return _projPoint;
+  }
+
   /// The stored coordinates, in the sheet's own: the world's on the base
   /// plane. Kept beside the kernel value because subtracting an origin
   /// and adding it back is not exact, and a number that was not edited is
@@ -80,7 +95,7 @@ class FreePoint extends Liftable {
   /// move goes through dependent recomputation.
   set chartPosition(Vec2 value) {
     _chart = value;
-    _projPoint = ProjPoint.lift(value, kernelOrigin);
+    reanchor();
   }
 
   /// Entering a construction, or its origin moving, writes the kernel
@@ -93,7 +108,10 @@ class FreePoint extends Liftable {
 
   /// Writes the kernel value again relative to [kernelOrigin], which has moved.
   /// The stored coordinates do not change.
-  void reanchor() => _projPoint = ProjPoint.lift(_chart, kernelOrigin);
+  void reanchor() {
+    _beside = kernelOrigin;
+    _projPoint = ProjPoint.lift(_chart, _beside);
+  }
 
   /// The height above the sheet along its normal. Mutated only by
   /// `Construction.setFreePointHeight`.
@@ -108,7 +126,7 @@ class FreePoint extends Liftable {
   bool get isLifted => height != 0;
 
   @override
-  ProjPoint? get projPoint => isLifted ? null : _projPoint;
+  ProjPoint? get projPoint => isLifted ? null : _current;
 
   @override
   Vec2? get position => isLifted ? null : chartPosition;
@@ -125,7 +143,8 @@ class FreePoint extends Liftable {
   @override
   Vec3? get spacePosition {
     // A complex detour leaves the chart; there is no real position then.
-    if (_projPoint.x.im != 0 || _projPoint.y.im != 0) {
+    final stored = _current;
+    if (stored.x.im != 0 || stored.y.im != 0) {
       return null;
     }
     return sheetFrame?.lift(chartPosition, height);
@@ -144,7 +163,7 @@ class FreePoint extends Liftable {
 
   /// The stored homogeneous value whatever the height: what a tracing
   /// pass saves and restores.
-  ProjPoint get storedPoint => _projPoint;
+  ProjPoint get storedPoint => _current;
 
   @override
   List<GeoObject> get parents => switch (plane) {

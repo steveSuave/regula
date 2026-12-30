@@ -6,7 +6,8 @@ import 'proj_line.dart';
 import 'proj_point.dart';
 
 /// The point of the world that kernel values are written relative to
-/// (intent 025).
+/// (intent 025, DECISIONS §"Kernel values are relative to an origin near
+/// the figure").
 ///
 /// A homogeneous value far from where it is measured loses digits: a
 /// circle keeps centre² − radius², and a line its offset. So `projPoint`,

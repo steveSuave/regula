@@ -3,7 +3,11 @@
 // so moving it changes no position, no stored number and no branch.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:regula/application/command_stack.dart';
+import 'package:regula/domain/commands/move_free_point_command.dart';
+import 'package:regula/domain/commands/translate_objects_command.dart';
 import 'package:regula/domain/construction/construction.dart';
+import 'package:regula/domain/construction/document_kernel.dart';
 import 'package:regula/domain/construction/geo_object.dart';
 import 'package:regula/domain/construction/kernel_frame.dart';
 import 'package:regula/domain/construction/object_attributes.dart';
@@ -140,6 +144,22 @@ void main() {
       expect(preview.kernelOrigin, _origin);
       expect(preview.line!.distanceTo(const Vec2(40, -20)), closeTo(0, 1e-12));
       expect(preview.projLine!.incidence(ProjPoint.real(3, 1)).abs, 0);
+    });
+
+    test('a point a tool is still holding follows the origin when it '
+        'moves', () {
+      final frame = KernelFrame()..origin = _origin;
+      final held = ToolInput(
+        const Vec2(40, -20),
+        frame: frame,
+      ).freePoint(id: 'N');
+      expect(held.projPoint, ProjPoint.real(3, 1));
+      frame.origin = const KernelOrigin(30, -30);
+      expect(held.projPoint, ProjPoint.real(10, 10));
+      expect(held.storedPoint, ProjPoint.real(10, 10));
+      expect(held.chartPosition, const Vec2(40, -20));
+      frame.origin = KernelOrigin.zero;
+      expect(held.projPoint, ProjPoint.real(40, -20));
     });
 
     test('values written beside two origins must not meet', () {
@@ -329,6 +349,139 @@ void main() {
         }
       });
     }
+  });
+
+  group('the construction puts its origin near the figure', () {
+    Construction of(List<Vec2> points, {DocumentKernel? kernel}) {
+      final c = Construction(kernel: kernel ?? const DocumentKernel());
+      for (var i = 0; i < points.length; i++) {
+        c.add(_free('P$i', points[i].x, points[i].y));
+      }
+      return c;
+    }
+
+    test('nothing, one point, or points in one place leave it alone', () {
+      for (final points in [
+        const <Vec2>[],
+        const [Vec2(900, 400)],
+        const [Vec2(900, 400), Vec2(900, 400)],
+      ]) {
+        final c = of(points)..settleKernelOrigin();
+        expect(c.kernelOrigin, KernelOrigin.zero, reason: '$points');
+      }
+    });
+
+    test('a figure within two of its widths of the origin is computed from '
+        'the world, as it always was', () {
+      // 10 wide, its middle 19 from the origin.
+      final c = of(const [Vec2(14, 0), Vec2(24, 0), Vec2(19, 3)])
+        ..settleKernelOrigin();
+      expect(c.kernelOrigin, KernelOrigin.zero);
+      expect((c.byId('P0')! as FreePoint).projPoint, ProjPoint.real(14, 0));
+    });
+
+    test('a figure further off takes the origin to its middle, in whole '
+        'units', () {
+      // 10 wide, its middle 21 from the origin.
+      final c = of(const [Vec2(16.2, 0.4), Vec2(26.2, 0.4), Vec2(21, 3)])
+        ..settleKernelOrigin();
+      expect(c.kernelOrigin, const KernelOrigin(21, 2));
+      expect(c.kernelOrigin.x, c.kernelOrigin.x.roundToDouble());
+      expect((c.byId('P0')! as FreePoint).position, const Vec2(16.2, 0.4));
+    });
+
+    test('a figure smaller than a unit gets a finer grid', () {
+      final c = of(const [Vec2(500.31, 200.52), Vec2(500.36, 200.55)])
+        ..settleKernelOrigin();
+      final o = c.kernelOrigin;
+      expect(
+        Vec2(o.x, o.y).distanceTo(const Vec2(500.335, 200.535)),
+        lessThan(0.05),
+      );
+      // A power of two, so the origin is written exactly.
+      expect(o.x * 32, (o.x * 32).roundToDouble());
+    });
+
+    test('an origin that is near enough stays through ordinary edits', () {
+      final c = of(const [Vec2(800, 300), Vec2(808, 300), Vec2(804, 306)])
+        ..settleKernelOrigin();
+      const settled = KernelOrigin(804, 303);
+      expect(c.kernelOrigin, settled);
+      c
+        ..moveFreePoint('P0', const Vec2(797, 296))
+        ..settleKernelOrigin();
+      expect(c.kernelOrigin, settled);
+      c
+        ..add(_free('far', 830, 310))
+        ..settleKernelOrigin();
+      expect(c.kernelOrigin, settled);
+      // The whole figure taken far away takes the origin with it.
+      for (final id in ['P0', 'P1', 'P2', 'far']) {
+        final p = c.byId(id)! as FreePoint;
+        c.moveFreePoint(id, p.chartPosition + const Vec2(-3000, 100));
+      }
+      c.settleKernelOrigin();
+      expect(c.kernelOrigin, isNot(settled));
+      expect(c.kernelOrigin.x, lessThan(-2000));
+    });
+
+    test('glued points count, and derived ones do not', () {
+      final c = of(const [Vec2(600, 600)]);
+      final centre = c.byId('P0')! as FreePoint;
+      final circle = FixedRadiusCircle(id: 'k', center: centre, radius: 4);
+      c
+        ..add(circle)
+        ..add(PointOnObject(id: 'Q', curve: circle, parameter: 0))
+        ..settleKernelOrigin();
+      // The box of the centre and the glued point: 4 wide, about (602, 600).
+      expect(c.kernelOrigin, const KernelOrigin(602, 600));
+    });
+
+    test('a hyperbolic plane is centred on the world origin and stays '
+        'there', () {
+      const hyperbolic = DocumentKernel(metric: FundamentalConic.hyperbolic);
+      final c = of(const [Vec2(0.61, 0.2), Vec2(0.62, 0.2)], kernel: hyperbolic)
+        ..settleKernelOrigin();
+      expect(c.kernelOrigin, KernelOrigin.zero);
+      expect(() => c.moveKernelOrigin(_origin), throwsStateError);
+
+      final plane = of(const [Vec2(0.61, 0.2), Vec2(0.62, 0.2)])
+        ..settleKernelOrigin();
+      expect(plane.kernelOrigin.isZero, isFalse);
+      final change = plane.switchKernel(hyperbolic);
+      expect(plane.kernelOrigin, KernelOrigin.zero);
+      plane.replayKernel(change.from, const {});
+      plane.settleKernelOrigin();
+      expect(plane.kernelOrigin.isZero, isFalse);
+      plane.replayKernel(hyperbolic, const {});
+      expect(plane.kernelOrigin, KernelOrigin.zero);
+    });
+
+    test('each command, undo and redo ends with the origin near the '
+        'figure', () {
+      final c = of(const [Vec2(1, 1), Vec2(9, 1), Vec2(5, 6)]);
+      final stack = CommandStack(c);
+      expect(c.kernelOrigin, KernelOrigin.zero);
+      stack.execute(
+        MoveFreePointCommand(
+          pointId: 'P0',
+          from: const Vec2(1, 1),
+          to: const Vec2(1, 2),
+        ),
+      );
+      expect(c.kernelOrigin, KernelOrigin.zero);
+      stack.execute(
+        TranslateObjectsCommand(
+          pointIds: [for (final o in c.objects) o.id],
+          delta: const Vec2(700, -300),
+        ),
+      );
+      expect(c.kernelOrigin, const KernelOrigin(705, -297));
+      stack.undo();
+      expect(c.kernelOrigin, KernelOrigin.zero);
+      stack.redo();
+      expect(c.kernelOrigin, const KernelOrigin(705, -297));
+    });
   });
 
   group('homogeneous values between the kernel and the world', () {

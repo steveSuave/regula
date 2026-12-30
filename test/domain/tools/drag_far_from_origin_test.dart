@@ -125,20 +125,12 @@ List<String> _tripsThatFail(double distance) {
   return (lost, worst);
 }
 
-/// From here out the figures need the kernel's values written relative to an
-/// origin near the figure (intent 025, stage 3). The measure of stage 2 alone
-/// carries the tangency figure to 80 units.
-String? _waitsForTheOrigin(double distance) =>
-    distance > 80 ? 'intent 025, stage 3: the kernel has no origin yet' : null;
-
 void main() {
   group('the tangency figure trades D and E once per trip', () {
     for (final distance in [0.0, 20.0, 80.0, 839.0, 5000.0]) {
-      test(
-        '${distance.toStringAsFixed(0)} units from the origin',
-        () => expect(_tripsThatFail(distance), isEmpty),
-        skip: _waitsForTheOrigin(distance),
-      );
+      test('${distance.toStringAsFixed(0)} units from the origin', () {
+        expect(_tripsThatFail(distance), isEmpty);
+      });
     }
   });
 
@@ -147,7 +139,7 @@ void main() {
       test('${distance.toStringAsFixed(0)} units from the origin', () {
         final (lost, worst) = _squaresLost(distance);
         expect(lost, 0, reason: 'furthest from a right angle: $worst');
-      }, skip: _waitsForTheOrigin(distance));
+      });
     }
   });
 }

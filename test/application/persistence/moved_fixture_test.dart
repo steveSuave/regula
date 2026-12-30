@@ -31,7 +31,7 @@ const _move = Vec2(774, -324);
 /// The fixtures that are not the same figure when moved, until the kernel
 /// writes its values relative to an origin near the figure (intent 025,
 /// stage 3). What each one gets wrong today is in the intent's plan.
-const _waitingForTheOrigin = {'locus-miss.json', 'provoleas2.json'};
+const _waitingForTheOrigin = <String>{};
 
 Map<String, dynamic> _read(File file) =>
     jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;

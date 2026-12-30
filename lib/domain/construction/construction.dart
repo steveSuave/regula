@@ -80,6 +80,11 @@ class Construction {
   /// another origin is the same figure.
   void moveKernelOrigin(KernelOrigin origin) {
     if (origin == kernelFrame.origin) return;
+    if (!origin.isZero && !kernel.absolute.isEuclidean) {
+      throw StateError(
+        'A hyperbolic or elliptic plane is centred on the world origin',
+      );
+    }
     kernelFrame.origin = origin;
     for (final object in _objects.values) {
       if (object is FreePoint) object.reanchor();
@@ -121,6 +126,78 @@ class Construction {
       return name;
     }
     return '${object.runtimeType}#${id.length > 6 ? id.substring(0, 6) : id}';
+  }
+
+  /// How many figure-widths the middle of the figure may be from the
+  /// origin before [settleKernelOrigin] moves the origin to it.
+  ///
+  /// Measured on the two figures of intent 025, each 8 units across, with
+  /// the origin left at zero: the right angle first reads as not right at
+  /// 30 widths and the tangency first fails to trade at 40. A locus is
+  /// lost sooner: the fixture `locus-miss`, 294 units across, traces one
+  /// curve 2.6 widths from the origin, where it has always stood, and
+  /// another at 5.5.
+  static const double kernelOriginReach = 2;
+
+  /// Puts the kernel's origin near the figure if it is not (intent 025).
+  /// Called between gestures: when a document has been loaded, and after
+  /// each command, undo and redo.
+  ///
+  /// The figure is measured by the points a gesture sets, the free points
+  /// and the points glued to an object, on the base plane: as in
+  /// [_traceFrame], a derived point is no measure of where a figure is.
+  /// While their middle is within [kernelOriginReach] times their extent
+  /// of the origin, nothing happens: an origin that is near enough stays,
+  /// so ordinary edits do not move it, and a figure near the world's
+  /// origin is computed from it, bit for bit as it always was. Otherwise
+  /// the origin goes back to the world's if that is near enough, and else
+  /// to the middle, rounded to whole units, or to a finer power of two
+  /// for a figure smaller than one.
+  ///
+  /// A hyperbolic or elliptic document keeps the origin at zero: its
+  /// plane is centred there.
+  void settleKernelOrigin() {
+    if (!kernel.absolute.isEuclidean) {
+      moveKernelOrigin(KernelOrigin.zero);
+      return;
+    }
+    var minX = double.infinity, minY = double.infinity;
+    var maxX = -double.infinity, maxY = -double.infinity;
+    for (final object in _objects.values) {
+      final at = switch (object) {
+        FreePoint(plane: null, :final chartPosition) => chartPosition,
+        PointOnObject(:final position?) when object.sheet.isBase => position,
+        _ => null,
+      };
+      if (at == null || !at.x.isFinite || !at.y.isFinite) continue;
+      minX = math.min(minX, at.x);
+      maxX = math.max(maxX, at.x);
+      minY = math.min(minY, at.y);
+      maxY = math.max(maxY, at.y);
+    }
+    final extent = math.max(maxX - minX, maxY - minY);
+    // No points, or one, or several in one place: nothing to measure a
+    // figure by, and nothing that loses digits either.
+    if (!(extent > 0) || !extent.isFinite) return;
+    final middle = Vec2((minX + maxX) / 2, (minY + maxY) / 2);
+    final origin = kernelFrame.origin;
+    final away = middle.distanceTo(Vec2(origin.x, origin.y));
+    if (away <= kernelOriginReach * extent) return;
+    // The world's origin when that is near enough: a figure that comes
+    // back from far away is computed from it again, as it was before.
+    if (middle.norm <= kernelOriginReach * extent) {
+      moveKernelOrigin(KernelOrigin.zero);
+      return;
+    }
+    final grid = extent >= 1
+        ? 1.0
+        : math.pow(2, (math.log(extent) / math.ln2).floor()).toDouble();
+    moveKernelOrigin(
+      KernelOrigin(
+        (middle.x / grid).roundToDouble() * grid,
+        (middle.y / grid).roundToDouble() * grid,
+      ),
+    );
   }
 
   /// Adds [object] to the construction.
@@ -1249,6 +1326,11 @@ class Construction {
     if (kernel == from) {
       return GeometryChange(from: from, to: kernel);
     }
+    // A hyperbolic or elliptic plane is centred on the world origin, so
+    // the figure is written from it before the switch reads anything.
+    if (!kernel.absolute.isEuclidean) {
+      moveKernelOrigin(KernelOrigin.zero);
+    }
     // Where each intersection point sits *now*, in the old geometry. Read
     // before anything is touched: this is the only evidence of which
     // crossing the user meant, and the switch destroys it.
@@ -1335,6 +1417,9 @@ class Construction {
   /// identity. A command that performed the switch holds both address
   /// maps and can restore either exactly.
   void replayKernel(DocumentKernel kernel, Map<String, int> addresses) {
+    if (!kernel.absolute.isEuclidean) {
+      moveKernelOrigin(KernelOrigin.zero);
+    }
     _kernel = kernel;
     for (final object in _objects.values) {
       if (object is IntersectionPoint) {

@@ -11,32 +11,34 @@ import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/projective/conic_shape.dart';
 
-/// Two positions agree within this, relative to how far they are from the
-/// middle of the figure.
+/// Two positions agree within this, relative to the size of the figure, or
+/// to how far the position is from the figure's middle if that is more.
 ///
 /// It is the tolerance of a mistake and not of rounding. A meet that is
-/// nearly a tangency turns a rounding of 1e-16 into 1e-8, wherever it is
-/// computed from, and several fixtures are built on one; a value read beside
-/// the wrong origin is off by the size of the origin. How many digits a
-/// figure keeps far from the world origin is what the two reported figures
-/// test, in `drag_far_from_origin_test.dart`.
+/// nearly a tangency turns a rounding of 1e-16 of the figure's size into
+/// 1e-8 of it, wherever it is computed from, and several fixtures are built
+/// on one; a value read beside the wrong origin is off by the size of the
+/// origin. How many digits a figure keeps far from the world origin is what
+/// the two reported figures test, in `drag_far_from_origin_test.dart`.
 const _tolerance = 1e-6;
 
 /// A locus is a polyline through its curve and is traced through the meets
 /// above, so two samplings of one curve agree less closely still.
 const _locusTolerance = 1e-3;
 
-/// The middle of the figure, which [_off] measures how far out a position
-/// is from. Set by [differencesBetween] for the length of one comparison.
+/// The middle of the figure and its size, which [_off] measures against.
+/// Set by [differencesBetween] for the length of one comparison.
 Vec2 _middle = Vec2.zero;
+double _size = 1;
 
 /// How far [moved] is from [still] moved, relative to how far out it is.
 double _off(Vec2 still, Vec2 moved, Vec2 move) =>
-    (moved - move).distanceTo(still) / math.max(1, still.distanceTo(_middle));
+    (moved - move).distanceTo(still) /
+    math.max(_size, still.distanceTo(_middle));
 
 double _off3(Vec3 still, Vec3 moved, Vec2 move) =>
     (moved - Vec3.base(move)).distanceTo(still) /
-    math.max(1, still.distanceTo(Vec3.base(_middle)));
+    math.max(_size, still.distanceTo(Vec3.base(_middle)));
 
 double _offValue(double still, double moved) =>
     (moved - still).abs() / math.max(1, still.abs());
@@ -63,7 +65,8 @@ double _offCurve(List<Vec2?> still, List<Vec2?> moved, Vec2 move) {
   for (final (samples, curve) in [(there, moved), (moved, there)]) {
     for (final p in samples.nonNulls) {
       final off =
-          _toPolyline(p, curve) / math.max(1, (p - move).distanceTo(_middle));
+          _toPolyline(p, curve) /
+          math.max(_size, (p - move).distanceTo(_middle));
       worst = math.max(worst, off);
     }
   }
@@ -123,7 +126,8 @@ String? _difference(GeoObject still, GeoObject moved, Vec2 move) {
           : math.max(
               // How far each passes from the middle of its own figure.
               (b.signedDistanceTo(_middle + move) - a.signedDistanceTo(_middle))
-                  .abs(),
+                      .abs() /
+                  _size,
               a.direction.cross(b.direction).abs(),
             ),
     (GeoCircle(circle: final a?), GeoCircle(circle: final b?)) => math.max(
@@ -192,6 +196,9 @@ List<String> differencesBetween(
   _middle = free.isEmpty
       ? Vec2.zero
       : free.reduce((sum, p) => sum + p) / free.length.toDouble();
+  // A figure with one free point has its size in radii and parameters,
+  // which are of the order of a unit in every fixture there is.
+  _size = [1.0, for (final p in free) p.distanceTo(_middle)].reduce(math.max);
   return [
     for (final object in still.objects)
       if (!except.contains(still.nameOf(object.id)))

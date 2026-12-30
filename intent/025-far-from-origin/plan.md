@@ -1,6 +1,6 @@
 # Plan: a figure works the same wherever it is drawn, and a circle of radius 2 is not a dot
 
-Written 2026-12-27 from [spec](spec.md) · Status: **approved 2026-12-30; stages 1 and 2 done and merged 2026-12-30, stage 3 in progress (steps 8 to 11 done)** · Branch: `intent-025-far-from-origin`
+Written 2026-12-27 from [spec](spec.md) · Status: **approved 2026-12-30; stages 1 and 2 done and merged 2026-12-30, stage 3 in progress (steps 8 to 12 done)** · Branch: `intent-025-far-from-origin`
 
 Three stages. Each is useful alone and is merged to `main` when complete, which deploys it.
 
@@ -105,4 +105,25 @@ Three stages. Each is useful alone and is merged to `main` when complete, which 
 - **The tests of steps 10 and 11.** `kernel_origin_fixture_test.dart`: every kind (`test/kitchen_sink.dart`'s ten builders) and all 26 fixtures, planar and space, compared with themselves across three origins near the figure, and saved again with the same numbers after the origin moves. `kernel_frame_test.dart`: the carried origin, the assertion, drags of a free point and of a point glued to a line, a circle and an ellipse beside an origin against the same drags from the world, and two circles coming together from a conjugate pair.
 - **What "the same figure" means was wrong in step 8, and is corrected** (`test/same_figure.dart`). Positions are compared within 1e-6 of their distance from the figure's middle, and loci within 1e-3 as curves. Step 8 used 1e-9, and five fixtures failed it; but they fail it between two origins two units apart as well, on a figure at the world origin (`apatitos-topos`). A meet that is nearly a tangency turns a rounding of 1e-16 into 1e-8 wherever it is computed from. So the comparison is the tolerance of a mistake (a value read beside the wrong origin is off by units) and the two reported figures are what test digits. At 1e-6 the moved-fixture test passes for 13 of 15 on today's zero origin; `locus-miss` (its locus off by 0.17) and `provoleas2` (a meet off by 1.0e-6) still wait for step 12.
 - **`locus-miss` stands on a degeneracy**: its arc `e` goes through D, A and their midpoint, three points on one line, and rounding decides whether it exists. It is excepted by name in the origin test. Whether that explains its locus when moved is for step 12.
-- **Stage 3 continues at step 12**: the construction chooses the origin, on load and after a command, at a distance measured with `harness/`; the skipped tests come on; DECISIONS and CLAUDE.md's kernel notes in the same commit. Still to settle there: a hyperbolic or elliptic document keeps the origin at zero (spec requirement 6), and whether anything a traced pass remembers between gestures is written in kernel coordinates.
+- **Step 12 done, 2026-12-30: the construction chooses the origin.** `Construction.settleKernelOrigin` runs when a document has loaded (`decodeDocument`) and after each command, undo and redo (`CommandStack`). The skipped tests are on and pass: both figures at 839 and 5000 units trade on 30 trips of 30 and lose no square in 1440 positions, and all 15 fixtures moved by (774, −324) are the same figure. VM 5384, goldens 47, browser 49. DECISIONS §"Kernel values are relative to an origin near the figure" and CLAUDE.md's kernel note are in the same commit.
+  - **The distance, measured** (the probe is `harness/distance_probe.dart.txt` run over more distances, origin left at zero, both figures 8 units across):
+
+    | distance | widths | square lost of 1440 (worst) | trips trading of 30 |
+    |---|---|---|---|
+    | 80 | 10 | 0 (4.0e-11) | 30 |
+    | 160 | 20 | 0 (7.3e-10) | 30 |
+    | 240 | 30 | 1 (2.5e-9) | 30 |
+    | 320 | 40 | 2 (7.4e-9) | 24 |
+    | 480 | 60 | 8 (2.4e-8) | 15 |
+
+    That would have allowed about 8 widths. **The locus in `locus-miss` set it lower.** With the reach at 8 or at 4 the fixture moved by (774, −324) stood 5.5 widths out, kept the zero origin, and traced a different curve (off by 0.17 and 0.64). At 2 it takes an origin and traces the curve it traces at home, where it is 2.6 widths out and always has been. So `kernelOriginReach` is 2. This answers step 8's open question: the different curve was lost digits, not the arc through three collinear points.
+  - **Hysteresis, and home.** The test is against the origin the construction has, so an origin near enough stays through ordinary edits. When it must move, the world's origin is tried first: a figure dragged far and brought back (or undone back) is computed from zero again. A test caught the first version leaving a returned figure at (5, 4).
+  - **Departure from the plan's "middle of the free points' box":** glued points count too, as in stage 2's frame, or a figure with one free point (a centre and a point on its circle) would have no size.
+  - **A figure with no extent is left alone**: no points, one point, or all in one place. A single far point with a typed-radius circle about it therefore keeps the zero origin. Accepted: the spec's cases all have two stored points, and there is no size to scale the reach by.
+  - **A figure smaller than a unit** gets an origin on a grid of a power of two below its size, so the origin is still written exactly.
+  - **Hyperbolic and elliptic documents**: `settleKernelOrigin` puts the origin at zero, `moveKernelOrigin` throws on any other, and `switchKernel` / `replayKernel` move it to zero before the switch reads anything.
+  - **Nothing a traced pass keeps between gestures is in kernel coordinates.** Checked: every object's cached value is rewritten by the recompute that follows a move, and a drag session's own state (grab point, last preview, delta) is the world's and does not outlive the gesture.
+  - **A point a tool is still holding** is in no construction, so `moveKernelOrigin` cannot reach it. A `FreePoint` remembers the origin its kernel value was written beside and writes it again when it is read beside another. Undo and redo already reset a tool in progress; this covers a command from a menu.
+  - **`same_figure.dart` measures against the figure's size**, not a unit: `provoleas2` is 576 units across and its near-tangent meet differs by 1.0e-6 of a unit, which is 2e-9 of the figure.
+  - **Benchmarks, VM**: tracing 0.128 ms and 1.486 ms per frame (baselines 0.133 and 1.523); starving frame 4.17 ms at budget 128 and 9.04 ms at 2048 (4.3 and 9.8). No cost.
+- **Stage 3 continues at step 13**: the spread-out figure, measured and recorded; then the gate, the look in Chrome and the merge.
