@@ -1,0 +1,19 @@
+intent/README.md
+  s_0c1f781ec37ffc::t_350322b3405dde 26,44,46-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "06c1e91b62213aa92efb2f9285ba7cf0aeffe9e0",
+  "prompts": {},
+  "sessions": {
+    "s_0c1f781ec37ffc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_0c1f781ec37ffc",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
