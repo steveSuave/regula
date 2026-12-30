@@ -163,7 +163,7 @@ void main() {
       }
 
       testWidgets('a point put on the curved edge slides along it and '
-          'stops at its end; on the straight edge a point is free', (
+          'stops at its end; on the straight edge a point is on that edge', (
         tester,
       ) async {
         await pumpEditor(tester, screen);
@@ -179,12 +179,24 @@ void main() {
         expect(glued.position!.distanceTo(top), lessThan(3));
 
         final chord = section().cut!.edges.whereType<CutChord>().single;
+        // On the straight edge it is on that edge (intent 020): the side
+        // as a segment over its two hidden ends, and the point, in one
+        // step. Intent 015 left a free point of the plane here.
         final before = figure().objects.length;
-        await tapAt(tester, lift(chord.start.lerp(chord.end, 0.5)));
-        expect(figure().objects, hasLength(before + 1));
-        final free = figure().objects.last;
-        expect(free, isA<FreePoint>());
-        expect((free as FreePoint).plane, same(plane));
+        final middle = chord.start.lerp(chord.end, 0.5);
+        await tapAt(tester, lift(middle));
+        expect(figure().objects, hasLength(before + 4));
+        final onSide = figure().objects.last as PointOnObject;
+        final side = onSide.curve as Segment;
+        expect({side.start, side.end}, {chord.start, chord.end});
+        expect(side.point1.isInternal && side.point2.isInternal, isTrue);
+        expect(onSide.position!.distanceTo(middle), lessThan(3));
+        container.read(commandStackProvider.notifier).undo();
+        await tester.pumpAndSettle();
+        expect(figure().objects, hasLength(before));
+        container.read(commandStackProvider.notifier).redo();
+        await tester.pumpAndSettle();
+        expect(figure().objects, hasLength(before + 4));
 
         // Down the curve and on past its end.
         await use(tester, null);

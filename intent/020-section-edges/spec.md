@@ -69,18 +69,20 @@ A side has a number: for a polygon the face index; for a round section 0 for the
 
 A tap on a side makes three objects in one command, the two ends and the segment; only the segment shows. An end is left out of a saved file when nothing but scaffolding hangs from it, as an adapter is.
 
-### The tap (`PlaneScope`, one step ahead of what it does now)
+### The tap: parts that are not objects yet are hit-tested as if they were
 
-Every tool is handed its input through `PlaneScope.adapt`, which already holds objects that ride in the tool's commit (adapters, a face's plane). Before anything else, and not for a `ToolScope.tapped` tool, it reads the sections under the tap:
+A corner must be picked as a point is and a side as a segment is: by the same reach, the same distance, the same depth. So the hit test is given them. For a tool that builds, the canvas tests, beside the figure, every corner and straight side of a visible section that is not an object yet (`offeredSectionParts`): a `SectionCorner`, or a `Segment` over its two ends, under a placeholder id. They come back ranked among the real hits with no rule of their own.
 
-- **A corner in reach, and no point on top**: the `SectionCorner` of that name, the one in the construction if there is one, else a new one, goes first in the hits.
-- **Else a straight side in reach**: its `Segment`, existing or new with its two ends, goes just ahead of the section.
+`PlaneScope.adapt`, which already holds objects that ride in the tool's commit (adapters, a face's plane), then adopts each offered hit: it gives it a real id, holds it, and `commit` adds those the built object hangs from, as it does adapters. Two rules are the scope's:
 
-New ones are pending, and `commit` adds those the built object hangs from, as it does adapters. From there the scope's own rules apply: on another sheet they reach a planar tool through `ChartPoint` and `ChartLine`, and `liesIn` learns that a corner and a side lie in the section's plane and, for a polygon, in the face.
+- **A point of the figure in reach keeps the tap.** No corner is offered beside it, whichever is nearer.
+- **The Point tool takes an offered corner from any plane**, as it takes a line of space: the corner is a point where it is. It is new to the tool (`resolvePoint` says `isNew`), so one tap with the Point tool makes it.
 
-**What is under the tap is asked in pixels.** `ToolInput` gains `sectionPartUnder(section)`, filled by the canvas from the ink the hit test reads, as `faceUnder` is. The domain cannot ask it of `position`, which is a point of the active plane, and a plane seen at a slant shortens a world reach on screen.
+From there the scope's own rules apply: on another sheet a corner or a side reaches a planar tool through `ChartPoint` and `ChartLine`, and `liesIn` learns that they lie in the section's plane and, for a polygon, in the face. A tool that only acts on what is tapped, and a tap with no tool, are given no offers.
 
-**The hit test, one change.** A round section ranks as a curve where the tap is on its curved edge, and as a region where it is only on a straight one. Without that a side that exists could never be tapped: the section, a curve, would outrank its own side, a line.
+**Departure from the first draft of this spec**, found at step 4: the scope was to ask the canvas which part was under the tap and put a side "just ahead of its section". That ranks a side behind every other line. In the default 3D view an edge of the cube lies over a side of its hexagon on screen, and that side could not be taken at all.
+
+**The hit test, one change.** A round section ranks as a curve where the tap is on its curved edge, and as a region where it is only on a straight one. Without that a side could never be tapped: the section, a curve, would outrank its own side, a line.
 
 ### Perimeter
 
@@ -105,7 +107,7 @@ So a reader that knows nothing of pieces sees an undefined polygon, which is tod
 | `round_section.dart` (kernel) | a `RoundCut`'s corners and sides by name; arc length |
 | `SectionPolygon`, `RoundSection` | corners and sides by name; loops; perimeter |
 | `SectionCorner` | new |
-| `PlaneScope`, `ToolInput`, `space_incidence` | the tap; `sectionPartUnder`; two `liesIn` rules |
+| `PlaneScope`, `section_parts.dart`, `point_resolution`, `space_incidence` | the offers and their adoption; an offered corner is a new point; two `liesIn` rules |
 | `LengthMeasurement`, `AreaMeasurement`, `text_evaluator`, Distance tool | sections; sums over loops |
 | Painter, screen ink, both hit tests, fit, patch, label anchor | loops; the round section's rank; the part under a tap |
 | Codec, kind label, object tree | `SectionCorner`; "Section: 2 pieces"; a corner listed under Points |
@@ -114,7 +116,7 @@ So a reader that knows nothing of pieces sees an undefined polygon, which is tod
 
 | Constraint | How |
 |---|---|
-| Phone first; a corner does not steal the tap from a point | Reach in pixels, the point threshold; an existing point on top wins. Widget tests by touch at 400×800, and a look |
+| Phone first; a corner does not steal the tap from a point | A corner is hit-tested as a point, with a point's reach; a point of the figure in reach wins. Widget tests by touch at 400×800, and a look |
 | The figure never lies: a corner that is gone leaves what was built on it undefined | Names are places on the solid. Tested through a vertex of the solid from both sides, and at 1e-15 and 1e-6 from it |
 | An area or a perimeter is of every piece, or is not given | Sums over `polygonLoops`; a reader not taught pieces sees undefined |
 | Existing sections look, measure and save as now | `sectionLoops` unchanged to the bit; goldens and bytes identical; existing tests unedited |

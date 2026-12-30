@@ -2,6 +2,7 @@ import '../construction/geo_object.dart';
 import '../construction/objects/free_point.dart';
 import '../construction/objects/intersection_point.dart';
 import '../construction/objects/point_on_object.dart';
+import '../construction/objects/section_corner.dart';
 import '../math/grid_snap.dart';
 import '../math/vec2.dart';
 import '../projective/absolute.dart';
@@ -53,7 +54,7 @@ ResolvedPoint? tryResolvePoint(ToolInput input, String Function() newId) {
   }
   final hit = input.hit;
   if (hit is GeoPoint) {
-    return (point: hit, isNew: false);
+    return (point: hit, isNew: _isOfferedCorner(hit, input));
   }
   for (final object in input.hits) {
     if (object is GeoLine && object.line == null && object.hasSpaceExtent) {
@@ -76,7 +77,7 @@ ResolvedPoint? tryResolvePoint(ToolInput input, String Function() newId) {
 ResolvedPoint resolvePoint(ToolInput input, String Function() newId) {
   final hit = input.hit;
   if (hit is GeoPoint) {
-    return (point: hit, isNew: false);
+    return (point: hit, isNew: _isOfferedCorner(hit, input));
   }
   final curves = [
     for (final object in input.hits)
@@ -162,6 +163,13 @@ ResolvedPoint resolvePoint(ToolInput input, String Function() newId) {
     isNew: true,
   );
 }
+
+/// Whether [point] is a corner of a section that the tap offered and the
+/// construction does not have yet (intent 020, `PlaneScope`): it is on
+/// top like a point that exists, and is new like one the tap made.
+bool _isOfferedCorner(GeoPoint point, ToolInput input) =>
+    point is SectionCorner &&
+    !input.objects.any((object) => identical(object, point));
 
 /// The intersection branch of `curve1 ∩ curve2` nearest [tap], or null
 /// when no branch is currently real and drawable (a real miss, a parent

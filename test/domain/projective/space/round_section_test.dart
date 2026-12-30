@@ -734,9 +734,7 @@ void main() {
           random.nextDouble() - 0.5,
           1 + random.nextDouble(),
         );
-        final solid = trial.isEven
-            ? _cone(1, far)
-            : _cylinder(1, far);
+        final solid = trial.isEven ? _cone(1, far) : _cylinder(1, far);
         // Turned about a line through this point, all the way round,
         // through level with the base twice.
         final through = Vec3(
