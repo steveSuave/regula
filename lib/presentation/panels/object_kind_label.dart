@@ -84,6 +84,10 @@ import '../../domain/projective/space/round_section.dart';
 String objectKindLabel(GeoObject object) => switch (object) {
   // A section says how many sides it has now: the count is the first
   // thing asked of one, and it changes as the plane moves.
+  // In several pieces it says how many, which is the first thing asked
+  // of it then (intent 020).
+  SectionPolygon(:final pieceCount) when pieceCount > 1 =>
+    'Section ($pieceCount pieces)',
   SectionPolygon(:final sideCount) => switch (sideCount) {
     0 => 'Section (none)',
     final n => 'Section ($n sides)',

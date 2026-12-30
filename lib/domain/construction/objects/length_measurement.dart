@@ -17,7 +17,7 @@ import 'sector.dart';
 /// Undefined while the subject is.
 ///
 /// **A cross-section reads its perimeter** (intent 020): a polygon's
-/// sides end to end, and for a section of a cone or a cylinder its
+/// sides end to end (every piece's, when it is in several), and for a section of a cone or a cylinder its
 /// straight edges and the length of its curved ones (`RoundCut.perimeter`).
 /// It hangs from the topmost point of the boundary in the section's own
 /// plane, as a circle's hangs from its top.
@@ -77,7 +77,7 @@ class LengthMeasurement extends GeoMeasurement {
     }
     final subject = this.subject;
     if (subject is SectionPolygon) {
-      _ofLoop(subject.polygonVertices);
+      _ofLoops(subject.polygonLoops);
       return;
     }
     if (subject is RoundSection) {
@@ -111,19 +111,22 @@ class LengthMeasurement extends GeoMeasurement {
     _anchor = circle.pointAt(start + sweep / 2);
   }
 
-  void _ofLoop(List<Vec2>? vertices) {
-    if (vertices == null || vertices.length < 3) {
+  /// Every piece's sides, hung from the topmost corner of them all.
+  void _ofLoops(List<List<Vec2>> loops) {
+    if (loops.isEmpty) {
       _value = null;
       _anchor = null;
       return;
     }
     var sum = 0.0;
-    var top = vertices.first;
-    for (var i = 0; i < vertices.length; i++) {
-      final at = vertices[i];
-      sum += at.distanceTo(vertices[(i + 1) % vertices.length]);
-      if (at.y > top.y || (at.y == top.y && at.x < top.x)) {
-        top = at;
+    var top = loops.first.first;
+    for (final vertices in loops) {
+      for (var i = 0; i < vertices.length; i++) {
+        final at = vertices[i];
+        sum += at.distanceTo(vertices[(i + 1) % vertices.length]);
+        if (at.y > top.y || (at.y == top.y && at.x < top.x)) {
+          top = at;
+        }
       }
     }
     _value = sum;

@@ -142,6 +142,13 @@ class GeoObjectEnv implements ExpressionEnv {
       ('area', [GeoPolygon(:final polygonVertices?)]) => polygonSignedArea(
         polygonVertices,
       ).abs(),
+      // A section in several pieces (intent 020): the sum over them.
+      ('area', [GeoPolygon(:final polygonLoops)])
+          when polygonLoops.isNotEmpty =>
+        polygonLoops.fold<double>(
+          0,
+          (sum, loop) => sum + polygonSignedArea(loop).abs(),
+        ),
       // A loop over points of space: `AreaMeasurement`'s reading of it.
       ('area', [GeoPolygon(:final spaceVertices?)]) =>
         euclidean ? vectorArea(spaceVertices).norm : null,
@@ -150,6 +157,12 @@ class GeoObjectEnv implements ExpressionEnv {
       ('perimeter', [GeoPolygon(:final polygonVertices?)]) => _polygonPerimeter(
         polygonVertices,
       ),
+      ('perimeter', [GeoPolygon(:final polygonLoops)])
+          when polygonLoops.isNotEmpty =>
+        polygonLoops.fold<double>(
+          0,
+          (sum, loop) => sum + _polygonPerimeter(loop),
+        ),
       ('perimeter', [GeoPolygon(:final spaceVertices?)]) =>
         euclidean ? _loopLength(spaceVertices) : null,
       ('x', [final GeoPoint p]) => p.projPoint?.toVec2()?.x,

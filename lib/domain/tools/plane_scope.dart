@@ -85,7 +85,7 @@ class PlaneScope {
       // So is a face over points of space: a region with no value in
       // any sheet, which no planar tool can build on and which is seen
       // through. The tap lands on the active plane behind it.
-      if (hit is GeoPolygon && hit.polygonVertices == null) {
+      if (hit is GeoPolygon && hit.polygonLoops.isEmpty) {
         continue;
       }
       // And so is a solid: its faces are regions of space, and a tap

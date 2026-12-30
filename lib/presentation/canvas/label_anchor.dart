@@ -48,9 +48,13 @@ Vec2 labelAnchor(GeoObject object) => switch (object) {
     null => ConicShape.of(object.conic!).anchorPoint ?? Vec2.zero,
   },
   GeoAngle() => object.angle!.vertex,
-  GeoPolygon() =>
-    object.polygonVertices!.reduce((sum, vertex) => sum + vertex) /
-        object.polygonVertices!.length.toDouble(),
+  // Every corner of every piece: a section in several hangs its name
+  // between them and favours none (intent 020).
+  GeoPolygon(:final polygonLoops) => () {
+    final corners = [for (final loop in polygonLoops) ...loop];
+    return corners.reduce((sum, vertex) => sum + vertex) /
+        corners.length.toDouble();
+  }(),
   GeoMeasurement() => object.anchor!,
   GeoText() => object.anchor,
   // Core samples, not the full trace: a diverging line-host arm

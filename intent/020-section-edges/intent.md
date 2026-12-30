@@ -1,6 +1,6 @@
 # Intent: a section is something to build on
 
-Author: SLevantis, drafted with Claude · Status: accepted 2026-12-30, with the three proposed answers
+Author: SLevantis, drafted with Claude · Status: accepted 2026-12-30, with the three proposed answers; done 2026-12-30; [spec](spec.md), [plan](plan.md)
 
 ## Problem
 

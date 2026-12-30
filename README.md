@@ -97,7 +97,9 @@ Document and workspace:
   face makes that face the plane the 2D tools work in
 - **Cross-sections** — the Section tool takes a plane and a solid and gives the
   polygon the plane cuts, which follows every drag, says how many sides it has
-  and is measured by the Area tool
+  and is measured by the Area tool. A solid that is not convex can be cut in
+  several pieces: they are one section, each piece drawn and picked, with one
+  area and one perimeter
 - **A section's corners and sides** — with any tool, tap a corner of a section
   to take it as a point and a straight side to take it as a segment: of a
   polygon, and of a cone's or a cylinder's section too. A corner stays on the

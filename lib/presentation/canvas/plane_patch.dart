@@ -86,9 +86,11 @@ List<Vec3>? planePatch(
           ..add(centre - across * circle.radius)
           ..add(centre + up * circle.radius)
           ..add(centre - up * circle.radius);
-      case GeoPolygon(:final polygonVertices?):
-        for (final vertex in polygonVertices) {
-          reached.add(frame.lift(vertex));
+      case GeoPolygon(:final polygonLoops):
+        for (final loop in polygonLoops) {
+          for (final vertex in loop) {
+            reached.add(frame.lift(vertex));
+          }
         }
       default:
         break;

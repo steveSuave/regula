@@ -521,6 +521,17 @@ abstract class GeoPolygon extends GeoObject {
 
   List<Vec2>? get polygonVertices;
 
+  /// Every loop of the region in its sheet (intent 020): the one loop of
+  /// [polygonVertices], or none. A section of a solid that is not convex
+  /// can be in several pieces and answers with each; its
+  /// [polygonVertices] is then null, so a reader that knows one loop
+  /// only sees no polygon, and never one piece of several. What draws,
+  /// picks and measures a polygon in its sheet reads this.
+  List<List<Vec2>> get polygonLoops {
+    final vertices = polygonVertices;
+    return vertices == null ? const [] : [vertices];
+  }
+
   /// The loop in space: the sheet's lift of [polygonVertices]. The kinds
   /// whose loop needs no plane (a polygon over points of space) override
   /// this and answer where [polygonVertices] cannot (intent 004,

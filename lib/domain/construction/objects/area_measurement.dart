@@ -98,6 +98,18 @@ class AreaMeasurement extends GeoMeasurement {
         _anchor =
             polygonVertices.reduce((sum, vertex) => sum + vertex) /
             polygonVertices.length.toDouble();
+      // A section in several pieces (intent 020): every piece's area,
+      // hung from the mean of all their corners, which favours none.
+      case GeoPolygon(:final polygonLoops) when polygonLoops.isNotEmpty:
+        var sum = 0.0;
+        for (final loop in polygonLoops) {
+          sum += polygonSignedArea(loop).abs();
+        }
+        final corners = [for (final loop in polygonLoops) ...loop];
+        _value = sum;
+        _anchor =
+            corners.reduce((sum, vertex) => sum + vertex) /
+            corners.length.toDouble();
       // Sector and Arc are GeoCircles, so they must match before the
       // full-circle case. Both centroids sit on the extent's bisector at
       // a fraction of the radius; the guards are the θ → 0 limits of the
