@@ -1,0 +1,31 @@
+README.md
+  s_86ddb4cdc3211c::t_aa960d7ed06d97 141-146
+docs/DECISIONS.md
+  s_86ddb4cdc3211c::t_30d9773b928e23 798,837-838
+lib/main.dart
+  s_86ddb4cdc3211c::t_5d2b059eac2b77 131,1900-1904,2014-2015
+lib/presentation/panels/proof_panel.dart
+  s_86ddb4cdc3211c::t_add6524364c2b4 428-443,760,940-942,1276-1336,1347,1362-1368
+lib/presentation/panels/proof_sheet.dart
+  s_86ddb4cdc3211c::t_2e00fb0fe6ccaa 1-186
+test/presentation/panels/proof_panel_test.dart
+  s_86ddb4cdc3211c::t_491c08e0d81c3c 45,2710-2894
+test/presentation/prover_flag_test.dart
+  s_86ddb4cdc3211c::t_1be91240ddfa51 141-144,148,150,153-170,174,182-183
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "aff2d78058148da50a50b780cb0cd6c23e814c91",
+  "prompts": {},
+  "sessions": {
+    "s_86ddb4cdc3211c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_86ddb4cdc3211c",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
