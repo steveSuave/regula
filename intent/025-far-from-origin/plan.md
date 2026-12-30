@@ -1,6 +1,6 @@
 # Plan: a figure works the same wherever it is drawn, and a circle of radius 2 is not a dot
 
-Written 2026-12-27 from [spec](spec.md) · Status: **approved 2026-12-30; stages 1 and 2 done and merged 2026-12-30, stage 3 in progress (steps 8 to 13 done)** · Branch: `intent-025-far-from-origin`
+Written 2026-12-27 from [spec](spec.md) · Status: **done; all three stages merged to `main` 2026-12-30** · Branch: `intent-025-far-from-origin`
 
 Three stages. Each is useful alone and is merged to `main` when complete, which deploys it.
 
@@ -141,4 +141,7 @@ Three stages. Each is useful alone and is merged to `main` when complete, which 
   - **A small figure 800 units from the rest of its document has the error it had before this intent** (second row), and half of it when both are far out (fourth row). This is the limit the intent's non-goals name: one origin cannot be near everything.
   - **It does not show in an ordinary figure.** At 50 pixels per unit, 800 units is 40 000 pixels, and at 100 units apart (a part of the document six screens away) nothing is lost. So the spec's condition for a solver repair is not met, and none is planned. It is parked in `intent/README.md` with that trigger.
   - Stage 2's frame is the whole document's box too, so in the second row it is a hundred times the small figure. That is the same limit, seen by the tracer.
-- **Stage 3 continues at step 14**: the gate, the look in Chrome on both reported links, the merge.
+- **Step 14, the gate and the look, 2026-12-30.** Analyze clean; VM suite 5384; goldens 47; browser suite 49. Intent 011's round-trip simulation 288 of 288 (trades without jitter, parity with it). Benchmarks on the VM within noise of stage 2's: a traced frame 0.128 to 0.133 ms, 1.49 to 1.57 ms with the locus, a starving frame 4.17 ms at budget 128 and 9.04 ms at 2048.
+  - **The look**, in a separate headless Chrome on the wasm release build, 1280 by 800, each figure as it was reported: at (774, −324), in its own saved view. The tangency figure: C dragged with the mouse in 240 steps past the tangency and 240 back; D and E vanish beyond it and come back traded, D at the chord's other meet and E still above the chord, and the stored document has D's branch changed once and C's parameter exactly as it was. The right-angle figure: C′ taken once round in 720 steps; all four marks are squares in each of the eight frames captured, and every stored number is as it was. Eight frames is not 720: that the square holds at every position is the domain test's claim (1440 positions), not the look's.
+  - **Not looked at:** the links themselves (the figures were put in the tab's store, which is what a link arrives as), touch, and a phone.
+- **Closed.** What is left is parked in `intent/README.md`: a small figure far from the rest of its document.
