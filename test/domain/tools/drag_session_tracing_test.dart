@@ -217,10 +217,11 @@ void main() {
   test('a frame that runs out of budget past the crossing keeps it: the '
       'point lags the pointer, and the next frame catches up (Phase 189)', () {
     // (0,5)→(0,1) crosses the tangency at t = 0.5. Measured regimes
-    // (`benchmark/detour_cost_probe.dart`): the pass throws below 84
-    // trials, keeps from 84 to 108, completes from 110 — so 96 is well
-    // inside the kept one.
-    TracingFlags.dragStepBudget = 96;
+    // (`benchmark/detour_cost_probe.dart`, again for intent 025, whose
+    // frame made the crossing cheaper): the pass throws below 62 trials,
+    // keeps from 62 to 80, completes from 81 — so 71 is well inside the
+    // kept one. (It was 83, 108 and 109, with 96 here.)
+    TracingFlags.dragStepBudget = 71;
     const path = DragPath(Vec2(0, 5), Vec2(0, 1));
     final session = DragSession.start(construction, center, const Vec2(0, 5))!;
     session.update(const Vec2(0, 1));

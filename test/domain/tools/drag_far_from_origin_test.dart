@@ -93,15 +93,9 @@ List<String> _tripsThatFail(double distance) {
 void main() {
   group('the tangency figure trades D and E once per trip', () {
     for (final distance in [0.0, 20.0, 80.0]) {
-      test(
-        '${distance.toStringAsFixed(0)} units from the origin',
-        () {
-          expect(_tripsThatFail(distance), isEmpty);
-        },
-        // Fails until the traced pass measures in the figure's own frame
-        // (intent 025, plan step 6): 5 of 30 trips at 20 units, 11 at 80.
-        skip: distance == 0 ? null : 'intent 025 step 6',
-      );
+      test('${distance.toStringAsFixed(0)} units from the origin', () {
+        expect(_tripsThatFail(distance), isEmpty);
+      });
     }
   });
 }
