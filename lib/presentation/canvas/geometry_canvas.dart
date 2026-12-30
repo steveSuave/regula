@@ -58,6 +58,7 @@ import 'hiders.dart';
 import 'label_layout.dart';
 import 'lift_handle.dart';
 import 'marker_handle.dart';
+import 'proof_marks_painter.dart';
 import 'screen_figure.dart';
 import 'space_hit_tester.dart';
 import 'space_view.dart';
@@ -326,8 +327,16 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
     // it here rather than in a listener keeps it a function of the
     // watched state — there is no order in which the controller and the
     // painter can disagree about whether anything is highlighted.
-    final highlightedIds = ref.watch(proofHighlightProvider);
-    if (highlightedIds.isEmpty) {
+    final proofReading = ref.watch(proofHighlightProvider);
+    // A point the prover invented is in no construction, so nothing else
+    // moves it with its parents. This build runs on every drag frame.
+    proofReading?.refreshDetached(
+      (object) =>
+          identical(constructionState.construction.byId(object.id), object),
+    );
+    final highlightedIds = proofReading?.statementPointIds ?? const <String>{};
+    final canvasColors = Theme.of(context).extension<CanvasColors>();
+    if (proofReading == null) {
       _highlightPulse.stop();
     } else if (!_highlightPulse.isAnimating) {
       _highlightPulse.repeat(reverse: true);
@@ -370,9 +379,17 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
             selectionColor: Theme.of(context).colorScheme.tertiary,
             selectedIds: ref.watch(selectionProvider),
             highlightedIds: highlightedIds,
-            highlightColor:
-                Theme.of(context).extension<CanvasColors>()?.absolute ??
-                const Color(0xFFB26A00),
+            highlightColor: canvasColors?.absolute ?? const Color(0xFFB26A00),
+            proofReading: proofReading,
+            proofMarkStyle: proofReading == null
+                ? null
+                : ProofMarkStyle(
+                    first: canvasColors?.absolute ?? const Color(0xFFB26A00),
+                    second:
+                        canvasColors?.proofSecond ?? const Color(0xFF1565C0),
+                    backing: Theme.of(context).scaffoldBackgroundColor,
+                  ),
+            proofCitedColor: Theme.of(context).colorScheme.onSurfaceVariant,
             highlightPulse: _highlightPulse,
             previewMarkers: tool is ToolInputPreview
                 ? tool.previewPositions

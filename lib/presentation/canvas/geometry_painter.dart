@@ -23,6 +23,7 @@ import '../../domain/math/vec2.dart';
 import '../../domain/projective/conic_matrix.dart';
 import '../../domain/projective/conic_shape.dart';
 import '../../domain/projective/space/plane_frame.dart';
+import '../../domain/prover/proof_reading.dart';
 import 'canvas_viewport.dart';
 import 'clip_runs.dart';
 import 'curve_ink.dart';
@@ -35,6 +36,8 @@ import 'large_radius_arc.dart';
 import 'lift_handle.dart';
 import 'marker_handle.dart';
 import 'plane_patch.dart';
+import 'proof_marks.dart';
+import 'proof_marks_painter.dart';
 import 'round_outline.dart';
 import 'screen_figure.dart';
 import 'sheet_canvas.dart';
@@ -122,6 +125,9 @@ class GeometryPainter extends CustomPainter {
     this.highlightedIds = const {},
     this.highlightColor = const Color(0xFFB26A00),
     this.highlightPulse,
+    this.proofReading,
+    this.proofMarkStyle,
+    this.proofCitedColor = const Color(0xFF757575),
     this.previewMarkers = const [],
     this.previewObjectIds = const {},
     this.labelDragPreview,
@@ -219,6 +225,19 @@ class GeometryPainter extends CustomPainter {
   /// still highlight at full alpha, which is what a theme-less host or a
   /// test that has not pumped an animation gets.
   final ValueListenable<double>? highlightPulse;
+
+  /// The statement being read in the proof panel, or null (intent 014).
+  /// Its marks are drawn above the figure: the statement in full in
+  /// [proofMarkStyle]'s two colours, the statements it cites faintly in
+  /// [proofCitedColor], and a ghost for each of its points the figure
+  /// does not show. With none, nothing of this is computed.
+  final ProofReading? proofReading;
+
+  /// How those marks are inked. Null, with a reading, draws none: a
+  /// host without a theme (an export) reads no proof.
+  final ProofMarkStyle? proofMarkStyle;
+
+  final Color proofCitedColor;
 
   /// World positions of the active tool's in-progress inputs (see
   /// `ToolInputPreview`), drawn as markers on top of the construction.
@@ -399,12 +418,46 @@ class GeometryPainter extends CustomPainter {
       }
     }
 
+    _drawProofReading(canvas);
     _drawLift(screen);
     _drawMarkerHandle(screen);
     if (active is! GeoPlane) {
       _drawPreviewMarkers(canvas);
     }
   }
+
+  /// The statement being read, above the figure (intent 014): what it
+  /// cites faintly underneath, then the statement, then the points the
+  /// figure does not show. Marks are rebuilt from positions each paint,
+  /// so they follow a drag; a part with no position this frame is not
+  /// drawn.
+  void _drawProofReading(SheetCanvas canvas) {
+    final reading = proofReading;
+    final style = proofMarkStyle;
+    if (reading == null || style == null) {
+      return;
+    }
+    final faint = style.faint(proofCitedColor);
+    for (final cited in reading.cited) {
+      paintProofMarks(canvas, _flat, proofMarks(cited), faint);
+    }
+    paintProofMarks(canvas, _flat, proofMarks(reading.statement), style);
+    for (final point in reading.ghosts(_inFigure)) {
+      final position = point.position;
+      if (position != null) {
+        paintGhostPoint(
+          canvas,
+          _flat,
+          position,
+          point.attributes.name,
+          reading.statement.points.contains(point) ? style : faint,
+        );
+      }
+    }
+  }
+
+  bool _inFigure(GeoObject object) =>
+      identical(construction.byId(object.id), object);
 
   /// This painter's settings on another sheet.
   GeometryPainter _forSheet(GeoPlane plane, PlaneFrame frame) =>
@@ -2264,6 +2317,11 @@ class GeometryPainter extends CustomPainter {
       !setEquals(oldDelegate.highlightedIds, highlightedIds) ||
       oldDelegate.highlightColor != highlightColor ||
       oldDelegate.highlightPulse != highlightPulse ||
+      !identical(oldDelegate.proofReading, proofReading) ||
+      oldDelegate.proofMarkStyle?.first != proofMarkStyle?.first ||
+      oldDelegate.proofMarkStyle?.second != proofMarkStyle?.second ||
+      oldDelegate.proofMarkStyle?.backing != proofMarkStyle?.backing ||
+      oldDelegate.proofCitedColor != proofCitedColor ||
       !listEquals(oldDelegate.previewMarkers, previewMarkers) ||
       !setEquals(oldDelegate.previewObjectIds, previewObjectIds) ||
       oldDelegate.labelDragPreview != labelDragPreview ||

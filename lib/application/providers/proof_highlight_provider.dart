@@ -1,34 +1,39 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../domain/prover/proof_reading.dart';
+
 part 'proof_highlight_provider.g.dart';
 
-/// The objects one proof step is talking about (DECISIONS §M-P4).
+/// The statement being read in the proof panel, or null (DECISIONS
+/// §M-P4, and §"A statement being read is drawn on the figure").
 ///
 /// A provider rather than widget state because it crosses two widgets
 /// that share no ancestor worth threading it through: the proof panel
-/// says which step is being read, the canvas draws the emphasis. That
-/// is [selectionProvider]'s shape, and for the same reason.
+/// says which statement is being read, the canvas draws it. That is
+/// [selectionProvider]'s shape, and for the same reason.
 ///
-/// **Not the selection, and deliberately a separate set.** The user may
-/// have a selection while reading a proof, and the two mean different
-/// things — one is what a command would act on, the other is what a
-/// sentence is about. Folding them together would make a proof step
-/// silently retarget the next tool, which is the kind of invisible
-/// re-addressing this codebase keeps writing reports about.
+/// It carries the statement as spelled and the statements it cites, not
+/// a set of ids (intent 014): "angles ABC and DEF are equal" cannot be
+/// drawn from six dots, which do not say which make which angle.
+///
+/// **Not the selection, and deliberately separate.** The user may have a
+/// selection while reading a proof, and the two mean different things —
+/// one is what a command would act on, the other is what a sentence is
+/// about. Folding them together would make a proof step silently
+/// retarget the next tool.
 ///
 /// View state: never persisted, never undoable, and cleared whenever the
-/// reader stops looking at a step.
+/// reader stops looking at a statement.
 @Riverpod(keepAlive: true, name: 'proofHighlightProvider')
 class ProofHighlightNotifier extends _$ProofHighlightNotifier {
   @override
-  Set<String> build() => const {};
+  ProofReading? build() => null;
 
-  /// Emphasizes exactly [ids] — a step at a time, so this replaces
+  /// Reads exactly [reading] — a statement at a time, so this replaces
   /// rather than accumulates.
-  void show(Iterable<String> ids) {
-    final next = ids.toSet();
-    if (next.length == state.length && next.every(state.contains)) return;
-    state = next;
+  void show(ProofReading reading) {
+    if (identical(reading, state)) return;
+    state = reading;
   }
 
   void clear() {
@@ -36,7 +41,7 @@ class ProofHighlightNotifier extends _$ProofHighlightNotifier {
     // be torn down together with its container — an app closing, a test
     // ending — in which case there is nothing left to clear.
     if (!ref.mounted) return;
-    if (state.isEmpty) return;
-    state = const {};
+    if (state == null) return;
+    state = null;
   }
 }

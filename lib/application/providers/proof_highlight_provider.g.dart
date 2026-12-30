@@ -8,60 +8,72 @@ part of 'proof_highlight_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The objects one proof step is talking about (DECISIONS §M-P4).
+/// The statement being read in the proof panel, or null (DECISIONS
+/// §M-P4, and §"A statement being read is drawn on the figure").
 ///
 /// A provider rather than widget state because it crosses two widgets
 /// that share no ancestor worth threading it through: the proof panel
-/// says which step is being read, the canvas draws the emphasis. That
-/// is [selectionProvider]'s shape, and for the same reason.
+/// says which statement is being read, the canvas draws it. That is
+/// [selectionProvider]'s shape, and for the same reason.
 ///
-/// **Not the selection, and deliberately a separate set.** The user may
-/// have a selection while reading a proof, and the two mean different
-/// things — one is what a command would act on, the other is what a
-/// sentence is about. Folding them together would make a proof step
-/// silently retarget the next tool, which is the kind of invisible
-/// re-addressing this codebase keeps writing reports about.
+/// It carries the statement as spelled and the statements it cites, not
+/// a set of ids (intent 014): "angles ABC and DEF are equal" cannot be
+/// drawn from six dots, which do not say which make which angle.
+///
+/// **Not the selection, and deliberately separate.** The user may have a
+/// selection while reading a proof, and the two mean different things —
+/// one is what a command would act on, the other is what a sentence is
+/// about. Folding them together would make a proof step silently
+/// retarget the next tool.
 ///
 /// View state: never persisted, never undoable, and cleared whenever the
-/// reader stops looking at a step.
+/// reader stops looking at a statement.
 
 @ProviderFor(ProofHighlightNotifier)
 final proofHighlightProvider = ProofHighlightNotifierProvider._();
 
-/// The objects one proof step is talking about (DECISIONS §M-P4).
+/// The statement being read in the proof panel, or null (DECISIONS
+/// §M-P4, and §"A statement being read is drawn on the figure").
 ///
 /// A provider rather than widget state because it crosses two widgets
 /// that share no ancestor worth threading it through: the proof panel
-/// says which step is being read, the canvas draws the emphasis. That
-/// is [selectionProvider]'s shape, and for the same reason.
+/// says which statement is being read, the canvas draws it. That is
+/// [selectionProvider]'s shape, and for the same reason.
 ///
-/// **Not the selection, and deliberately a separate set.** The user may
-/// have a selection while reading a proof, and the two mean different
-/// things — one is what a command would act on, the other is what a
-/// sentence is about. Folding them together would make a proof step
-/// silently retarget the next tool, which is the kind of invisible
-/// re-addressing this codebase keeps writing reports about.
+/// It carries the statement as spelled and the statements it cites, not
+/// a set of ids (intent 014): "angles ABC and DEF are equal" cannot be
+/// drawn from six dots, which do not say which make which angle.
+///
+/// **Not the selection, and deliberately separate.** The user may have a
+/// selection while reading a proof, and the two mean different things —
+/// one is what a command would act on, the other is what a sentence is
+/// about. Folding them together would make a proof step silently
+/// retarget the next tool.
 ///
 /// View state: never persisted, never undoable, and cleared whenever the
-/// reader stops looking at a step.
+/// reader stops looking at a statement.
 final class ProofHighlightNotifierProvider
-    extends $NotifierProvider<ProofHighlightNotifier, Set<String>> {
-  /// The objects one proof step is talking about (DECISIONS §M-P4).
+    extends $NotifierProvider<ProofHighlightNotifier, ProofReading?> {
+  /// The statement being read in the proof panel, or null (DECISIONS
+  /// §M-P4, and §"A statement being read is drawn on the figure").
   ///
   /// A provider rather than widget state because it crosses two widgets
   /// that share no ancestor worth threading it through: the proof panel
-  /// says which step is being read, the canvas draws the emphasis. That
-  /// is [selectionProvider]'s shape, and for the same reason.
+  /// says which statement is being read, the canvas draws it. That is
+  /// [selectionProvider]'s shape, and for the same reason.
   ///
-  /// **Not the selection, and deliberately a separate set.** The user may
-  /// have a selection while reading a proof, and the two mean different
-  /// things — one is what a command would act on, the other is what a
-  /// sentence is about. Folding them together would make a proof step
-  /// silently retarget the next tool, which is the kind of invisible
-  /// re-addressing this codebase keeps writing reports about.
+  /// It carries the statement as spelled and the statements it cites, not
+  /// a set of ids (intent 014): "angles ABC and DEF are equal" cannot be
+  /// drawn from six dots, which do not say which make which angle.
+  ///
+  /// **Not the selection, and deliberately separate.** The user may have a
+  /// selection while reading a proof, and the two mean different things —
+  /// one is what a command would act on, the other is what a sentence is
+  /// about. Folding them together would make a proof step silently
+  /// retarget the next tool.
   ///
   /// View state: never persisted, never undoable, and cleared whenever the
-  /// reader stops looking at a step.
+  /// reader stops looking at a statement.
   ProofHighlightNotifierProvider._()
     : super(
         from: null,
@@ -81,45 +93,49 @@ final class ProofHighlightNotifierProvider
   ProofHighlightNotifier create() => ProofHighlightNotifier();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(Set<String> value) {
+  Override overrideWithValue(ProofReading? value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<Set<String>>(value),
+      providerOverride: $SyncValueProvider<ProofReading?>(value),
     );
   }
 }
 
 String _$proofHighlightNotifierHash() =>
-    r'e6ea05314029b6db24039a0f36d855532484c507';
+    r'bd7c312768a31f1a485c8ad6af1296480388b023';
 
-/// The objects one proof step is talking about (DECISIONS §M-P4).
+/// The statement being read in the proof panel, or null (DECISIONS
+/// §M-P4, and §"A statement being read is drawn on the figure").
 ///
 /// A provider rather than widget state because it crosses two widgets
 /// that share no ancestor worth threading it through: the proof panel
-/// says which step is being read, the canvas draws the emphasis. That
-/// is [selectionProvider]'s shape, and for the same reason.
+/// says which statement is being read, the canvas draws it. That is
+/// [selectionProvider]'s shape, and for the same reason.
 ///
-/// **Not the selection, and deliberately a separate set.** The user may
-/// have a selection while reading a proof, and the two mean different
-/// things — one is what a command would act on, the other is what a
-/// sentence is about. Folding them together would make a proof step
-/// silently retarget the next tool, which is the kind of invisible
-/// re-addressing this codebase keeps writing reports about.
+/// It carries the statement as spelled and the statements it cites, not
+/// a set of ids (intent 014): "angles ABC and DEF are equal" cannot be
+/// drawn from six dots, which do not say which make which angle.
+///
+/// **Not the selection, and deliberately separate.** The user may have a
+/// selection while reading a proof, and the two mean different things —
+/// one is what a command would act on, the other is what a sentence is
+/// about. Folding them together would make a proof step silently
+/// retarget the next tool.
 ///
 /// View state: never persisted, never undoable, and cleared whenever the
-/// reader stops looking at a step.
+/// reader stops looking at a statement.
 
-abstract class _$ProofHighlightNotifier extends $Notifier<Set<String>> {
-  Set<String> build();
+abstract class _$ProofHighlightNotifier extends $Notifier<ProofReading?> {
+  ProofReading? build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<Set<String>, Set<String>>;
+    final ref = this.ref as $Ref<ProofReading?, ProofReading?>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<Set<String>, Set<String>>,
-              Set<String>,
+              AnyNotifier<ProofReading?, ProofReading?>,
+              ProofReading?,
               Object?,
               Object?
             >;

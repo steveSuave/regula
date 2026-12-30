@@ -103,4 +103,30 @@ The spec's acceptance, item by item: counts (steps 10, 11), angles (step 2, and 
 
 ## Progress and gotchas
 
-Nothing built yet.
+**Step 1, baseline (2026-12-30, `main` at `8c8502ba`).** `flutter analyze` clean; VM suite 5384 passed; browser suite 49 passed. `drag_budget_bench.dart` on the VM, the gate rig (100 objects): 35.8 µs per trial, 4.36 ms for a starving frame at the derived budget of 128, 54% of the 8 ms gate.
+
+**Steps 2 to 8 are built** (stage 1, not yet looked at in a browser or merged).
+
+- Step 2: `angle_reading.dart`. The spec's numbers reproduce as a test over the seven fixtures: 13 of 69 listed equal-angles facts read false by size in canonical order; chosen, 63 read equal and 6 add up to 180°, and every sentence agrees with the sizes.
+- Step 3: `readParts`, `spellFact`, `joinParts` in `fact_naming.dart`. `readFact` chooses the spelling, `readPredicate` reads as spelled, and both say "add up to 180°" when that is what holds.
+- Step 4: `ProofReading` (`lib/domain/prover/proof_reading.dart`, where the plan said `read_statement.dart`) and the provider, whose state is a reading or null.
+- Steps 5 and 6: `proof_marks.dart` (data) and `proof_marks_painter.dart` (ink).
+- Step 7: ghosts for hidden and invented points.
+- Step 8: the panel keeps one spelling per fact for the life of a run, and colours the names of the row being read.
+- DECISIONS §"A statement being read is drawn on the figure".
+
+**Departures from the plan**
+
+- **No `mark_shapes.dart`.** The figure's tick and square helpers take a `GeoObject` and its attributes and are sized by them; the proof's marks have their own sizes (larger, decision 4). Sharing would have meant rewriting the figure's helpers to share six lines of geometry, with every figure golden at risk. The proof's shapes are in `proof_marks_painter.dart` and match the figure's in form.
+- **Pixel tests in place of goldens.** `test/proof_marks_pixels.dart` paints through `GeometryPainter` and reads pixels, and runs in the VM suite and the browser gate (`test/web/proof_marks_web_test.dart`). Goldens are excluded in CI and differ by machine; these run everywhere. No golden was added.
+- **The foot note** about angles compared mod π is gone, as the spec says; `conventionApplies` now answers for similar and congruent triangles only, and its three tests moved to `provoleas2.json`, which derives one of each.
+- **The second colour** is `0xFF1565C0` in light and `0xFF6FB1FF` in dark, to be confirmed at the look.
+
+**Gotchas**
+
+- **The invented point needs no origin of its own.** `GeoObject.baseOrigin` is read from a derived object's parents, so a detached point recomputed off the document's objects is written beside the document's origin. The risk the plan listed did not materialize.
+- **`orbitArguments` starts at the points as given**, which is what lets `AngleReading.choose` keep a fact's own spelling when it already reads true. A change to that order would change sentences.
+- **Sentences of a fact can differ from `readPredicate(fact.statement)`** now, for `eqangle` with positions. Tests that compare the two use points at `Vec2.zero`, where no spelling can be preferred.
+- **The square of a perpendicular mark** opens towards the farther end of each segment from the crossing, and towards the first-named end on a tie.
+- **On a phone the marks are behind the sheet's scrim** until stage 3 removes the modal route.
+- Running `flutter test` while editing `lib/` reads the edited tree: the baseline's VM run overlapped the first edits to `fact_naming.dart`. It passed, and the count is the baseline's.

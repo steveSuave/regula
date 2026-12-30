@@ -419,6 +419,68 @@ void main() {
       }
     });
 
+    testWidgets('a row being read carries the statement to the canvas, and '
+        'its sentence the two colours of the marks (intent 014)', (
+      tester,
+    ) async {
+      final rig = seedVarignon();
+      await pumpEditor(tester);
+      await openPanel(tester);
+      await tester.tap(find.byTooltip('Prove'));
+      await tester.pumpAndSettle();
+      await expandGroup(tester, const KindGroup(PredicateKind.para));
+      await tester.scrollUntilVisible(
+        find.text(readFact(rig.goal)),
+        60,
+        scrollable: inPanel(find.byType(Scrollable)),
+      );
+      await tester.ensureVisible(find.text(readFact(rig.goal)));
+      await tester.pumpAndSettle();
+
+      List<InlineSpan>? spans() =>
+          (tester.widget<Text>(find.text(readFact(rig.goal))).textSpan
+                  as TextSpan?)
+              ?.children;
+      expect(spans(), isNull, reason: 'plain until it is read');
+
+      await tester.tap(find.text(readFact(rig.goal)));
+      await tester.pump();
+
+      final reading = container.read(proofHighlightProvider)!;
+      expect(Fact.of(reading.statement), rig.goal);
+      final painter =
+          tester
+                  .widget<CustomPaint>(
+                    find.descendant(
+                      of: find.byType(GeometryCanvas),
+                      matching: find.byWidgetPredicate(
+                        (w) => w is CustomPaint && w.painter is GeometryPainter,
+                      ),
+                    ),
+                  )
+                  .painter!
+              as GeometryPainter;
+      expect(painter.proofReading, same(reading));
+      final style = painter.proofMarkStyle!;
+      expect(style.first, isNot(style.second));
+
+      final coloured = [
+        for (final span in spans()!)
+          if (span is TextSpan && span.style?.color != null)
+            (span.text, span.style!.color),
+      ];
+      final parts = readParts(reading.statement);
+      expect(coloured, [
+        for (final part in parts)
+          if (part.side != StatementSide.none)
+            (
+              part.text,
+              part.side == StatementSide.first ? style.first : style.second,
+            ),
+      ]);
+      expect(coloured, hasLength(2));
+    });
+
     testWidgets('tapping a step points at what it is about', (tester) async {
       final rig = seedVarignon();
       await pumpEditor(tester);
@@ -435,7 +497,7 @@ void main() {
       await tester.pumpAndSettle();
       await openProof(tester, rig.goal);
       await tester.pump();
-      expect(container.read(proofHighlightProvider), isEmpty);
+      expect(container.read(proofHighlightProvider), isNull);
 
       final proof = (container.read(proverProvider) as ProverReady).proofOf(
         rig.goal,
@@ -445,7 +507,7 @@ void main() {
       await tester.pump();
 
       expect(
-        container.read(proofHighlightProvider),
+        container.read(proofHighlightProvider)!.statementPointIds,
         step.fact.points.map((point) => point.id).toSet(),
       );
       // The emphasis is not the selection: what a proof step is about
@@ -456,7 +518,7 @@ void main() {
       // cannot dismiss is one they have to close the panel to escape.
       await tester.tap(find.text(readFact(step.fact)).first);
       await tester.pump();
-      expect(container.read(proofHighlightProvider), isEmpty);
+      expect(container.read(proofHighlightProvider), isNull);
     });
 
     testWidgets('the canvas pulses only while a step is being read', (
@@ -543,12 +605,12 @@ void main() {
       )!;
       await tester.tap(find.text(readFact(proof.steps.first.fact)).first);
       await tester.pump();
-      expect(container.read(proofHighlightProvider), isNotEmpty);
+      expect(container.read(proofHighlightProvider), isNotNull);
 
       await tester.tap(find.byTooltip('Back to the list'));
       await tester.pump();
 
-      expect(container.read(proofHighlightProvider), isEmpty);
+      expect(container.read(proofHighlightProvider), isNull);
     });
 
     testWidgets('closing the panel drops the emphasis', (tester) async {
@@ -572,7 +634,7 @@ void main() {
       )!;
       await tester.tap(find.text(readFact(proof.steps.first.fact)).first);
       await tester.pump();
-      expect(container.read(proofHighlightProvider), isNotEmpty);
+      expect(container.read(proofHighlightProvider), isNotNull);
 
       // The canvas outlives the panel; it must not be left pulsing at a
       // step nobody is looking at. The clear is post-frame (a provider
@@ -580,7 +642,7 @@ void main() {
       container.read(experimentalProverProvider.notifier).set(false);
       await tester.pumpAndSettle();
 
-      expect(container.read(proofHighlightProvider), isEmpty);
+      expect(container.read(proofHighlightProvider), isNull);
     });
 
     testWidgets('a selection that phrases nothing says so', (tester) async {
@@ -971,7 +1033,7 @@ void main() {
         find.text(readFact(state.answer.proof!.steps.first.fact)).first,
       );
       await tester.pump();
-      expect(container.read(proofHighlightProvider), isNotEmpty);
+      expect(container.read(proofHighlightProvider), isNotNull);
     });
 
     testWidgets('a refuted question says false, not unprovable', (
@@ -1396,13 +1458,12 @@ void main() {
 
     testWidgets('the reading convention is stated once, at the foot of a '
         'list that needs it', (tester) async {
-      // `perp-true-unproved.rgl` derives eqangle facts, whose plain "are
-      // equal" leans on the mod-π convention — said once as a footnote,
-      // not hedged on every line.
+      // `provoleas2.json` derives a pair of similar triangles, whose
+      // plain "are similar" leaves mirror images implicit — said once as
+      // a footnote, not hedged on every line.
       final construction = decodeDocument(
-        jsonDecode(
-          File('test/fixtures/perp-true-unproved.rgl').readAsStringSync(),
-        ) as Map<String, dynamic>,
+        jsonDecode(File('test/fixtures/provoleas2.json').readAsStringSync())
+            as Map<String, dynamic>,
       ).construction;
       container.read(constructionProvider.notifier).replace(construction);
       await pumpEditor(tester);
@@ -1414,7 +1475,7 @@ void main() {
       expect(
         conventionApplies(provableGoals(ready.database)),
         isTrue,
-        reason: 'the rig must derive an eqangle for this test to bite',
+        reason: 'the rig must derive a simtri for this test to bite',
       );
       // The footnote sits below a list this document fills far past the
       // fold, and the docked list materializes lazily — a single long
@@ -1425,6 +1486,28 @@ void main() {
         scrollable: inPanel(find.byType(Scrollable)),
       );
       expect(find.text(factReadingConvention), findsOneWidget);
+    });
+
+    testWidgets('a list of angles needs no note: each sentence says what '
+        'holds by size (intent 014)', (tester) async {
+      final construction = decodeDocument(
+        jsonDecode(File('test/fixtures/tangent-chord.rgl').readAsStringSync())
+            as Map<String, dynamic>,
+      ).construction;
+      container.read(constructionProvider.notifier).replace(construction);
+      await pumpEditor(tester);
+      await openPanel(tester);
+      await tester.tap(find.byTooltip('Prove'));
+      await tester.pumpAndSettle();
+      await expandGroup(tester, const KindGroup(PredicateKind.eqangle));
+
+      final ready = container.read(proverProvider) as ProverReady;
+      final goals = provableGoals(ready.database);
+      expect(goals.every((goal) => goal.kind == PredicateKind.eqangle), isTrue);
+      expect(find.text(factReadingConvention), findsNothing);
+      for (final goal in goals) {
+        expect(find.text(readFact(goal)), findsWidgets);
+      }
     });
 
     testWidgets('no note where no fact leans on the convention', (
@@ -1758,9 +1841,8 @@ void main() {
       tester,
     ) async {
       final construction = decodeDocument(
-        jsonDecode(
-          File('test/fixtures/perp-true-unproved.rgl').readAsStringSync(),
-        ) as Map<String, dynamic>,
+        jsonDecode(File('test/fixtures/provoleas2.json').readAsStringSync())
+            as Map<String, dynamic>,
       ).construction;
       container.read(constructionProvider.notifier).replace(construction);
       await pumpEditor(tester);
@@ -1890,12 +1972,12 @@ void main() {
       );
       await tester.ensureVisible(find.text(readFact(rig.goal)));
       await tester.pumpAndSettle();
-      expect(container.read(proofHighlightProvider), isEmpty);
+      expect(container.read(proofHighlightProvider), isNull);
 
       await tester.tap(find.text(readFact(rig.goal)));
       await tester.pump();
       expect(
-        container.read(proofHighlightProvider),
+        container.read(proofHighlightProvider)!.statementPointIds,
         rig.goal.points.map((point) => point.id).toSet(),
       );
       // Still the list — no proof opened.
@@ -1912,14 +1994,14 @@ void main() {
       // they would have to close the panel to escape.
       await tester.tap(find.text(readFact(rig.goal)));
       await tester.pump();
-      expect(container.read(proofHighlightProvider), isEmpty);
+      expect(container.read(proofHighlightProvider), isNull);
 
       // The arrow opens the proof, and opening drops the emphasis.
       await tester.tap(find.text(readFact(rig.goal)));
       await tester.pump();
       await openProof(tester, rig.goal);
       expect(find.byTooltip('Back to the list'), findsOneWidget);
-      expect(container.read(proofHighlightProvider), isEmpty);
+      expect(container.read(proofHighlightProvider), isNull);
     });
   });
 
@@ -1990,7 +2072,9 @@ void main() {
       final p = [for (var i = 0; i < 8; i++) free('$i', '', i * 1.0, 0)];
       Fact fact(PredicateKind kind, int arity) =>
           Fact(kind, p.sublist(0, arity));
-      expect(conventionApplies([fact(PredicateKind.eqangle, 8)]), isTrue);
+      // An angle sentence says what holds by size (intent 014), so it
+      // leans on no convention.
+      expect(conventionApplies([fact(PredicateKind.eqangle, 8)]), isFalse);
       expect(conventionApplies([fact(PredicateKind.simtri, 6)]), isTrue);
       expect(conventionApplies([fact(PredicateKind.contri, 6)]), isTrue);
       expect(

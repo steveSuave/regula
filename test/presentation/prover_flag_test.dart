@@ -5,6 +5,10 @@ import 'package:regula/application/providers/experimental_prover_provider.dart';
 import 'package:regula/application/providers/proof_highlight_provider.dart';
 import 'package:regula/application/providers/prover_provider.dart';
 import 'package:regula/application/providers/question_draft_provider.dart';
+import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/math/vec2.dart';
+import 'package:regula/domain/prover/predicate.dart';
+import 'package:regula/domain/prover/proof_reading.dart';
 import 'package:regula/domain/prover/question_template.dart';
 import 'package:regula/main.dart';
 import 'package:regula/presentation/panels/proof_panel.dart';
@@ -16,6 +20,13 @@ import '../editor_container.dart';
 /// on every fresh load, switched from "Prover" under the Experimental
 /// header of the geometry menu — and on *is* its panel being open, so
 /// there is no Proof button in the app bar at all.
+/// Any statement, for the tests that only need one to be on show.
+ProofReading aReading() => ProofReading(
+  statement: Predicate(PredicateKind.coll, [
+    for (final id in ['a', 'b', 'c']) FreePoint(id: id, position: Vec2.zero),
+  ]),
+);
+
 void main() {
   late ProviderContainer container;
 
@@ -42,7 +53,7 @@ void main() {
   /// Settles, unless a proof step is highlighted: the canvas pulses the
   /// emphasis for as long as one is, so nothing would settle.
   Future<void> settle(WidgetTester tester) async {
-    if (container.read(proofHighlightProvider).isEmpty) {
+    if (container.read(proofHighlightProvider) == null) {
       await tester.pumpAndSettle();
     } else {
       await tester.pump();
@@ -76,7 +87,7 @@ void main() {
     expect(find.byTooltip('Proof'), findsNothing);
     expect(find.byType(ProofPanel), findsNothing);
     expect(find.byType(QuestionBuilderBar), findsNothing);
-    expect(container.read(proofHighlightProvider), isEmpty);
+    expect(container.read(proofHighlightProvider), isNull);
   }
 
   for (final (name, screen) in [('wide', wide), ('phone', phone)]) {
@@ -108,7 +119,7 @@ void main() {
     await pumpEditor(tester, screen: wide);
     await toggleProver(tester);
     container.read(questionDraftProvider.notifier).open(QuestionTemplate.perp);
-    container.read(proofHighlightProvider.notifier).show(['a']);
+    container.read(proofHighlightProvider.notifier).show(aReading());
     await tester.pump();
     expect(find.byType(ProofPanel), findsOneWidget);
     expect(find.byType(QuestionBuilderBar), findsOneWidget);
