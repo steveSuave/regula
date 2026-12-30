@@ -1,0 +1,39 @@
+docs/DECISIONS.md
+  s_d065bb683895aa::t_322b4e5072fb07 960-970
+lib/domain/construction/geo_object.dart
+  s_d065bb683895aa::t_82959b24e2f339 18,689-700,757-783
+lib/domain/construction/objects/cone.dart
+  s_d065bb683895aa::t_8e2f7b58e4b19e 7,73-87
+lib/domain/construction/objects/cylinder.dart
+  s_d065bb683895aa::t_5b0917b3e9e5ee 7,52-67
+lib/domain/construction/objects/prism.dart
+  s_d065bb683895aa::t_d14b0a9d97df57 77-79
+lib/domain/construction/objects/pyramid.dart
+  s_d065bb683895aa::t_b742a95ea86793 66-68
+lib/domain/construction/objects/sphere.dart
+  s_d065bb683895aa::t_95e8bdd969a35c 45-51
+lib/domain/math/round_shape.dart
+  s_d065bb683895aa::t_c2f3a2339d461a 106-109
+lib/domain/projective/space/space_metric.dart
+  s_d065bb683895aa::t_6e827e20913163 278-381
+lib/domain/projective/space/sphere3.dart
+  s_d065bb683895aa::t_d95c8294f98a65 31-33
+test/domain/projective/space/space_metric_test.dart
+  s_d065bb683895aa::t_a66fbc5337cdc4 494-609
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0b0bbe71cd24d2c7d397b470300c780c8137494f",
+  "prompts": {},
+  "sessions": {
+    "s_d065bb683895aa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_d065bb683895aa",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
