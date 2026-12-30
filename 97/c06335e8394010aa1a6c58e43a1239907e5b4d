@@ -1,0 +1,33 @@
+intent/014-readable-prover/plan.md
+  s_04ed50f65b33be::t_cfee083c0a6cb7 108,123-130
+intent/README.md
+  s_04ed50f65b33be::t_95ee97704ccb55 20,41
+lib/presentation/canvas/geometry_canvas.dart
+  s_04ed50f65b33be::t_0e518523080ced 389
+lib/presentation/canvas/proof_marks.dart
+  s_04ed50f65b33be::t_8b10b184246bf4 47,64-68,215-244
+lib/presentation/canvas/proof_marks_painter.dart
+  s_04ed50f65b33be::t_59fbead4722107 56-58,79,96-98,106,116,130-137
+lib/presentation/panels/proof_panel.dart
+  s_04ed50f65b33be::t_8a1f9aa79d676d 1067
+lib/presentation/theme/app_theme.dart
+  s_04ed50f65b33be::t_4c5593f2814489 36-37,114,133-137
+test/presentation/canvas/proof_marks_test.dart
+  s_04ed50f65b33be::t_9d2cd90829613c 231-242
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "97c06335e8394010aa1a6c58e43a1239907e5b4d",
+  "prompts": {},
+  "sessions": {
+    "s_04ed50f65b33be": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_04ed50f65b33be",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
