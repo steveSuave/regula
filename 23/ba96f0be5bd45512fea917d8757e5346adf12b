@@ -1,0 +1,23 @@
+intent/014-readable-prover/plan.md
+  s_778a8e7bb014a8::t_4d2d734cde76b8 1-106
+intent/014-readable-prover/spec.md
+  s_778a8e7bb014a8::t_2d145674a5abb2 3
+intent/README.md
+  s_778a8e7bb014a8::t_c6ebd17cda9c1d 18,20,39-41,55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "23ba96f0be5bd45512fea917d8757e5346adf12b",
+  "prompts": {},
+  "sessions": {
+    "s_778a8e7bb014a8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_778a8e7bb014a8",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
