@@ -1,0 +1,23 @@
+docs/DECISIONS.md
+  s_43737815ad8d61::t_fdbcb54f03f6f7 930,945-959
+lib/domain/projective/space/space_metric.dart
+  s_43737815ad8d61::t_4320a4789bffdd 12,15,105-158,163-170,185,197-252
+test/domain/projective/space/space_metric_test.dart
+  s_43737815ad8d61::t_bc0a8a6ae6372c 10,375-493
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6dd1d65e4b08ccddae9f0a273ea22c134d13aa6e",
+  "prompts": {},
+  "sessions": {
+    "s_43737815ad8d61": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_43737815ad8d61",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
