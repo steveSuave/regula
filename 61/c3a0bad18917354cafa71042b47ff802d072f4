@@ -1,0 +1,21 @@
+intent/025-far-from-origin/plan.md
+  s_6f4904e58bedd4::t_f98ba39b007e30 3,75-82
+intent/README.md
+  s_6f4904e58bedd4::t_5079c094337950 31,39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "61c3a0bad18917354cafa71042b47ff802d072f4",
+  "prompts": {},
+  "sessions": {
+    "s_6f4904e58bedd4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_6f4904e58bedd4",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
