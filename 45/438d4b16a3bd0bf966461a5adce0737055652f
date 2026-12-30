@@ -1,0 +1,41 @@
+intent/020-section-edges/plan.md
+  s_5577ca4c8db5c3::t_39708b7a0b98f2 20-21,78-86
+intent/020-section-edges/spec.md
+  s_5577ca4c8db5c3::t_08540a3d8ccc35 72,74,76,78-79,81,83-85,110,119
+lib/domain/tools/plane_scope.dart
+  s_5577ca4c8db5c3::t_0becc08b9da2bc 7,9,50-51,55,100-106,131-185,228-230,243,255-256
+lib/domain/tools/point_resolution.dart
+  s_5577ca4c8db5c3::t_5fa49def81f8ec 5,57,80,167-173
+lib/domain/tools/section_parts.dart
+  s_5577ca4c8db5c3::t_8f0bb6f05f6e9b 1-112
+lib/presentation/canvas/canvas_hit_tester.dart
+  s_5577ca4c8db5c3::t_86157d3e5ed8cd 98-105
+lib/presentation/canvas/geometry_canvas.dart
+  s_5577ca4c8db5c3::t_73d0bca318ec8b 39,906,909-913,916,925,1390-1396
+lib/presentation/canvas/space_hit_tester.dart
+  s_5577ca4c8db5c3::t_9779580a23484d 75-80,118-152
+test/domain/projective/space/round_section_test.dart
+  s_5577ca4c8db5c3::t_eb9dfb87e4ca67 737
+test/domain/tools/section_parts_test.dart
+  s_5577ca4c8db5c3::t_0435bbe74e9a85 1-397
+test/presentation/round_section_flow_test.dart
+  s_5577ca4c8db5c3::t_85b3356f098024 166,182-184,186-199
+test/presentation/section_parts_flow_test.dart
+  s_5577ca4c8db5c3::t_9cee981a0595d2 1-302
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "45438d4b16a3bd0bf966461a5adce0737055652f",
+  "prompts": {},
+  "sessions": {
+    "s_5577ca4c8db5c3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_5577ca4c8db5c3",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
