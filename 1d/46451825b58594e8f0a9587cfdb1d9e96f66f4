@@ -1,0 +1,45 @@
+README.md
+  s_c844f47f388fd5::t_3e47a014a04ecc 100-102
+docs/DECISIONS.md
+  s_c844f47f388fd5::t_e3b470f7a4f733 901,1070-1082
+intent/020-section-edges/intent.md
+  s_c844f47f388fd5::t_1e5a468bcd4d9c 3
+intent/020-section-edges/plan.md
+  s_c844f47f388fd5::t_9145a734e3fd3a 101-112
+intent/README.md
+  s_c844f47f388fd5::t_03bf7846a4e0a7 26,46
+test/application/persistence/construction_codec_test.dart
+  s_c844f47f388fd5::t_97aef9549c0019 58
+test/application/persistence/space_fixture_test.dart
+  s_c844f47f388fd5::t_02be30317473c7 975,1044-1070
+test/kitchen_sink.dart
+  s_c844f47f388fd5::t_9ff72d29c6c2d5 97,1352-1354,1371-1384,1406-1407
+test/presentation/canvas/section_pieces_fill_test.dart
+  s_c844f47f388fd5::t_94f9e9a1373f87 1-3
+test/presentation/canvas/section_pieces_test.dart
+  s_c844f47f388fd5::t_363633512ffa4c 1-202
+test/presentation/goldens/object_kinds_golden_test.dart
+  s_c844f47f388fd5::t_6cfaa86b773ed0 1240-1260
+test/section_pieces_pixels.dart
+  s_c844f47f388fd5::t_fcba634d2c7966 1-116
+test/space_fixtures/u_prism_section.rgl
+  s_c844f47f388fd5::t_6464eb8ae04dea 1-1327
+test/web/section_pieces_web_test.dart
+  s_c844f47f388fd5::t_d94b1274f9304c 1-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1d46451825b58594e8f0a9587cfdb1d9e96f66f4",
+  "prompts": {},
+  "sessions": {
+    "s_c844f47f388fd5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_c844f47f388fd5",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
