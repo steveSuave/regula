@@ -1,0 +1,29 @@
+docs/DECISIONS.md
+  s_feaa71a4e60483::t_506c0b0072767d 1129
+intent/025-far-from-origin/plan.md
+  s_feaa71a4e60483::t_e4bd9db55743c8 12,71
+lib/presentation/canvas/fit_viewport.dart
+  s_feaa71a4e60483::t_c8d53fc7f09767 181-219
+lib/presentation/canvas/geometry_canvas.dart
+  s_feaa71a4e60483::t_305b4956e70b8e 30,33-34,42-43,45,54,1237-1292,1513-1517
+test/presentation/canvas/fit_viewport_test.dart
+  s_feaa71a4e60483::t_4f853a0250338d 16,187-293
+test/presentation/opening_view_flow_test.dart
+  s_feaa71a4e60483::t_0e97fd341cf96e 9,14,18,20-22,24-27,190-326
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5d8b11c57532d5fc618e9e6707e8a334a72737c9",
+  "prompts": {},
+  "sessions": {
+    "s_feaa71a4e60483": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_feaa71a4e60483",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
