@@ -1,0 +1,21 @@
+lib/presentation/panels/proof_panel.dart
+  s_6f1ca8eec40f5e::t_79254b504fa15f 545-569,692,1019-1021,1238-1240
+test/presentation/panels/proof_panel_test.dart
+  s_6f1ca8eec40f5e::t_49f02f28f8be53 18,43,2897-2951
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ab18b2e20f91605072a67c24c7adcbf627cbe357",
+  "prompts": {},
+  "sessions": {
+    "s_6f1ca8eec40f5e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_6f1ca8eec40f5e",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
