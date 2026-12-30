@@ -1,0 +1,27 @@
+lib/domain/prover/carriers.dart
+  s_db953a2b707456::t_4596941801e1a8 262-310
+lib/domain/prover/derived_listing.dart
+  s_db953a2b707456::t_be63ba86c2ec0b 1-161
+lib/domain/prover/folded_proof.dart
+  s_db953a2b707456::t_9c151b992aa69b 1-92
+lib/domain/prover/obvious.dart
+  s_db953a2b707456::t_b9ef538074a656 1-144
+test/domain/prover/derived_listing_test.dart
+  s_db953a2b707456::t_04dcfd36dd4c48 1-557
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7a00f7ef0e4dc5b13adb9318254a65da3f3c7972",
+  "prompts": {},
+  "sessions": {
+    "s_db953a2b707456": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_db953a2b707456",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
