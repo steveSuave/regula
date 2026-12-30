@@ -734,7 +734,7 @@ void main() {
           random.nextDouble() - 0.5,
           1 + random.nextDouble(),
         );
-        final DiscSolidShape solid = trial.isEven
+        final solid = trial.isEven
             ? _cone(1, far)
             : _cylinder(1, far);
         // Turned about a line through this point, all the way round,

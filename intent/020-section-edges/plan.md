@@ -68,4 +68,10 @@ Commits are one a step, or two where a step has a domain and a presentation half
 
 ## Progress and gotchas
 
-Nothing built yet.
+- **Step 1, the cut's names.** `sectionCut` returns `SectionLoop`s (corners with every edge that merged into them, and the face of each side); `sectionLoops` is its projection. The old body is kept word for word in `test/domain/projective/space/section_loops_oracle.dart`, and 2000 random prisms and pyramids over star-shaped bases agree with it to the bit. A `CutChord` carries its `side`, and `RoundCut.rimCorner` and `sideEnds` answer by name.
+  - **A rim's order is a sign, not a cross product.** The height of the rim over the plane is a cosine about the cutter's `crest`, so corner 0 is where the rim climbs over the plane going counter-clockwise in the base's axes: the sign of one sine. It is the spec's rule up to a fixed sense, with nothing to normalize. Held through a full turn of the plane on 40 random cones and cylinders.
+  - Random convex-ish bases almost never cut in pieces: the bases are stars with every other corner pulled in, or the sweep would not test several loops.
+- **Step 2, `SectionCorner`, saved.** The kind and `SectionCornerName` (`edge`, `rim`, `sideEnd`), the interface `SectionParts` that both section kinds implement (`cornerAt`, `corners`, `straightSides`), the codec (`place` and `at`), the label, `liesIn`. 14 tests: the cube's plane slid from triangle to hexagon and back with a corner on each of the twelve edges and a side in each of the six faces; the L prism's base crossed twice; a cone's triangle with both lines of the side at the slant height; the round trip.
+  - **A side's two ends are ordered by the face's own loop** (`plane normal × the face's vector area`), which is fixed for the solid's lifetime.
+  - **Moved to step 8**: a face crossed twice *in two pieces*. While a section in pieces is undefined it has no parts at all. The same face crossed twice by one loop is tested now (the L prism under a slanted plane: nine sides, seven of them nameable).
+  - The tree needed nothing: a corner is a `GeoPoint` and lands under Points, and a side's end is `isInternal` and is skipped.

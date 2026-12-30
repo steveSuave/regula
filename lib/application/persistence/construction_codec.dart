@@ -73,6 +73,7 @@ import '../../domain/construction/objects/reflected_point.dart';
 import '../../domain/construction/objects/rotated_point.dart';
 import '../../domain/construction/objects/round_section.dart';
 import '../../domain/construction/objects/scaled_compass_circle.dart';
+import '../../domain/construction/objects/section_corner.dart';
 import '../../domain/construction/objects/section_polygon.dart';
 import '../../domain/construction/objects/sector.dart';
 import '../../domain/construction/objects/segment.dart';
@@ -611,6 +612,7 @@ const Set<String> _spaceTypes = {
   'SolidEndCircle',
   'RoundSection',
   'LineSolidIntersectionPoint',
+  'SectionCorner',
 };
 
 /// Whether an encoded [document] holds anything a planar reader would
@@ -785,6 +787,15 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
     Cylinder() => ('Cylinder', const {}),
     SolidEndCircle() => ('SolidEndCircle', const {}),
     RoundSection() => ('RoundSection', const {}),
+    // A corner of a section stores where on the solid it is (intent
+    // 020): the kind of place, and its two numbers.
+    SectionCorner(:final name) => (
+      'SectionCorner',
+      {
+        'place': name.place.name,
+        'at': [name.a, name.b],
+      },
+    ),
     SectionPolygon() => ('SectionPolygon', const {}),
     FacePlane(:final face) => ('FacePlane', {'face': face}),
     Prism() => ('Prism', const {}),
@@ -946,6 +957,14 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
       id: id,
       plane: parents.length > 1 ? plane(0) : null,
       sphere: _typedParent<Sphere>(id, parents, parents.length > 1 ? 1 : 0),
+      attributes: attributes,
+    ),
+    'SectionCorner' => SectionCorner(
+      id: id,
+      section: parents.isEmpty
+          ? throw FormatException('Object "$id": a corner needs its section')
+          : parents[0],
+      name: _sectionCornerName(id, params),
       attributes: attributes,
     ),
     // One parent is a cut by the base plane, which is no object.
@@ -1601,6 +1620,24 @@ bool _boolParam(String id, Map<String, dynamic> params, String key) {
     throw FormatException('Object "$id": missing boolean param "$key"');
   }
   return value;
+}
+
+/// Where a section's corner is on its solid: see [SectionCornerName].
+SectionCornerName _sectionCornerName(String id, Map<String, dynamic> params) {
+  final at = params['at'];
+  if (at is! List || at.length != 2 || at[0] is! int || at[1] is! int) {
+    throw FormatException('Object "$id": missing integer pair param "at"');
+  }
+  final a = at[0] as int;
+  final b = at[1] as int;
+  return switch (params['place']) {
+    'edge' when a != b => SectionCornerName.edge(a, b),
+    'rim' => SectionCornerName.rim(a, b),
+    'sideEnd' => SectionCornerName.sideEnd(a, b),
+    final other => throw FormatException(
+      'Object "$id": unknown corner place "$other"',
+    ),
+  };
 }
 
 int _intParam(String id, Map<String, dynamic> params, String key) {

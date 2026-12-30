@@ -1,6 +1,8 @@
+import '../projective/space/round_section.dart' show CutChord;
 import 'geo_object.dart';
 import 'objects/chart_line.dart';
 import 'objects/chart_point.dart';
+import 'objects/cone.dart';
 import 'objects/cylinder.dart';
 import 'objects/face_plane.dart';
 import 'objects/intersection_point.dart';
@@ -18,6 +20,9 @@ import 'objects/point_on_object.dart';
 import 'objects/prism.dart';
 import 'objects/pyramid.dart';
 import 'objects/ray.dart';
+import 'objects/round_section.dart';
+import 'objects/section_corner.dart';
+import 'objects/section_polygon.dart';
 import 'objects/segment.dart';
 import 'objects/segment_ratio_point.dart';
 import 'objects/three_point_plane.dart';
@@ -95,6 +100,11 @@ bool _liesIn(GeoObject object, GeoPlane plane, Set<GeoObject> visiting) {
                 (curve1 is GeoLine && within(curve1)) ||
                     (curve2 is GeoLine && within(curve2)),
               ChartPoint(:final source) => within(source),
+              SectionCorner(:final section, :final name) => _cornerInFace(
+                section,
+                name,
+                plane,
+              ),
               // A point dividing two points of the plane in a ratio is
               // on their line; a point of the plane moved by a vector
               // between two points of it has not left it.
@@ -173,6 +183,54 @@ bool _isFaceCorner(FacePlane plane, GeoPoint point) {
                 identical(vectorTo, top)) {
           return true;
         }
+      }
+      return false;
+    default:
+      return false;
+  }
+}
+
+/// Whether the corner [name] of [section] is in [plane] by where it is
+/// on the solid (intent 020): a face of the solid that holds the edge
+/// the corner is on, or the side it ends; an end of a cone or a cylinder
+/// whose rim it is on. Its own cutting plane is its sheet, and is
+/// answered before this is asked.
+bool _cornerInFace(GeoObject section, SectionCornerName name, GeoPlane plane) {
+  switch (section) {
+    case SectionPolygon(:final solid):
+      if (plane is! FacePlane || !identical(plane.solid, solid)) {
+        return false;
+      }
+      return switch (name.place) {
+        SectionCornerPlace.edge =>
+          solid.faces[plane.face].contains(name.a) &&
+              solid.faces[plane.face].contains(name.b),
+        SectionCornerPlace.sideEnd => name.a == plane.face,
+        SectionCornerPlace.rim => false,
+      };
+    case RoundSection(:final solid):
+      final inFarEnd = switch (name.place) {
+        SectionCornerPlace.rim => name.a == 1,
+        SectionCornerPlace.sideEnd => name.a == CutChord.farChord,
+        SectionCornerPlace.edge => null,
+      };
+      final inBase = switch (name.place) {
+        SectionCornerPlace.rim => name.a == 0,
+        SectionCornerPlace.sideEnd => name.a == CutChord.baseChord,
+        SectionCornerPlace.edge => null,
+      };
+      if (inFarEnd ?? false) {
+        return plane is FacePlane &&
+            identical(plane.solid, solid) &&
+            solid is Cylinder &&
+            plane.face == Cylinder.farEnd;
+      }
+      if (inBase ?? false) {
+        final base = switch (solid) {
+          Cone(:final base) || Cylinder(:final base) => base,
+          _ => null,
+        };
+        return base != null && identical(base.sheet.plane, plane);
       }
       return false;
     default:
