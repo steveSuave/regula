@@ -1,0 +1,55 @@
+docs/DECISIONS.md
+  s_da3f5ca7267e97::t_9d0c3262a19125 16,804-814
+intent/014-readable-prover/plan.md
+  s_da3f5ca7267e97::t_115a72e3bbd330 106-132
+lib/application/providers/proof_highlight_provider.dart
+  s_da3f5ca7267e97::t_2f35525ebb131f 3-4,7-8,12-17,19-23,26,30,32,34-36,44-45
+lib/application/providers/proof_highlight_provider.g.dart
+  s_da3f5ca7267e97::t_02645102b51877 11-12,16-17,19-27,30,35-36,40-45,47-51,54,56-58,62-63,65-73,76,96,99,105,107-108,112-117,119-123,126,128-129,133,137-138
+lib/domain/prover/proof_reading.dart
+  s_da3f5ca7267e97::t_e07f0008f53d67 1-70
+lib/presentation/canvas/geometry_canvas.dart
+  s_da3f5ca7267e97::t_b4867aa0e3c4e7 61,330-339,382-392
+lib/presentation/canvas/geometry_painter.dart
+  s_da3f5ca7267e97::t_be711e4fca77e0 26,39-40,128-130,229-241,421,429-461,2320-2324
+lib/presentation/canvas/proof_marks.dart
+  s_da3f5ca7267e97::t_fcc6925235d095 1-351
+lib/presentation/canvas/proof_marks_painter.dart
+  s_da3f5ca7267e97::t_547f4fc8b19225 1-231
+lib/presentation/panels/proof_panel.dart
+  s_da3f5ca7267e97::t_c7e0e0ec11e640 35,38,201-208,211,393,396,399-416,462,476,724,919,1018-1021,1056-1091
+lib/presentation/theme/app_theme.dart
+  s_da3f5ca7267e97::t_f19f229d24b9ac 34-38,80,97,114,130-137,144,150,163
+test/application/providers/experimental_prover_provider_test.dart
+  s_da3f5ca7267e97::t_a8baa9e839c147 12-15,20-26,81,86
+test/domain/prover/proof_reading_test.dart
+  s_da3f5ca7267e97::t_a50ce678dad2ae 1-71
+test/presentation/canvas/proof_marks_painter_test.dart
+  s_da3f5ca7267e97::t_1ee75f85fca0ff 1-3
+test/presentation/canvas/proof_marks_test.dart
+  s_da3f5ca7267e97::t_84976ec80c4ad4 1-268
+test/presentation/panels/proof_panel_test.dart
+  s_da3f5ca7267e97::t_e0511eef5a9fca 422-483,500,510,521,608,613,637,645,1036,1461-1463,1465-1466,1478,1491-1512,1844-1845,1975,1980,1997,2004,2075-2077
+test/presentation/prover_flag_test.dart
+  s_da3f5ca7267e97::t_c824f4b22035b7 8-11,23-29,56,90,122
+test/proof_marks_pixels.dart
+  s_da3f5ca7267e97::t_2876b1a8bbd9b1 1-180
+test/web/proof_marks_web_test.dart
+  s_da3f5ca7267e97::t_5436c93cd639dd 1-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ff23783c8f4d63cddd1f3ef299442235046ec57f",
+  "prompts": {},
+  "sessions": {
+    "s_da3f5ca7267e97": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_da3f5ca7267e97",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
