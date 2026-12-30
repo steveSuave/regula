@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regula/domain/commands/add_object_command.dart';
+import 'package:regula/domain/commands/set_surface_part_command.dart';
 import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/geo_object.dart';
 import 'package:regula/domain/construction/objects/area_measurement.dart';
@@ -13,11 +14,13 @@ import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/polygon.dart';
 import 'package:regula/domain/construction/objects/pyramid.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
+import 'package:regula/domain/construction/objects/surface_area_measurement.dart';
 import 'package:regula/domain/construction/objects/three_point_plane.dart';
 import 'package:regula/domain/construction/objects/volume_measurement.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/projective/absolute.dart';
 import 'package:regula/domain/tools/area_tool.dart';
+import 'package:regula/domain/tools/surface_area_tool.dart';
 import 'package:regula/domain/tools/tool.dart';
 import 'package:regula/domain/tools/volume_tool.dart';
 
@@ -194,6 +197,74 @@ void main() {
     });
 
     test('does nothing in another geometry', () {
+      expect(
+        tool.onInput(
+          ToolInput(Vec2.zero, hit: pyramid, absolute: Absolute.hyperbolic),
+        ),
+        isA<ToolIgnored>(),
+      );
+    });
+  });
+
+  // Intent 017.
+  group('SurfaceAreaTool', () {
+    late SurfaceAreaTool tool;
+
+    setUp(() => tool = SurfaceAreaTool(newId: newId));
+
+    test('one tap on a solid: its whole surface, in one command, a line '
+        'under where its volume goes', () {
+      expect(tool.scope, ToolScope.space);
+      final surface = commit<SurfaceAreaMeasurement>(
+        tool.onInput(tap([pyramid])),
+      );
+      expect(surface.solid, pyramid);
+      expect(surface.lateral, isFalse);
+      expect(surface.value, closeTo(4 + 4 * math.sqrt(3), 1e-12));
+      expect(tool.hasPartialInput, isFalse);
+      expect(
+        surface.attributes.labelDy,
+        greaterThan(VolumeTool.belowTheName + 16),
+        reason: 'a line of text under the volume',
+      );
+    });
+
+    test('a tap on an edge or a region over the solid still finds it', () {
+      final ab = added(Segment(id: 'ab', point1: a, point2: b));
+      final drawn = added(Polygon(id: 'p', vertices: [a, b, o]));
+      commit<SurfaceAreaMeasurement>(tool.onInput(tap([ab, drawn, pyramid])));
+    });
+
+    test('a second whole surface is refused; once the first reads the '
+        'side alone, the solid takes another', () {
+      final first = commit<SurfaceAreaMeasurement>(
+        tool.onInput(tap([pyramid])),
+      );
+      expect(tool.onInput(tap([pyramid])), isA<ToolIgnored>());
+      SetSurfacePartCommand(
+        measurementId: first.id,
+        from: false,
+        to: true,
+      ).apply(c);
+      final second = commit<SurfaceAreaMeasurement>(
+        tool.onInput(tap([pyramid])),
+      );
+      expect(first.value, closeTo(4 * math.sqrt(3), 1e-12));
+      expect(second.value, closeTo(4 + 4 * math.sqrt(3), 1e-12));
+      expect(tool.onInput(tap([pyramid])), isA<ToolIgnored>());
+    });
+
+    test('the Area tool on the same solid still reads one face', () {
+      final face = commit<FaceAreaMeasurement>(
+        AreaTool(newId: newId).onInput(tap([pyramid], face: 1)),
+      );
+      expect(face.value, closeTo(math.sqrt(3), 1e-12));
+    });
+
+    test('a tap on no solid is ignored, and so is every tap in another '
+        'geometry', () {
+      expect(tool.onInput(tap([a])), isA<ToolIgnored>());
+      expect(tool.onInput(tap([])), isA<ToolIgnored>());
       expect(
         tool.onInput(
           ToolInput(Vec2.zero, hit: pyramid, absolute: Absolute.hyperbolic),

@@ -80,6 +80,7 @@ enum AppAction {
   sectionTool,
   lineDistanceTool,
   volumeTool,
+  surfaceAreaTool,
   // Constructions behind the G leader.
   centroidTool,
   orthocenterTool,
@@ -922,6 +923,12 @@ final List<ShortcutBinding> shortcutTable = [
     'X D',
   ),
   _x(LogicalKeyboardKey.keyO, AppAction.volumeTool, 'Volume (a solid)', 'X O'),
+  _x(
+    LogicalKeyboardKey.keyA,
+    AppAction.surfaceAreaTool,
+    'Surface area (a solid; lateral in the inspector)',
+    'X A',
+  ),
   _x(
     LogicalKeyboardKey.keyB,
     AppAction.sphereTool,

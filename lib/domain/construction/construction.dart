@@ -21,6 +21,7 @@ import 'objects/free_point.dart';
 import 'objects/intersection_point.dart';
 import 'objects/locus.dart';
 import 'objects/point_on_object.dart';
+import 'objects/surface_area_measurement.dart';
 import 'trace_acceptance.dart';
 
 /// The construction graph — the single source of truth for the app.
@@ -161,6 +162,21 @@ class Construction {
     object.height = height;
     // A free point reads its height in its accessors; a raised point
     // caches its position.
+    object.recompute(kernel.absolute);
+    _recomputeDependentsOf(id);
+    _notify();
+  }
+
+  /// Makes the `SurfaceAreaMeasurement` [id] read the lateral area
+  /// ([lateral]) or the whole surface, and recomputes it and its
+  /// dependents (intent 017). `SetSurfacePartCommand`'s one mutation.
+  /// Throws [ArgumentError] when [id] is no such measurement.
+  void setSurfacePart(String id, {required bool lateral}) {
+    final object = _objects[id];
+    if (object is! SurfaceAreaMeasurement) {
+      throw ArgumentError('$id is no surface area in this construction');
+    }
+    object.lateral = lateral;
     object.recompute(kernel.absolute);
     _recomputeDependentsOf(id);
     _notify();

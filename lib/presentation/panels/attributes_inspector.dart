@@ -7,12 +7,17 @@ import '../../application/providers/construction_provider.dart';
 import '../../application/providers/selection_provider.dart';
 import '../../application/providers/tool_provider.dart';
 import '../../domain/commands/change_attributes_command.dart';
+import '../../domain/commands/command.dart';
+import '../../domain/commands/macro_command.dart';
+import '../../domain/commands/set_surface_part_command.dart';
 import '../../domain/construction/geo_object.dart';
 import '../../domain/construction/object_attributes.dart';
 import '../../domain/construction/object_naming.dart';
 import '../../domain/construction/objects/expression_text.dart';
 import '../../domain/construction/objects/line_through_two_points.dart';
 import '../../domain/construction/objects/segment.dart';
+import '../../domain/construction/objects/sphere.dart';
+import '../../domain/construction/objects/surface_area_measurement.dart';
 import '../../domain/construction/style_traits.dart';
 import '../../domain/tools/copy_style_tool.dart';
 import '../canvas/measure_format.dart';
@@ -227,6 +232,20 @@ class AttributesInspector extends ConsumerWidget {
                       measurables,
                       (attributes) => attributes.copyWith(showValue: value),
                     ),
+                  ),
+                // A surface area reads the whole surface or the side
+                // alone (intent 017). A sphere has no base to leave out.
+                if (objects
+                        .whereType<SurfaceAreaMeasurement>()
+                        .where((surface) => surface.solid is! Sphere)
+                        .toList()
+                    case final surfaces when surfaces.isNotEmpty)
+                  _AttributeToggle(
+                    key: const ValueKey('surface-lateral'),
+                    label: 'Lateral only',
+                    values: [for (final surface in surfaces) surface.lateral],
+                    onChanged: (value) =>
+                        _setSurfacePart(ref, surfaces, lateral: value),
                   ),
                 if (valued.isNotEmpty) ...[
                   const SizedBox(height: 4),
@@ -459,6 +478,35 @@ class AttributesInspector extends ConsumerWidget {
         .execute(ChangeAttributesCommand(updates));
   }
 
+  /// Makes every one of [surfaces] read the lateral area, or the whole
+  /// surface, in one command. Re-read by id at commit time; the ones
+  /// that already read it stay out of the command.
+  void _setSurfacePart(
+    WidgetRef ref,
+    List<SurfaceAreaMeasurement> surfaces, {
+    required bool lateral,
+  }) {
+    final construction = ref.read(constructionProvider).construction;
+    final commands = <Command>[
+      for (final stale in surfaces)
+        if (construction.byId(stale.id) case final SurfaceAreaMeasurement now
+            when now.lateral != lateral)
+          SetSurfacePartCommand(
+            measurementId: now.id,
+            from: now.lateral,
+            to: lateral,
+          ),
+    ];
+    if (commands.isEmpty) {
+      return;
+    }
+    ref
+        .read(commandStackProvider.notifier)
+        .execute(
+          commands.length == 1 ? commands.single : MacroCommand(commands),
+        );
+  }
+
   /// Applies [change] to every selected object in one command, so a
   /// multi-object toggle undoes as a single step. Objects re-read by id
   /// at commit time (cf. [_renameTo]); ones the change leaves untouched
@@ -499,6 +547,7 @@ class _AttributeToggle extends StatelessWidget {
     required this.label,
     required this.values,
     required this.onChanged,
+    super.key,
   });
 
   final String label;

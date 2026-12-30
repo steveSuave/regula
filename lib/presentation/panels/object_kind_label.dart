@@ -64,6 +64,7 @@ import '../../domain/construction/objects/space_line_angle.dart';
 import '../../domain/construction/objects/sphere.dart';
 import '../../domain/construction/objects/sphere_section_circle.dart';
 import '../../domain/construction/objects/stated_radius_circle.dart';
+import '../../domain/construction/objects/surface_area_measurement.dart';
 import '../../domain/construction/objects/tangent_line.dart';
 import '../../domain/construction/objects/two_line_bisector_line.dart';
 import '../../domain/construction/objects/volume_measurement.dart';
@@ -159,6 +160,8 @@ String objectKindLabel(GeoObject object) => switch (object) {
   AreaMeasurement() => 'Area',
   FaceAreaMeasurement() => 'Area of a face',
   VolumeMeasurement() => 'Volume',
+  SurfaceAreaMeasurement(:final lateral) =>
+    lateral ? 'Lateral area' : 'Surface area',
   LengthMeasurement() => 'Length',
   SlopeMeasurement() => 'Slope',
   GeoMeasurement() => 'Measurement',

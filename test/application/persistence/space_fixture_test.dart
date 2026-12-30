@@ -943,7 +943,7 @@ void cubeDistancesFixture() {
           session.update(to);
           expectTheReadings(c);
         }
-        final command = session.end()!;
+        final command = session.end()!..apply(c);
         expectTheReadings(c);
         command.undo(c);
         expectTheReadings(c);
