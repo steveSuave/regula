@@ -1,0 +1,21 @@
+intent/014-readable-prover/plan.md
+  s_07bcd5eac1077d::t_d34943b720d104 147-167
+intent/README.md
+  s_07bcd5eac1077d::t_69399b4dbed28d 20,41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0614e34f59adbdda3620afc9bbcf7b5cc3332983",
+  "prompts": {},
+  "sessions": {
+    "s_07bcd5eac1077d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_07bcd5eac1077d",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
