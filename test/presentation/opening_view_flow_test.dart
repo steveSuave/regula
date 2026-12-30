@@ -13,6 +13,7 @@ import 'package:regula/application/providers/opens_empty_provider.dart';
 import 'package:regula/application/providers/preferences_provider.dart';
 import 'package:regula/application/providers/tool_provider.dart';
 import 'package:regula/application/providers/viewport_provider.dart';
+import 'package:regula/domain/commands/add_object_command.dart';
 import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/document_kernel.dart';
 import 'package:regula/domain/construction/objects/fixed_radius_circle.dart';
@@ -186,6 +187,68 @@ void main() {
     await tester.tap(find.byTooltip('Reset view (origin in the middle)'));
     await tester.pump();
     expect(view(), fittedToAbsolute(hyperbolic.kernel, canvas(tester)));
+  });
+
+  group('an untouched empty sheet follows its canvas', () {
+    Future<void> resize(WidgetTester tester, Size size) async {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the origin stays in the middle when the canvas changes '
+        'size', (tester) async {
+      await load(tester, MemoryDocumentStore());
+      final before = canvas(tester);
+      await resize(tester, const Size(1500, 900));
+      expect(canvas(tester), isNot(before));
+      expectOpeningView(tester);
+    });
+
+    testWidgets('after File > New too', (tester) async {
+      await load(tester, MemoryDocumentStore(stored(onePoint())));
+      await tester.tap(find.byTooltip('File: new, open, save'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      expectOpeningView(tester);
+      await resize(tester, const Size(1500, 900));
+      expectOpeningView(tester);
+    });
+
+    testWidgets('a view the user has moved is theirs', (tester) async {
+      await load(tester, MemoryDocumentStore());
+      container.read(viewportProvider.notifier).panBy(const Vec2(1, 0));
+      final moved = view();
+      await resize(tester, const Size(1500, 900));
+      expect(view(), moved);
+      // And it is not taken back when the view happens to return.
+      container.read(viewportProvider.notifier).panBy(const Vec2(-1, 0));
+      final back = view();
+      await resize(tester, const Size(1280, 800));
+      await resize(tester, const Size(1400, 900));
+      expect(view(), back);
+    });
+
+    testWidgets('a sheet with something on it keeps its view', (tester) async {
+      await load(tester, MemoryDocumentStore());
+      final opening = view();
+      container
+          .read(commandStackProvider.notifier)
+          .execute(
+            AddObjectCommand(FreePoint(id: 'p', position: const Vec2(1, 1))),
+          );
+      await tester.pump();
+      await resize(tester, const Size(1500, 900));
+      expect(view(), opening);
+    });
+
+    testWidgets('a restored construction keeps its view', (tester) async {
+      await load(tester, MemoryDocumentStore(stored(onePoint())));
+      await resize(tester, const Size(1500, 900));
+      expect(view(), kept);
+    });
   });
 
   group('a typed size is visible when it is made', () {

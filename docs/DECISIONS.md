@@ -1128,6 +1128,7 @@ An empty Euclidean sheet opens at 50 pixels per unit (`openingScale`) with the w
 - **A hyperbolic or elliptic sheet is framed by its geometry.** It keeps its view when it is restored, empty or not, and Reset in a hyperbolic document frames the absolute.
 - **A circle or segment made with a typed size brings the view to itself** when it comes out under 12 pixels (its radius, or its length) or wider than the canvas's shorter side: the view centres on it at the scale where it takes half that side (`viewShowingTypedSize`). Otherwise the view does not move. The view is not part of the command, so undo removes the object and leaves the view. This is what makes a typed radius usable in a document that is still at one pixel per unit.
 - **The view is set after the first frame**, because it is centred on a canvas that has no size before it. `restoreDocument` says whether the tab starts empty (`opensEmptyProvider`) and the screen takes that once. A container nothing was restored on is left at the bare default, which is what widget tests that tap at pixel coordinates are written in.
+- **An untouched empty sheet follows its canvas.** The first frame is not always laid out at the size the page settles on (a phone layout was seen at 163 by 278 for one frame, then 400 by 752), so the screen keeps the origin in the middle while the canvas changes size, until the user moves the view or draws something.
 
 ## Risks & de-risking
 

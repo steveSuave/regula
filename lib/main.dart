@@ -288,6 +288,10 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   Rect? _exportRegion;
   ExportOptions _exportOptions = const ExportOptions();
 
+  /// The opening view this screen gave an empty sheet, while the sheet is
+  /// still as it was opened; see [_followCanvas].
+  ViewportState? _openedAt;
+
   /// Fit-to-viewport needs the canvas's laid-out size at tap time; the
   /// key reads it without threading sizes through providers.
   final GlobalKey _canvasKey = GlobalKey();
@@ -354,6 +358,33 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   void _openEmptySheet() {
     if (mounted && ref.read(opensEmptyProvider.notifier).take()) {
       _resetView();
+      _openedAt = ref.read(viewportProvider);
+    }
+  }
+
+  /// Keeps an untouched empty sheet's origin in the middle while the
+  /// canvas changes size under it. The first frame is not always laid out
+  /// at the size the page settles on (a phone's browser was seen giving
+  /// 163 by 278 and then 400 by 752), and a window that is resized before
+  /// anything is drawn should not leave the origin off to one side. It
+  /// lets go at the first thing the user does to the view or the sheet.
+  void _followCanvas() {
+    final held = _openedAt;
+    if (held == null || !mounted) {
+      return;
+    }
+    final size = _canvasKey.currentContext?.size;
+    if (ref.read(viewportProvider) != held ||
+        !ref.read(constructionProvider).construction.isEmpty) {
+      _openedAt = null;
+    } else if (size != null) {
+      final view = ref.read(spaceViewProvider)
+          ? resetSpaceView(size)
+          : openingView(size);
+      if (view != held) {
+        ref.read(viewportProvider.notifier).set(view);
+        _openedAt = view;
+      }
     }
   }
 
@@ -384,11 +415,13 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       }
     }
     // A new document starts as the planar figure it is (intent 004).
+    final viewport = _centeredViewport();
     applyDocument(
       ProviderScope.containerOf(context, listen: false),
       construction: Construction(),
-      viewport: _centeredViewport(),
+      viewport: viewport,
     );
+    _openedAt = viewport;
   }
 
   /// Tells the user what reading [decoded] had to repair, if anything.
@@ -2023,7 +2056,17 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          GeometryCanvas(key: _canvasKey),
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              // Runs again when the canvas changes size.
+                              if (_openedAt != null) {
+                                WidgetsBinding.instance.addPostFrameCallback(
+                                  (_) => _followCanvas(),
+                                );
+                              }
+                              return GeometryCanvas(key: _canvasKey);
+                            },
+                          ),
                           const NamePointsHint(),
                           const CopyStyleHint(),
                           const LiftedPointHint(),
