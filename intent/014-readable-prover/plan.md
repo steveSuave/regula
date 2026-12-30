@@ -1,6 +1,6 @@
 # Plan: a proof you can follow on the figure
 
-Written 2026-12-30 from [spec](spec.md) · Status: waiting for approval · Branch: `intent-014-readable-prover`
+Written 2026-12-30 from [spec](spec.md) · Status: approved 2026-12-30, in progress · Branch: `intent-014-readable-prover`
 
 Three stages, as the intent decided: the marks, the list, the walk. Each is merged to `main` when complete, which deploys it. Nothing changes for a user who has not turned the prover on.
 

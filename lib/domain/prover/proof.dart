@@ -11,12 +11,17 @@ import 'rule.dart';
 
 export 'fact_naming.dart'
     show
+        SentencePart,
+        StatementSide,
         describeFact,
         describePoint,
         factReadingConvention,
+        joinParts,
         predicateKindLabel,
         readFact,
-        readPredicate;
+        readParts,
+        readPredicate,
+        spellFact;
 
 /// One line of a proof: a fact, and the warrant for it.
 ///

@@ -1,6 +1,5 @@
-import 'dart:math' as math;
-
 import '../construction/geo_object.dart';
+import 'angle_reading.dart';
 import 'predicate.dart';
 import 'question_spellings.dart';
 
@@ -276,11 +275,19 @@ List<int> _bestOrientation(
   var bestScore = -1;
   for (final orientation in orientations) {
     final [i, j, k, l] = orientation;
-    final first = _vertex(groups[i].pairs.first, groups[j].pairs.first);
-    final second = _vertex(groups[k].pairs.first, groups[l].pairs.first);
+    NamedAngle? angle(int p, int q) {
+      final first = groups[p].pairs.first;
+      final second = groups[q].pairs.first;
+      return namedAngle(first.a, first.b, second.a, second.b);
+    }
+
+    final first = angle(i, j);
+    final second = angle(k, l);
     var score = (first == null ? 0 : 2) + (second == null ? 0 : 2);
-    if (first != null && second != null && _sameMagnitude(first, second)) {
-      score += 1;
+    if (first != null && second != null) {
+      final m1 = angleSize(first);
+      final m2 = angleSize(second);
+      if (m1 != null && m2 != null && (m1 - m2).abs() < 1e-6) score += 1;
     }
     if (score > bestScore) {
       best = orientation;
@@ -288,51 +295,4 @@ List<int> _bestOrientation(
     }
   }
   return best;
-}
-
-/// The angle two pairs name three-point — vertex and arms — when they
-/// share exactly one point, else null.
-({GeoPoint vertex, GeoPoint arm1, GeoPoint arm2})? _vertex(
-  WitnessPair p,
-  WitnessPair q,
-) {
-  final shared = [
-    for (final x in [p.a, p.b])
-      for (final y in [q.a, q.b])
-        if (identical(x, y)) x,
-  ];
-  if (shared.length != 1) return null;
-  final vertex = shared.single;
-  return (
-    vertex: vertex,
-    arm1: identical(p.a, vertex) ? p.b : p.a,
-    arm2: identical(q.a, vertex) ? q.b : q.a,
-  );
-}
-
-/// Whether two three-point angles are equal as undirected magnitudes in
-/// the current figure — the sense a reader takes "angles BCE and BDC
-/// are equal" in. Positions are read as the filter reads them; any
-/// missing or degenerate one answers false, which is "no preference".
-bool _sameMagnitude(
-  ({GeoPoint vertex, GeoPoint arm1, GeoPoint arm2}) first,
-  ({GeoPoint vertex, GeoPoint arm1, GeoPoint arm2}) second,
-) {
-  double? magnitude(({GeoPoint vertex, GeoPoint arm1, GeoPoint arm2}) angle) {
-    final v = angle.vertex.position;
-    final a = angle.arm1.position;
-    final b = angle.arm2.position;
-    if (v == null || a == null || b == null) return null;
-    final u = a - v;
-    final w = b - v;
-    if (u.normSquared == 0 || w.normSquared == 0) return null;
-    return math.acos(
-      ((u.x * w.x + u.y * w.y) / (u.norm * w.norm)).clamp(-1.0, 1.0),
-    );
-  }
-
-  final m1 = magnitude(first);
-  final m2 = magnitude(second);
-  if (m1 == null || m2 == null) return false;
-  return (m1 - m2).abs() < 1e-6;
 }

@@ -1,5 +1,6 @@
 import '../construction/geo_object.dart';
 import '../math/rational.dart';
+import 'angle_reading.dart';
 import 'fact.dart';
 import 'predicate.dart';
 
@@ -77,41 +78,106 @@ String predicateKindLabel(PredicateKind kind) => switch (kind) {
 /// that could drift from it: decided once per fact, `AB` when every
 /// name is a single character, `A,B` otherwise — "angle p17p3p9" would
 /// run three names into one.
-String readFact(Fact fact) => _read(fact.kind, fact.points, fact.value);
+String readFact(Fact fact) => joinParts(readParts(spellFact(fact)));
 
 /// [readFact] for a predicate *as spelled* (Phase 162).
 ///
-/// A fact reads in canonical order because it *is* its orbit — every
+/// A fact reads in a chosen order because it *is* its orbit — every
 /// spelling is the same statement. A question is one spelling the user
 /// chose, and for `eqangle` the choice is visible: the transpose
 /// symmetry turns `∠(BC,CE) = ∠(BD,DC)` into `∠(EC,DC) = ∠(BC,DB)`,
 /// the same directed statement mod π, whose three-point prose names
-/// angles of different magnitude. Canonicalizing before reading would
-/// hand the user a sentence they did not ask and would not believe.
-String readPredicate(Predicate predicate) =>
-    _read(predicate.kind, predicate.points, predicate.value);
+/// other angles. Re-spelling before reading would hand the user a
+/// sentence they did not ask.
+String readPredicate(Predicate predicate) => joinParts(readParts(predicate));
 
-String _read(PredicateKind kind, List<GeoPoint> points, Rational? value) {
+/// The spelling a fact is read in (intent 014).
+///
+/// The fact's own canonical order for every kind but `eqangle`, whose
+/// spelling is chosen so that the two angles it names are equal in size
+/// on the figure, or failing that add up to 180° (`AngleReading.choose`).
+/// A reader that keeps a statement on screen through a drag calls this
+/// once and reads the result with [readParts] each frame, so the names
+/// stay while the wording follows the figure.
+Predicate spellFact(Fact fact) => fact.kind == PredicateKind.eqangle
+    ? Predicate(PredicateKind.eqangle, AngleReading.choose(fact.points).points)
+    : fact.statement;
+
+/// Which side of a relation a piece of a sentence names.
+///
+/// The figure draws the two sides of a relation in two colours, and the
+/// sentence carries the same two (intent 014, requirement 2). A
+/// statement with one side uses [first].
+enum StatementSide { first, second, none }
+
+/// One piece of a sentence, and the side it names.
+typedef SentencePart = ({String text, StatementSide side});
+
+/// The sentence [parts] make.
+String joinParts(Iterable<SentencePart> parts) =>
+    parts.map((part) => part.text).join();
+
+/// [predicate] as a sentence in pieces, read as spelled.
+///
+/// An `eqangle` over two three-point angles is read against the figure
+/// as it stands: "are equal", or "add up to 180°" when that is what
+/// holds (`AngleReading.relationNow`).
+List<SentencePart> readParts(Predicate predicate) {
+  final kind = predicate.kind;
+  final points = predicate.points;
   final names = points.map(describePoint).toList();
   final separator = names.every((name) => name.length == 1) ? '' : ',';
   String seg(int i) => '${names[i]}$separator${names[i + 1]}';
   String tri(int i) =>
       '${names[i]}$separator${names[i + 1]}$separator${names[i + 2]}';
+  SentencePart a(String text) => (text: text, side: StatementSide.first);
+  SentencePart b(String text) => (text: text, side: StatementSide.second);
+  SentencePart w(String text) => (text: text, side: StatementSide.none);
   return switch (kind) {
-    PredicateKind.coll => '${names[0]}, ${names[1]}, ${names[2]} are collinear',
-    PredicateKind.para => '${seg(0)} is parallel to ${seg(2)}',
-    PredicateKind.perp => '${seg(0)} is perpendicular to ${seg(2)}',
-    PredicateKind.cong => '${seg(0)} and ${seg(2)} are equal in length',
-    PredicateKind.cyclic => '${names.join(', ')} lie on a circle',
-    PredicateKind.midp => '${names[0]} is the midpoint of ${seg(1)}',
-    PredicateKind.eqratio => '${seg(0)} : ${seg(2)} = ${seg(4)} : ${seg(6)}',
-    PredicateKind.simtri => 'triangles ${tri(0)} and ${tri(3)} are similar',
-    PredicateKind.contri => 'triangles ${tri(0)} and ${tri(3)} are congruent',
+    PredicateKind.coll => [
+      a('${names[0]}, ${names[1]}, ${names[2]}'),
+      w(' are collinear'),
+    ],
+    PredicateKind.para => [a(seg(0)), w(' is parallel to '), b(seg(2))],
+    PredicateKind.perp => [a(seg(0)), w(' is perpendicular to '), b(seg(2))],
+    PredicateKind.cong => [
+      a(seg(0)),
+      w(' and '),
+      b(seg(2)),
+      w(' are equal in length'),
+    ],
+    PredicateKind.cyclic => [a(names.join(', ')), w(' lie on a circle')],
+    PredicateKind.midp => [a(names[0]), w(' is the midpoint of '), a(seg(1))],
+    PredicateKind.eqratio => [
+      a('${seg(0)} : ${seg(2)}'),
+      w(' = '),
+      b('${seg(4)} : ${seg(6)}'),
+    ],
+    PredicateKind.simtri => [
+      w('triangles '),
+      a(tri(0)),
+      w(' and '),
+      b(tri(3)),
+      w(' are similar'),
+    ],
+    PredicateKind.contri => [
+      w('triangles '),
+      a(tri(0)),
+      w(' and '),
+      b(tri(3)),
+      w(' are congruent'),
+    ],
     PredicateKind.eqangle => _readEqangle(points, names, separator),
-    PredicateKind.aconst =>
-      'the angle from ${seg(0)} to ${seg(2)} is ${_multipleOfPi(value!)}',
-    PredicateKind.rconst => '${seg(0)} : ${seg(2)} = $value',
-    PredicateKind.lconst => '${seg(0)} has length $value',
+    PredicateKind.aconst => [
+      w('the angle from '),
+      a('${seg(0)} to ${seg(2)}'),
+      w(' is ${_multipleOfPi(predicate.value!)}'),
+    ],
+    PredicateKind.rconst => [
+      a('${seg(0)} : ${seg(2)}'),
+      w(' = ${predicate.value}'),
+    ],
+    PredicateKind.lconst => [a(seg(0)), w(' has length ${predicate.value}')],
   };
 }
 
@@ -126,25 +192,41 @@ String _multipleOfPi(Rational value) {
 
 /// The convention [readFact]'s plain wording leaves implicit, to be
 /// stated once where facts are read rather than repeated on every line:
-/// angle equality is between lines and read mod π, and similarity and
-/// congruence do not distinguish mirror images.
+/// similarity and congruence do not distinguish mirror images.
+///
+/// It used to speak for angles too, compared as lines mod π. An angle
+/// sentence now says what holds by size on the figure (intent 014), so
+/// there is nothing left to warn about.
 const String factReadingConvention =
-    'Angles are compared as lines, mod π; similar and congruent '
-    'triangles may be mirror images.';
+    'Similar and congruent triangles may be mirror images.';
 
-String _readEqangle(
+List<SentencePart> _readEqangle(
   List<GeoPoint> points,
   List<String> names,
   String separator,
 ) {
   final first = _anglePhrase(points, names, separator, 0);
   final second = _anglePhrase(points, names, separator, 4);
+  SentencePart a(String text) => (text: text, side: StatementSide.first);
+  SentencePart b(String text) => (text: text, side: StatementSide.second);
+  SentencePart w(String text) => (text: text, side: StatementSide.none);
   if (first.threePoint && second.threePoint) {
-    return 'angles ${first.text} and ${second.text} are equal';
+    final supplementary =
+        AngleReading.spelled(points).relationNow() ==
+        AngleRelation.supplementary;
+    return [
+      w('angles '),
+      a(first.text),
+      w(' and '),
+      b(second.text),
+      w(supplementary ? ' add up to 180°' : ' are equal'),
+    ];
   }
-  String phrase(({String text, bool threePoint}) half) =>
-      half.threePoint ? 'angle ${half.text}' : 'the angle from ${half.text}';
-  return '${phrase(first)} equals ${phrase(second)}';
+  List<SentencePart> phrase(
+    ({String text, bool threePoint}) half,
+    SentencePart Function(String) side,
+  ) => [w(half.threePoint ? 'angle ' : 'the angle from '), side(half.text)];
+  return [...phrase(first, a), w(' equals '), ...phrase(second, b)];
 }
 
 /// One half of an `eqangle` — the pair of lines at [offset] — as either
