@@ -5,6 +5,7 @@ import '../construction/geo_object.dart';
 import '../construction/objects/chart_line.dart';
 import '../construction/objects/chart_point.dart';
 import '../construction/objects/section_corner.dart';
+import '../construction/objects/segment.dart';
 import '../construction/space_incidence.dart';
 import 'section_parts.dart';
 import 'tool.dart';
@@ -100,6 +101,14 @@ class PlaneScope {
       // A corner of a section is a point where it is, and the Point
       // tool makes it there: it needs no plane to be one (intent 020).
       if (takesSpaceLines && hit is SectionCorner) {
+        seen.add(hit);
+        first = false;
+        continue;
+      }
+      // So is a straight side of a section, for a point glued to it:
+      // the Point tool reads the place along it off the screen, as on
+      // a line of space, whatever plane is active.
+      if (takesSpaceLines && hit.sheet != target && _isSectionSide(hit)) {
         seen.add(hit);
         first = false;
         continue;
@@ -219,6 +228,12 @@ class PlaneScope {
     GeoLine() => object.projLine != null,
     _ => true,
   };
+
+  static bool _isSectionSide(GeoObject object) =>
+      object is Segment &&
+      object.line != null &&
+      object.point1 is SectionCorner &&
+      (object.point1 as SectionCorner).name.place == SectionCornerPlace.sideEnd;
 
   static bool _drawnInSpace(GeoObject object) =>
       object is GeoLine && object.line == null && object.hasSpaceExtent;

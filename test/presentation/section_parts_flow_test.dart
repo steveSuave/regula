@@ -280,6 +280,32 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
+      testWidgets('from the base plane, the Point tool on a side glues a '
+          'point to it where the tap is, in one undo step', (tester) async {
+        await pumpEditor(tester, screen);
+        expect(container.read(activePlaneProvider), isNull);
+        final before = figure().objects.length;
+        final (side, a, b) = sidesOnTop(tester).first;
+        await use(tester, PointTool(newId: newId));
+        // Off the middle, so that a point at the middle would be wrong.
+        final on = a.lerp(b, 0.3);
+        await tapAt(tester, lift(on));
+        // The side's two ends, the side and the point on it.
+        expect(figure().objects, hasLength(before + 4));
+        final glued = figure().objects.last as PointOnObject;
+        expect(
+          glued.curve,
+          same(sectionSideOf(section(), side, figure().objects)),
+        );
+        expect(glued.sheet, section().sheet);
+        expect(glued.position!.distanceTo(on), lessThan(1));
+        expect(glued.spacePosition!.distanceTo(lift(on)), lessThan(1));
+        container.read(commandStackProvider.notifier).undo();
+        await tester.pumpAndSettle();
+        expect(figure().objects, hasLength(before));
+        expect(tester.takeException(), isNull);
+      });
+
       testWidgets('with no tool a tap on a corner makes nothing, and the '
           'Point tool on it makes the corner', (tester) async {
         await pumpEditor(tester, screen);

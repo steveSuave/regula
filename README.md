@@ -98,6 +98,11 @@ Document and workspace:
 - **Cross-sections** — the Section tool takes a plane and a solid and gives the
   polygon the plane cuts, which follows every drag, says how many sides it has
   and is measured by the Area tool
+- **A section's corners and sides** — with any tool, tap a corner of a section
+  to take it as a point and a straight side to take it as a segment: of a
+  polygon, and of a cone's or a cylinder's section too. A corner stays on the
+  edge of the solid it was tapped on, and is gone when the plane leaves that
+  edge; a side stays in its face while the section changes shape
 - **Spheres** — a centre and a point on it. The Intersection tool meets one
   with a line, in two points, and with a plane, in a circle that the 2D tools
   take like any circle drawn in that plane; the Section tool makes the same

@@ -71,6 +71,8 @@ import 'package:regula/domain/construction/objects/reflected_point.dart';
 import 'package:regula/domain/construction/objects/rotated_point.dart';
 import 'package:regula/domain/construction/objects/round_section.dart';
 import 'package:regula/domain/construction/objects/scaled_compass_circle.dart';
+import 'package:regula/domain/construction/objects/section_corner.dart';
+import 'package:regula/domain/construction/objects/section_polygon.dart';
 import 'package:regula/domain/construction/objects/sector.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/objects/segment_ratio_point.dart';
@@ -89,7 +91,9 @@ import 'package:regula/domain/construction/objects/vertex_angle.dart';
 import 'package:regula/domain/construction/objects/volume_measurement.dart';
 import 'package:regula/domain/math/rational.dart';
 import 'package:regula/domain/math/vec2.dart';
+import 'package:regula/domain/projective/space/round_section.dart';
 import 'package:regula/domain/tools/regular_solid_tool.dart';
+import 'package:regula/domain/tools/section_parts.dart';
 import 'package:regula/domain/tools/tool.dart';
 
 /// A construction using every concrete [GeoObject] kind at least once,
@@ -1170,6 +1174,157 @@ Construction buildCubeDistances() {
     PointLineDistanceMeasurement(id: 'corner', point: base[1], line: diagonal),
   ]) {
     c.add(object);
+  }
+  return c;
+}
+
+/// Intent 020: a cube of side 120 cut through the midpoints of six of
+/// its edges, the plane on the midpoints of three of them. The section
+/// is a regular hexagon of side 60√2. Each corner is a point named for
+/// the cube's edge it is on, and each side a segment named for its
+/// face, over its two hidden ends.
+///
+/// Ids: the tool's own, `h0` on; `m0` to `m2` the midpoints, `cut` the
+/// plane, `hex` the section, `k0` to `k5` the corners in the section's
+/// order, `side0` on the sides with ends `side0a` and `side0b`.
+Construction buildCubeHexagon() {
+  final c = Construction();
+  var ids = 0;
+  final tool = CubeTool(newId: () => 'h${ids++}');
+  tool.onInput(ToolInput(const Vec2(-60, -60), objects: c.objects));
+  (tool.onInput(
+    ToolInput(const Vec2(60, -60), objects: c.objects),
+  ) as ToolCommitted).command.apply(c);
+  final cube = c.objects.whereType<Prism>().single;
+  final base = cube.base;
+  final far = [cube.top, ...c.objects.whereType<TranslatedPoint>()];
+  final middles = [
+    Midpoint(id: 'm0', point1: base[1], point2: base[2]),
+    Midpoint(id: 'm1', point1: base[3], point2: far[3]),
+    Midpoint(id: 'm2', point1: far[0], point2: far[1]),
+  ];
+  final plane = ThreePointPlane(
+    id: 'cut',
+    point1: middles[0],
+    point2: middles[1],
+    point3: middles[2],
+  );
+  final section = SectionPolygon(
+    id: 'hex',
+    plane: plane,
+    solid: cube,
+    attributes: const ObjectAttributes(name: 's', fillAlpha: 0.35),
+  );
+  middles.forEach(c.add);
+  c
+    ..add(plane)
+    ..add(section);
+  final corners = section.corners;
+  for (var k = 0; k < corners.length; k++) {
+    c.add(
+      SectionCorner(
+        id: 'k$k',
+        section: section,
+        name: corners[k].$1,
+        attributes: ObjectAttributes(name: 'K${k + 1}'),
+      ),
+    );
+  }
+  final sides = section.straightSides;
+  for (var k = 0; k < sides.length; k++) {
+    // The segment's id is asked for first, then its two ends'.
+    final ends = ['side$k', 'side${k}a', 'side${k}b'].iterator;
+    final side = newSectionSide(section, sides[k].$1, () {
+      ends.moveNext();
+      return ends.current;
+    });
+    c
+      ..add(side.point1)
+      ..add(side.point2)
+      ..add(side);
+  }
+  final first = c.byId('side0')! as Segment;
+  c.add(
+    DistanceMeasurement(id: 'len', point1: first.point1, point2: first.point2),
+  );
+  return c;
+}
+
+/// Intent 020: a right cone of radius 80 and height 160, cut through
+/// its axis: a triangle whose three sides are segments, the two lines
+/// of the side each the slant height 80√5, and its two corners on the
+/// rim as points.
+///
+/// Ids: `ko`, `kr`, `kc` the base, `ka` the apex, `cone`; `east` and
+/// `west` on the rim, `axial` the plane, `tri` the section; `r0`, `r1`
+/// the rim corners; `chord`, `line0`, `line1` the sides, each with ends
+/// `…a` and `…b`; `slant0`, `slant1`, `across` their lengths.
+Construction buildConeAxialSection() {
+  final ko = FreePoint(id: 'ko', position: const Vec2(20, -10));
+  final kr = FreePoint(id: 'kr', position: const Vec2(100, -10));
+  final kc = CircleCenterPoint(id: 'kc', center: ko, onCircle: kr);
+  final ka = RaisedPoint(
+    id: 'ka',
+    foot: ko,
+    height: 160,
+    attributes: const ObjectAttributes(name: 'A'),
+  );
+  final cone = Cone(id: 'cone', base: kc, apex: ka);
+  final east = PointOnObject(id: 'east', curve: kc, parameter: 0.4);
+  final west = PointOnObject(id: 'west', curve: kc, parameter: 0.4 + math.pi);
+  final plane = ThreePointPlane(
+    id: 'axial',
+    point1: ka,
+    point2: east,
+    point3: west,
+  );
+  final section = RoundSection(
+    id: 'tri',
+    plane: plane,
+    solid: cone,
+    attributes: const ObjectAttributes(name: 't', fillAlpha: 0.35),
+  );
+  final c = Construction();
+  for (final object in <GeoObject>[
+    ko,
+    kr,
+    kc,
+    ka,
+    cone,
+    east,
+    west,
+    plane,
+    section,
+    for (var k = 0; k < 2; k++)
+      SectionCorner(
+        id: 'r$k',
+        section: section,
+        name: SectionCornerName.rim(0, k),
+      ),
+  ]) {
+    c.add(object);
+  }
+  for (final (id, number, measure) in const [
+    ('chord', CutChord.baseChord, 'across'),
+    ('line0', CutChord.sideLine0, 'slant0'),
+    ('line1', CutChord.sideLine1, 'slant1'),
+  ]) {
+    final ids = [id, '${id}a', '${id}b'].iterator;
+    final side = newSectionSide(section, number, () {
+      ids.moveNext();
+      return ids.current;
+    });
+    c
+      ..add(side.point1)
+      ..add(side.point2)
+      ..add(side)
+      ..add(
+        DistanceMeasurement(
+          id: measure,
+          point1: side.point1,
+          point2: side.point2,
+        ),
+      );
   }
   return c;
 }

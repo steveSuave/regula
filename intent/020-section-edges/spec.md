@@ -77,6 +77,7 @@ A corner must be picked as a point is and a side as a segment is: by the same re
 
 - **A point of the figure in reach keeps the tap.** No corner is offered beside it, whichever is nearer.
 - **The Point tool takes an offered corner from any plane**, as it takes a line of space: the corner is a point where it is. It is new to the tool (`resolvePoint` says `isNew`), so one tap with the Point tool makes it.
+- **The Point tool takes a side from any plane too** (added at the look, stage A). The place along the side is read off the screen, as on a line of space, and the point is glued in the side's own sheet. No other tool and no other line of another plane gets this.
 
 From there the scope's own rules apply: on another sheet a corner or a side reaches a planar tool through `ChartPoint` and `ChartLine`, and `liesIn` learns that they lie in the section's plane and, for a polygon, in the face. A tool that only acts on what is tapped, and a tap with no tool, are given no offers.
 

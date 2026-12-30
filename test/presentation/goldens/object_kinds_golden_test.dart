@@ -1217,6 +1217,26 @@ void main() {
     );
   });
 
+  // Intent 020: a cube cut to a hexagon, its six corners as points
+  // and its six sides as segments, each dashed where the cube hides it.
+  testWidgets('a section\'s corners and sides, oblique camera — light', (
+    tester,
+  ) async {
+    final construction = buildCubeHexagon();
+    await expectSceneGolden(
+      tester,
+      construction: construction,
+      theme: AppTheme.light(),
+      golden: 'section_corners_light',
+      viewport: fittedViewport(
+        construction.objects,
+        canvasSize,
+        rotation: 0.55,
+        tilt: math.pi / 3,
+      ),
+    );
+  });
+
   // Stage B: what is behind is dashed, curves too. A sphere's equator
   // on its far side; a cube's edges behind the sphere, and inside
   // itself; the sphere's outline where the cube is in front of it; a
