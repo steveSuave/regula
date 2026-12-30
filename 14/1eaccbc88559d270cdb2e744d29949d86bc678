@@ -1,0 +1,31 @@
+intent/020-section-edges/plan.md
+  s_1bf371cd1f8b76::t_eb6faab320c9d6 3
+intent/020-section-edges/spec.md
+  s_1bf371cd1f8b76::t_efa5dbb42cd1f2 3,125
+lib/domain/projective/space/round_section.dart
+  s_1bf371cd1f8b76::t_23d6c50258fca2 176-179,181-188,318-366,588-597,629-632,649-653,689-692,698,707,709,733-738
+lib/domain/projective/space/section.dart
+  s_1bf371cd1f8b76::t_90464d733e9782 37-70,79,107-108,111-112,115-116,136,155,189-193,195-201,204-208,210,213-214,216-220,222-226
+test/domain/projective/space/round_section_test.dart
+  s_1bf371cd1f8b76::t_0dfabd98056efa 621-790
+test/domain/projective/space/section_loops_oracle.dart
+  s_1bf371cd1f8b76::t_fd11088d68e596 1-158
+test/domain/projective/space/section_test.dart
+  s_1bf371cd1f8b76::t_320284c25848fb 10-11,276-510
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "141eaccbc88559d270cdb2e744d29949d86bc678",
+  "prompts": {},
+  "sessions": {
+    "s_1bf371cd1f8b76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_1bf371cd1f8b76",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
