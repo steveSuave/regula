@@ -6,15 +6,25 @@ import 'package:regula/application/persistence/document_link.dart';
 import 'package:regula/application/persistence/restore_document.dart';
 import 'package:regula/application/persistence/stored_document.dart';
 import 'package:regula/application/providers/arriving_link_provider.dart';
+import 'package:regula/application/providers/command_stack_provider.dart';
 import 'package:regula/application/providers/construction_provider.dart';
 import 'package:regula/application/providers/document_settings_provider.dart';
 import 'package:regula/application/providers/opens_empty_provider.dart';
 import 'package:regula/application/providers/preferences_provider.dart';
+import 'package:regula/application/providers/tool_provider.dart';
 import 'package:regula/application/providers/viewport_provider.dart';
 import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/document_kernel.dart';
+import 'package:regula/domain/construction/objects/fixed_radius_circle.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/construction/objects/segment.dart';
+import 'package:regula/domain/construction/objects/stated_radius_circle.dart';
+import 'package:regula/domain/math/rational.dart';
 import 'package:regula/domain/math/vec2.dart';
+import 'package:regula/domain/tools/fixed_length_segment_tool.dart';
+import 'package:regula/domain/tools/fixed_radius_circle_tool.dart';
+import 'package:regula/domain/tools/point_tool.dart';
+import 'package:regula/domain/tools/stated_radius_circle_tool.dart';
 import 'package:regula/main.dart';
 import 'package:regula/presentation/canvas/canvas_viewport.dart';
 import 'package:regula/presentation/canvas/fit_viewport.dart';
@@ -176,5 +186,142 @@ void main() {
     await tester.tap(find.byTooltip('Reset view (origin in the middle)'));
     await tester.pump();
     expect(view(), fittedToAbsolute(hyperbolic.kernel, canvas(tester)));
+  });
+
+  group('a typed size is visible when it is made', () {
+    var made = 0;
+    String id() => 'n${made++}';
+
+    Future<void> tapCanvas(WidgetTester tester, [Offset? at]) async {
+      final box = tester.getRect(find.byType(GeometryCanvas));
+      await tester.tapAt(box.topLeft + (at ?? box.size.center(Offset.zero)));
+      await tester.pump();
+    }
+
+    Future<FixedRadiusCircle> drawCircle(
+      WidgetTester tester,
+      double radius,
+    ) async {
+      container
+          .read(toolProvider.notifier)
+          .activate(FixedRadiusCircleTool(newId: id, radius: radius));
+      await tapCanvas(tester);
+      return container
+          .read(constructionProvider)
+          .construction
+          .objects
+          .whereType<FixedRadiusCircle>()
+          .last;
+    }
+
+    void expectCentred(WidgetTester tester, Vec2 world, double extent) {
+      final size = canvas(tester);
+      expect(view().scale * extent, closeTo(size.shortestSide / 2, 1e-9));
+      final shown = CanvasViewport(view()).worldToScreen(world);
+      expect((shown - size.center(Offset.zero)).distance, lessThan(1e-6));
+    }
+
+    testWidgets('on an empty sheet radii of 2, 3 and 4 leave the view, and '
+        'are circles', (tester) async {
+      await load(tester, MemoryDocumentStore());
+      final opening = view();
+      for (final radius in [2.0, 3.0, 4.0]) {
+        await drawCircle(tester, radius);
+        expect(view(), opening, reason: 'radius $radius');
+        expect(radius * view().scale, greaterThan(typedSizeMinPx));
+      }
+    });
+
+    testWidgets('on an empty sheet a radius of 200 brings the view to it, '
+        'and undo leaves the view', (tester) async {
+      await load(tester, MemoryDocumentStore());
+      final circle = await drawCircle(tester, 200);
+      expectCentred(tester, circle.center.position!, 400);
+      final shown = view();
+
+      container.read(commandStackProvider.notifier).undo();
+      await tester.pump();
+      expect(container.read(constructionProvider).construction.isEmpty, isTrue);
+      expect(view(), shown);
+    });
+
+    testWidgets('in an old document at 1 pixel per unit a radius of 2 is '
+        'brought up where it stands', (tester) async {
+      await load(
+        tester,
+        MemoryDocumentStore(
+          stored(onePoint(), viewport: const ViewportState()),
+        ),
+      );
+      final circle = await drawCircle(tester, 2);
+      final centre = circle.center.position!;
+      expect(centre.x, greaterThan(100));
+      expectCentred(tester, centre, 4);
+    });
+
+    testWidgets('a circle with a stated radius follows the same rule', (
+      tester,
+    ) async {
+      await load(
+        tester,
+        MemoryDocumentStore(
+          stored(onePoint(), viewport: const ViewportState()),
+        ),
+      );
+      container
+          .read(toolProvider.notifier)
+          .activate(
+            StatedRadiusCircleTool(newId: id, radius: Rational.whole(3)),
+          );
+      await tapCanvas(tester);
+      final circle = container
+          .read(constructionProvider)
+          .construction
+          .objects
+          .whereType<StatedRadiusCircle>()
+          .single;
+      expectCentred(tester, circle.center.position!, 6);
+    });
+
+    testWidgets('a segment of typed length follows it by its length', (
+      tester,
+    ) async {
+      await load(
+        tester,
+        MemoryDocumentStore(
+          stored(onePoint(), viewport: const ViewportState()),
+        ),
+      );
+      container
+          .read(toolProvider.notifier)
+          .activate(FixedLengthSegmentTool(newId: id, length: 5));
+      await tapCanvas(tester, const Offset(300, 300));
+      expect(view(), const ViewportState(), reason: 'one tap makes nothing');
+      await tapCanvas(tester, const Offset(500, 300));
+      final segment = container
+          .read(constructionProvider)
+          .construction
+          .objects
+          .whereType<Segment>()
+          .single;
+      final from = segment.point1.position!;
+      final to = segment.point2.position!;
+      expect(from.distanceTo(to), closeTo(5, 1e-9));
+      expectCentred(tester, (from + to) / 2, 5);
+    });
+
+    testWidgets('a point placed with no typed size moves nothing', (
+      tester,
+    ) async {
+      await load(
+        tester,
+        MemoryDocumentStore(
+          stored(onePoint(), viewport: const ViewportState()),
+        ),
+      );
+      container.read(toolProvider.notifier).activate(PointTool(newId: id));
+      await tapCanvas(tester);
+      expect(view(), const ViewportState());
+    });
   });
 }

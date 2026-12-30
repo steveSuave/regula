@@ -13,6 +13,7 @@ import 'package:regula/domain/construction/objects/line_through_two_points.dart'
 import 'package:regula/domain/construction/objects/vertex_angle.dart';
 import 'package:regula/domain/math/circle_eq.dart';
 import 'package:regula/domain/math/vec2.dart';
+import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/projective/absolute.dart';
 import 'package:regula/domain/projective/complex.dart';
 import 'package:regula/domain/projective/conic_matrix.dart';
@@ -180,6 +181,113 @@ void main() {
       ]);
       expect(bounds!.min, const Vec2(2, 3));
       expect(bounds.max, const Vec2(2, 3));
+    });
+  });
+
+  group('viewShowingTypedSize', () {
+    const canvas = Size(800, 600);
+    const centre = Vec3(774, -324, 0);
+
+    ViewportState at(double scale) => CanvasViewport.pinning(
+      world: const Vec2(770, -320),
+      focal: const Offset(400, 300),
+      scale: scale,
+    );
+
+    ViewportState? circle(double radius, double scale) => viewShowingTypedSize(
+      at(scale),
+      canvas,
+      centre: centre,
+      measure: radius,
+      extent: 2 * radius,
+    );
+
+    void expectShown(ViewportState state, double extent) {
+      expect(state.scale * extent, closeTo(300, 1e-9));
+      final shown = CanvasViewport(state).worldToScreen(const Vec2(774, -324));
+      expect((shown - const Offset(400, 300)).distance, lessThan(1e-6));
+    }
+
+    test('at 1 pixel per unit a radius of 2 is a dot, and is brought up', () {
+      expectShown(circle(2, 1)!, 4);
+      expect(circle(3, 1), isNotNull);
+      expect(circle(4, 1), isNotNull);
+    });
+
+    test('at 1 pixel per unit a radius of 100 is left alone', () {
+      expect(circle(100, 1), isNull);
+    });
+
+    test('at 50 pixels per unit radii of 2, 3 and 4 are left alone', () {
+      for (final radius in [2.0, 3.0, 4.0]) {
+        expect(circle(radius, 50), isNull, reason: 'radius $radius');
+      }
+    });
+
+    test('at 50 pixels per unit a radius of 200 does not fit, and a radius '
+        'of 0.1 is a dot', () {
+      expectShown(circle(200, 50)!, 400);
+      expectShown(circle(0.1, 50)!, 0.2);
+    });
+
+    test('at 2000 pixels per unit a radius of 2 does not fit, and a radius '
+        'of 0.05 is left alone', () {
+      expectShown(circle(2, 2000)!, 4);
+      expect(circle(0.05, 2000), isNull);
+    });
+
+    test('the limits themselves: 12 pixels and the shorter side are seen', () {
+      expect(circle(12, 1), isNull);
+      expect(circle(300, 1), isNull);
+      expect(circle(11.99, 1), isNotNull);
+      expect(circle(300.01, 1), isNotNull);
+    });
+
+    test('a segment is measured by its length', () {
+      ViewportState? segment(double length, double scale) =>
+          viewShowingTypedSize(
+            at(scale),
+            canvas,
+            centre: centre,
+            measure: length,
+            extent: length,
+          );
+      expectShown(segment(5, 1)!, 5);
+      expect(segment(5, 50), isNull);
+      expectShown(segment(500, 50)!, 500);
+    });
+
+    test('the camera keeps its angles, and the centre its height', () {
+      final tilted = CanvasViewport.pinning(
+        world: Vec2.zero,
+        focal: const Offset(400, 300),
+        scale: 1,
+        rotation: 0.4,
+        tilt: 1.0,
+      );
+      final state = viewShowingTypedSize(
+        tilted,
+        canvas,
+        centre: const Vec3(10, 20, 30),
+        measure: 2,
+        extent: 4,
+      )!;
+      expect(state.rotation, 0.4);
+      expect(state.tilt, 1.0);
+      final shown = CanvasViewport(state).spaceToScreen(const Vec3(10, 20, 30));
+      expect((shown - const Offset(400, 300)).distance, lessThan(1e-6));
+    });
+
+    test('a size that is no size moves nothing', () {
+      expect(circle(0, 1), isNull);
+      expect(circle(double.nan, 1), isNull);
+      expect(circle(double.infinity, 1), isNull);
+    });
+
+    test('a size past the zoom bounds is brought as near as the bounds '
+        'allow', () {
+      expect(circle(1e9, 1)!.scale, CanvasViewport.minScale);
+      expect(circle(1e-9, 1)!.scale, CanvasViewport.maxScale);
     });
   });
 

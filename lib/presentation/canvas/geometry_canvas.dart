@@ -27,8 +27,11 @@ import '../../domain/construction/geo_object.dart';
 import '../../domain/construction/liftable.dart';
 import '../../domain/construction/objects/compass_circle.dart';
 import '../../domain/construction/objects/expression_text.dart';
+import '../../domain/construction/objects/fixed_radius_circle.dart';
 import '../../domain/construction/objects/free_point.dart';
 import '../../domain/construction/objects/point_on_object.dart';
+import '../../domain/construction/objects/segment.dart';
+import '../../domain/construction/objects/stated_radius_circle.dart';
 import '../../domain/construction/text_evaluator.dart';
 import '../../domain/construction/text_template.dart';
 import '../../domain/math/vec2.dart';
@@ -36,7 +39,10 @@ import '../../domain/math/vec3.dart';
 import '../../domain/projective/space/plane_frame.dart';
 import '../../domain/tools/attribute_session.dart';
 import '../../domain/tools/delete_tool.dart';
+import '../../domain/tools/fixed_length_segment_tool.dart';
+import '../../domain/tools/fixed_radius_circle_tool.dart';
 import '../../domain/tools/section_parts.dart';
+import '../../domain/tools/stated_radius_circle_tool.dart';
 import '../../domain/tools/text_tool.dart';
 import '../../domain/tools/tool.dart';
 import '../../domain/tools/visibility_tool.dart';
@@ -45,6 +51,7 @@ import '../panels/toolbar.dart' show askTextContent;
 import '../theme/app_theme.dart';
 import 'canvas_hit_tester.dart';
 import 'canvas_viewport.dart';
+import 'fit_viewport.dart';
 import 'geometry_painter.dart';
 import 'grid_layout.dart';
 import 'hiders.dart';
@@ -1227,6 +1234,62 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
     ref.read(selectionProvider.notifier).toggle(hit.id);
   }
 
+  /// Brings the view to a circle or segment [tool] has just made with a
+  /// typed size, when it came out as a dot or larger than the canvas
+  /// (intent 025). [before] is what the construction held before the tap.
+  /// The view is not part of the command: undo removes the object and
+  /// leaves the view.
+  void _showTypedSize(WidgetRef ref, Tool tool, Set<String> before) {
+    final size = context.size;
+    if (size == null) {
+      return;
+    }
+    final made = ref
+        .read(constructionProvider)
+        .construction
+        .objects
+        .where((object) => !before.contains(object.id));
+    Vec3? centre;
+    double? measure;
+    double? extent;
+    if (tool is FixedLengthSegmentTool) {
+      final segment = made.whereType<Segment>().firstOrNull;
+      final from = segment?.point1.spacePosition;
+      final to = segment?.point2.spacePosition;
+      if (from != null && to != null) {
+        centre = (from + to) / 2;
+        measure = extent = from.distanceTo(to);
+      }
+    } else if (tool is FixedRadiusCircleTool ||
+        tool is StatedRadiusCircleTool) {
+      final circle = made.whereType<GeoCircle>().firstOrNull;
+      final radius = circle?.circle?.radius;
+      final at = switch (circle) {
+        FixedRadiusCircle(:final center) => center.spacePosition,
+        StatedRadiusCircle(:final center) => center.spacePosition,
+        _ => null,
+      };
+      if (radius != null && at != null) {
+        centre = at;
+        measure = radius;
+        extent = 2 * radius;
+      }
+    }
+    if (centre == null || measure == null || extent == null) {
+      return;
+    }
+    final shown = viewShowingTypedSize(
+      ref.read(viewportProvider),
+      size,
+      centre: centre,
+      measure: measure,
+      extent: extent,
+    );
+    if (shown != null) {
+      ref.read(viewportProvider.notifier).set(shown);
+    }
+  }
+
   /// One Delete-tool tap: ask about the cascade first, then dispatch
   /// [input] through the normal tool funnel. The guards after the
   /// async gap keep a cancelled dialog — or a construction that lost
@@ -1447,7 +1510,11 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
         _tapText(ref, viewport, screen, input);
         return;
       }
-      ref.read(toolProvider.notifier).handleInput(input);
+      final before = {for (final object in construction.objects) object.id};
+      final result = ref.read(toolProvider.notifier).handleInput(input);
+      if (result is ToolCommitted) {
+        _showTypedSize(ref, tool, before);
+      }
       return;
     }
     // A measurement's body is its text, which is screen-sized and can be

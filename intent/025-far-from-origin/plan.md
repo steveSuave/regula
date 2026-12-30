@@ -9,7 +9,7 @@ Three stages. Each is useful alone and is merged to `main` when complete, which 
 | File | Change | Stage |
 |---|---|---|
 | `lib/application/providers/viewport_provider.dart`, `opens_empty_provider.dart`, `lib/application/persistence/restore_document.dart`, `lib/main.dart`, `lib/presentation/canvas/space_view.dart`, `fit_viewport.dart` | the opening view, New, and both resets | 1 |
-| `lib/presentation/canvas/fit_viewport.dart`, `lib/main.dart` | the view that shows a typed circle or segment | 1 |
+| `lib/presentation/canvas/fit_viewport.dart`, `geometry_canvas.dart` | the view that shows a typed circle or segment | 1 |
 | `lib/domain/construction/construction.dart`, `trace_acceptance.dart` | the figure's frame for a traced pass, used by every comparison | 2 |
 | `test/domain/projective/tracing/recompute_along_path_test.dart`, `test/domain/tools/drag_session_tracing_test.dart` | the four pinned step counts and bounds, measured again | 2 |
 | `lib/domain/projective/{proj_point,proj_line,conic_matrix,conic_intersection,conic_shape}.dart`, `tracing/drag_path.dart` | conversions take an origin; internal ones stay relative | 3 |
@@ -68,3 +68,4 @@ Three stages. Each is useful alone and is merged to `main` when complete, which 
   - **Reset in a hyperbolic document frames the absolute.** It used to go to one pixel per unit, where the disc is a dot; 50 pixels per unit is no better there.
   - **`ViewportNotifier.reset()` is gone**: a reset needs the canvas size, so it lives with the screen. The Reset button's tooltip is "Reset view (origin in the middle)".
   - The search for sizes that assumed one pixel per unit found none that needs changing: the plane patch, hit radii and markers are sized in pixels, and a locus takes its span from the visible width.
+- **Step 3 done, 2026-12-30.** `viewShowingTypedSize` is the rule, and the canvas calls it when one of the three typed-size tools commits, since the canvas is where a tap becomes a command and where the size is known (the plan said `main.dart`). It reads the object that was made and not the number that was typed, so a circle in a hyperbolic document is judged by how large it is drawn. "Does not fit" means wider than the canvas's shorter side, wherever it stands. The view is no part of the command. Gate after step 3: analyze clean, VM suite 5118, goldens 47, browser suite 49.
