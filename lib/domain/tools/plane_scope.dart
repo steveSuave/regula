@@ -4,7 +4,10 @@ import '../commands/macro_command.dart';
 import '../construction/geo_object.dart';
 import '../construction/objects/chart_line.dart';
 import '../construction/objects/chart_point.dart';
+import '../construction/objects/section_corner.dart';
+import '../construction/objects/segment.dart';
 import '../construction/space_incidence.dart';
+import 'section_parts.dart';
 import 'tool.dart';
 
 export 'tool.dart' show ScopeRefusal;
@@ -45,10 +48,12 @@ class PlaneScope {
   final List<GeoObject> _pending = [];
 
   /// The input [tool] should be given for [input], or a refusal.
-  ScopedInput adapt(ToolInput input, Tool tool, String Function() newId) {
+  ScopedInput adapt(ToolInput tap, Tool tool, String Function() newId) {
+    var input = tap;
     if (tool is ScopedTool && tool.scope == ToolScope.tapped) {
       return (input: input, refusal: null);
     }
+    input = _adoptSectionParts(input, newId);
     // The active plane may be a face's plane that nothing has been
     // built in yet, and so not in the construction (intent 004,
     // milestone 3). It rides in the commit of the first thing that
@@ -93,6 +98,21 @@ class PlaneScope {
       if (hit is GeoSolid) {
         continue;
       }
+      // A corner of a section is a point where it is, and the Point
+      // tool makes it there: it needs no plane to be one (intent 020).
+      if (takesSpaceLines && hit is SectionCorner) {
+        seen.add(hit);
+        first = false;
+        continue;
+      }
+      // So is a straight side of a section, for a point glued to it:
+      // the Point tool reads the place along it off the screen, as on
+      // a line of space, whatever plane is active.
+      if (takesSpaceLines && hit.sheet != target && _isSectionSide(hit)) {
+        seen.add(hit);
+        first = false;
+        continue;
+      }
       // A line with no planar value is its own host for a glued point.
       if (takesSpaceLines && _drawnInSpace(hit)) {
         seen.add(hit);
@@ -115,6 +135,61 @@ class PlaneScope {
     }
     _pending.addAll(created);
     return (input: input.withHits(seen), refusal: null);
+  }
+
+  /// [input] with each offered part of a section among its hits made
+  /// an object (intent 020, `offeredSectionParts`): the point or the
+  /// segment the scope already holds for that corner or side, or a new
+  /// one with an id of its own, held here and added by the command of
+  /// what the tool builds on it.
+  ///
+  /// The hit test has already ranked them as the points and segments
+  /// they are. One rule is the scope's: a point of the figure in reach
+  /// keeps the tap, and no corner is offered beside it.
+  ToolInput _adoptSectionParts(ToolInput input, String Function() newId) {
+    bool offered(GeoObject hit) =>
+        hit.id == offeredSectionPartId &&
+        !input.objects.any((object) => identical(object, hit));
+    final hits = input.hits;
+    if (!hits.any(offered)) {
+      return input;
+    }
+    final pointThere = hits.any((hit) => hit is GeoPoint && !offered(hit));
+    final seen = <GeoObject>[];
+    for (final hit in hits) {
+      if (!offered(hit)) {
+        seen.add(hit);
+        continue;
+      }
+      switch (hit) {
+        case SectionCorner(:final section, :final name):
+          if (pointThere) {
+            continue;
+          }
+          var corner = sectionCornerOf(section, name, _pending);
+          if (corner == null) {
+            corner = SectionCorner(id: newId(), section: section, name: name);
+            _pending.add(corner);
+          }
+          seen.add(corner);
+        default:
+          final named = sectionSideNamed(hit);
+          if (named == null) {
+            continue;
+          }
+          final (section, side) = named;
+          var segment = sectionSideOf(section, side, _pending);
+          if (segment == null) {
+            segment = newSectionSide(section, side, newId);
+            _pending
+              ..add(segment.point1)
+              ..add(segment.point2)
+              ..add(segment);
+          }
+          seen.add(segment);
+      }
+    }
+    return input.withHits(seen);
   }
 
   GeoObject? _adapt(
@@ -154,11 +229,20 @@ class PlaneScope {
     _ => true,
   };
 
+  static bool _isSectionSide(GeoObject object) =>
+      object is Segment &&
+      object.line != null &&
+      object.point1 is SectionCorner &&
+      (object.point1 as SectionCorner).name.place == SectionCornerPlace.sideEnd;
+
   static bool _drawnInSpace(GeoObject object) =>
       object is GeoLine && object.line == null && object.hasSpaceExtent;
 
   Command commit(Command command) {
     final needed = <GeoObject>{};
+    // What the command adds itself is not added again: a corner of a
+    // section that the tool took as its new point.
+    final added = <GeoObject>{};
     void need(GeoObject object) {
       for (final parent in object.parents) {
         if (_pending.any((a) => identical(a, parent))) {
@@ -171,6 +255,7 @@ class PlaneScope {
     void walk(Command c) {
       switch (c) {
         case AddObjectCommand(:final object):
+          added.add(object);
           need(object);
         case MacroCommand(:final commands):
           commands.forEach(walk);
@@ -182,7 +267,8 @@ class PlaneScope {
     walk(command);
     final adapters = [
       for (final adapter in _pending)
-        if (needed.contains(adapter)) AddObjectCommand(adapter),
+        if (needed.contains(adapter) && !added.contains(adapter))
+          AddObjectCommand(adapter),
     ];
     _pending.clear();
     return adapters.isEmpty ? command : MacroCommand([...adapters, command]);

@@ -53,6 +53,8 @@ void main() {
       ('the sphere and its meets', buildSphereKinds),
       ('the cones and the cylinder', buildRoundSolids),
       ('the sections of round solids', buildRoundSections),
+      ('a cube\'s hexagon, its corners and sides', buildCubeHexagon),
+      ('a cone\'s triangle and its sides', buildConeAxialSection),
       ('a line\'s meets with round solids', buildSolidMeets),
     ]) {
       test('reproduces every object kind in $name: ids, order, parents, '

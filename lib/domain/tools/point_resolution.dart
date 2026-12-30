@@ -2,6 +2,7 @@ import '../construction/geo_object.dart';
 import '../construction/objects/free_point.dart';
 import '../construction/objects/intersection_point.dart';
 import '../construction/objects/point_on_object.dart';
+import '../construction/objects/section_corner.dart';
 import '../math/grid_snap.dart';
 import '../math/vec2.dart';
 import '../projective/absolute.dart';
@@ -53,9 +54,13 @@ ResolvedPoint? tryResolvePoint(ToolInput input, String Function() newId) {
   }
   final hit = input.hit;
   if (hit is GeoPoint) {
-    return (point: hit, isNew: false);
+    return (point: hit, isNew: _isOfferedCorner(hit, input));
   }
   for (final object in input.hits) {
+    final onSide = _onLineOfAnotherSheet(object, input, newId);
+    if (onSide != null) {
+      return (point: onSide, isNew: true);
+    }
     if (object is GeoLine && object.line == null && object.hasSpaceExtent) {
       final parameter = input.spaceParameterOn?.call(object);
       if (parameter != null) {
@@ -76,7 +81,7 @@ ResolvedPoint? tryResolvePoint(ToolInput input, String Function() newId) {
 ResolvedPoint resolvePoint(ToolInput input, String Function() newId) {
   final hit = input.hit;
   if (hit is GeoPoint) {
-    return (point: hit, isNew: false);
+    return (point: hit, isNew: _isOfferedCorner(hit, input));
   }
   final curves = [
     for (final object in input.hits)
@@ -86,6 +91,11 @@ ResolvedPoint resolvePoint(ToolInput input, String Function() newId) {
   (GeoObject, GeoObject, int)? bestPair;
   for (var i = 0; i < curves.length; i++) {
     for (var j = i + 1; j < curves.length; j++) {
+      // A meet is of two curves of the tap's own sheet.
+      if (_isOfAnotherSheet(curves[i], input) ||
+          _isOfAnotherSheet(curves[j], input)) {
+        continue;
+      }
       final branch = nearestIntersectionBranch(
         curves[i],
         curves[j],
@@ -111,6 +121,13 @@ ResolvedPoint resolvePoint(ToolInput input, String Function() newId) {
     );
   }
   for (final curve in curves) {
+    if (_isOfAnotherSheet(curve, input)) {
+      final onSide = _onLineOfAnotherSheet(curve, input, newId);
+      if (onSide != null) {
+        return (point: onSide, isNew: true);
+      }
+      continue;
+    }
     // A line drawn from its space value has no chart to project the tap
     // onto: the canvas reads the parameter off its screen image (intent
     // 004, milestone 3). It was hit, so it is within reach by the hit
@@ -162,6 +179,51 @@ ResolvedPoint resolvePoint(ToolInput input, String Function() newId) {
     isNew: true,
   );
 }
+
+/// Whether [curve] has its planar value in a sheet other than the one
+/// the tap was placed in. `PlaneScope` lets one such through, to the
+/// Point tool only: a straight side of a section (intent 020).
+bool _isOfAnotherSheet(GeoObject curve, ToolInput input) {
+  final plane = input.plane;
+  return curve is GeoLine &&
+      curve.line != null &&
+      curve.sheet != (plane == null ? Sheet.base : Sheet.of(plane));
+}
+
+/// A point glued to [curve], a line of another sheet than the tap's,
+/// where the tap is on its screen image; null when [curve] is not one
+/// or the screen does not say where.
+///
+/// [ToolInput.position] is in the active plane's coordinates and means
+/// nothing in the line's. The place along the line is read off the
+/// screen, as for a line of space, and taken into the line's own sheet.
+PointOnObject? _onLineOfAnotherSheet(
+  GeoObject curve,
+  ToolInput input,
+  String Function() newId,
+) {
+  if (curve is! GeoLine || !_isOfAnotherSheet(curve, input)) {
+    return null;
+  }
+  final along = curve.spaceParameterFrame;
+  final frame = curve.sheetFrame;
+  final parameter = input.spaceParameterOn?.call(curve);
+  if (along == null || frame == null || parameter == null) {
+    return null;
+  }
+  return PointOnObject.near(
+    id: newId(),
+    curve: curve,
+    position: frame.pull(along.origin + along.direction * parameter),
+  );
+}
+
+/// Whether [point] is a corner of a section that the tap offered and the
+/// construction does not have yet (intent 020, `PlaneScope`): it is on
+/// top like a point that exists, and is new like one the tap made.
+bool _isOfferedCorner(GeoPoint point, ToolInput input) =>
+    point is SectionCorner &&
+    !input.objects.any((object) => identical(object, point));
 
 /// The intersection branch of `curve1 ∩ curve2` nearest [tap], or null
 /// when no branch is currently real and drawable (a real miss, a parent

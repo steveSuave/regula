@@ -1,5 +1,6 @@
 import '../../math/circle_eq.dart';
 import '../../math/round_shape.dart';
+import '../../math/vec2.dart';
 import '../../projective/absolute.dart';
 import '../../projective/conic_matrix.dart';
 import '../../projective/curve_parameter.dart';
@@ -7,6 +8,7 @@ import '../../projective/space/round_section.dart';
 import '../geo_object.dart';
 import 'cone.dart';
 import 'cylinder.dart';
+import 'section_corner.dart';
 
 /// The region in which a plane cuts a cone or a cylinder (intent 015):
 /// its curved edges and its straight ones, one object on the plane's
@@ -31,7 +33,7 @@ import 'cylinder.dart';
 /// A switch over kinds must ask for a `RoundSection` **before**
 /// `GeoCircle` wherever ink, extent or size is read. One that does not
 /// still compiles, and takes it for its whole conic.
-class RoundSection extends GeoCircle {
+class RoundSection extends GeoCircle implements SectionParts {
   RoundSection({
     required super.id,
     required this.solid,
@@ -81,6 +83,47 @@ class RoundSection extends GeoCircle {
 
   @override
   List<GeoObject> get parents => [?plane, solid];
+
+  @override
+  Vec2? cornerAt(SectionCornerName name) {
+    final cut = _cut;
+    if (cut == null || name.b < 0 || name.b > 1) {
+      return null;
+    }
+    switch (name.place) {
+      case SectionCornerPlace.rim:
+        return cut.rimCorner(name.b, far: name.a == 1);
+      case SectionCornerPlace.sideEnd:
+        final ends = cut.sideEnds(name.a);
+        return ends == null ? null : (name.b == 0 ? ends.$1 : ends.$2);
+      case SectionCornerPlace.edge:
+        return null;
+    }
+  }
+
+  @override
+  List<(SectionCornerName, Vec2)> get corners {
+    final cut = _cut;
+    return [
+      if (cut != null)
+        for (var end = 0; end < 2; end++)
+          for (var which = 0; which < 2; which++)
+            if (cut.rimCorner(which, far: end == 1) case final at?)
+              (SectionCornerName.rim(end, which), at),
+    ];
+  }
+
+  @override
+  List<(int, Vec2, Vec2)> get straightSides {
+    final cut = _cut;
+    return [
+      if (cut != null)
+        for (final edge in cut.edges)
+          if (edge is CutChord)
+            if (cut.sideEnds(edge.side) case (final from, final to))
+              (edge.side, from, to),
+    ];
+  }
 
   @override
   void recompute([Absolute absolute = Absolute.euclidean]) {

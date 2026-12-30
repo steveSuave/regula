@@ -95,6 +95,14 @@ class CanvasHitTester {
       }
       final priority = switch (object) {
         GeoPoint() => 0,
+        // A section tapped on a straight edge only is a region there,
+        // so that the edge's own segment, a line, can be taken (intent
+        // 020). On its curved edge it is the curve it always was.
+        RoundSection(cut: final cut!)
+            when cut.arcs.every(
+              (arc) => arc.nearestTo(point).distanceTo(point) > threshold,
+            ) =>
+          5,
         // A conic is picked like the circle it generalizes.
         GeoCircle() => 1,
         GeoLine() => 2,

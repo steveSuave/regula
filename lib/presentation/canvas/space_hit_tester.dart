@@ -72,6 +72,12 @@ class SpaceHitTester {
         object: object,
         priority: switch (object) {
           GeoPoint() => 0,
+          // A section tapped on a straight edge only is a region there,
+          // so that the edge's own segment, a line, can be taken
+          // (intent 020).
+          RoundSection()
+              when _offCurvedEdges(object, viewport, pointer, thresholdPx) =>
+            5,
           GeoCircle() => 1,
           GeoLine() => 2,
           GeoLocus() => 2,
@@ -107,6 +113,41 @@ class SpaceHitTester {
       return b.index.compareTo(a.index); // exact tie: latest inserted first
     });
     return [for (final c in candidates) c.object];
+  }
+
+  /// Whether [pointer] is farther than [thresholdPx] from every curved
+  /// edge of [section] as [camera] shows it.
+  static bool _offCurvedEdges(
+    RoundSection section,
+    CanvasViewport camera,
+    Offset pointer,
+    double thresholdPx,
+  ) {
+    final cut = section.cut;
+    if (cut == null) {
+      return false;
+    }
+    final sheet = camera.forObject(section);
+    final flatness = sheet.screenToWorldLength(0.25);
+    for (final arc in cut.arcs) {
+      final points = [
+        for (final p in arc.polyline(flatness)) sheet.worldToScreen(p),
+      ];
+      for (var i = 0; i + 1 < points.length; i++) {
+        final a = points[i];
+        final along = points[i + 1] - a;
+        final length2 = along.distanceSquared;
+        final t = length2 == 0
+            ? 0.0
+            : (((pointer - a).dx * along.dx + (pointer - a).dy * along.dy) /
+                      length2)
+                  .clamp(0.0, 1.0);
+        if ((a + along * t - pointer).distance <= thresholdPx) {
+          return false;
+        }
+      }
+    }
+    return true;
   }
 
   /// The best hit, or null.

@@ -54,6 +54,7 @@ import '../../domain/construction/objects/ratio_apollonius_circle.dart';
 import '../../domain/construction/objects/ray.dart';
 import '../../domain/construction/objects/round_section.dart';
 import '../../domain/construction/objects/scaled_compass_circle.dart';
+import '../../domain/construction/objects/section_corner.dart';
 import '../../domain/construction/objects/section_polygon.dart';
 import '../../domain/construction/objects/sector.dart';
 import '../../domain/construction/objects/segment.dart';
@@ -94,6 +95,7 @@ String objectKindLabel(GeoObject object) => switch (object) {
   SphereSectionCircle() => 'Section of a sphere',
   SolidEndCircle() => 'End of a cylinder',
   RoundSection() => _roundSectionLabel(object),
+  SectionCorner() => 'Corner of a section',
   PerpendicularToPlaneLine() => 'Perpendicular to plane',
   PlaneIntersectionLine() => 'Planes meet',
   RaisedPoint() => 'Raised point',

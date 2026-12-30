@@ -36,6 +36,7 @@ import '../../domain/math/vec3.dart';
 import '../../domain/projective/space/plane_frame.dart';
 import '../../domain/tools/attribute_session.dart';
 import '../../domain/tools/delete_tool.dart';
+import '../../domain/tools/section_parts.dart';
 import '../../domain/tools/text_tool.dart';
 import '../../domain/tools/tool.dart';
 import '../../domain/tools/visibility_tool.dart';
@@ -902,11 +903,17 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
     Vec2 world,
     PointerDeviceKind? kind, {
     bool includeHidden = false,
+    List<GeoObject> offered = const [],
   }) {
     final thresholdPx = GeometryCanvas.hitThresholdFor(kind);
+    // What a tool may take that is not an object yet (intent 020) is
+    // tested beside the figure, last, as the latest made would be.
+    final objects = offered.isEmpty
+        ? construction.objects
+        : [...construction.objects, ...offered];
     if (_measuredOnScreen(construction)) {
       return const SpaceHitTester().hitTestAll(
-        construction.objects,
+        objects,
         viewport,
         context.size ?? Size.zero,
         screen,
@@ -915,7 +922,7 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
       );
     }
     return const CanvasHitTester().hitTestAll(
-      construction.objects,
+      objects,
       world,
       viewport.hitRadius(thresholdPx),
       worldPerPx: viewport.screenToWorldLength(1),
@@ -1380,6 +1387,13 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
       world,
       kind,
       includeHidden: _revealsHidden(tool),
+      // A tool that builds may build on a corner or a side of a section
+      // (intent 020). One that only acts on what is tapped, and a tap
+      // with no tool, see the figure as it is.
+      offered:
+          tool == null || (tool is ScopedTool && tool.scope == ToolScope.tapped)
+          ? const []
+          : offeredSectionParts(construction.objects),
     );
     final hit = hits.firstOrNull;
     if (tool != null) {

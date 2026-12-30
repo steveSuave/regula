@@ -17,6 +17,7 @@ import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/point_line_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
 import 'package:regula/domain/construction/objects/round_section.dart';
+import 'package:regula/domain/construction/objects/section_corner.dart';
 import 'package:regula/domain/construction/objects/section_polygon.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/space_content.dart';
@@ -36,6 +37,7 @@ void main() {
   roundSectionsFixture();
   solidMeetsFixture();
   cubeDistancesFixture();
+  sectionPartsFixtures();
 
   final file = File('test/space_fixtures/pyramid_skeleton.rgl');
   Map<String, dynamic> read() =>
@@ -950,6 +952,132 @@ void cubeDistancesFixture() {
         command.apply(c);
         expectTheReadings(c);
       }
+    });
+  });
+}
+
+/// Intent 020: a cube's hexagon and a cone's triangle, with their
+/// corners as points and their sides as segments.
+void sectionPartsFixtures() {
+  Map<String, dynamic> read(String name) =>
+      jsonDecode(File('test/space_fixtures/$name.rgl').readAsStringSync())
+          as Map<String, dynamic>;
+  double valueOf(Construction c, String id) =>
+      (c.byId(id)! as GeoMeasurement).value!;
+  double lengthOf(Construction c, String id) {
+    final side = c.byId(id)! as Segment;
+    return side.point1.spacePosition!.distanceTo(side.point2.spacePosition!);
+  }
+
+  for (final (name, build, corners) in [
+    ('cube_hexagon', buildCubeHexagon, 18),
+    ('cone_axial_section', buildConeAxialSection, 8),
+  ]) {
+    test('$name.rgl is a version 4 document, what the builder builds, and '
+        'the encoder says so again', () {
+      final json = read(name);
+      expect(json['version'], 4);
+      final decoded = decodeDocument(json);
+      for (final c in [decoded.construction, build()]) {
+        expect(
+          jsonEncode(encodeDocument(c, viewport: decoded.viewport)),
+          jsonEncode(json),
+        );
+      }
+      for (final object in decoded.construction.objects) {
+        expect(object.isDefined, isTrue, reason: object.id);
+      }
+      expect(
+        decoded.construction.objects.whereType<SectionCorner>(),
+        hasLength(corners),
+      );
+    });
+  }
+
+  group('cube_hexagon.rgl', () {
+    test('a regular hexagon: six corners on six edges, six sides of '
+        'a√2⁄2 in six faces', () {
+      final c = decodeDocument(read('cube_hexagon')).construction;
+      final section = c.byId('hex')! as SectionPolygon;
+      expect(section.sideCount, 6);
+      const side = 60 * math.sqrt2;
+      final names = <SectionCornerName>{};
+      for (var k = 0; k < 6; k++) {
+        final corner = c.byId('k$k')! as SectionCorner;
+        expect(corner.name.place, SectionCornerPlace.edge);
+        expect(names.add(corner.name), isTrue);
+        expect(section.polygonVertices, contains(corner.position));
+        expect(lengthOf(c, 'side$k'), closeTo(side, 1e-9));
+        expect((c.byId('side${k}a')! as SectionCorner).isInternal, isTrue);
+      }
+      expect(valueOf(c, 'len'), closeTo(side, 1e-9));
+    });
+
+    test('the cube made half again as large, every corner stays on the '
+        'middle of its own edge and every side in its own face', () {
+      final c = decodeDocument(read('cube_hexagon')).construction;
+      final section = c.byId('hex')! as SectionPolygon;
+      final cube = section.solid;
+      final free = c.objects.whereType<FreePoint>().toList();
+      expect(free, hasLength(2));
+      final from = free[0].position!;
+      c.moveFreePoint(free[1].id, from + (free[1].position! - from) * 1.5);
+      expect(section.sideCount, 6);
+      final vertices = cube.spaceVertices!;
+      for (var k = 0; k < 6; k++) {
+        final corner = c.byId('k$k')! as SectionCorner;
+        final middle = (vertices[corner.name.a] + vertices[corner.name.b]) / 2;
+        expect(corner.spacePosition!.distanceTo(middle), lessThan(1e-9));
+        expect(lengthOf(c, 'side$k'), closeTo(90 * math.sqrt2, 1e-9));
+        final end = c.byId('side${k}a')! as SectionCorner;
+        expect(
+          cube.faceFrame(end.name.a)!.heightOf(end.spacePosition!).abs(),
+          lessThan(1e-9),
+        );
+      }
+    });
+  });
+
+  group('cone_axial_section.rgl', () {
+    test('a triangle through the axis: the two lines of the side are the '
+        'slant height, the third the diameter', () {
+      final c = decodeDocument(read('cone_axial_section')).construction;
+      final section = c.byId('tri')! as RoundSection;
+      expect(section.cut!.kind, RoundCutKind.triangle);
+      final slant = math.sqrt(80 * 80 + 160 * 160);
+      expect(valueOf(c, 'slant0'), closeTo(slant, 1e-9));
+      expect(valueOf(c, 'slant1'), closeTo(slant, 1e-9));
+      expect(valueOf(c, 'across'), closeTo(160, 1e-9));
+      expect(lengthOf(c, 'chord'), closeTo(160, 1e-9));
+      // The rim corners are the ends of the diameter the plane stands on.
+      final onRim = {
+        for (final id in ['east', 'west'])
+          (c.byId(id)! as GeoPoint).spacePosition!,
+      };
+      for (final id in ['r0', 'r1']) {
+        final at = (c.byId(id)! as GeoPoint).spacePosition!;
+        expect(onRim.any((p) => p.distanceTo(at) < 1e-9), isTrue);
+      }
+    });
+
+    test('the apex raised, the slant follows; the plane turned off the '
+        'axis, the sides stay sides of the section', () {
+      final c = decodeDocument(read('cone_axial_section')).construction;
+      c.setPointHeight('ka', 60);
+      expect(valueOf(c, 'slant0'), closeTo(100, 1e-9));
+      expect(valueOf(c, 'slant1'), closeTo(100, 1e-9));
+      // One rim point round by a quarter: a chord, no longer a diameter,
+      // and still a triangle through the apex.
+      SetPointOnObjectParameterCommand(
+        pointId: 'west',
+        from: 0.4 + math.pi,
+        to: 0.4 + math.pi / 2,
+      ).apply(c);
+      final section = c.byId('tri')! as RoundSection;
+      expect(section.cut!.kind, RoundCutKind.triangle);
+      expect(valueOf(c, 'across'), closeTo(80 * math.sqrt2, 1e-9));
+      expect(valueOf(c, 'slant0'), closeTo(100, 1e-9));
+      expect(valueOf(c, 'slant1'), closeTo(100, 1e-9));
     });
   });
 }

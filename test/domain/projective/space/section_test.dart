@@ -7,6 +7,8 @@ import 'package:glados/glados.dart' hide expect, group, test;
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/projective/space/section.dart';
 
+import 'section_loops_oracle.dart';
+
 /// The cube [0, a]³: 0–3 the bottom, 4–7 over them.
 List<Vec3> _cube(double a) => [
   Vec3(0, 0, 0),
@@ -269,6 +271,241 @@ void main() {
         final c = loop[(i + 2) % loop.length];
         expect((b - a).cross(c - b).dot(normal), greaterThan(-1e-9));
       }
+    });
+  });
+
+  // Intent 020: the same cut, with where each part of it is on the solid.
+  group('sectionCut', () {
+    /// A prism over a star-shaped base of [n] corners, sheared by
+    /// [lean], or with [apex] a pyramid over it.
+    (List<Vec3>, List<List<int>>) solid(
+      math.Random random,
+      int n, {
+      required bool pyramid,
+    }) {
+      final base = [
+        for (var i = 0; i < n; i++)
+          () {
+            final angle = 2 * math.pi * (i + 0.8 * random.nextDouble()) / n;
+            // Every other corner pulled in: arms, which a plane cuts
+            // in pieces.
+            final r = i.isEven
+                ? 1.4 + 0.6 * random.nextDouble()
+                : 0.3 + 0.5 * random.nextDouble();
+            return Vec3(r * math.cos(angle), r * math.sin(angle), 0);
+          }(),
+      ];
+      final rise = Vec3(
+        random.nextDouble() - 0.5,
+        random.nextDouble() - 0.5,
+        1 + random.nextDouble(),
+      );
+      if (pyramid) {
+        return (
+          [...base, rise],
+          [
+            [for (var i = 0; i < n; i++) i],
+            for (var i = 0; i < n; i++) [i, (i + 1) % n, n],
+          ],
+        );
+      }
+      return (
+        [...base, for (final p in base) p + rise],
+        [
+          [for (var i = 0; i < n; i++) i],
+          [for (var i = 0; i < n; i++) n + i],
+          for (var i = 0; i < n; i++) [i, (i + 1) % n, n + (i + 1) % n, n + i],
+        ],
+      );
+    }
+
+    test('gives the loops it always gave, to the bit, and names every '
+        'corner by an edge it is on and every side by a face it is in', () {
+      final random = math.Random(20);
+      var cut = 0;
+      var pieces = 0;
+      for (var trial = 0; trial < 2000; trial++) {
+        final (vertices, faces) = solid(
+          random,
+          trial % 4 < 2 ? 3 + random.nextInt(6) : 6 + 2 * random.nextInt(3),
+          pyramid: trial.isOdd,
+        );
+        final origin = Vec3(
+          random.nextDouble() - 0.5,
+          random.nextDouble() - 0.5,
+          1.4 * random.nextDouble(),
+        );
+        final normal = Vec3(
+          random.nextDouble() - 0.5,
+          random.nextDouble() - 0.5,
+          random.nextDouble() - 0.5,
+        );
+        final loops = sectionCut(vertices, faces, origin, normal);
+        final old = oldSectionLoops(vertices, faces, origin, normal);
+        expect(loops.length, old.length);
+        if (loops.isNotEmpty) {
+          cut++;
+        }
+        if (loops.length > 1) {
+          pieces++;
+        }
+        final seen = <(int, int)>{};
+        for (var l = 0; l < loops.length; l++) {
+          final loop = loops[l];
+          final count = loop.corners.length;
+          expect(loop.faces, hasLength(count));
+          expect([for (final c in loop.corners) c.point], old[l]);
+          for (var k = 0; k < count; k++) {
+            final corner = loop.corners[k];
+            expect(corner.edges, isNotEmpty);
+            for (final (i, j) in corner.edges) {
+              expect(i, lessThan(j));
+              // A name is one corner's only.
+              expect(seen.add((i, j)), isTrue);
+              // On the edge: between its ends, and on their line.
+              final a = vertices[i];
+              final b = vertices[j];
+              final t = (corner.point - a).dot(b - a) / (b - a).dot(b - a);
+              expect(t, inInclusiveRange(-1e-9, 1 + 1e-9));
+              expect(
+                (a + (b - a) * t).distanceTo(corner.point),
+                lessThan(1e-9),
+              );
+            }
+            // The side to the next corner: both of its ends are on an
+            // edge of that face.
+            final face = faces[loop.faces[k]];
+            bool inFace(SectionLoopCorner c) =>
+                c.edges.any((e) => face.contains(e.$1) && face.contains(e.$2));
+            expect(inFace(corner), isTrue);
+            expect(inFace(loop.corners[(k + 1) % count]), isTrue);
+          }
+        }
+      }
+      // The sweep means something: most planes cut, and some in pieces.
+      expect(cut, greaterThan(1000));
+      expect(pieces, greaterThan(20));
+    });
+
+    test('on a cube cut to a hexagon, each corner has its own edge and '
+        'each side its own face', () {
+      // Through the midpoints of six edges.
+      final loop = sectionCut(
+        cube,
+        _cubeFaces,
+        const Vec3(1, 1, 1),
+        const Vec3(1, 1, 1),
+      ).single;
+      expect(loop.corners, hasLength(6));
+      expect({for (final c in loop.corners) c.edges.single}, hasLength(6));
+      expect(loop.faces.toSet(), hasLength(6));
+      for (var k = 0; k < 6; k++) {
+        expect(
+          loop.corners[k].point.distanceTo(loop.corners[(k + 1) % 6].point),
+          closeTo(math.sqrt(2), 1e-12),
+        );
+      }
+    });
+
+    group('a plane rising through a corner of the solid', () {
+      // The cube's corner 6 = (2, 2, 2), cut by x + y + z = s. Under
+      // it the three edges at 6 are cut; at it and past it, nothing.
+      // The corner 0 from the other side: past s = 0 the edges at 0.
+      const at0 = [(0, 1), (0, 3), (0, 4)];
+      Set<(int, int)> names(double s) => {
+        for (final loop in sectionCut(
+          cube,
+          _cubeFaces,
+          Vec3(s, 0, 0),
+          const Vec3(1, 1, 1),
+        ))
+          for (final corner in loop.corners) ...corner.edges,
+      };
+
+      test('just past it, the edges at that corner are the names', () {
+        for (final s in [1e-6, 0.3, 1.999]) {
+          expect(names(s), at0.toSet(), reason: 's = $s');
+        }
+      });
+
+      test('at it, to the last bit or exactly, there is no section and '
+          'no name', () {
+        for (final s in [0.0, 1e-15, -1e-15]) {
+          expect(names(s), isEmpty, reason: 's = $s');
+        }
+      });
+
+      test('a name ends at the corner of the solid and never answers '
+          'from another edge', () {
+        // The plane z = x + s climbs the edge (1, 5) from x = 2, z = 0
+        // and leaves it at the cube's corner 5 = (2, 0, 2), where the
+        // top edge (4, 5) takes over.
+        Vec3? on(double s, (int, int) edge) {
+          for (final loop in sectionCut(
+            cube,
+            _cubeFaces,
+            Vec3(0, 0, s),
+            const Vec3(-1, 0, 1),
+          )) {
+            for (final corner in loop.corners) {
+              if (corner.edges.contains(edge)) {
+                return corner.point;
+              }
+            }
+          }
+          return null;
+        }
+
+        for (final s in [-1.5, -0.5, -1e-6]) {
+          final p = on(s, (1, 5))!;
+          expect(p.x, 2);
+          expect(p.y, 0);
+          expect(p.z, closeTo(2 + s, 1e-12));
+          expect(on(s, (4, 5)), isNull);
+        }
+        // At the corner, to rounding: one point, and it is the corner.
+        for (final s in [0.0, 1e-15, -1e-15]) {
+          final p = on(s, (1, 5)) ?? on(s, (4, 5));
+          expect(p!.distanceTo(const Vec3(2, 0, 2)), lessThan(1e-12));
+        }
+        for (final s in [1e-6, 0.5, 1.5]) {
+          expect(on(s, (1, 5)), isNull);
+          final p = on(s, (4, 5))!;
+          expect(p.z, 2);
+          expect(p.x, closeTo(2 - s, 1e-12));
+        }
+      });
+    });
+
+    test('a face that is not convex holds two sides of one section', () {
+      // The L-shaped prism of the test above, cut across both arms.
+      const outline = [
+        (0.0, 0.0),
+        (3.0, 0.0),
+        (3.0, 1.0),
+        (1.0, 1.0),
+        (1.0, 3.0),
+        (0.0, 3.0),
+      ];
+      final vertices = [
+        for (final (x, y) in outline) Vec3(x, y, 0),
+        for (final (x, y) in outline) Vec3(x, y, 1),
+      ];
+      final faces = [
+        [0, 1, 2, 3, 4, 5],
+        [6, 7, 8, 9, 10, 11],
+        for (var i = 0; i < 6; i++) [i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i],
+      ];
+      final loops = sectionCut(
+        vertices,
+        faces,
+        const Vec3(3.5, 0, 0),
+        const Vec3(1, 1, 0),
+      );
+      expect(loops, hasLength(2));
+      final sides = [for (final loop in loops) ...loop.faces];
+      expect(sides.where((f) => f == 0), hasLength(2));
+      expect(sides.where((f) => f == 1), hasLength(2));
     });
   });
 }

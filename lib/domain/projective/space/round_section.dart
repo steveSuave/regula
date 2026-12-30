@@ -173,8 +173,19 @@ sealed class RoundCutEdge {
 
 /// A straight edge: where the plane leaves through a flat end, or a line
 /// of the side that the plane holds.
+///
+/// [side] says which (intent 020), and is the edge's name while the
+/// plane moves: [baseChord], [farChord], or the line of the side through
+/// the base rim's corner 0 or 1 ([sideLine0], [sideLine1]).
 final class CutChord extends RoundCutEdge {
-  const CutChord(super.start, super.end);
+  const CutChord(super.start, super.end, this.side);
+
+  final int side;
+
+  static const int baseChord = 0;
+  static const int farChord = 1;
+  static const int sideLine0 = 2;
+  static const int sideLine1 = 3;
 }
 
 /// A curved edge: the stretch of the side whose lines stand on the base
@@ -303,6 +314,55 @@ class RoundCut {
   /// cylinder.
   final bool cutsBase;
   final bool cutsFarEnd;
+
+  /// The corner where the plane's line in an end crosses that end's rim
+  /// (intent 020): the base's, or with [far] the far end's of a
+  /// cylinder. Null while the plane does not cross that rim.
+  ///
+  /// [which] is 0 or 1, and names the same crossing while the plane
+  /// moves: 0 is the one from which the rim climbs over the plane going
+  /// counter-clockwise in the base's own axes. The two change places
+  /// only through a plane parallel to the end, which crosses no rim.
+  Vec2? rimCorner(int which, {bool far = false}) {
+    final chord = _chord(far ? CutChord.farChord : CutChord.baseChord);
+    if (chord == null) {
+      return null;
+    }
+    return _cutter.whichOnRim(chord.start, far: far) == which
+        ? chord.start
+        : chord.end;
+  }
+
+  /// The two ends of the straight edge named [side] (see [CutChord]),
+  /// or null while the cut has no such edge. A chord's are in the rim's
+  /// order, corner 0 first; a line of the side starts at the base.
+  (Vec2, Vec2)? sideEnds(int side) {
+    final chord = _chord(side);
+    if (chord == null) {
+      return null;
+    }
+    switch (side) {
+      case CutChord.baseChord || CutChord.farChord:
+        final far = side == CutChord.farChord;
+        return _cutter.whichOnRim(chord.start, far: far) == 0
+            ? (chord.start, chord.end)
+            : (chord.end, chord.start);
+      default:
+        final base = rimCorner(side - CutChord.sideLine0)!;
+        return chord.start == base
+            ? (chord.start, chord.end)
+            : (chord.end, chord.start);
+    }
+  }
+
+  CutChord? _chord(int side) {
+    for (final edge in edges) {
+      if (edge is CutChord && edge.side == side) {
+        return edge;
+      }
+    }
+    return null;
+  }
 
   /// The curved edges: none, one, or the two of a cylinder cut by both
   /// its ends.
@@ -525,6 +585,16 @@ class _Cutter {
   double _height(double cos, double sin) =>
       centreHeight + swing * (cos * math.cos(crest) + sin * math.sin(crest));
 
+  /// Which of a rim's two crossings the plane's point [p] is: 0 where
+  /// the rim climbs over the plane going counter-clockwise, 1 where it
+  /// comes back down. The height along the rim is a cosine about
+  /// [crest], so this is the sign of a sine.
+  int whichOnRim(Vec2 p, {required bool far}) {
+    final from = frame.lift(p) - (far ? solid.far : solid.centre);
+    final angle = math.atan2(from.dot(solid.v), from.dot(solid.u));
+    return math.sin(angle - crest) < 0 ? 0 : 1;
+  }
+
   /// The base circle's point at [angle], or the far circle's.
   Vec2 _rim(double angle, {bool far = false}) {
     final foot = _foot(math.cos(angle), math.sin(angle));
@@ -556,7 +626,10 @@ class _Cutter {
     return RoundCut._(
       this,
       _name(),
-      [_arc(top - half, 2 * half, start, end), CutChord(end, start)],
+      [
+        _arc(top - half, 2 * half, start, end),
+        CutChord(end, start, CutChord.baseChord),
+      ],
       cutsBase: true,
       cutsFarEnd: false,
     );
@@ -573,7 +646,11 @@ class _Cutter {
     return RoundCut._(
       this,
       RoundCutKind.triangle,
-      [CutChord(apex, a), CutChord(a, b), CutChord(b, apex)],
+      [
+        CutChord(apex, a, CutChord.sideLine0),
+        CutChord(a, b, CutChord.baseChord),
+        CutChord(b, apex, CutChord.sideLine1),
+      ],
       cutsBase: true,
       cutsFarEnd: false,
     );
@@ -609,13 +686,16 @@ class _Cutter {
     } else if (!cutsFar) {
       final start = _rim(top - low);
       final end = _rim(top + low);
-      edges = [_arc(top - low, 2 * low, start, end), CutChord(end, start)];
+      edges = [
+        _arc(top - low, 2 * low, start, end),
+        CutChord(end, start, CutChord.baseChord),
+      ];
     } else if (!cutsBase) {
       final start = _rim(top + high, far: true);
       final end = _rim(top - high, far: true);
       edges = [
         _arc(top + high, 2 * (math.pi - high), start, end),
-        CutChord(end, start),
+        CutChord(end, start, CutChord.farChord),
       ];
     } else {
       final farStart = _rim(top + high, far: true);
@@ -624,9 +704,9 @@ class _Cutter {
       final farEnd = _rim(top - high, far: true);
       edges = [
         _arc(top + high, low - high, farStart, baseEnd),
-        CutChord(baseEnd, baseStart),
+        CutChord(baseEnd, baseStart, CutChord.baseChord),
         _arc(top - low, low - high, baseStart, farEnd),
-        CutChord(farEnd, farStart),
+        CutChord(farEnd, farStart, CutChord.farChord),
       ];
     }
     return RoundCut._(
@@ -650,7 +730,12 @@ class _Cutter {
     return RoundCut._(
       this,
       RoundCutKind.parallelogram,
-      [CutChord(a, b), CutChord(b, c), CutChord(c, d), CutChord(d, a)],
+      [
+        CutChord(a, b, CutChord.baseChord),
+        CutChord(b, c, CutChord.sideLine1),
+        CutChord(c, d, CutChord.farChord),
+        CutChord(d, a, CutChord.sideLine0),
+      ],
       cutsBase: true,
       cutsFarEnd: true,
     );
