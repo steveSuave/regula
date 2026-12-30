@@ -1169,6 +1169,17 @@ class GeometryPainter extends CustomPainter {
       case GeoPolygon():
         final path = _polygonPath(object);
         canvas.drawPath(path, paint, dashPeriod: dashPeriod);
+      case GeoMeasurement(sheetWitness: (final from, final to)):
+        // A distance through the air of its own plane (intent 017):
+        // the thin segment it is the length of. Its text is the label
+        // pass's, like every measurement's.
+        _drawStraight(
+          canvas,
+          _flat.worldToScreen(from),
+          _flat.worldToScreen(to),
+          paint..strokeWidth = witnessStrokeWidth,
+          0,
+        );
       case GeoMeasurement() || GeoText():
         // Measurements and texts are pure text, painted by the label pass
         // — always with a value part (see labelText), so they never go

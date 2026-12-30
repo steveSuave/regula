@@ -568,6 +568,13 @@ abstract class GeoMeasurement extends GeoObject {
   /// every measurement along something that is drawn.
   (Vec3, Vec3)? get witness => null;
 
+  /// The same for a measurement that has [anchor]: the segment it is
+  /// the length of, in its sheet's coordinates, when nothing drawn is
+  /// (intent 017): from a point to its foot on a line of its plane.
+  /// Drawn thin by the planar painter. Null for every measurement there
+  /// was before that intent, so none of them paints differently.
+  (Vec2, Vec2)? get sheetWitness => null;
+
   /// Defined when there is a value and a place to print it, in the
   /// sheet or in space. The first arm is the planar question.
   @override

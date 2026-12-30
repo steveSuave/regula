@@ -8,11 +8,13 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regula/application/persistence/construction_codec.dart';
+import 'package:regula/application/providers/viewport_provider.dart';
 import 'package:regula/domain/commands/set_point_on_object_parameter_command.dart';
 import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/geo_object.dart';
 import 'package:regula/domain/construction/objects/area_measurement.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/construction/objects/point_line_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
 import 'package:regula/domain/construction/objects/round_section.dart';
 import 'package:regula/domain/construction/objects/section_polygon.dart';
@@ -33,6 +35,7 @@ void main() {
   roundSolidsFixture();
   roundSectionsFixture();
   solidMeetsFixture();
+  cubeDistancesFixture();
 
   final file = File('test/space_fixtures/pyramid_skeleton.rgl');
   Map<String, dynamic> read() =>
@@ -807,6 +810,146 @@ void solidMeetsFixture() {
       expectTheMeets(c);
       session.cancel();
       expectTheMeets(c);
+    });
+  });
+}
+
+/// Intent 017: the distances of a cube the Cube tool built, on corners
+/// that do not round to parallel.
+void cubeDistancesFixture() {
+  final file = File('test/space_fixtures/cube_distances.rgl');
+  Map<String, dynamic> read() =>
+      jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+
+  /// Every reading, for the cube as it stands in [c].
+  void expectTheReadings(Construction c) {
+    final corners = c.objects.whereType<GeoPolyhedron>().single.spaceVertices!;
+    final side = corners[0].distanceTo(corners[1]);
+    double valueOf(String id) => (c.byId(id)! as GeoMeasurement).value!;
+    for (final id in [
+      'ends',
+      'sides02',
+      'sides13',
+      'topEdge',
+      'baseEdge',
+      'baseEdges',
+    ]) {
+      expect(valueOf(id), closeTo(side, 1e-9 * side), reason: id);
+    }
+    for (final id in ['uprights', 'across']) {
+      expect(valueOf(id), closeTo(side * math.sqrt2, 1e-9 * side), reason: id);
+    }
+    expect(
+      valueOf('corner'),
+      closeTo(side * math.sqrt(6) / 3, 1e-9 * side),
+      reason: 'a corner to a space diagonal not through it',
+    );
+    for (final object in c.objects) {
+      expect(object.isDefined, isTrue, reason: object.id);
+    }
+  }
+
+  group('cube_distances.rgl', () {
+    test('is a version 4 document, what the builder builds, and the '
+        'encoder says so again', () {
+      final json = read();
+      expect(json['version'], 4);
+      final decoded = decodeDocument(json);
+      for (final c in [decoded.construction, buildCubeDistances()]) {
+        expect(
+          jsonEncode(encodeDocument(c, viewport: decoded.viewport)),
+          jsonEncode(json),
+        );
+      }
+      final types = [
+        for (final object in json['objects'] as List)
+          (object as Map<String, dynamic>)['type'],
+      ];
+      expect(types.where((t) => t == 'PlaneDistanceMeasurement'), hasLength(3));
+      expect(
+        types.where((t) => t == 'LinePlaneDistanceMeasurement'),
+        hasLength(2),
+      );
+      expect(
+        types.where((t) => t == 'PointLineDistanceMeasurement'),
+        hasLength(1),
+      );
+      expect(types.where((t) => t == 'FacePlane'), hasLength(6));
+    });
+
+    test('a build that does not know a kind refuses the file by its name', () {
+      final json = read();
+      for (final object in json['objects'] as List) {
+        final map = object as Map<String, dynamic>;
+        if (map['type'] == 'PlaneDistanceMeasurement') {
+          map['type'] = 'KindOfALaterBuild';
+        }
+      }
+      expect(
+        () => decodeDocument(json),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            contains('KindOfALaterBuild'),
+          ),
+        ),
+      );
+    });
+
+    test('a planar document with a point\'s distance to a line is not a '
+        'document of space', () {
+      final c = Construction();
+      final a = FreePoint(id: 'a', position: Vec2.zero);
+      final b = FreePoint(id: 'b', position: const Vec2(4, 0));
+      final p = FreePoint(id: 'p', position: const Vec2(1, 3));
+      final l = Segment(id: 'l', point1: a, point2: b);
+      for (final object in [
+        a,
+        b,
+        p,
+        l,
+        PointLineDistanceMeasurement(id: 'x', point: p, line: l),
+      ]) {
+        c.add(object);
+      }
+      final json = encodeDocument(c, viewport: const ViewportState());
+      expect(json['version'], 1);
+      final back = decodeDocument(json).construction;
+      expect((back.byId('x')! as GeoMeasurement).value, 3);
+      expect(
+        jsonEncode(encodeDocument(back, viewport: const ViewportState())),
+        jsonEncode(json),
+      );
+    });
+
+    test('reads the side between opposite faces, from an edge to the face '
+        'opposite and between parallel edges, and a√6⁄3 from a corner to '
+        'a space diagonal', () {
+      expectTheReadings(decodeDocument(read()).construction);
+    });
+
+    test('and still does after a session-level drag of each free '
+        'corner', () {
+      final c = decodeDocument(read()).construction;
+      final free = c.objects.whereType<FreePoint>().toList();
+      expect(free, hasLength(2));
+      for (final (corner, stops) in [
+        (free[0], [const Vec2(-12.5, 33.3), const Vec2(-91.7, 5.13)]),
+        (free[1], [const Vec2(140.2, -77.7), const Vec2(31.9, 88.01)]),
+      ]) {
+        final session = DragSession.start(c, corner, corner.position!)!;
+        for (final to in stops) {
+          session.update(to);
+          expectTheReadings(c);
+        }
+        final command = session.end()!;
+        expectTheReadings(c);
+        command.undo(c);
+        expectTheReadings(c);
+        command.apply(c);
+        expectTheReadings(c);
+      }
     });
   });
 }

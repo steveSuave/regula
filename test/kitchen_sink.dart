@@ -36,6 +36,7 @@ import 'package:regula/domain/construction/objects/length_measurement.dart';
 import 'package:regula/domain/construction/objects/line_angle.dart';
 import 'package:regula/domain/construction/objects/line_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/line_plane_angle.dart';
+import 'package:regula/domain/construction/objects/line_plane_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/line_plane_intersection_point.dart';
 import 'package:regula/domain/construction/objects/line_point_plane.dart';
 import 'package:regula/domain/construction/objects/line_solid_intersection_point.dart';
@@ -51,7 +52,9 @@ import 'package:regula/domain/construction/objects/perpendicular_bisector_line.d
 import 'package:regula/domain/construction/objects/perpendicular_line.dart';
 import 'package:regula/domain/construction/objects/perpendicular_plane.dart';
 import 'package:regula/domain/construction/objects/perpendicular_to_plane_line.dart';
+import 'package:regula/domain/construction/objects/plane_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/plane_intersection_line.dart';
+import 'package:regula/domain/construction/objects/point_line_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
 import 'package:regula/domain/construction/objects/point_plane_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/polar_line.dart';
@@ -86,6 +89,8 @@ import 'package:regula/domain/construction/objects/vertex_angle.dart';
 import 'package:regula/domain/construction/objects/volume_measurement.dart';
 import 'package:regula/domain/math/rational.dart';
 import 'package:regula/domain/math/vec2.dart';
+import 'package:regula/domain/tools/regular_solid_tool.dart';
+import 'package:regula/domain/tools/tool.dart';
 
 /// A construction using every concrete [GeoObject] kind at least once,
 /// with non-default attributes sprinkled in. Shared safety net: a kind
@@ -1099,3 +1104,72 @@ Object? geometryOf(GeoObject object) => switch (object) {
   GeoLocus(:final samples) => samples,
   GeoText(:final renderedText, :final anchor) => (renderedText, anchor),
 };
+
+/// Intent 017: a cube from the Cube tool, on corners whose rotations
+/// and translations do not round to parallel, with the distances the
+/// intent's fixture asks for: between each pair of opposite faces, from
+/// an edge to the face opposite, between parallel edges, and from a
+/// corner to a space diagonal not through it. Every one is the side,
+/// but for the last, which is the side times √6⁄3, and the edges across
+/// a face, at the side times √2.
+///
+/// Ids: the tool's own, `q0` on; the face planes `f0` to `f5`; the
+/// measurements as named here.
+Construction buildCubeDistances() {
+  final c = Construction();
+  var ids = 0;
+  final tool = CubeTool(newId: () => 'q${ids++}');
+  tool.onInput(ToolInput(const Vec2(-60.1, -40.2), objects: c.objects));
+  (tool.onInput(
+    ToolInput(const Vec2(67.37, 10.91), objects: c.objects),
+  ) as ToolCommitted).command.apply(c);
+  final cube = c.objects.whereType<Prism>().single;
+  final base = cube.base;
+  final far = [cube.top, ...c.objects.whereType<TranslatedPoint>()];
+  Segment edge(GeoPoint p, GeoPoint q) =>
+      c.objects.whereType<Segment>().firstWhere(
+        (s) =>
+            (identical(s.point1, p) && identical(s.point2, q)) ||
+            (identical(s.point1, q) && identical(s.point2, p)),
+      );
+  final faces = [
+    for (var f = 0; f < 6; f++) FacePlane(id: 'f$f', solid: cube, face: f),
+  ];
+  final diagonal = Segment(id: 'diag', point1: base[0], point2: far[2]);
+  for (final object in <GeoObject>[
+    ...faces,
+    diagonal,
+    PlaneDistanceMeasurement(id: 'ends', plane1: faces[0], plane2: faces[1]),
+    PlaneDistanceMeasurement(id: 'sides02', plane1: faces[2], plane2: faces[4]),
+    PlaneDistanceMeasurement(id: 'sides13', plane1: faces[3], plane2: faces[5]),
+    LinePlaneDistanceMeasurement(
+      id: 'topEdge',
+      line: edge(far[0], far[1]),
+      plane: faces[0],
+    ),
+    LinePlaneDistanceMeasurement(
+      id: 'baseEdge',
+      line: edge(base[0], base[1]),
+      plane: faces[4],
+    ),
+    LineDistanceMeasurement(
+      id: 'baseEdges',
+      line1: edge(base[0], base[1]),
+      line2: edge(base[2], base[3]),
+    ),
+    LineDistanceMeasurement(
+      id: 'uprights',
+      line1: edge(base[0], far[0]),
+      line2: edge(base[2], far[2]),
+    ),
+    LineDistanceMeasurement(
+      id: 'across',
+      line1: edge(base[1], base[2]),
+      line2: edge(far[3], far[0]),
+    ),
+    PointLineDistanceMeasurement(id: 'corner', point: base[1], line: diagonal),
+  ]) {
+    c.add(object);
+  }
+  return c;
+}
