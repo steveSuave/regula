@@ -1,0 +1,31 @@
+intent/017-space-measurements/plan.md
+  s_849e27eb97a06e::t_571d52eaf50978 3
+intent/017-space-measurements/spec.md
+  s_849e27eb97a06e::t_c2450aacf0bd26 3,165
+lib/domain/tools/line_distance_tool.dart
+  s_849e27eb97a06e::t_579d04b520224a 2,4,6-9,12,15-26,30-39,53-57,66-70,78-80,82-96,100-101,104,106-107,110-114,116,120-187,191
+lib/presentation/panels/toolbar.dart
+  s_849e27eb97a06e::t_8bac10f89d515a 823-830,941
+lib/presentation/shortcuts/shortcut_table.dart
+  s_849e27eb97a06e::t_7e4fb0fc06b150 921
+test/domain/tools/distance_tool_space_test.dart
+  s_849e27eb97a06e::t_97d3906b386d6f 17-19,274-275,277-281,283-350,352-357,359-402
+test/presentation/panels/toolbar_test.dart
+  s_849e27eb97a06e::t_95afd156fbe8f5 393,398-411
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "393907f07ae7186be55459ba112a13a912d428d9",
+  "prompts": {},
+  "sessions": {
+    "s_849e27eb97a06e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_849e27eb97a06e",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
