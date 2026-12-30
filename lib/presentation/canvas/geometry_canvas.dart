@@ -386,7 +386,7 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
                 : ProofMarkStyle(
                     first: canvasColors?.absolute ?? const Color(0xFFB26A00),
                     second:
-                        canvasColors?.proofSecond ?? const Color(0xFF1565C0),
+                        canvasColors?.proofSecond ?? const Color(0xFFAD1457),
                     backing: Theme.of(context).scaffoldBackgroundColor,
                   ),
             proofCitedColor: Theme.of(context).colorScheme.onSurfaceVariant,

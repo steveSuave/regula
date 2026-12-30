@@ -33,8 +33,8 @@ abstract final class AppTheme {
 
   /// The second side of a statement being read (intent 014); see
   /// [CanvasColors.proofSecond].
-  static const Color _lightProofSecond = Color(0xFF1565C0);
-  static const Color _darkProofSecond = Color(0xFF6FB1FF);
+  static const Color _lightProofSecond = Color(0xFFAD1457);
+  static const Color _darkProofSecond = Color(0xFFFF80AB);
 
   /// The wash over the region *outside* the absolute — the part of the
   /// picture that is not part of the plane (Phase 126b).
@@ -111,7 +111,7 @@ class CanvasColors extends ThemeExtension<CanvasColors> {
     required this.grid,
     this.absolute = const Color(0xFFB26A00),
     this.absoluteOutside = const Color(0x40B26A00),
-    this.proofSecond = const Color(0xFF1565C0),
+    this.proofSecond = const Color(0xFFAD1457),
   });
 
   /// Axis strokes and tick labels.
@@ -130,9 +130,11 @@ class CanvasColors extends ThemeExtension<CanvasColors> {
   /// The second side of a statement being read in the proof panel
   /// (intent 014): "AB is parallel to CD" draws AB in [absolute]'s amber,
   /// which the reading's halo already uses, and CD in this. The panel's
-  /// sentence colours the two names the same way. A blue, far from the
-  /// amber in hue and in lightness order, so the pair also separates
-  /// for a reader who does not see red against green.
+  /// sentence colours the two names the same way. A magenta: the
+  /// figure's own default colour is the theme's blue, so a blue second
+  /// side vanished into the figure at the first look (2026-12-30), and
+  /// magenta against amber still separates by its blue for a reader who
+  /// does not see red against green.
   final Color proofSecond;
 
   @override

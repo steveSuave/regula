@@ -105,7 +105,7 @@ The spec's acceptance, item by item: counts (steps 10, 11), angles (step 2, and 
 
 **Step 1, baseline (2026-12-30, `main` at `8c8502ba`).** `flutter analyze` clean; VM suite 5384 passed; browser suite 49 passed. `drag_budget_bench.dart` on the VM, the gate rig (100 objects): 35.8 µs per trial, 4.36 ms for a starving frame at the derived budget of 128, 54% of the 8 ms gate.
 
-**Steps 2 to 8 are built** (stage 1, not yet looked at in a browser or merged).
+**Stage 1 is complete and merged** (steps 2 to 9, 2026-12-30).
 
 - Step 2: `angle_reading.dart`. The spec's numbers reproduce as a test over the seven fixtures: 13 of 69 listed equal-angles facts read false by size in canonical order; chosen, 63 read equal and 6 add up to 180°, and every sentence agrees with the sizes.
 - Step 3: `readParts`, `spellFact`, `joinParts` in `fact_naming.dart`. `readFact` chooses the spelling, `readPredicate` reads as spelled, and both say "add up to 180°" when that is what holds.
@@ -120,7 +120,14 @@ The spec's acceptance, item by item: counts (steps 10, 11), angles (step 2, and 
 - **No `mark_shapes.dart`.** The figure's tick and square helpers take a `GeoObject` and its attributes and are sized by them; the proof's marks have their own sizes (larger, decision 4). Sharing would have meant rewriting the figure's helpers to share six lines of geometry, with every figure golden at risk. The proof's shapes are in `proof_marks_painter.dart` and match the figure's in form.
 - **Pixel tests in place of goldens.** `test/proof_marks_pixels.dart` paints through `GeometryPainter` and reads pixels, and runs in the VM suite and the browser gate (`test/web/proof_marks_web_test.dart`). Goldens are excluded in CI and differ by machine; these run everywhere. No golden was added.
 - **The foot note** about angles compared mod π is gone, as the spec says; `conventionApplies` now answers for similar and congruent triangles only, and its three tests moved to `provoleas2.json`, which derives one of each.
-- **The second colour** is `0xFF1565C0` in light and `0xFF6FB1FF` in dark, to be confirmed at the look.
+- **The second colour is magenta, not blue** (`0xFFAD1457` light, `0xFFFF80AB` dark; decision 3 said blue). The figure's own default colour is the theme's blue, and at the look a blue second side could not be told from the figure.
+- **A stroke both sides share is drawn in long alternating dashes** (`StrokeMark.shared`), found at the look: the common arm of two base angles showed the second colour only.
+- **Step 8's widget test is at the wide layout only.** At 400 px the sheet is a modal route over the canvas until step 17, so there is nothing to see behind it yet; the narrow test belongs with that step.
+- **Not tested by name:** a ghost for an internal (scaffolding) point. `ProofReading.ghosts` covers it in one condition with hidden points, which are tested.
+
+**Step 9, the gate and the look (2026-12-30).** `flutter analyze` clean; VM suite 5419 passed; browser suite 52 passed. `drag_budget_bench.dart`, nothing being read, the gate rig: 34.2 µs per trial and 4.15 ms at budget 128 (baseline 35.8 µs and 4.36 ms), so no cost. Looked at in headless Chrome at 1280 px with a mouse, in both themes, on `tangent-chord.rgl` and `provoleas2.json`: equal angles (also with a shared arm), a perpendicular whose crossing is beyond one segment, equal ratios, similar triangles, and a drag of a point while a statement was read, which the marks followed. Not looked at: a tilted camera, a phone, and a figure with user-chosen colours.
+
+**Next: stage 2, step 10** (`obvious.dart`).
 
 **Gotchas**
 

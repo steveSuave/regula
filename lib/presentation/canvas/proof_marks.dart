@@ -44,6 +44,7 @@ final class StrokeMark extends ProofMark {
     this.arrow = false,
     this.dashed = false,
     this.overshoot = false,
+    this.shared = false,
   });
 
   final Vec2 from;
@@ -60,6 +61,11 @@ final class StrokeMark extends ProofMark {
   /// Whether it runs a little past both ends: a line through points,
   /// not a segment between them.
   final bool overshoot;
+
+  /// Whether a stroke of the other side lies under it, end to end: the
+  /// common arm of two angles, the common side of two triangles. It is
+  /// then drawn in long dashes, so that both colours show.
+  final bool shared;
 }
 
 /// A short dashed ray from [origin] towards [toward], of a length fixed
@@ -206,7 +212,36 @@ List<ProofMark> proofMarks(Predicate statement) {
     case PredicateKind.lconst:
       stroke(first, 0, 1);
   }
-  return marks;
+  return _markShared(marks);
+}
+
+/// [marks] with each second-side stroke that lies on a first-side one
+/// marked [StrokeMark.shared].
+List<ProofMark> _markShared(List<ProofMark> marks) {
+  bool same(StrokeMark a, StrokeMark b) =>
+      (a.from == b.from && a.to == b.to) || (a.from == b.to && a.to == b.from);
+  final firsts = [
+    for (final mark in marks)
+      if (mark is StrokeMark && mark.side == StatementSide.first) mark,
+  ];
+  return [
+    for (final mark in marks)
+      if (mark is StrokeMark &&
+          mark.side == StatementSide.second &&
+          firsts.any((other) => same(mark, other)))
+        StrokeMark(
+          mark.side,
+          mark.from,
+          mark.to,
+          ticks: mark.ticks,
+          arrow: mark.arrow,
+          dashed: mark.dashed,
+          overshoot: mark.overshoot,
+          shared: true,
+        )
+      else
+        mark,
+  ];
 }
 
 /// An `eqangle`, under the three cases of the spec's "Angles".

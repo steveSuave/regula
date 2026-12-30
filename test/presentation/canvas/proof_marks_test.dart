@@ -228,6 +228,18 @@ void main() {
     });
   });
 
+  test('an arm both angles share is marked shared on the second side, so '
+      'both colours can show', () {
+    // Base angles of the isosceles triangle abc: angle cba and angle
+    // acb share the side bc.
+    final a = p('a', 0, 3), b = p('b', -2, 0), c = p('c', 2, 0);
+    final all = strokes(marks(PredicateKind.eqangle, [c, b, b, a, a, c, c, b]));
+    expect(all.where((s) => s.shared), hasLength(1));
+    final shared = all.singleWhere((s) => s.shared);
+    expect(shared.side, second);
+    expect({shared.from, shared.to}, {b.position, c.position});
+  });
+
   test('stated angle, ratio and length draw what they state', () {
     final a = p('a', 0, 0), b = p('b', 2, 0), c = p('c', 0, 0);
     final d = p('d', 0, 2);

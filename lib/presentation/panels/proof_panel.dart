@@ -1064,7 +1064,7 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
     if (!read) return Text(joinParts(parts), style: style);
     final colors = theme.extension<CanvasColors>();
     final first = colors?.absolute ?? const Color(0xFFB26A00);
-    final second = colors?.proofSecond ?? const Color(0xFF1565C0);
+    final second = colors?.proofSecond ?? const Color(0xFFAD1457);
     return Text.rich(
       TextSpan(
         style: style,

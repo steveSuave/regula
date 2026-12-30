@@ -53,6 +53,9 @@ class ProofMarkStyle {
   static const double overshoot = 22;
   static const double stubLength = 48;
   static const double dashPeriod = 9;
+
+  /// The long dashes of a stroke both sides share.
+  static const double sharedDashPeriod = 28;
   static const double ghostRadius = 6.5;
 }
 
@@ -73,7 +76,7 @@ void paintProofMarks(
       ..strokeCap = StrokeCap.round
       ..strokeWidth = style.strokeWidth + 3;
     for (final mark in list) {
-      _paintMark(canvas, flat, mark, backing);
+      _paintMark(canvas, flat, mark, backing, backing: true);
     }
   }
   for (final mark in list) {
@@ -90,8 +93,9 @@ void _paintMark(
   SheetCanvas canvas,
   CanvasViewport flat,
   ProofMark mark,
-  Paint paint,
-) {
+  Paint paint, {
+  bool backing = false,
+}) {
   Offset at(Vec2 world) => flat.worldToScreen(world);
   Offset? unit(Offset from, Offset to) {
     final d = to - from;
@@ -99,7 +103,7 @@ void _paintMark(
     return length < 1e-9 || !length.isFinite ? null : d / length;
   }
 
-  void line(Offset from, Offset to, {bool dashed = false}) {
+  void line(Offset from, Offset to, {bool dashed = false, double? period}) {
     if (!dashed) {
       canvas.drawLine(from, to, paint);
       return;
@@ -109,7 +113,7 @@ void _paintMark(
         ..moveTo(from.dx, from.dy)
         ..lineTo(to.dx, to.dy),
       paint,
-      dashPeriod: ProofMarkStyle.dashPeriod,
+      dashPeriod: period ?? ProofMarkStyle.dashPeriod,
     );
   }
 
@@ -123,7 +127,14 @@ void _paintMark(
         from -= along * ProofMarkStyle.overshoot;
         to += along * ProofMarkStyle.overshoot;
       }
-      line(from, to, dashed: mark.dashed);
+      line(
+        from,
+        to,
+        dashed: mark.dashed || (mark.shared && !backing),
+        period: mark.shared && !mark.dashed
+            ? ProofMarkStyle.sharedDashPeriod
+            : null,
+      );
       final middle = (from + to) / 2;
       final normal = Offset(-along.dy, along.dx);
       for (var i = 0; i < mark.ticks; i++) {
