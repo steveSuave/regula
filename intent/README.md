@@ -20,7 +20,7 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 014 | [A proof you can follow on the figure](014-readable-prover/intent.md) | accepted 2026-12-25; [spec](014-readable-prover/spec.md) written, **no plan, no code** | 003, 007 |
 | 015 | [A plane cuts a cone and a cylinder](015-round-sections/intent.md) | done 2026-12-25, both stages; [spec](015-round-sections/spec.md), [plan](015-round-sections/plan.md) | 004 |
 | 016 | [The style sliders' ranges, and counts on sliders](016-palette-ranges/intent.md) | done 2026-12-25 (express); [spec](016-palette-ranges/spec.md), [plan](016-palette-ranges/plan.md) | 008 |
-| 017 | [The measurements a solid geometry problem still asks for](017-space-measurements/intent.md) | plan approved 2026-12-30; **stage A (distances) built and merged 2026-12-30**; stages B (surface area) and C (texts) to do; [spec](017-space-measurements/spec.md), [plan](017-space-measurements/plan.md) | 004 |
+| 017 | [The measurements a solid geometry problem still asks for](017-space-measurements/intent.md) | plan approved 2026-12-30; **stages A (distances) and B (surface area) built and merged 2026-12-30**; stage C (texts) to do; [spec](017-space-measurements/spec.md), [plan](017-space-measurements/plan.md) | 004 |
 | 018 | [The rough edges of working in 3D](018-space-rough-edges/intent.md) | done 2026-12-26, outcomes 1 to 6 in two stages; [spec](018-space-rough-edges/spec.md), [plan](018-space-rough-edges/plan.md) | 004, 010 |
 | 019 | [More ways to a sphere, and more that meets one](019-more-spheres/intent.md) | draft 2026-12-25, **waiting for acceptance** | 004 |
 | 020 | [A section is something to build on](020-section-edges/intent.md) | draft 2026-12-25, **waiting for acceptance** | 015 |
@@ -41,7 +41,7 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 
 **Intent 018 closed 2026-12-26** ([plan](018-space-rough-edges/plan.md)). Its Select button and its hidden-point ring have been looked at in Chrome with touch events, not under a finger on a phone.
 
-**Intent 017 is in progress** ([spec](017-space-measurements/spec.md), [plan](017-space-measurements/plan.md)), on branch `intent-017-space-measurements`. Stage A is merged: lines, planes and a line and a plane within rounding of parallel read their gap (before it, parallel edges of a tool-built cube read noise), and Distance between lines and planes takes a point, a line or a plane at each tap. The next session starts at the plan's step 7, the lateral area of an oblique cone and cylinder.
+**Intent 017 is in progress** ([spec](017-space-measurements/spec.md), [plan](017-space-measurements/plan.md)), on branch `intent-017-space-measurements`. Stage A is merged: lines, planes and a line and a plane within rounding of parallel read their gap (before it, parallel edges of a tool-built cube read noise), and Distance between lines and planes takes a point, a line or a plane at each tap. Stage B is merged too: every solid reads its whole and its lateral surface, oblique cones and cylinders included, by the Surface area tool (`X A`) and the inspector's "Lateral only". The next session starts at the plan's step 11, texts that read space.
 
 **Intents 019 to 022 are drafts, and each waits for the user** to accept, correct or drop it. With 017 they are what intents 004 and 015 left for later in 3D. Each ends with its open questions; a spec follows acceptance. They are independent, except that 020 and 021 both have to name a section's corners.
 

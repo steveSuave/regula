@@ -1,6 +1,6 @@
 # Plan: the measurements a solid geometry problem still asks for
 
-Written 2026-12-30 from [spec](spec.md) · Status: approved 2026-12-30; stage A built · Branch: `intent-017-space-measurements`
+Written 2026-12-30 from [spec](spec.md) · Status: approved 2026-12-30; stages A and B built · Branch: `intent-017-space-measurements`
 
 Three stages. Each ends green on the full gate, with a look, and merges to `main`.
 
@@ -79,5 +79,11 @@ Three stages. Each ends green on the full gate, with a look, and merges to `main
   - **Departures from the plan.** `planeGap` and `linePlaneGap` take the point the gap is shown at, so the witness stands at a face's middle and a segment's midpoint and not at a frame's origin. The tool is also in the Measure menu as "Distance to a line", because the Space menu turns the space view on with every tool it holds; the toolbar lights whichever menu matches the view. A planar document with a `PointLineDistanceMeasurement` is stamped version 1: the type is not in `_spaceTypes`.
   - One existing test was rewritten, as the plan foresaw: the tool no longer ignores a point or a face.
   - **Look** (headless Chrome on the release wasm build, mouse; 1280 wide and 400×800): `cube_distances.rgl` loaded, every witness thin and dashed inside the cube; "Distance to a line" picked from the Measure menu in a planar triangle, two clicks, the perpendicular and its reading drawn and the view left in 2D; `X D`, an edge and a face of the cube, the gap drawn from the edge's middle and read 137.33. **Not seen**: a finger on a phone, and the tool driven by touch (the phone look was the picture only). The fixture's nine readings sit on top of one another at that size, which is the README's "values that share a place" and not new.
-- Next: stage B, step 7.
+- 2026-12-30, **stage B built** (steps 7 to 10). After it: analyze clean, 5029 VM tests, 47 browser tests.
+  - The cone's sum is taken at midpoints over half the turn (the integrand is even), from 32 points, which is the trapezoid rule the spec names, shifted. At a height of 10⁻⁶ radii with the apex outside the base it is within 10⁻⁸ of the flat closed form; a hundred such cones take under 400 ms in the test, in practice far less.
+  - `SetSurfacePartCommand` went through `Construction.setSurfacePart`, on `setPointHeight`'s pattern: the risk the plan carried (no clean way to recompute dependants) did not arise. A text that names the measurement follows the switch.
+  - The tool's chord is `X A`.
+  - **A stage A test was weaker than it read, and is fixed here.** `cube_distances.rgl`'s session-level drag did not apply the command `DragSession.end` returns, so its "after the drag" readings were of the figure put back. With the command applied they hold, and undo and redo are now real.
+  - **Look** (headless Chrome, release wasm build, mouse, 1280 wide): `round_solids.rgl`, `X A` and a click on the cone and on the oblique cylinder; each reading appears a line under the solid's volume. **Not seen**: the inspector's switch on a real renderer (a widget test drives it), phone size, and touch.
+- Next: stage C, step 11.
 
