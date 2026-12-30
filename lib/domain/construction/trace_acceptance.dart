@@ -37,6 +37,83 @@ const double maxAcceptedMotion = 0.25;
 /// tiny step's motion.
 const double maxCoastEntrySpan = 1e-5;
 
+/// The frame a traced drag measures in: the figure's own (intent 025).
+///
+/// The chordal measure on `[x, y, 1]` is an angle seen from the world
+/// origin, so two roots a fixed distance apart read as closer the
+/// farther the figure stands from it, and every threshold of the walk
+/// (`doubleRootEpsilon`, [maxAcceptedMotion], the detour triggers) means
+/// something else at 800 units than at 0. Conjugating by the chart map
+/// `(x, y) ↦ ((x − cx)/scale, (y − cy)/scale)` puts the figure at the
+/// origin at unit size, where those thresholds were tuned.
+///
+/// A frame is fixed for the length of a pass, and every comparison of
+/// the pass goes through it: the seeding test, matching and acceptance
+/// (by [applyTo], see [TracedBranch.setBalance]), the collision pairs and
+/// the collision measurement. [identity] is bitwise the raw measure.
+class TraceFrame {
+  const TraceFrame({required this.cx, required this.cy, required this.scale});
+
+  /// The raw measure: no centring, no scaling.
+  static const identity = TraceFrame(cx: 0, cy: 0, scale: 1);
+
+  /// The frame centred on [points]' bounding box and scaled by half its
+  /// longer side. A single point, or none, gives a frame of unit scale;
+  /// no points at all give [identity].
+  factory TraceFrame.around(Iterable<(double, double)> points) {
+    var minX = double.infinity, minY = double.infinity;
+    var maxX = -double.infinity, maxY = -double.infinity;
+    for (final (x, y) in points) {
+      if (!x.isFinite || !y.isFinite) continue;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+    if (!minX.isFinite) {
+      return identity;
+    }
+    final w = maxX - minX;
+    final h = maxY - minY;
+    final half = (w > h ? w : h) / 2;
+    return TraceFrame(
+      cx: (minX + maxX) / 2,
+      cy: (minY + maxY) / 2,
+      scale: half > 0 && half.isFinite ? half : 1,
+    );
+  }
+
+  final double cx;
+  final double cy;
+  final double scale;
+
+  bool get isIdentity => cx == 0 && cy == 0 && scale == 1;
+
+  /// Makes [branch] match and measure in this frame. Call before
+  /// [TracedBranch.seed]; [TracedBranch.clear] undoes it.
+  void applyTo(TracedBranch branch) {
+    if (!isIdentity) {
+      branch.setBalance(cx: cx, cy: cy, scale: scale);
+    }
+  }
+
+  ProjPoint _map(ProjPoint p) => ProjPoint(
+    (p.x - p.w.scale(cx)).scale(1 / scale),
+    (p.y - p.w.scale(cy)).scale(1 / scale),
+    p.w,
+  );
+
+  /// [TracedBranch.chordalDistance] in this frame.
+  double distance(ProjPoint p, ProjPoint q) => isIdentity
+      ? TracedBranch.chordalDistance(p, q)
+      : TracedBranch.chordalDistance(_map(p), _map(q));
+
+  /// [TracedBranch.candidateSeparation] in this frame.
+  double separation(List<ProjPoint> candidates) => isIdentity
+      ? TracedBranch.candidateSeparation(candidates)
+      : TracedBranch.candidateSeparation([for (final c in candidates) _map(c)]);
+}
+
 /// The tightest candidate separation across the seeded slots at the
 /// current state — the collapse-law sample singularity estimation
 /// reads (infinite when every slot is unconstrained, e.g. single-root
@@ -179,8 +256,9 @@ bool collisionFree(List<(TracedBranch, TracedBranch)> pairs) {
 /// travel together (duplicate branch objects, a pass starting on a
 /// tangency) and no step size could ever separate their matches.
 List<(TracedBranch, TracedBranch)> collisionCheckPairs(
-  List<IntersectionPoint> seeded,
-) {
+  List<IntersectionPoint> seeded, {
+  TraceFrame frame = TraceFrame.identity,
+}) {
   final pairs = <(TracedBranch, TracedBranch)>[];
   final byPair = <(Object, Object), List<IntersectionPoint>>{};
   for (final o in seeded) {
@@ -191,7 +269,7 @@ List<(TracedBranch, TracedBranch)> collisionCheckPairs(
       for (var j = i + 1; j < group.length; j++) {
         final a = group[i].tracedBranch;
         final b = group[j].tracedBranch;
-        if (TracedBranch.chordalDistance(a.root, b.root) > doubleRootEpsilon) {
+        if (frame.distance(a.root, b.root) > doubleRootEpsilon) {
           pairs.add((a, b));
         }
       }

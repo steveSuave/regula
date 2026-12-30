@@ -277,4 +277,88 @@ void main() {
       );
     });
   });
+
+  group('TraceFrame', () {
+    ProjPoint at(double x, double y) => ProjPoint.real(x, y, 1);
+
+    test('identity is the raw measure, bit for bit', () {
+      final a = at(774.5, -324.25);
+      final b = at(771, -320);
+      expect(TraceFrame.identity.isIdentity, isTrue);
+      expect(
+        TraceFrame.identity.distance(a, b),
+        TracedBranch.chordalDistance(a, b),
+      );
+      expect(
+        TraceFrame.identity.separation([a, b]),
+        TracedBranch.candidateSeparation([a, b]),
+      );
+    });
+
+    test('around: the box centre, and half its longer side', () {
+      final frame = TraceFrame.around([(770, -328), (778, -320), (774, -326)]);
+      expect(frame.cx, 774);
+      expect(frame.cy, -324);
+      expect(frame.scale, 4);
+    });
+
+    test('around: one point has unit scale, none is the identity, and a '
+        'point that is not finite is not counted', () {
+      final one = TraceFrame.around([(3, 4), (double.infinity, 0)]);
+      expect((one.cx, one.cy, one.scale), (3, 4, 1));
+      expect(TraceFrame.around([]).isIdentity, isTrue);
+      expect(TraceFrame.around([(double.nan, 1)]).isIdentity, isTrue);
+    });
+
+    test('a figure measures the same wherever it stands', () {
+      // Two roots 6 apart in a figure 8 across: at the origin, and moved
+      // to (774, −324). The raw measure shrinks with the distance; the
+      // frame's does not.
+      double inFrame(double ox, double oy) =>
+          TraceFrame.around([(ox - 4, oy - 4), (ox + 4, oy + 4)])
+              .separation([at(ox - 3, oy), at(ox + 3, oy)]);
+      expect(inFrame(774, -324), closeTo(inFrame(0, 0), 1e-12));
+      expect(
+        TracedBranch.candidateSeparation([at(771, -324), at(777, -324)]),
+        lessThan(inFrame(0, 0) / 50),
+      );
+    });
+
+    test('collisionCheckPairs reads coincident seeds in the frame', () {
+      // Two slots seeded 5e-4 apart, 800 units out: the raw measure
+      // calls them one root (under doubleRootEpsilon) and exempts the
+      // pair; in the figure's frame they are two.
+      final (_, _, c1, c2) = _rig();
+      final i0 = IntersectionPoint(
+        id: 'i0',
+        curve1: c1,
+        curve2: c2,
+        branchIndex: 0,
+      );
+      final i1 = IntersectionPoint(
+        id: 'i1',
+        curve1: c1,
+        curve2: c2,
+        branchIndex: 1,
+      );
+      i0.tracedBranch.seed(at(800, 0));
+      i1.tracedBranch.seed(at(800, 5e-4));
+      expect(collisionCheckPairs([i0, i1]), isEmpty);
+      final frame = TraceFrame.around([(796, -4), (804, 4)]);
+      expect(collisionCheckPairs([i0, i1], frame: frame), hasLength(1));
+    });
+
+    test('applyTo makes a slot match and measure in the frame', () {
+      final frame = TraceFrame.around([(796, -4), (804, 4)]);
+      final branch = TracedBranch();
+      frame.applyTo(branch);
+      final candidates = [at(797, 0), at(803, 0)];
+      branch.seed(candidates[0], candidates: candidates);
+      expect(branch.separation, frame.separation(candidates));
+      expect(
+        branch.distanceFrom(candidates[1]),
+        frame.distance(candidates[0], candidates[1]),
+      );
+    });
+  });
 }

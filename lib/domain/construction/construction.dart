@@ -581,6 +581,9 @@ class Construction {
     // recomputes the same values.
     driveReal(0);
     _recomputeAffected(affectedCore);
+    // The figure's frame, fixed here for the whole pass (intent 025):
+    // every comparison below is made in it. See [_traceFrame].
+    final frame = _traceFrame(rootSheet);
     final seeded = <IntersectionPoint>[];
     for (final o in _objects.values) {
       if (o is IntersectionPoint &&
@@ -610,8 +613,8 @@ class Construction {
           // drag. Left unseeded, the slot simply resolves canonically,
           // which is exact when the candidates coincide, and the pass's
           // other slots keep tracing.
-          if (TracedBranch.candidateSeparation(candidates) >
-              doubleRootEpsilon) {
+          if (frame.separation(candidates) > doubleRootEpsilon) {
+            frame.applyTo(o.tracedBranch);
             o.tracedBranch.seed(p, candidates: candidates);
             seeded.add(o);
           }
@@ -622,7 +625,7 @@ class Construction {
     // curve pair must never silently grab the same candidate — that is
     // nearest matching gone ambiguous (a tie the Cinderella bound cannot
     // see after a coast lifted it). See `trace_acceptance.dart`.
-    final checkPairs = collisionCheckPairs(seeded);
+    final checkPairs = collisionCheckPairs(seeded, frame: frame);
     try {
       if (seeded.isEmpty) {
         driveReal(1);
@@ -875,6 +878,7 @@ class Construction {
               affectedCore,
               restoreAll,
               t,
+              frame,
             );
             final certified =
                 measured != null && measured.isCollision && measured.t > t;
@@ -1049,6 +1053,22 @@ class Construction {
     }
   }
 
+  /// The frame a traced pass on [sheet] measures in: centred on the
+  /// figure's stored points and scaled by their extent (intent 025,
+  /// DECISIONS §"A traced drag measures in the figure's own frame").
+  ///
+  /// Only the points a gesture sets directly are read, the free points
+  /// and the points glued to an object. A derived point is no measure of
+  /// where the figure is: near a degeneracy it is real and far away, and
+  /// one such point in the box would shrink the whole figure to a dot in
+  /// its own frame. Points of another sheet have that sheet's
+  /// coordinates and are left out.
+  TraceFrame _traceFrame(Sheet? sheet) => TraceFrame.around([
+    for (final o in _objects.values)
+      if ((o is FreePoint || o is PointOnObject) && o.sheet == sheet)
+        if ((o as GeoPoint).projPoint?.toVec2() case final p?) (p.x, p.y),
+  ]);
+
   /// The measured minimum of [culprits]' candidate separation ahead of
   /// [t] on the unit path (Phase 117b) — where the roots come closest,
   /// and how close — or null when the profile offers no bracket before
@@ -1065,6 +1085,7 @@ class Construction {
     Set<String> affectedCore,
     void Function() restoreAll,
     double t,
+    TraceFrame frame,
   ) {
     if (culprits.isEmpty) {
       return null;
@@ -1079,7 +1100,7 @@ class Construction {
         _recomputeAffected(affectedCore);
         var min = double.infinity;
         for (final o in culprits) {
-          final sep = TracedBranch.candidateSeparation(
+          final sep = frame.separation(
             intersectionCandidates(
               o.curve1,
               o.curve2,

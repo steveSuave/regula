@@ -14,6 +14,7 @@ import 'package:regula/domain/construction/objects/midpoint.dart';
 import 'package:regula/domain/construction/objects/perpendicular_bisector_line.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
 import 'package:regula/domain/construction/objects/tangent_line.dart';
+import 'package:regula/domain/construction/trace_acceptance.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/projective/absolute.dart';
 import 'package:regula/domain/projective/complex.dart';
@@ -890,10 +891,14 @@ void main() {
       expect(result.detours, 1);
       // No jump: every consecutive pair of observed real-step roots is
       // chordally close — including the hop across the detour, whose
-      // arc is only as wide as the creep left it.
+      // arc is only as wide as the creep left it. Read in the frame the
+      // pass measures in (intent 025), the figure's own: the largest hop
+      // is 0.155 there. Seen from the world origin it is 0.309, and says
+      // how far off-centre the rig stands, not how far a root went.
+      final frame = TraceFrame.around([(-10, 0), (10, 0), (0, 5)]);
       for (final history in histories.values) {
         for (var i = 1; i < history.length; i++) {
-          expect(chordal(history[i - 1], history[i]), lessThan(0.3));
+          expect(frame.distance(history[i - 1], history[i]), lessThan(0.3));
         }
       }
       // Crossed and real: endpoint at x² = 9 with deterministic sides.
@@ -1144,8 +1149,11 @@ void main() {
       '(Phase 189)', () {
     // The toy tangency drag (0,5)→(0,0), read by
     // `benchmark/detour_cost_probe.dart`: the approach creeps to the
-    // detour trigger in ~70 trials, the arc takes 4, and the exit climbs
-    // back to path scale in ~28. Three budget regimes follow. Below the
+    // detour trigger in ~50 trials, the arc takes 4, and the exit climbs
+    // back to path scale in ~21 (measured again for intent 025, whose
+    // frame made the crossing cheaper: the pass throws below 54 trials,
+    // keeps from 54 to 74, completes from 75; it was 74, 101 and 102).
+    // Three budget regimes follow. Below the
     // arc's end the pass has crossed nothing and throws, as it always
     // did. From there to the exit's end it *has* crossed — the roots
     // went complex and came back real on the far side — so it stops at
@@ -1175,7 +1183,7 @@ void main() {
     test('the regimes come in order — throw, keep, complete — and the kept '
         'one exists', () {
       final seen = <String>[];
-      for (var budget = 60; budget <= 110; budget += 2) {
+      for (var budget = 40; budget <= 110; budget += 2) {
         final (construction, _, _, _) = lineAndCircle(const Vec2(0, 5));
         final (kind, result) = runAt(construction, budget);
         if (kind == 'kept') {
@@ -1196,7 +1204,7 @@ void main() {
       expect(r1.position!.x < 0, !leftIsP0, reason: 'one on each side');
 
       // The kept run, at the first budget that keeps.
-      var budget = 60;
+      var budget = 40;
       Construction construction;
       FreePoint center;
       IntersectionPoint p0;
@@ -1249,7 +1257,7 @@ void main() {
       // entry state is restored, and there is nothing a static solve
       // would lose — so the old contract stands, `tReached` at the arc's
       // entry.
-      var budget = 60;
+      var budget = 40;
       var lastThrowingBudget = -1;
       while (budget < 200) {
         final (construction, _, _, _) = lineAndCircle(const Vec2(0, 5));
@@ -1258,7 +1266,7 @@ void main() {
         lastThrowingBudget = budget;
         budget += 1;
       }
-      expect(lastThrowingBudget, greaterThan(60));
+      expect(lastThrowingBudget, greaterThan(40));
       final (construction, _, p0, p1) = lineAndCircle(const Vec2(0, 5));
       expect(
         () => construction.recomputeAlongPath(
