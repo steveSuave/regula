@@ -1,6 +1,6 @@
 # Plan: a figure works the same wherever it is drawn, and a circle of radius 2 is not a dot
 
-Written 2026-12-27 from [spec](spec.md) · Status: **approved 2026-12-30; stages 1 and 2 done and merged 2026-12-30, stage 3 in progress (steps 8 to 12 done)** · Branch: `intent-025-far-from-origin`
+Written 2026-12-27 from [spec](spec.md) · Status: **approved 2026-12-30; stages 1 and 2 done and merged 2026-12-30, stage 3 in progress (steps 8 to 13 done)** · Branch: `intent-025-far-from-origin`
 
 Three stages. Each is useful alone and is merged to `main` when complete, which deploys it.
 
@@ -126,4 +126,19 @@ Three stages. Each is useful alone and is merged to `main` when complete, which 
   - **A point a tool is still holding** is in no construction, so `moveKernelOrigin` cannot reach it. A `FreePoint` remembers the origin its kernel value was written beside and writes it again when it is read beside another. Undo and redo already reset a tool in progress; this covers a command from a menu.
   - **`same_figure.dart` measures against the figure's size**, not a unit: `provoleas2` is 576 units across and its near-tangent meet differs by 1.0e-6 of a unit, which is 2e-9 of the figure.
   - **Benchmarks, VM**: tracing 0.128 ms and 1.486 ms per frame (baselines 0.133 and 1.523); starving frame 4.17 ms at budget 128 and 9.04 ms at 2048 (4.3 and 9.8). No cost.
-- **Stage 3 continues at step 13**: the spread-out figure, measured and recorded; then the gate, the look in Chrome and the merge.
+- **Step 13 done, 2026-12-30: the spread-out figure, measured.** Each reported figure, 8 units across, with two more free points standing for "the rest" of the document. No code changed.
+
+  | the small figure | the rest | the origin chosen | figure from it | square lost of 1440 (worst) | trips trading of 30 |
+  |---|---|---|---|---|---|
+  | 839 out | none | beside it | 1 | 0 (1.1e-15) | 30 |
+  | 839 out | by the world origin | zero | 839 | 19 (8.1e-8) | 19 |
+  | at the world origin | 800 away | zero | 0 | 0 (1.3e-15) | 30 |
+  | 5000 out | 800 nearer | the middle | 400 | 7 (1.4e-8) | 29 |
+  | 5000 out | 200 nearer | the middle | 100 | 0 (8.6e-11) | 30 |
+  | 5000 out | 100 nearer | the middle | 50 | 0 (1.3e-11) | 30 |
+  | 5000 out | 40 nearer | the middle | 20 | 0 (2.2e-13) | 30 |
+
+  - **A small figure 800 units from the rest of its document has the error it had before this intent** (second row), and half of it when both are far out (fourth row). This is the limit the intent's non-goals name: one origin cannot be near everything.
+  - **It does not show in an ordinary figure.** At 50 pixels per unit, 800 units is 40 000 pixels, and at 100 units apart (a part of the document six screens away) nothing is lost. So the spec's condition for a solver repair is not met, and none is planned. It is parked in `intent/README.md` with that trigger.
+  - Stage 2's frame is the whole document's box too, so in the second row it is a hundred times the small figure. That is the same limit, seen by the tracer.
+- **Stage 3 continues at step 14**: the gate, the look in Chrome on both reported links, the merge.
