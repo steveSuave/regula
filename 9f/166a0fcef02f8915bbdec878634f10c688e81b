@@ -1,0 +1,51 @@
+lib/domain/construction/geo_object.dart
+  s_cefc7a17955429::t_d42d522bbb122a 524-534
+lib/domain/construction/objects/area_measurement.dart
+  s_cefc7a17955429::t_49f149704d71e9 101-112
+lib/domain/construction/objects/length_measurement.dart
+  s_cefc7a17955429::t_d50f86f92c3343 20,80,114-116,122-129
+lib/domain/construction/objects/section_polygon.dart
+  s_cefc7a17955429::t_f6abbcbe6be92f 23-29,44,53-72,179,187,191-195,197-199
+lib/domain/construction/text_evaluator.dart
+  s_cefc7a17955429::t_cea9bf3f1e5a9e 145-151,160-165
+lib/domain/tools/angle_tool.dart
+  s_cefc7a17955429::t_a1078425189b25 109
+lib/domain/tools/plane_scope.dart
+  s_cefc7a17955429::t_613027d31a670f 88
+lib/presentation/canvas/canvas_hit_tester.dart
+  s_cefc7a17955429::t_7287af75cb0127 213,401,404-418
+lib/presentation/canvas/fit_viewport.dart
+  s_cefc7a17955429::t_77ee9fad102cdf 88-92
+lib/presentation/canvas/geometry_painter.dart
+  s_cefc7a17955429::t_65673edb87d349 1689-1703
+lib/presentation/canvas/label_anchor.dart
+  s_cefc7a17955429::t_2da3cd6ee84643 51-57
+lib/presentation/canvas/plane_patch.dart
+  s_cefc7a17955429::t_f70e4f6dd15a68 89-93
+lib/presentation/canvas/screen_figure.dart
+  s_cefc7a17955429::t_257c96d8347f85 34,175-178,233-234,427-439
+lib/presentation/canvas/space_hit_tester.dart
+  s_cefc7a17955429::t_2cc6b29f3c2109 250
+lib/presentation/panels/object_kind_label.dart
+  s_cefc7a17955429::t_df6a7c1c06e906 87-90
+test/domain/construction/objects/section_pieces_test.dart
+  s_cefc7a17955429::t_00e2590a2ec42a 1-305
+test/kitchen_sink.dart
+  s_cefc7a17955429::t_308a45fb3f69d2 1340-1401
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9f166a0fcef02f8915bbdec878634f10c688e81b",
+  "prompts": {},
+  "sessions": {
+    "s_cefc7a17955429": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_cefc7a17955429",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
