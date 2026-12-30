@@ -120,10 +120,12 @@ class GeoObjectEnv implements ExpressionEnv {
         euclidean ? solid.surfaceArea : null,
       ('lateral', [final GeoSolid solid]) =>
         euclidean ? solid.lateralArea : null,
-      // A section of a cone or a cylinder has an area and nothing else to
-      // read: see `LengthMeasurement`.
+      // A section of a cone or a cylinder has an area and a perimeter;
+      // it has no one length and no radius: see `LengthMeasurement`.
       ('area', [RoundSection(:final cut)]) => cut?.area,
       ('len' || 'radius', [RoundSection()]) => null,
+      ('perimeter', [RoundSection(:final cut)]) =>
+        euclidean ? cut?.perimeter : null,
       ('len', [final GeoCircle curve]) => _circleLength(curve),
       ('angle', [final GeoPoint a, final GeoPoint b, final GeoPoint c]) =>
         _onOneSheet([a, b, c])

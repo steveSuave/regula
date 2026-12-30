@@ -102,7 +102,9 @@ Document and workspace:
   to take it as a point and a straight side to take it as a segment: of a
   polygon, and of a cone's or a cylinder's section too. A corner stays on the
   edge of the solid it was tapped on, and is gone when the plane leaves that
-  edge; a side stays in its face while the section changes shape
+  edge; a side stays in its face while the section changes shape. The Distance
+  tool, tapped inside a section polygon or on a round section's curved edge,
+  reads its perimeter, and `perimeter(s)` in a text does the same
 - **Spheres** — a centre and a point on it. The Intersection tool meets one
   with a line, in two points, and with a plane, in a circle that the 2D tools
   take like any circle drawn in that plane; the Section tool makes the same

@@ -13,7 +13,9 @@ import 'package:regula/application/providers/viewport_provider.dart';
 import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/geo_object.dart';
 import 'package:regula/domain/construction/object_attributes.dart';
+import 'package:regula/domain/construction/objects/distance_measurement.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/construction/objects/length_measurement.dart';
 import 'package:regula/domain/construction/objects/perpendicular_line.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
 import 'package:regula/domain/construction/objects/prism.dart';
@@ -23,6 +25,7 @@ import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/objects/three_point_plane.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
+import 'package:regula/domain/tools/distance_tool.dart';
 import 'package:regula/domain/tools/point_and_line_tool.dart';
 import 'package:regula/domain/tools/point_tool.dart';
 import 'package:regula/domain/tools/regular_solid_tool.dart';
@@ -279,6 +282,42 @@ void main() {
         expect(glued.position!.distanceTo(on), lessThan(3));
         expect(tester.takeException(), isNull);
       });
+
+      for (final turned in [true, false]) {
+        testWidgets('Distance, first tap inside the hexagon, '
+            '${turned ? 'turned' : 'in plan'}: its perimeter, in one undo '
+            'step; on a corner it is a point as before', (tester) async {
+          await pumpEditor(tester, screen, turned: turned);
+          final before = figure().objects.length;
+          final vertices = section().polygonVertices!;
+          final middle =
+              vertices.reduce((a, b) => a + b) / vertices.length.toDouble();
+          await use(tester, DistanceTool(newId: newId));
+          await tapAt(tester, lift(middle));
+          expect(figure().objects, hasLength(before + 1));
+          final around = figure().objects.last as LengthMeasurement;
+          expect(around.subject, same(section()));
+          expect(around.value, closeTo(6 * 60 * math.sqrt(2), 1e-9));
+          container.read(commandStackProvider.notifier).undo();
+          await tester.pumpAndSettle();
+          expect(figure().objects, hasLength(before));
+
+          // Two corners: the distance between them, and no perimeter.
+          final named = clearCorners(tester);
+          await tapAt(tester, lift(named[0].$2));
+          await tapAt(tester, lift(named[1].$2));
+          expect(figure().objects.whereType<LengthMeasurement>(), isEmpty);
+          final between = figure().objects
+              .whereType<DistanceMeasurement>()
+              .single;
+          expect(
+            between.value,
+            closeTo(named[0].$2.distanceTo(named[1].$2), 1e-9),
+          );
+          expect(corners(), hasLength(2));
+          expect(tester.takeException(), isNull);
+        });
+      }
 
       testWidgets('from the base plane, the Point tool on a side glues a '
           'point to it where the tap is, in one undo step', (tester) async {

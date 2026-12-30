@@ -1186,7 +1186,8 @@ Construction buildCubeDistances() {
 ///
 /// Ids: the tool's own, `h0` on; `m0` to `m2` the midpoints, `cut` the
 /// plane, `hex` the section, `k0` to `k5` the corners in the section's
-/// order, `side0` on the sides with ends `side0a` and `side0b`.
+/// order, `side0` on the sides with ends `side0a` and `side0b`; `len`
+/// one side's length and `around` the perimeter, 360√2.
 Construction buildCubeHexagon() {
   final c = Construction();
   var ids = 0;
@@ -1244,9 +1245,15 @@ Construction buildCubeHexagon() {
       ..add(side);
   }
   final first = c.byId('side0')! as Segment;
-  c.add(
-    DistanceMeasurement(id: 'len', point1: first.point1, point2: first.point2),
-  );
+  c
+    ..add(
+      DistanceMeasurement(
+        id: 'len',
+        point1: first.point1,
+        point2: first.point2,
+      ),
+    )
+    ..add(LengthMeasurement(id: 'around', subject: section));
   return c;
 }
 
@@ -1258,7 +1265,8 @@ Construction buildCubeHexagon() {
 /// Ids: `ko`, `kr`, `kc` the base, `ka` the apex, `cone`; `east` and
 /// `west` on the rim, `axial` the plane, `tri` the section; `r0`, `r1`
 /// the rim corners; `chord`, `line0`, `line1` the sides, each with ends
-/// `…a` and `…b`; `slant0`, `slant1`, `across` their lengths.
+/// `…a` and `…b`; `slant0`, `slant1`, `across` their lengths and
+/// `around` the perimeter.
 Construction buildConeAxialSection() {
   final ko = FreePoint(id: 'ko', position: const Vec2(20, -10));
   final kr = FreePoint(id: 'kr', position: const Vec2(100, -10));
@@ -1326,5 +1334,6 @@ Construction buildConeAxialSection() {
         ),
       );
   }
+  c.add(LengthMeasurement(id: 'around', subject: section));
   return c;
 }

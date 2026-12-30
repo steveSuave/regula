@@ -620,6 +620,158 @@ void main() {
   });
 
   // Intent 020: the corners and the straight edges by name.
+  group('the length of the boundary', () {
+    double relative(double got, double want) => ((got - want) / want).abs();
+
+    test('an arc of a circle is its radius times its turn', () {
+      const r = 7.0;
+      for (final turn in [1e-3, 0.4, math.pi / 2, 2.0, 3.0]) {
+        final half = turn / 2;
+        final piece = ConicPiece(
+          const Vec2(r, 0),
+          Vec2(math.cos(half), math.sin(half)) * (r / math.cos(half)),
+          Vec2(math.cos(turn), math.sin(turn)) * r,
+          math.cos(half),
+        );
+        expect(relative(piece.length, r * turn), lessThan(1e-13));
+        // The speed is the derivative of the point.
+        const h = 1e-6;
+        expect(
+          piece.speedAt(0.3),
+          closeTo(
+            piece.pointAt(0.3 + h).distanceTo(piece.pointAt(0.3 - h)) / (2 * h),
+            1e-6,
+          ),
+        );
+      }
+    });
+
+    test('a cylinder cut level: 2πr', () {
+      final cut = cutDiscSolid(
+        _cylinder(3, const Vec3(0, 0, 20)),
+        _plane(const Vec3(0, 0, 10), Vec3.unitZ),
+      )!;
+      expect(cut.kind, RoundCutKind.circle);
+      expect(relative(cut.perimeter, 6 * math.pi), lessThan(1e-13));
+    });
+
+    test('an ellipse, against the complete elliptic integral by the '
+        'arithmetic–geometric mean', () {
+      // 2π (a² − Σ 2ⁿ⁻¹ cₙ²) ⁄ M(a, b), with c₀² = a² − b².
+      double ellipse(double a, double b) {
+        final square = a * a;
+        var sum = (a * a - b * b) / 2;
+        var power = 1.0;
+        while ((a - b).abs() > 1e-15 * a) {
+          final c = (a - b) / 2;
+          (a, b) = ((a + b) / 2, math.sqrt(a * b));
+          sum += power * c * c;
+          power *= 2;
+        }
+        return 2 * math.pi * (square - sum) / a;
+      }
+
+      expect(ellipse(2, 2), closeTo(4 * math.pi, 1e-14));
+      for (final (r, lean) in [(3.0, math.pi / 4), (1.0, 1.4), (40.0, 0.05)]) {
+        // Tall enough to clear both ends at any of these leans.
+        final cut = cutDiscSolid(
+          _cylinder(r, Vec3(0, 0, 40 * r)),
+          _plane(Vec3(0, 0, 20 * r), Vec3(math.sin(lean), 0, math.cos(lean))),
+        )!;
+        expect(cut.kind, RoundCutKind.ellipse);
+        expect(
+          relative(cut.perimeter, ellipse(r / math.cos(lean), r)),
+          lessThan(1e-12),
+        );
+      }
+    });
+
+    test('a parabola closed by a diameter, against its closed form', () {
+      final cut = cutDiscSolid(
+        _cone(5, const Vec3(0, 0, 5)),
+        _plane(Vec3.zero, Vec3(slant, 0, slant)),
+      )!;
+      expect(cut.kind, RoundCutKind.parabola);
+      // In the plane the curve is d = (25 − y²) ⁄ (5√2) over the chord
+      // y from −5 to 5: a parabola y² = 2p·(h − d) with p = 5√2⁄2.
+      const p = 5 * math.sqrt2 / 2;
+      const y = 5.0;
+      final slope = y / p;
+      final half =
+          y / 2 * math.sqrt(1 + slope * slope) +
+          p / 2 * math.log(slope + math.sqrt(1 + slope * slope));
+      expect(relative(cut.perimeter, 10 + 2 * half), lessThan(1e-13));
+      expect(relative(cut.arcs.single.length, 2 * half), lessThan(1e-13));
+    });
+
+    test('a sharp hyperbola, against Simpson\'s rule on its own '
+        'equation', () {
+      // A plane along the axis and a hundredth off it: nearly the two
+      // lines of the side, with a turn of that size at the top.
+      const off = 0.01;
+      final cut = cutDiscSolid(
+        _cone(5, const Vec3(0, 0, 50)),
+        _plane(const Vec3(off, 0, 0), Vec3.unitX),
+      )!;
+      expect(cut.kind, RoundCutKind.hyperbola);
+      // On the plane z = 50 (1 − √(y² + off²) ⁄ 5): the integrand is
+      // √(1 + 100 y² ⁄ (y² + off²)).
+      final reach = math.sqrt(25 - off * off);
+      double speed(double y) =>
+          math.sqrt(1 + 100 * y * y / (y * y + off * off));
+      const panels = 2000000;
+      final step = 2 * reach / panels;
+      var sum = speed(-reach) + speed(reach);
+      var lost = 0.0;
+      for (var i = 1; i < panels; i++) {
+        final term = (i.isOdd ? 4 : 2) * speed(-reach + i * step) - lost;
+        final next = sum + term;
+        lost = (next - sum) - term;
+        sum = next;
+      }
+      final arc = sum * step / 3;
+      expect(relative(cut.arcs.single.length, arc), lessThan(1e-12));
+      expect(relative(cut.perimeter, arc + 2 * reach), lessThan(1e-12));
+    });
+
+    test('a triangle and a parallelogram: their sides', () {
+      final triangle = cutDiscSolid(
+        _cone(5, const Vec3(0, 0, 5)),
+        _plane(Vec3.zero, Vec3.unitX),
+      )!;
+      expect(triangle.perimeter, closeTo(10 + 10 * math.sqrt2, 1e-12));
+      final strip = cutDiscSolid(
+        _cylinder(5, const Vec3(0, 0, 7)),
+        _plane(const Vec3(3, 0, 0), Vec3.unitX),
+      )!;
+      expect(strip.kind, RoundCutKind.parallelogram);
+      expect(strip.perimeter, closeTo(2 * 8 + 2 * 7, 1e-12));
+    });
+
+    test('a piece of an ellipse closed by the base is its arc and its '
+        'chord, and the arc agrees with a fine polyline', () {
+      final cut = cutDiscSolid(
+        _cylinder(3, const Vec3(1, 0, 20)),
+        _plane(const Vec3(0, 0, 1), Vec3(slant, 0, slant)),
+      )!;
+      expect(cut.cutsBase, isTrue);
+      final arc = cut.arcs.single;
+      final points = arc.polyline(1e-9);
+      var along = 0.0;
+      for (var i = 1; i < points.length; i++) {
+        along += points[i - 1].distanceTo(points[i]);
+      }
+      // A polyline is short by about its flatness for each of its parts.
+      expect(arc.length, greaterThan(along));
+      expect(relative(arc.length, along), lessThan(1e-6));
+      final chord = cut.edges.whereType<CutChord>().single;
+      expect(
+        cut.perimeter,
+        closeTo(arc.length + chord.start.distanceTo(chord.end), 1e-12),
+      );
+    });
+  });
+
   group('the names of a cut\'s corners and straight edges', () {
     double offRim(DiscSolidShape solid, PlaneFrame frame, Vec2 p, bool far) {
       final at = frame.lift(p);

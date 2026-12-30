@@ -198,8 +198,8 @@ void main() {
     expect((section.isDefined, section.conic), (false, null));
   });
 
-  test('area is the region\'s, never the whole conic\'s; nothing reads a '
-      'length', () {
+  test('area and perimeter are the region\'s, never the whole conic\'s; '
+      'it has no length and no radius', () {
     // A leaning cylinder has circles that are not level. One of them, cut
     // by the base, is the case a reader of circles gets wrong.
     final leaning = added(
@@ -223,9 +223,14 @@ void main() {
       ),
       closeTo(40 / math.pi, 0.05),
     );
-    expect(added(LengthMeasurement(id: 'l', subject: section)).value, isNull);
+    // Half a circle of radius 30 and its diameter (intent 020; until
+    // then a section read no length at all).
+    final around = added(LengthMeasurement(id: 'l', subject: section));
+    expect(around.value, closeTo(30 * math.pi + 60, 1e-9));
+    expect(objectKindLabel(around), 'Perimeter');
     final scope = GeoObjectEnv({'s': section});
     expect(scope.objectFunction('area', ['s']), area.value);
+    expect(scope.objectFunction('perimeter', ['s']), around.value);
     expect(scope.objectFunction('len', ['s']), isNull);
     expect(scope.objectFunction('radius', ['s']), isNull);
   });
