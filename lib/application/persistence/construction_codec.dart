@@ -528,6 +528,12 @@ SolidEndCircle _solidEndCircle(
 /// Whether [object] has a value with no sheet: the kinds of space, and
 /// the five planar kinds that follow their parents there.
 bool _needsNoSheet(GeoObject object) =>
+    // A text computes nothing across its references by itself: each
+    // accessor reads its own arguments in their sheet when they share
+    // one and in space when they do not (intent 017, `GeoObjectEnv`).
+    // Before that the app could make a text that named a solid or a
+    // raised point and this check then refused the file it had saved.
+    object is GeoText ||
     object is GeoPlane ||
     object is GeoSolid ||
     object is PerpendicularToPlaneLine ||

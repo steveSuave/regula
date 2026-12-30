@@ -1,6 +1,10 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:regula/application/persistence/construction_codec.dart';
+import 'package:regula/application/providers/viewport_provider.dart';
+import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/geo_object.dart';
 import 'package:regula/domain/construction/object_attributes.dart';
 import 'package:regula/domain/construction/objects/circle_center_point.dart';
@@ -9,14 +13,20 @@ import 'package:regula/domain/construction/objects/distance_measurement.dart';
 import 'package:regula/domain/construction/objects/expression_text.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/intersection_point.dart';
+import 'package:regula/domain/construction/objects/line_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/line_through_two_points.dart';
 import 'package:regula/domain/construction/objects/polygon.dart';
+import 'package:regula/domain/construction/objects/pyramid.dart';
+import 'package:regula/domain/construction/objects/raised_point.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/objects/three_point_circle.dart';
+import 'package:regula/domain/construction/objects/three_point_plane.dart';
 import 'package:regula/domain/construction/objects/vertex_angle.dart';
 import 'package:regula/domain/construction/text_evaluator.dart';
+import 'package:regula/domain/construction/text_template.dart';
 import 'package:regula/domain/math/expression.dart';
 import 'package:regula/domain/math/vec2.dart';
+import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/projective/proj_point.dart';
 
 import '../../projective_stubs.dart';
@@ -97,7 +107,9 @@ void main() {
     });
 
     test('kind mismatch yields null, not an exception', () {
-      expect(eval('dist(P, s)', {'P': a, 's': segment}), isNull);
+      // A point and a segment were this until intent 017 gave them a
+      // distance; a circle has none.
+      expect(eval('dist(P, k)', {'P': a, 'k': circle}), isNull);
       expect(eval('radius(P)', {'P': a}), isNull);
       expect(eval('area(P)', {'P': a}), isNull);
       expect(eval('len(P)', {'P': a}), isNull);
@@ -228,6 +240,261 @@ void main() {
       expect(env.objectFunction('radius', ['k']), isNull);
       expect(env.objectFunction('len', ['k']), isNull);
       expect(env.objectFunction('area', ['k']), isNull);
+    });
+  });
+
+  // Intent 017, stage C.
+  group('texts read space', () {
+    FreePoint lifted(String id, double x, double y, double height) =>
+        FreePoint(id: id, position: Vec2(x, y), height: height);
+
+    final top = lifted('top', 3, 0, 4);
+    final floor = ThreePointPlane(
+      id: 'floor',
+      point1: a,
+      point2: b,
+      point3: point('f3', 0, 1),
+    );
+    final wall = ThreePointPlane(id: 'wall', point1: a, point2: b, point3: top);
+    final inWall = FreePoint(id: 'w', position: const Vec2(0, 2), plane: wall);
+    final edge = Segment(id: 'edge', point1: a, point2: top);
+    final pyramid = Pyramid(
+      id: 'py',
+      base: [
+        point('q1', 0, 0),
+        point('q2', 2, 0),
+        point('q3', 2, 2),
+        point('q4', 0, 2),
+      ],
+      apex: lifted('qo', 1, 1, math.sqrt2),
+    );
+
+    test('dist with a lifted point is the distance in space, and equals '
+        'the measurement', () {
+      expect(eval('dist(P, Q)', {'P': a, 'Q': top}), 5);
+      expect(
+        eval('dist(P, Q)', {'P': a, 'Q': top}),
+        DistanceMeasurement(id: 'm', point1: a, point2: top).value,
+      );
+    });
+
+    test('dist between points of two sheets reads space, not two sets of '
+        'coordinates', () {
+      final onFloor = point('g', 0, 4);
+      expect(inWall.sheet, isNot(onFloor.sheet));
+      expect(
+        eval('dist(P, Q)', {'P': inWall, 'Q': onFloor}),
+        closeTo(inWall.spacePosition!.distanceTo(const Vec3(0, 4, 0)), 1e-12),
+      );
+    });
+
+    test('angle with a lifted point is the angle between the rays', () {
+      expect(
+        eval('angle(P, V, Q)', {'P': b, 'V': a, 'Q': top}),
+        closeTo(math.atan2(4, 3) * 180 / math.pi, 1e-9),
+      );
+      // On the sheet it is what it was.
+      expect(
+        eval('angle(P, V, Q)', {'P': b, 'V': a, 'Q': c}),
+        closeTo(math.atan2(4, 3) * 180 / math.pi, 1e-9),
+      );
+    });
+
+    test('len of an edge to a lifted point, and its bare name', () {
+      expect(eval('len(s)', {'s': edge}), 5);
+      expect(eval('s * 2', {'s': edge}), 10);
+      expect(eval('s', {'s': segment}), 5, reason: 'in the sheet, as before');
+    });
+
+    test('area and perimeter of a loop over points of space', () {
+      final loop = Polygon(id: 'loop', vertices: [a, b, top]);
+      expect(loop.polygonVertices, isNull);
+      expect(eval('area(p)', {'p': loop}), closeTo(6, 1e-12));
+      expect(eval('perimeter(p)', {'p': loop}), closeTo(12, 1e-12));
+    });
+
+    test('dist from a point to a line, and between two lines', () {
+      final ab = Segment(id: 'ab', point1: a, point2: b);
+      expect(eval('dist(P, s)', {'P': c, 's': ab}), 4);
+      expect(eval('dist(s, P)', {'P': c, 's': ab}), 4);
+      expect(eval('dist(P, s)', {'P': top, 's': ab}), closeTo(4, 1e-12));
+      final skew = Segment(
+        id: 'skew',
+        point1: lifted('s1', 1, -2, 3),
+        point2: lifted('s2', 1, 5, 3),
+      );
+      expect(eval('dist(l, m)', {'l': ab, 'm': skew}), closeTo(3, 1e-12));
+      expect(
+        eval('dist(l, m)', {'l': ab, 'm': skew}),
+        LineDistanceMeasurement(id: 'm', line1: ab, line2: skew).value,
+      );
+    });
+
+    test('dist to a plane: from a point, between two planes, from a '
+        'line', () {
+      expect(eval('dist(P, f)', {'P': top, 'f': floor}), 4);
+      expect(eval('dist(f, P)', {'P': top, 'f': floor}), 4);
+      expect(eval('dist(f, g)', {'f': floor, 'g': wall}), 0);
+      final above = ThreePointPlane(
+        id: 'above',
+        point1: lifted('u1', 0, 0, 7),
+        point2: lifted('u2', 1, 0, 7),
+        point3: lifted('u3', 0, 1, 7),
+      );
+      expect(eval('dist(f, g)', {'f': floor, 'g': above}), 7);
+      final level = Segment(
+        id: 'level',
+        point1: lifted('v1', 0, 0, 2),
+        point2: lifted('v2', 5, 1, 2),
+      );
+      expect(eval('dist(s, f)', {'s': level, 'f': floor}), closeTo(2, 1e-12));
+      expect(eval('dist(f, s)', {'s': level, 'f': floor}), closeTo(2, 1e-12));
+      expect(eval('dist(s, f)', {'s': edge, 'f': floor}), 0);
+    });
+
+    test('volume, surface and lateral read a solid, and only a solid', () {
+      expect(
+        eval('volume(S)', {'S': pyramid}),
+        closeTo(4 * math.sqrt2 / 3, 1e-12),
+      );
+      expect(
+        eval('surface(S)', {'S': pyramid}),
+        closeTo(4 + 4 * math.sqrt(3), 1e-12),
+      );
+      expect(
+        eval('lateral(S)', {'S': pyramid}),
+        closeTo(4 * math.sqrt(3), 1e-12),
+      );
+      expect(
+        eval('surface(S) - lateral(S)', {'S': pyramid}),
+        closeTo(4, 1e-12),
+      );
+      for (final name in ['volume', 'surface', 'lateral']) {
+        expect(eval('$name(P)', {'P': a}), isNull, reason: name);
+        expect(eval('$name(p)', {'p': square}), isNull, reason: name);
+      }
+    });
+
+    test('an undefined solid, and anything of space under another '
+        'geometry, yields null', () {
+      final flat = Pyramid(
+        id: 'bad',
+        base: [
+          point('r1', 0, 0),
+          point('r2', 2, 0),
+          point('r3', 2, 2),
+          lifted('r4', 0, 2, 1),
+        ],
+        apex: lifted('ro', 1, 1, 2),
+      );
+      expect(flat.isDefined, isFalse);
+      expect(eval('volume(S)', {'S': flat}), isNull);
+      expect(eval('surface(S)', {'S': flat}), isNull);
+      double? elsewhere(String source, Map<String, GeoObject> bindings) =>
+          evaluateExpression(
+            parseExpression(source),
+            GeoObjectEnv(bindings, euclidean: false),
+          );
+      expect(elsewhere('dist(P, Q)', {'P': a, 'Q': top}), isNull);
+      expect(elsewhere('volume(S)', {'S': pyramid}), isNull);
+      expect(elsewhere('dist(P, s)', {'P': c, 's': segment}), isNull);
+      // What was read in the sheet still is.
+      expect(elsewhere('dist(P, Q)', {'P': a, 'Q': c}), 5);
+    });
+
+    test('a text with them renders, and follows the solid', () {
+      final construction = Construction();
+      final base = [
+        FreePoint(id: 'a', position: Vec2.zero),
+        FreePoint(id: 'b', position: const Vec2(2, 0)),
+        FreePoint(id: 'c', position: const Vec2(2, 2)),
+        FreePoint(id: 'd', position: const Vec2(0, 2)),
+      ];
+      final apex = lifted('o', 1, 1, 3);
+      final solid = Pyramid(
+        id: 'S',
+        base: base,
+        apex: apex,
+        attributes: const ObjectAttributes(name: 'S'),
+      );
+      final text = ExpressionText(
+        id: 't',
+        content: 'V = {volume(S)}, side {lateral(S)}',
+        anchor: Vec2.zero,
+        references: [solid],
+      );
+      for (final object in [...base, apex, solid, text]) {
+        construction.add(object);
+      }
+      expect(text.renderedText, 'V = 4.00, side 12.65');
+      construction.setFreePointHeight('o', 6);
+      expect(text.renderedText, 'V = 8.00, side 24.33');
+    });
+  });
+
+  group('saved', () {
+    test('a text that names a solid, a raised point and a plane is '
+        'written and read back; before intent 017 the file it saved was '
+        'refused', () {
+      final construction = Construction();
+      final base = [
+        FreePoint(
+          id: 'a',
+          position: Vec2.zero,
+          attributes: const ObjectAttributes(name: 'A'),
+        ),
+        FreePoint(id: 'b', position: const Vec2(2, 0)),
+        FreePoint(id: 'c', position: const Vec2(2, 2)),
+        FreePoint(id: 'd', position: const Vec2(0, 2)),
+      ];
+      final apex = RaisedPoint(
+        id: 'o',
+        foot: FreePoint(id: 'foot', position: const Vec2(1, 1)),
+        height: 3,
+        attributes: const ObjectAttributes(name: 'O'),
+      );
+      final solid = Pyramid(
+        id: 'S',
+        base: base,
+        apex: apex,
+        attributes: const ObjectAttributes(name: 'S'),
+      );
+      final text = ExpressionText(
+        id: 't',
+        content: '{volume(S)} {surface(S)} {dist(O, A)}',
+        anchor: const Vec2(5, 5),
+        references: [solid, apex, base[0]],
+      );
+      for (final object in [...base, apex.foot, apex, solid, text]) {
+        construction.add(object);
+      }
+      expect(text.sheet.exists, isFalse);
+      expect(apex.sheet.exists, isFalse);
+      final json = encodeDocument(
+        construction,
+        viewport: const ViewportState(),
+      );
+      expect(json['version'], 4);
+      final back = decodeDocument(
+        jsonDecode(jsonEncode(json)) as Map<String, dynamic>,
+      ).construction;
+      expect((back.byId('t')! as GeoText).renderedText, text.renderedText);
+      expect(
+        text.renderedText,
+        '4.00 16.65 ${math.sqrt(11).toStringAsFixed(2)}',
+      );
+    });
+  });
+
+  group('the template knows the three functions', () {
+    test('and their one argument', () {
+      expect(
+        TextTemplate.parse('{volume(S)} {surface(S)} {lateral(S)}')
+            .referenceNames,
+        ['S'],
+      );
+      expect(() => TextTemplate.parse('{volume(S, T)}'), throwsFormatException);
+      expect(() => TextTemplate.parse('{surface(2)}'), throwsFormatException);
     });
   });
 }

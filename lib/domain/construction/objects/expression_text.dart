@@ -74,7 +74,7 @@ class ExpressionText extends GeoText {
   @override
   void recompute([Absolute absolute = Absolute.euclidean]) {
     _rendered = _template.render(
-      GeoObjectEnv(_bindings),
+      GeoObjectEnv(_bindings, euclidean: absolute.isEuclidean),
       decimals: attributes.valueDecimals,
     );
   }

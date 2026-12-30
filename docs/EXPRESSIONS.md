@@ -43,7 +43,8 @@ Texts themselves cannot be referenced.
 
 | Function | Arguments | Value |
 |---|---|---|
-| `dist(P, Q)` | two points | distance between them |
+| `dist(P, Q)` | two points | distance between them, in space when they are not in one plane |
+| `dist(a, b)` | a point, a line or a plane, and a line or a plane | what the Distance between lines and planes tool reads for the pair: a point to its foot, two lines along their common perpendicular (segments and rays as their carrier lines), and for a plane the gap when the other is parallel to it, 0 when it meets it |
 | `len(s)` | a segment | its length |
 | `len(c)` | a circle | its circumference (2πr) |
 | `len(c)` | an arc | its arc length (r·sweep) |
@@ -57,6 +58,16 @@ Texts themselves cannot be referenced.
 | `perimeter(p)` | a polygon | the closed edge-loop length |
 | `x(P)` | a point | its world x coordinate |
 | `y(P)` | a point | its world y coordinate |
+| `volume(S)` | a solid | its volume |
+| `surface(S)` | a solid | its whole surface area |
+| `lateral(S)` | a solid | its surface without its ends: a pyramid's or cone's base, a prism's or cylinder's two ends; a sphere's is all of it |
+
+**In 3D.** `dist`, `len`, `angle`, `area`, `perimeter` and a segment's bare
+name read their arguments in the plane they share when they share one, and
+in space when they do not: a point lifted off its plane, an edge to an
+apex, a triangle standing on the base. `x` and `y` stay coordinates in
+the point's own plane. Everything read in space, and `dist` with a line
+or a plane, is `?` in a non-Euclidean geometry.
 
 `len` and `area` deliberately mirror the Distance/Length/Area measurement
 tools' semantics, so a text and a measurement over the same object always
