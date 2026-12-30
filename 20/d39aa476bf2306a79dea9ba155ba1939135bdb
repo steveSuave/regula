@@ -1,0 +1,25 @@
+intent/020-section-edges/intent.md
+  s_8ec836185a0015::t_c53acdaebbec56 3
+intent/020-section-edges/plan.md
+  s_8ec836185a0015::t_44e6255338e7e1 1-71
+intent/020-section-edges/spec.md
+  s_8ec836185a0015::t_64c0d16866885e 1-142
+intent/README.md
+  s_8ec836185a0015::t_f3a4ca7807b18c 26,46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "20d39aa476bf2306a79dea9ba155ba1939135bdb",
+  "prompts": {},
+  "sessions": {
+    "s_8ec836185a0015": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_8ec836185a0015",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
