@@ -1,0 +1,27 @@
+intent/025-far-from-origin/plan.md
+  s_8b674f594ecee5::t_34f7654324485c 3,82-90
+intent/README.md
+  s_8b674f594ecee5::t_3987e3037bf10d 31,39
+test/application/persistence/moved_fixture_test.dart
+  s_8b674f594ecee5::t_53c626f00ef6f1 1-242
+test/domain/tools/drag_far_from_origin_test.dart
+  s_8b674f594ecee5::t_3e5d34511e2819 3-9,33-35,37,61,101-133,136-146,148-150
+test/fixtures/right-angle-flicker.rgl
+  s_8b674f594ecee5::t_acf733115a2b2a 1-883
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7f4702b6decfce1363c6a4cde53fe7eaaf3d0236",
+  "prompts": {},
+  "sessions": {
+    "s_8b674f594ecee5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_8b674f594ecee5",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
