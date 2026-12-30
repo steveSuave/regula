@@ -27,6 +27,7 @@ import '../../domain/construction/objects/length_measurement.dart';
 import '../../domain/construction/objects/line_angle.dart';
 import '../../domain/construction/objects/line_distance_measurement.dart';
 import '../../domain/construction/objects/line_plane_angle.dart';
+import '../../domain/construction/objects/line_plane_distance_measurement.dart';
 import '../../domain/construction/objects/line_plane_intersection_point.dart';
 import '../../domain/construction/objects/line_solid_intersection_point.dart';
 import '../../domain/construction/objects/line_sphere_intersection_point.dart';
@@ -37,7 +38,9 @@ import '../../domain/construction/objects/parallel_line.dart';
 import '../../domain/construction/objects/perpendicular_bisector_line.dart';
 import '../../domain/construction/objects/perpendicular_line.dart';
 import '../../domain/construction/objects/perpendicular_to_plane_line.dart';
+import '../../domain/construction/objects/plane_distance_measurement.dart';
 import '../../domain/construction/objects/plane_intersection_line.dart';
+import '../../domain/construction/objects/point_line_distance_measurement.dart';
 import '../../domain/construction/objects/point_on_object.dart';
 import '../../domain/construction/objects/point_plane_distance_measurement.dart';
 import '../../domain/construction/objects/polar_line.dart';
@@ -150,6 +153,9 @@ String objectKindLabel(GeoObject object) => switch (object) {
   DistanceMeasurement() => 'Distance',
   PointPlaneDistanceMeasurement() => 'Distance to a plane',
   LineDistanceMeasurement() => 'Distance between lines',
+  PointLineDistanceMeasurement() => 'Distance to a line',
+  PlaneDistanceMeasurement() => 'Distance between planes',
+  LinePlaneDistanceMeasurement() => 'Distance from a line to a plane',
   AreaMeasurement() => 'Area',
   FaceAreaMeasurement() => 'Area of a face',
   VolumeMeasurement() => 'Volume',

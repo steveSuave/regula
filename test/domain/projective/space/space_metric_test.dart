@@ -7,6 +7,7 @@ import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/projective/space/line3.dart';
 import 'package:regula/domain/projective/space/plane3.dart';
+import 'package:regula/domain/projective/space/plane_frame.dart';
 import 'package:regula/domain/projective/space/point3.dart';
 import 'package:regula/domain/projective/space/space_metric.dart';
 
@@ -369,6 +370,125 @@ void main() {
       final angle = SpaceAngleGeometry.fromRays(x, o, -x)!;
       expect(angle.measure, math.pi);
       expect(angle.directionAt(1), x);
+    });
+  });
+
+  // Intent 017.
+  group('parallel to rounding', () {
+    test('a direction is parallel to itself, to its opposite and to a '
+        'copy one bit off; not to a zero vector', () {
+      const u = Vec3(0.3, -1.7, 2.9);
+      expect(parallelToRounding(u, u), isTrue);
+      expect(parallelToRounding(u, u * -4.0), isTrue);
+      expect(
+        parallelToRounding(u, const Vec3(0.30000000000000004, -1.7, 2.9)),
+        isTrue,
+      );
+      expect(parallelToRounding(u, Vec3.zero), isFalse);
+      expect(parallelToRounding(Vec3.zero, Vec3.zero), isFalse);
+    });
+
+    test('the band is the kernel\'s own tolerance: 1e-10 is inside, '
+        '1e-8 is outside, at any length', () {
+      for (final scale in [1e-6, 1.0, 1e6]) {
+        final u = x * scale;
+        expect(parallelToRounding(u, const Vec3(1, 1e-10, 0)), isTrue);
+        expect(parallelToRounding(u, const Vec3(1, 1e-8, 0)), isFalse);
+        expect(squareToRounding(u, const Vec3(1e-10, 1, 0)), isTrue);
+        expect(squareToRounding(u, const Vec3(1e-8, 1, 0)), isFalse);
+      }
+      expect(squareToRounding(x, Vec3.zero), isFalse);
+    });
+
+    Glados2(any.vec3, any.vec3).test(
+      'what a drag could leave is never parallel: turned by 1e-6',
+      (u, w) {
+        final axis = u.cross(w).normalizedOrNull;
+        final unit = u.normalizedOrNull;
+        if (axis == null || unit == null) {
+          return;
+        }
+        final turned = unit + axis.cross(unit) * 1e-6;
+        expect(parallelToRounding(u, turned), isFalse);
+        expect(parallelToRounding(u, unit * 3.0), isTrue);
+      },
+    );
+  });
+
+  group('commonPerpendicular, parallel to rounding', () {
+    test('lines one bit from parallel read the gap, not noise', () {
+      // The two directions differ in the last bit of one coordinate.
+      final l = through(const Vec3(0.1, 0.2, 0), const Vec3(2.37, 0.91, 0));
+      final m = through(
+        const Vec3(0.1, 0.2, 3),
+        const Vec3(2.3700000000000006, 0.91, 3),
+      );
+      expect(l.direction.cross(m.direction).isZero, isFalse);
+      expect(commonPerpendicular(l, m)!.distance, closeTo(3, 1e-12));
+      expect(commonPerpendicular(m, l)!.distance, closeTo(3, 1e-12));
+    });
+  });
+
+  group('footOnLine', () {
+    test('is the nearest point of the line', () {
+      final l = through(o, x);
+      expect(footOnLine(const Vec3(3, 4, 5), l), const Vec3(3, 0, 0));
+      expect(footOnLine(const Vec3(7, 0, 0), l), const Vec3(7, 0, 0));
+      expect(footOnLine(o, const Line3(Vec3.zero, Vec3(0, 0, 1))), isNull);
+    });
+
+    Glados2(any.vec3, any.vec3).test(
+      'the foot is on the line and the way to it is square to the line',
+      (a, p) {
+        final b = a + const Vec3(1, 2, -1);
+        final l = through(a, b);
+        final foot = footOnLine(p, l)!;
+        final scale = 1 + a.norm + p.norm;
+        expect((foot - a).cross(b - a).norm, lessThan(1e-9 * scale * scale));
+        expect((p - foot).dot(b - a).abs(), lessThan(1e-9 * scale * scale));
+      },
+    );
+  });
+
+  group('planeGap, planesCommonPoint', () {
+    final floor = PlaneFrame(o, x, y);
+
+    test('parallel planes: the perpendicular from the given point', () {
+      final ceiling = PlaneFrame(const Vec3(5, 5, 3), y, x);
+      final gap = planeGap(floor, ceiling, const Vec3(1, 2, 3))!;
+      expect(gap.distance, 3);
+      expect(gap.onQ, const Vec3(1, 2, 3));
+      expect(gap.onP, const Vec3(1, 2, 0));
+      // One plane twice is at distance 0 from itself, and parallel.
+      expect(planeGap(floor, floor, o)!.distance, 0);
+    });
+
+    test('planes that meet have no gap, and a point of their line', () {
+      final wall = PlaneFrame(const Vec3(2, 0, 0), y, z);
+      expect(planeGap(floor, wall, wall.origin), isNull);
+      final at = planesCommonPoint(floor, wall, const Vec3(9, 4, 7))!;
+      expect(at.distanceTo(const Vec3(2, 4, 0)), lessThan(1e-12));
+    });
+
+    test('parallel planes share no finite point', () {
+      final ceiling = PlaneFrame(const Vec3(0, 0, 3), x, y);
+      expect(planesCommonPoint(floor, ceiling, o), isNull);
+    });
+  });
+
+  group('linePlaneGap', () {
+    final floor = PlaneFrame(o, x, y);
+
+    test('a parallel line: the perpendicular from the given point', () {
+      final l = through(const Vec3(0, 0, 2), const Vec3(3, 1, 2));
+      final gap = linePlaneGap(l, floor, const Vec3(3, 1, 2))!;
+      expect(gap.distance, 2);
+      expect(gap.onPlane, const Vec3(3, 1, 0));
+    });
+
+    test('a line in the plane is at 0; one that meets it has no gap', () {
+      expect(linePlaneGap(through(o, x), floor, x)!.distance, 0);
+      expect(linePlaneGap(through(o, far), floor, o), isNull);
     });
   });
 }

@@ -9,8 +9,10 @@ library;
 import 'dart:math' as math;
 
 import '../../math/vec3.dart';
+import '../tolerances.dart';
 import 'line3.dart';
 import 'plane3.dart';
+import 'plane_frame.dart';
 import 'point3.dart';
 
 /// The line through [p] perpendicular to [plane]. The zero line when
@@ -100,17 +102,72 @@ double? linePlaneAngle(Line3 l, Plane3 p) {
   return (arm1: a1 * s1.toDouble(), arm2: a2 * s2.toDouble());
 }
 
+/// How far from parallel two directions may be, as the sine of the
+/// angle between them, and still be parallel to the distances of space
+/// (intent 017): the kernel's own tolerance for two points being one
+/// point, asked of two points at infinity.
+///
+/// **Why a distance cannot ask for exactly parallel.** The edges of a
+/// cube are parallel on paper, and in the machine to within the
+/// rounding of the rotations and translations that made its corners.
+/// One bit off, an exact test sends the reader to a common
+/// perpendicular some 10¹⁶ away, and the number that comes back from
+/// there is noise: on `main` before this, 2 to 8 of the 18 pairs of
+/// parallel edges of a tool-built cube read 0, or more than the gap.
+/// The choice inside the band is between the gap and noise, not
+/// between the gap and the truth.
+///
+/// **What it covers.** Measured on tool-built cubes of sizes 10⁻² to
+/// 10³, in the base plane and in tilted planes, the sine between
+/// directions that are parallel on paper is at most about 2·10⁻¹⁶
+/// times the positions' size over the solid's, and 3·10⁻¹⁰ at a ratio
+/// of 10⁶. So the band holds a solid out to a million times its own
+/// size from the origin. Beyond that the positions themselves have
+/// fewer than ten digits left for the solid, and it fails as
+/// everything there does.
+///
+/// **What it does not cover.** Anything drawn or dragged: the smallest
+/// angle a drag can leave between two lines is a pixel over the line's
+/// length on screen, 10⁻⁴ at best, five orders above this. Outside the
+/// band nothing is rounded, and two lines a hair from parallel are as
+/// close as they really get.
+const double directionRoundingBand = projectiveEpsilon;
+
+/// Whether the directions [u] and [v] are parallel to rounding
+/// ([directionRoundingBand]), in either sense. False when either is
+/// zero.
+bool parallelToRounding(Vec3 u, Vec3 v) {
+  final scale = u.normSquared * v.normSquared;
+  return scale > 0 &&
+      u.cross(v).normSquared <=
+          directionRoundingBand * directionRoundingBand * scale;
+}
+
+/// Whether the direction [direction] is square to [normal] to rounding
+/// ([directionRoundingBand]): a line along it is parallel to a plane
+/// with that normal. False when either is zero.
+bool squareToRounding(Vec3 direction, Vec3 normal) {
+  final scale = direction.normSquared * normal.normSquared;
+  if (!(scale > 0)) {
+    return false;
+  }
+  final across = direction.dot(normal);
+  return across * across <=
+      directionRoundingBand * directionRoundingBand * scale;
+}
+
 /// The common perpendicular of two lines of space: its foot on each and
 /// its length, which is the distance between the lines.
 ///
 /// Lines that meet have both feet where they meet and distance 0.
-/// **Exactly** parallel lines have no one common perpendicular; the gap
-/// between them is read at [l]'s anchor. Lines a hair from parallel are
-/// not that case: their common perpendicular is far away, and the
-/// distance there can be much smaller than the gap where they are
-/// drawn. That is the truth about them and it is what this answers
-/// (near-degenerate input gives real, faraway geometry). Null when
-/// either is not a finite line.
+/// Lines **parallel to rounding** ([parallelToRounding]) have no one
+/// common perpendicular; the gap between them is read at [l]'s anchor.
+/// Lines a hair from parallel, outside that band, are not that case:
+/// their common perpendicular is far away, and the distance there can
+/// be much smaller than the gap where they are drawn. That is the
+/// truth about them and it is what this answers (near-degenerate input
+/// gives real, faraway geometry). Null when either is not a finite
+/// line.
 ({Vec3 foot1, Vec3 foot2, double distance})? commonPerpendicular(
   Line3 l,
   Line3 m,
@@ -125,7 +182,7 @@ double? linePlaneAngle(Line3 l, Plane3 p) {
   final n = d1.cross(d2);
   final n2 = n.normSquared;
   final between = p2 - p1;
-  if (n2 == 0) {
+  if (parallelToRounding(d1, d2)) {
     final foot2 = p2 - d2 * (between.dot(d2) / d2.normSquared);
     return (foot1: p1, foot2: foot2, distance: p1.distanceTo(foot2));
   }
@@ -135,6 +192,62 @@ double? linePlaneAngle(Line3 l, Plane3 p) {
     return null;
   }
   return (foot1: foot1, foot2: foot2, distance: foot1.distanceTo(foot2));
+}
+
+/// The foot of the perpendicular from [p] to [l]: the point of the line
+/// nearest [p]. Null when [l] is not a finite line.
+Vec3? footOnLine(Vec3 p, Line3 l) {
+  final on = l.anchor;
+  if (on == null) {
+    return null;
+  }
+  final d = l.direction;
+  final foot = on + d * ((p - on).dot(d) / d.normSquared);
+  return _finite(foot) ? foot : null;
+}
+
+/// The gap between two planes that are parallel to rounding
+/// ([parallelToRounding] of their normals): the perpendicular from
+/// [from], a point of [q], to its foot [onP] on [p], and its length.
+/// Null when the planes are not parallel: they meet, and are at
+/// distance 0 along a whole line ([planesCommonPoint]).
+({Vec3 onP, Vec3 onQ, double distance})? planeGap(
+  PlaneFrame p,
+  PlaneFrame q,
+  Vec3 from,
+) {
+  if (!parallelToRounding(p.normal, q.normal)) {
+    return null;
+  }
+  final height = p.heightOf(from);
+  return (onP: from - p.normal * height, onQ: from, distance: height.abs());
+}
+
+/// The point nearest [near] of the line two planes share, or null when
+/// they share no finite line: where a distance of 0 between two planes
+/// that meet is printed.
+Vec3? planesCommonPoint(PlaneFrame p, PlaneFrame q, Vec3 near) =>
+    footOnLine(near, p.plane.meet(q.plane));
+
+/// The gap between a line and a plane it is parallel to, to rounding
+/// ([squareToRounding]): the perpendicular from [from], a point of the
+/// line, to its foot on the plane, and its length. Null when the line
+/// is not parallel to the plane: it meets it, and is at distance 0
+/// there.
+({Vec3 onLine, Vec3 onPlane, double distance})? linePlaneGap(
+  Line3 l,
+  PlaneFrame p,
+  Vec3 from,
+) {
+  if (!squareToRounding(l.direction, p.normal)) {
+    return null;
+  }
+  final height = p.heightOf(from);
+  return (
+    onLine: from,
+    onPlane: from - p.normal * height,
+    distance: height.abs(),
+  );
 }
 
 bool _finite(Vec3 p) => p.x.isFinite && p.y.isFinite && p.z.isFinite;

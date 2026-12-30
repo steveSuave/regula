@@ -38,6 +38,7 @@ import '../../domain/construction/objects/length_measurement.dart';
 import '../../domain/construction/objects/line_angle.dart';
 import '../../domain/construction/objects/line_distance_measurement.dart';
 import '../../domain/construction/objects/line_plane_angle.dart';
+import '../../domain/construction/objects/line_plane_distance_measurement.dart';
 import '../../domain/construction/objects/line_plane_intersection_point.dart';
 import '../../domain/construction/objects/line_point_plane.dart';
 import '../../domain/construction/objects/line_solid_intersection_point.dart';
@@ -53,7 +54,9 @@ import '../../domain/construction/objects/perpendicular_bisector_line.dart';
 import '../../domain/construction/objects/perpendicular_line.dart';
 import '../../domain/construction/objects/perpendicular_plane.dart';
 import '../../domain/construction/objects/perpendicular_to_plane_line.dart';
+import '../../domain/construction/objects/plane_distance_measurement.dart';
 import '../../domain/construction/objects/plane_intersection_line.dart';
+import '../../domain/construction/objects/point_line_distance_measurement.dart';
 import '../../domain/construction/objects/point_on_object.dart';
 import '../../domain/construction/objects/point_plane_distance_measurement.dart';
 import '../../domain/construction/objects/polar_line.dart';
@@ -549,6 +552,12 @@ bool _needsNoSheet(GeoObject object) =>
     object is DistanceMeasurement ||
     object is PointPlaneDistanceMeasurement ||
     object is LineDistanceMeasurement ||
+    // Intent 017: a point's distance to a line is read in their sheet
+    // when they share one and in space when they do not, and the two
+    // distances to a plane have no sheet.
+    object is PointLineDistanceMeasurement ||
+    object is PlaneDistanceMeasurement ||
+    object is LinePlaneDistanceMeasurement ||
     object is AreaMeasurement ||
     object is FaceAreaMeasurement ||
     object is VolumeMeasurement ||
@@ -581,6 +590,8 @@ const Set<String> _spaceTypes = {
   'DihedralAngle',
   'PointPlaneDistanceMeasurement',
   'LineDistanceMeasurement',
+  'PlaneDistanceMeasurement',
+  'LinePlaneDistanceMeasurement',
   'FaceAreaMeasurement',
   'VolumeMeasurement',
   'Sphere',
@@ -774,6 +785,15 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
       const {},
     ),
     LineDistanceMeasurement() => ('LineDistanceMeasurement', const {}),
+    PointLineDistanceMeasurement() => (
+      'PointLineDistanceMeasurement',
+      const {},
+    ),
+    PlaneDistanceMeasurement() => ('PlaneDistanceMeasurement', const {}),
+    LinePlaneDistanceMeasurement() => (
+      'LinePlaneDistanceMeasurement',
+      const {},
+    ),
     // Parents carry the expression references; decode re-binds them by
     // zipping the content's referenceNames (unique, first-occurrence
     // order — the TextTemplate contract) with the parents list.
@@ -1415,6 +1435,24 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
       id: id,
       line1: line(0),
       line2: line(1),
+      attributes: attributes,
+    ),
+    'PointLineDistanceMeasurement' => PointLineDistanceMeasurement(
+      id: id,
+      point: point(0),
+      line: line(1),
+      attributes: attributes,
+    ),
+    'PlaneDistanceMeasurement' => PlaneDistanceMeasurement(
+      id: id,
+      plane1: plane(0),
+      plane2: plane(1),
+      attributes: attributes,
+    ),
+    'LinePlaneDistanceMeasurement' => LinePlaneDistanceMeasurement(
+      id: id,
+      line: line(0),
+      plane: plane(1),
       attributes: attributes,
     ),
     'FaceAreaMeasurement' => FaceAreaMeasurement(
