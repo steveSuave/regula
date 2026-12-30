@@ -1,0 +1,33 @@
+docs/DECISIONS.md
+  s_0e8359e6f300a0::t_e5836fe44174e7 971-979
+docs/EXPRESSIONS.md
+  s_0e8359e6f300a0::t_3ea4cdcfd316a8 46-47,61-70
+lib/application/persistence/construction_codec.dart
+  s_0e8359e6f300a0::t_3c968e3b78fbb2 531-536
+lib/domain/construction/objects/expression_text.dart
+  s_0e8359e6f300a0::t_65920103b3e568 77
+lib/domain/construction/text_evaluator.dart
+  s_0e8359e6f300a0::t_d7f011b3f16e65 6-7,62-73,75,79-82,89,109-122,129-139,143-145,151-152,158-246
+lib/domain/construction/text_template.dart
+  s_0e8359e6f300a0::t_4e2b0e1e8228c5 21-23,35-37
+lib/presentation/shortcuts/shortcut_table.dart
+  s_0e8359e6f300a0::t_df50e79a35a9e9 1107-1109,1134-1143
+test/domain/construction/text_evaluator_test.dart
+  s_0e8359e6f300a0::t_3e8a7a94b2e590 1,5-7,16,19-20,23,26,29,110-112,245-499
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e36a253acf806d0a44e93cc3dd569fa26196b39a",
+  "prompts": {},
+  "sessions": {
+    "s_0e8359e6f300a0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_0e8359e6f300a0",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
