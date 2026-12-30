@@ -34,6 +34,40 @@ List<List<Vec3>> sectionLoops(
   List<List<int>> faces,
   Vec3 origin,
   Vec3 normal,
+) => [
+  for (final loop in sectionCut(vertices, faces, origin, normal))
+    [for (final corner in loop.corners) corner.point],
+];
+
+/// A corner of a section: its [point], and every edge of the solid whose
+/// cut it is, each as its two ends in index order. One edge, but for a
+/// plane through a corner of the solid, where the cuts of the edges
+/// there are one point.
+class SectionLoopCorner {
+  SectionLoopCorner(this.point, this.edges);
+
+  final Vec3 point;
+  final List<(int, int)> edges;
+}
+
+/// One loop of a section, with where each part of it is on the solid
+/// (intent 020): [corners] in order, and in [faces] the face the side
+/// from each corner to the next runs in, as an index into the solid's
+/// faces.
+class SectionLoop {
+  SectionLoop(this.corners, this.faces);
+
+  final List<SectionLoopCorner> corners;
+  final List<int> faces;
+}
+
+/// [sectionLoops] with its names kept: the same loops, to the bit, each
+/// corner knowing its edges of the solid and each side its face.
+List<SectionLoop> sectionCut(
+  List<Vec3> vertices,
+  List<List<int>> faces,
+  Vec3 origin,
+  Vec3 normal,
 ) {
   final heights = [for (final v in vertices) (v - origin).dot(normal)];
   final above = _loops(vertices, faces, heights, normal, zeroIsAbove: true);
@@ -42,7 +76,7 @@ List<List<Vec3>> sectionLoops(
       : _loops(vertices, faces, heights, normal, zeroIsAbove: false);
 }
 
-List<List<Vec3>> _loops(
+List<SectionLoop> _loops(
   List<Vec3> vertices,
   List<List<int>> faces,
   List<double> heights,
@@ -70,12 +104,16 @@ List<List<Vec3>> _loops(
   // Each face contributes the stretches of the plane inside it: its cut
   // edges, in order along the line the two planes share, taken in pairs.
   final next = <(int, int), List<(int, int)>>{};
-  void link((int, int) a, (int, int) b) {
+  final faceOf = <((int, int), (int, int)), int>{};
+  void link((int, int) a, (int, int) b, int face) {
     next.putIfAbsent(a, () => []).add(b);
     next.putIfAbsent(b, () => []).add(a);
+    faceOf[(a, b)] = face;
+    faceOf[(b, a)] = face;
   }
 
-  for (final face in faces) {
+  for (var f = 0; f < faces.length; f++) {
+    final face = faces[f];
     final crossed = <(int, int)>[];
     for (var k = 0; k < face.length; k++) {
       final i = face[k];
@@ -95,7 +133,7 @@ List<List<Vec3>> _loops(
       crossed.sort((a, b) => cut(a).dot(along).compareTo(cut(b).dot(along)));
     }
     for (var k = 0; k + 1 < crossed.length; k += 2) {
-      link(crossed[k], crossed[k + 1]);
+      link(crossed[k], crossed[k + 1], f);
     }
   }
 
@@ -114,7 +152,7 @@ List<List<Vec3>> _loops(
   }
   final merge = sectionMergeEpsilon * (1 + extent);
 
-  final loops = <List<Vec3>>[];
+  final loops = <SectionLoop>[];
   final visited = <(int, int)>{};
   for (final start in next.keys) {
     if (!visited.add(start)) {
@@ -148,23 +186,44 @@ List<List<Vec3>> _loops(
     if (!closed) {
       continue;
     }
-    final points = <Vec3>[];
-    for (final edge in chain) {
+    // Beside each corner, the face of the side that arrives at it.
+    final corners = <SectionLoopCorner>[];
+    final arriving = <int>[];
+    for (var k = 0; k < chain.length; k++) {
+      final edge = chain[k];
       final p = cut(edge);
-      if (points.isEmpty || points.last.distanceTo(p) > merge) {
-        points.add(p);
+      if (corners.isEmpty || corners.last.point.distanceTo(p) > merge) {
+        corners.add(SectionLoopCorner(p, [edge]));
+        arriving.add(
+          faceOf[(chain[(k + chain.length - 1) % chain.length], edge)]!,
+        );
+      } else {
+        corners.last.edges.add(edge);
       }
     }
-    while (points.length > 1 && points.first.distanceTo(points.last) <= merge) {
-      points.removeLast();
+    while (corners.length > 1 &&
+        corners.first.point.distanceTo(corners.last.point) <= merge) {
+      final last = corners.removeLast();
+      corners.first.edges.addAll(last.edges);
+      arriving[0] = arriving.removeLast();
     }
-    if (points.length < 3) {
+    if (corners.length < 3) {
       continue;
     }
+    final count = corners.length;
+    final points = [for (final corner in corners) corner.point];
     if (_newell(points).dot(normal) < 0) {
-      loops.add(points.reversed.toList());
+      loops.add(
+        SectionLoop(corners.reversed.toList(), [
+          for (var k = 0; k < count; k++) arriving[count - 1 - k],
+        ]),
+      );
     } else {
-      loops.add(points);
+      loops.add(
+        SectionLoop(corners, [
+          for (var k = 0; k < count; k++) arriving[(k + 1) % count],
+        ]),
+      );
     }
   }
   return loops;

@@ -1,6 +1,6 @@
 # Spec: a section is something to build on
 
-Written 2026-12-30 from [intent](intent.md) · Status: drafted, waits for approval with the [plan](plan.md)
+Written 2026-12-30 from [intent](intent.md) · Status: approved 2026-12-30 with the [plan](plan.md)
 
 ## Requirements
 
@@ -122,7 +122,7 @@ So a reader that knows nothing of pieces sees an undefined polygon, which is tod
 | 2D costs nothing | `polygonLoops` is the one loop for every other polygon; the tap step returns at once when no section is under it |
 | Standing rules | Kernel and kinds are pure Dart; one command a tap; every public member tested; no fixture in `test/fixtures` touched |
 
-## Decisions for the user at approval
+## Decisions taken at approval (2026-12-30)
 
 1. **A side is a `Segment` over two hidden end points**, not a kind of its own. Three objects a side in the saved file, one in the tree.
 2. **A side in a face that holds two stretches is undefined.** The U-shaped prism cut across both arms has such sides on its two U faces; its corners still work.

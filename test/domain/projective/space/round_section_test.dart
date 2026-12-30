@@ -618,4 +618,174 @@ void main() {
       ]),
     );
   });
+
+  // Intent 020: the corners and the straight edges by name.
+  group('the names of a cut\'s corners and straight edges', () {
+    double offRim(DiscSolidShape solid, PlaneFrame frame, Vec2 p, bool far) {
+      final at = frame.lift(p);
+      final centre = far ? solid.far : solid.centre;
+      return math.max(
+        ((at - centre).norm - solid.radius).abs(),
+        solid.normal.dot(at - centre).abs(),
+      );
+    }
+
+    test('a cone cut by its base: two corners on the rim, and the chord '
+        'between them in their order', () {
+      final cone = _cone(1, const Vec3(0.3, 0.2, 2));
+      final frame = _plane(const Vec3(0.2, 0, 0.5), const Vec3(1, 0.3, 0.4));
+      final cut = cutDiscSolid(cone, frame)!;
+      final a = cut.rimCorner(0)!;
+      final b = cut.rimCorner(1)!;
+      expect(a.distanceTo(b), greaterThan(0.5));
+      expect(offRim(cone, frame, a, false), lessThan(1e-12));
+      expect(offRim(cone, frame, b, false), lessThan(1e-12));
+      expect(cut.sideEnds(CutChord.baseChord), (a, b));
+      expect(cut.rimCorner(0, far: true), isNull);
+      expect(cut.sideEnds(CutChord.farChord), isNull);
+      expect(cut.sideEnds(CutChord.sideLine0), isNull);
+      expect(cut.sideEnds(CutChord.sideLine1), isNull);
+    });
+
+    test('a whole ellipse has none', () {
+      final cut = cutDiscSolid(
+        _cylinder(1, const Vec3(0, 0, 4)),
+        _plane(const Vec3(0, 0, 2), const Vec3(0.2, 0.1, 1)),
+      )!;
+      expect(cut.rimCorner(0), isNull);
+      expect(cut.rimCorner(1), isNull);
+      for (var side = 0; side < 4; side++) {
+        expect(cut.sideEnds(side), isNull);
+      }
+    });
+
+    test('a triangle: each line of the side runs from its rim corner to '
+        'the apex', () {
+      const apex = Vec3(0.4, -0.2, 2);
+      final cone = _cone(1, apex);
+      final frame = _plane(apex, const Vec3(1, 0.5, 0.1));
+      final cut = cutDiscSolid(cone, frame)!;
+      expect(cut.kind, RoundCutKind.triangle);
+      final top = frame.pull(apex);
+      for (var k = 0; k < 2; k++) {
+        final (from, to) = cut.sideEnds(CutChord.sideLine0 + k)!;
+        expect(from, cut.rimCorner(k));
+        expect(to.distanceTo(top), lessThan(1e-12));
+      }
+      expect(cut.sideEnds(CutChord.baseChord), (
+        cut.rimCorner(0),
+        cut.rimCorner(1),
+      ));
+    });
+
+    test('a parallelogram: each line of the side joins the two rims\' '
+        'corners of one number', () {
+      const far = Vec3(0.5, 0.3, 3);
+      final cylinder = _cylinder(1, far);
+      // Along the axis direction, off the axis.
+      final frame = _plane(
+        const Vec3(0.3, 0, 0),
+        far.cross(const Vec3(0.2, 1, 0)),
+      );
+      final cut = cutDiscSolid(cylinder, frame)!;
+      expect(cut.kind, RoundCutKind.parallelogram);
+      final rise = Vec2(far.dot(frame.u), far.dot(frame.v));
+      for (var k = 0; k < 2; k++) {
+        final base = cut.rimCorner(k)!;
+        final top = cut.rimCorner(k, far: true)!;
+        expect(offRim(cylinder, frame, base, false), lessThan(1e-12));
+        expect(offRim(cylinder, frame, top, true), lessThan(1e-12));
+        expect(top.distanceTo(base + rise), lessThan(1e-12));
+        expect(cut.sideEnds(CutChord.sideLine0 + k), (base, top));
+      }
+      expect(cut.sideEnds(CutChord.farChord), (
+        cut.rimCorner(0, far: true),
+        cut.rimCorner(1, far: true),
+      ));
+    });
+
+    test('a cylinder cut by both ends has four corners, each on its rim', () {
+      final cylinder = _cylinder(1, const Vec3(0.2, 0, 1));
+      final frame = _plane(const Vec3(0, 0, 0.5), const Vec3(1, 0.2, 0.3));
+      final cut = cutDiscSolid(cylinder, frame)!;
+      expect(cut.cutsBase && cut.cutsFarEnd, isTrue);
+      final corners = <Vec2>[];
+      for (final far in [false, true]) {
+        for (var k = 0; k < 2; k++) {
+          final p = cut.rimCorner(k, far: far)!;
+          expect(offRim(cylinder, frame, p, far), lessThan(1e-12));
+          corners.add(p);
+        }
+      }
+      for (var i = 0; i < 4; i++) {
+        for (var j = i + 1; j < 4; j++) {
+          expect(corners[i].distanceTo(corners[j]), greaterThan(0.1));
+        }
+      }
+    });
+
+    test('while the plane turns, a rim\'s corner keeps its number: it '
+        'moves with the plane and is gone before the two could change '
+        'places', () {
+      final random = math.Random(15);
+      for (var trial = 0; trial < 40; trial++) {
+        final far = Vec3(
+          random.nextDouble() - 0.5,
+          random.nextDouble() - 0.5,
+          1 + random.nextDouble(),
+        );
+        final DiscSolidShape solid = trial.isEven
+            ? _cone(1, far)
+            : _cylinder(1, far);
+        // Turned about a line through this point, all the way round,
+        // through level with the base twice.
+        final through = Vec3(
+          0.6 * (random.nextDouble() - 0.5),
+          0.6 * (random.nextDouble() - 0.5),
+          0.1 + 0.3 * random.nextDouble(),
+        );
+        final spin = 2 * math.pi * random.nextDouble();
+        const steps = 4000;
+        var seen = 0;
+        var gone = 0;
+        Vec3? last0;
+        Vec3? last1;
+        for (var i = 0; i <= steps; i++) {
+          final tilt = 2 * math.pi * i / steps + 0.001;
+          final normal = Vec3(
+            math.sin(tilt) * math.cos(spin),
+            math.sin(tilt) * math.sin(spin),
+            math.cos(tilt),
+          );
+          final frame = PlaneFrame.horizontal(through, normal)!;
+          final cut = cutDiscSolid(solid, frame);
+          final p0 = cut?.rimCorner(0);
+          final p1 = cut?.rimCorner(1);
+          expect(p0 == null, p1 == null);
+          if (p0 == null || p1 == null) {
+            gone++;
+            last0 = null;
+            last1 = null;
+            continue;
+          }
+          seen++;
+          final now0 = frame.lift(p0);
+          final now1 = frame.lift(p1);
+          if (last0 != null && last1 != null) {
+            // Nearer where it was than where the other was.
+            expect(
+              now0.distanceTo(last0),
+              lessThan(now0.distanceTo(last1)),
+              reason: 'trial $trial, step $i',
+            );
+            expect(now1.distanceTo(last1), lessThan(now1.distanceTo(last0)));
+          }
+          last0 = now0;
+          last1 = now1;
+        }
+        expect(seen, greaterThan(steps ~/ 4));
+        expect(gone, greaterThan(0));
+      }
+    });
+  });
 }

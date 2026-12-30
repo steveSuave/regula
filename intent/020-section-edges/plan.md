@@ -1,6 +1,6 @@
 # Plan: a section is something to build on
 
-Written 2026-12-30 from [spec](spec.md) · Status: waits for approval · Branch: `intent-020-section-edges`
+Written 2026-12-30 from [spec](spec.md) · Status: approved 2026-12-30, with the spec's five decisions · Branch: `intent-020-section-edges`
 
 Three stages. Each ends green on the full gate, with a look, and merges to `main`.
 
