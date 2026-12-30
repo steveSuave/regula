@@ -1,6 +1,6 @@
 # Spec: a proof you can follow on the figure
 
-Written 2026-12-25 from [intent](intent.md) · Status: written, amended the same day (what counts as obvious); the plan is not written, and no code exists
+Written 2026-12-25 from [intent](intent.md) · Status: written, amended the same day (what counts as obvious); the [plan](plan.md) was written 2026-12-30 and waits for approval; no code exists
 
 ## What was measured first
 

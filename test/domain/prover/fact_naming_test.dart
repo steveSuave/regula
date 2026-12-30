@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regula/domain/construction/object_attributes.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/math/rational.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/prover/fact.dart';
 import 'package:regula/domain/prover/fact_naming.dart';
@@ -235,8 +236,58 @@ void main() {
     });
   });
 
+  group('readParts, the sentence in pieces (intent 014)', () {
+    test('joined, the pieces are the sentence, for every kind', () {
+      final byArity = {
+        for (final kind in PredicateKind.values)
+          kind: Fact(
+            kind,
+            points('abcdefgh'.substring(0, kind.arity)),
+            value: kind.carriesValue ? Rational.fromInts(1, 3) : null,
+          ),
+      };
+      for (final fact in byArity.values) {
+        final parts = readParts(fact.statement);
+        expect(joinParts(parts), readPredicate(fact.statement));
+        expect(
+          parts.where((part) => part.side == StatementSide.first),
+          isNotEmpty,
+        );
+      }
+    });
+
+    test('a relation names its two sides, a statement about one thing '
+        'only the first', () {
+      List<String> side(Fact fact, StatementSide side) => [
+        for (final part in readParts(fact.statement))
+          if (part.side == side) part.text,
+      ];
+      final para = Fact(PredicateKind.para, points('abcd'));
+      expect(side(para, StatementSide.first), ['ab']);
+      expect(side(para, StatementSide.second), ['cd']);
+      final ratio = Fact(PredicateKind.eqratio, points('abcdefgh'));
+      expect(side(ratio, StatementSide.first), ['ab : cd']);
+      expect(side(ratio, StatementSide.second), ['ef : gh']);
+      final similar = Fact(PredicateKind.simtri, points('abcdef'));
+      expect(side(similar, StatementSide.first), ['abc']);
+      expect(side(similar, StatementSide.second), ['def']);
+      final [a, b, c] = points('abc');
+      final [d, e, f] = points('def');
+      final angles = Fact(PredicateKind.eqangle, [a, b, b, c, d, e, e, f]);
+      expect(side(angles, StatementSide.first), ['abc']);
+      expect(side(angles, StatementSide.second), ['def']);
+      final collinear = Fact(PredicateKind.coll, points('abc'));
+      expect(side(collinear, StatementSide.first), ['a, b, c']);
+      expect(side(collinear, StatementSide.second), isEmpty);
+      final midpoint = Fact(PredicateKind.midp, points('mab'));
+      expect(side(midpoint, StatementSide.second), isEmpty);
+    });
+  });
+
   test('the convention is stated once, not hedged per line', () {
-    expect(factReadingConvention, contains('mod π'));
+    // Angles left it with intent 014: an angle sentence now says what
+    // holds by size on the figure, so only the triangles need a note.
+    expect(factReadingConvention, isNot(contains('mod π')));
     expect(factReadingConvention, contains('mirror'));
     final angles = Fact(PredicateKind.eqangle, points('abcdefgh'));
     final similar = Fact(PredicateKind.simtri, points('abcdef'));

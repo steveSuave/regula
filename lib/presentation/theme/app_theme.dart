@@ -31,6 +31,11 @@ abstract final class AppTheme {
   static const Color _lightAbsolute = Color(0xFFB26A00);
   static const Color _darkAbsolute = Color(0xFFE0A44B);
 
+  /// The second side of a statement being read (intent 014); see
+  /// [CanvasColors.proofSecond].
+  static const Color _lightProofSecond = Color(0xFFAD1457);
+  static const Color _darkProofSecond = Color(0xFFFF80AB);
+
   /// The wash over the region *outside* the absolute — the part of the
   /// picture that is not part of the plane (Phase 126b).
   ///
@@ -72,6 +77,7 @@ abstract final class AppTheme {
         grid: _lightGrid,
         absolute: _lightAbsolute,
         absoluteOutside: _lightOutside,
+        proofSecond: _lightProofSecond,
       ),
     ],
   );
@@ -88,6 +94,7 @@ abstract final class AppTheme {
         grid: _darkGrid,
         absolute: _darkAbsolute,
         absoluteOutside: _darkOutside,
+        proofSecond: _darkProofSecond,
       ),
     ],
   );
@@ -104,6 +111,7 @@ class CanvasColors extends ThemeExtension<CanvasColors> {
     required this.grid,
     this.absolute = const Color(0xFFB26A00),
     this.absoluteOutside = const Color(0x40B26A00),
+    this.proofSecond = const Color(0xFFAD1457),
   });
 
   /// Axis strokes and tick labels.
@@ -119,17 +127,29 @@ class CanvasColors extends ThemeExtension<CanvasColors> {
   /// is not part of the plane. Carries its own alpha (Phase 126b).
   final Color absoluteOutside;
 
+  /// The second side of a statement being read in the proof panel
+  /// (intent 014): "AB is parallel to CD" draws AB in [absolute]'s amber,
+  /// which the reading's halo already uses, and CD in this. The panel's
+  /// sentence colours the two names the same way. A magenta: the
+  /// figure's own default colour is the theme's blue, so a blue second
+  /// side vanished into the figure at the first look (2026-12-30), and
+  /// magenta against amber still separates by its blue for a reader who
+  /// does not see red against green.
+  final Color proofSecond;
+
   @override
   CanvasColors copyWith({
     Color? axis,
     Color? grid,
     Color? absolute,
     Color? absoluteOutside,
+    Color? proofSecond,
   }) => CanvasColors(
     axis: axis ?? this.axis,
     grid: grid ?? this.grid,
     absolute: absolute ?? this.absolute,
     absoluteOutside: absoluteOutside ?? this.absoluteOutside,
+    proofSecond: proofSecond ?? this.proofSecond,
   );
 
   @override
@@ -142,6 +162,7 @@ class CanvasColors extends ThemeExtension<CanvasColors> {
       grid: Color.lerp(grid, other.grid, t)!,
       absolute: Color.lerp(absolute, other.absolute, t)!,
       absoluteOutside: Color.lerp(absoluteOutside, other.absoluteOutside, t)!,
+      proofSecond: Color.lerp(proofSecond, other.proofSecond, t)!,
     );
   }
 }

@@ -32,8 +32,10 @@ import '../../domain/prover/fact.dart';
 import '../../domain/prover/fact_database.dart';
 import '../../domain/prover/predicate.dart';
 import '../../domain/prover/proof.dart';
+import '../../domain/prover/proof_reading.dart';
 import '../../domain/prover/question_template.dart';
 import '../../domain/prover/questions.dart';
+import '../theme/app_theme.dart';
 import 'object_kind_label.dart';
 
 /// The statements worth offering as goals: what the run *derived*.
@@ -196,17 +198,17 @@ List<String> chaseLines(ProofStep step, Proof proof) {
 }
 
 /// Whether any of [facts] is read under the stated convention rather
-/// than fully by its own sentence: `eqangle` is compared mod π, and
-/// `simtri`/`contri` are orientation-free (M-P1). `readFact` keeps
-/// those sentences plain — "are equal", "are similar" — and the panel
-/// states [factReadingConvention] once at the foot of a list that needs
-/// it, rather than hedging every line: Phase 157's decision, decided and
-/// not defaulted into.
+/// than fully by its own sentence: `simtri`/`contri` are
+/// orientation-free (M-P1). `readFact` keeps those sentences plain —
+/// "are similar" — and the panel states [factReadingConvention] once at
+/// the foot of a list that needs it, rather than hedging every line:
+/// Phase 157's decision, decided and not defaulted into.
+///
+/// `eqangle` was here too, compared mod π. Its sentence now says what
+/// holds by size on the figure (intent 014), so it needs no note.
 bool conventionApplies(Iterable<Fact> facts) => facts.any(
   (fact) => switch (fact.kind) {
-    PredicateKind.eqangle ||
-    PredicateKind.simtri ||
-    PredicateKind.contri => true,
+    PredicateKind.simtri || PredicateKind.contri => true,
     _ => false,
   },
 );
@@ -388,11 +390,29 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
   /// selection, and an index would silently retarget when it did.
   Fact? _goal;
 
-  /// The step number whose objects are emphasized on the figure, or null
+  /// The step number whose statement is drawn on the figure, or null
   /// when none is. Local state, mirrored into `proofHighlightProvider`
   /// for the canvas to read — the number is this panel's business, the
-  /// ids are the canvas's.
+  /// statement is the canvas's.
   int? _readingStep;
+
+  /// The spelling each fact is read in, chosen the first time it is
+  /// shown and kept (intent 014): an equal-angles fact has many
+  /// spellings, and one that changed under a drag would change the
+  /// names in a sentence the reader is in the middle of. Emptied when
+  /// another run is shown.
+  final Map<Fact, Predicate> _spelled = {};
+  FactDatabase? _spelledFor;
+
+  Predicate _spellingOf(Fact fact) => _spelled[fact] ??= spellFact(fact);
+
+  /// Drops the kept spellings when [database] is not the run they were
+  /// chosen on.
+  void _keepSpellingsOf(FactDatabase database) {
+    if (identical(_spelledFor, database)) return;
+    _spelledFor = database;
+    _spelled.clear();
+  }
 
   /// The kinds whose group the user has unfolded — empty at first, so
   /// every group starts folded and a finished run opens as a per-kind
@@ -439,7 +459,7 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
       return;
     }
     setState(() => _readingStep = step.number);
-    _highlight.show(step.fact.points.map((point) => point.id));
+    _highlight.show(ProofReading(statement: _spellingOf(step.fact)));
   }
 
   /// Emphasizes [goal]'s points on the figure, or clears the emphasis
@@ -453,7 +473,7 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
       return;
     }
     setState(() => _litGoal = goal);
-    _highlight.show(goal.points.map((point) => point.id));
+    _highlight.show(ProofReading(statement: _spellingOf(goal)));
   }
 
   /// Back to the goal list, or to a different goal: either way no step
@@ -701,6 +721,7 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
         // A held goal outlives a re-run only if the new run reached it
         // too; otherwise the list is the honest place to be.
         final goal = _goal;
+        _keepSpellingsOf(state.database);
         if (goal != null && state.database.contains(goal)) {
           return _proof(theme, Proof.of(goal, state.database));
         }
@@ -895,10 +916,7 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
                 selected: _litGoal == goal,
                 title: rawSpellingTooltip(
                   message: describeFact(goal),
-                  child: Text(
-                    readFact(goal),
-                    style: theme.textTheme.bodyMedium,
-                  ),
+                  child: _sentence(theme, goal, read: _litGoal == goal),
                 ),
                 // The row points at the figure; only the arrow opens
                 // the proof (Phase 158b). A waited tooltip, never
@@ -997,9 +1015,10 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
                   children: [
                     rawSpellingTooltip(
                       message: describeFact(step.fact),
-                      child: Text(
-                        readFact(step.fact),
-                        style: theme.textTheme.bodyMedium,
+                      child: _sentence(
+                        theme,
+                        step.fact,
+                        read: _readingStep == step.number,
                       ),
                     ),
                     Text(
@@ -1033,6 +1052,42 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
     if (conventionApplies([for (final step in proof.steps) step.fact]))
       _conventionNote(theme),
   ];
+
+  /// [fact] as a sentence, in the spelling kept for it. While it is the
+  /// one being [read], the names of its two sides carry the colours
+  /// their marks have on the figure (intent 014, requirement 2), and are
+  /// set heavier, so the colour is not the only thing that picks them
+  /// out.
+  Widget _sentence(ThemeData theme, Fact fact, {required bool read}) {
+    final parts = readParts(_spellingOf(fact));
+    final style = theme.textTheme.bodyMedium;
+    if (!read) return Text(joinParts(parts), style: style);
+    final colors = theme.extension<CanvasColors>();
+    final first = colors?.absolute ?? const Color(0xFFB26A00);
+    final second = colors?.proofSecond ?? const Color(0xFFAD1457);
+    return Text.rich(
+      TextSpan(
+        style: style,
+        children: [
+          for (final part in parts)
+            TextSpan(
+              text: part.text,
+              style: switch (part.side) {
+                StatementSide.none => null,
+                StatementSide.first => TextStyle(
+                  color: first,
+                  fontWeight: FontWeight.w700,
+                ),
+                StatementSide.second => TextStyle(
+                  color: second,
+                  fontWeight: FontWeight.w700,
+                ),
+              },
+            ),
+        ],
+      ),
+    );
+  }
 
   /// The reading convention, said once — see [conventionApplies].
   Widget _conventionNote(ThemeData theme) =>
