@@ -1,0 +1,27 @@
+docs/DECISIONS.md
+  s_f431c3b66817d9::t_3ba0532839c3d4 1131
+intent/025-far-from-origin/plan.md
+  s_f431c3b66817d9::t_9337d0078b3244 3,72-75
+intent/README.md
+  s_f431c3b66817d9::t_9f0488b09e337e 31,38
+lib/main.dart
+  s_f431c3b66817d9::t_30581b97786242 291-294,361-387,418,422,424,2059-2069
+test/presentation/opening_view_flow_test.dart
+  s_f431c3b66817d9::t_6452dc6b42444e 16,192-253
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "87436176e4960be00be344550872017810b50d3e",
+  "prompts": {},
+  "sessions": {
+    "s_f431c3b66817d9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_f431c3b66817d9",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
