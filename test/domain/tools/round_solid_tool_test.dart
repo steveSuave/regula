@@ -538,8 +538,8 @@ void main() {
       });
     });
 
-    test('what is made from a section: its area, no length, no solid on '
-        'it', () {
+    test('what is made from a section: its area, its perimeter, a point '
+        'on it, no solid on it', () {
       final (cone, plane) = coneAndPlane();
       final section = added(RoundSection(id: 's', plane: plane, solid: cone));
       final arc = section.cut!.arcs.first;
@@ -552,12 +552,21 @@ void main() {
         closeTo(section.cut!.area, 1e-9),
       );
 
+      // Distance, first tap on the curved edge: the perimeter (intent
+      // 020; until then the tap was a point). After a point, a point.
       final distance = DistanceTool(newId: newId);
-      expect(distance.onInput(at(on)), isA<ToolAccepted>());
-      final result = distance.onInput(tap([point('q', 200, 200)]));
+      expect(apply(distance.onInput(at(on))), 1);
+      final around = c.objects.whereType<LengthMeasurement>().single;
+      expect(around.subject, same(section));
+      expect(around.value, closeTo(section.cut!.perimeter, 1e-12));
+      expect(
+        distance.onInput(tap([point('q', 200, 200)])),
+        isA<ToolAccepted>(),
+      );
+      final result = distance.onInput(at(on));
       expect(result, isA<ToolCommitted>());
       apply(result);
-      expect(c.objects.whereType<LengthMeasurement>(), isEmpty);
+      expect(c.objects.whereType<LengthMeasurement>(), hasLength(1));
       expect(c.objects.whereType<DistanceMeasurement>(), hasLength(1));
       expect(c.objects.whereType<PointOnObject>().single.curve, same(section));
 

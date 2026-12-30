@@ -5,6 +5,7 @@ import '../../projective/absolute.dart';
 import '../geo_object.dart';
 import 'circle_segment.dart';
 import 'round_section.dart';
+import 'section_polygon.dart';
 import 'sector.dart';
 
 /// The live length of a circular curve, displayed as canvas text on its
@@ -14,6 +15,12 @@ import 'sector.dart';
 /// arc's midpoint); a sector is a closed region, so its full perimeter
 /// (2r + r·sweep — both radii included; anchored at the rim midpoint).
 /// Undefined while the subject is.
+///
+/// **A cross-section reads its perimeter** (intent 020): a polygon's
+/// sides end to end, and for a section of a cone or a cylinder its
+/// straight edges and the length of its curved ones (`RoundCut.perimeter`).
+/// It hangs from the topmost point of the boundary in the section's own
+/// plane, as a circle's hangs from its top.
 ///
 /// [subject] is a plain [GeoObject] with the allowed kind enforced in the
 /// constructor — the `AreaMeasurement.subject` precedent, so an ill-typed
@@ -31,16 +38,16 @@ class LengthMeasurement extends GeoMeasurement {
     required this.subject,
     super.attributes,
   }) {
-    if (subject is! GeoCircle) {
+    if (subject is! GeoCircle && subject is! SectionPolygon) {
       throw ArgumentError(
-        'LengthMeasurement requires a circle, arc or sector parent',
+        'LengthMeasurement requires a circle, arc, sector or section parent',
       );
     }
     recompute();
   }
 
-  /// A [GeoCircle] — full circle, `Arc` or `Sector` (enforced in the
-  /// constructor).
+  /// A [GeoCircle] (full circle, `Arc`, `Sector`, a section of a round
+  /// solid) or a [SectionPolygon], enforced in the constructor.
   final GeoObject subject;
 
   double? _value;
@@ -68,11 +75,21 @@ class LengthMeasurement extends GeoMeasurement {
       _anchor = null;
       return;
     }
+    final subject = this.subject;
+    if (subject is SectionPolygon) {
+      _ofLoop(subject.polygonVertices);
+      return;
+    }
+    if (subject is RoundSection) {
+      // Its `conic` is the whole side's, and the base may have cut a
+      // piece off it: the cut's own boundary is what has a length.
+      final cut = subject.cut;
+      _value = cut?.perimeter;
+      _anchor = cut?.farthest(const Vec2(0, 1));
+      return;
+    }
     final curve = subject as GeoCircle;
-    // A section of a cone or a cylinder has no length reading (intent
-    // 015): an ellipse's has no closed form, and where the curve is a
-    // circle the base may have cut a side off it.
-    final circle = curve is RoundSection ? null : curve.conic?.toCircleEq();
+    final circle = curve.conic?.toCircleEq();
     if (circle == null) {
       _value = null;
       _anchor = null;
@@ -92,5 +109,24 @@ class LengthMeasurement extends GeoMeasurement {
       _ => arcLength,
     };
     _anchor = circle.pointAt(start + sweep / 2);
+  }
+
+  void _ofLoop(List<Vec2>? vertices) {
+    if (vertices == null || vertices.length < 3) {
+      _value = null;
+      _anchor = null;
+      return;
+    }
+    var sum = 0.0;
+    var top = vertices.first;
+    for (var i = 0; i < vertices.length; i++) {
+      final at = vertices[i];
+      sum += at.distanceTo(vertices[(i + 1) % vertices.length]);
+      if (at.y > top.y || (at.y == top.y && at.x < top.x)) {
+        top = at;
+      }
+    }
+    _value = sum;
+    _anchor = top;
   }
 }

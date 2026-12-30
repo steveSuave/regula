@@ -4,7 +4,7 @@ import '../construction/geo_object.dart';
 import '../construction/objects/distance_measurement.dart';
 import '../construction/objects/length_measurement.dart';
 import '../construction/objects/point_plane_distance_measurement.dart';
-import '../construction/objects/round_section.dart';
+import '../construction/objects/section_polygon.dart';
 import 'plane_target.dart';
 import 'tool.dart';
 import 'two_point_tool.dart';
@@ -14,6 +14,10 @@ import 'two_point_tool.dart';
 /// through the point ladder. But a *first* tap whose topmost hit is a
 /// circle, arc or sector instead commits a [LengthMeasurement] of that
 /// curve (circumference, arc length, or sector perimeter) in one command.
+/// So does one on a cross-section (intent 020): a section polygon
+/// tapped inside, a section of a cone or a cylinder on its curved edge,
+/// each for its perimeter. A corner or a straight side of it on top is
+/// a point or a line, as anywhere.
 ///
 /// Topmost-only keeps the rest of the ladder intact: an in-threshold
 /// point outranks the curve and starts a point-to-point measurement, and
@@ -46,10 +50,8 @@ class DistanceTool extends TwoPointTool {
 
   @override
   ToolResult onInput(ToolInput input) {
-    // A section of a cone or a cylinder is a region with no length to
-    // give (intent 015): on it the first tap is a point, as the second is.
-    if (input.hit case final GeoCircle subject
-        when collectedVertices.isEmpty && subject is! RoundSection) {
+    final subject = collectedVertices.isEmpty ? _lengthSubject(input) : null;
+    if (subject != null) {
       return ToolCommitted(
         AddObjectCommand(LengthMeasurement(id: newId(), subject: subject)),
       );
@@ -68,6 +70,26 @@ class DistanceTool extends TwoPointTool {
       return const ToolRefused(ScopeRefusal.notInPlane);
     }
     return super.onInput(kept);
+  }
+
+  /// What a first tap reads the length of: the curve on top, or the
+  /// section polygon the tap is inside when no point or line is on top.
+  /// A solid's face, the solid and the plane's patch can all lie over
+  /// the inside of a section, so every hit is asked, not the first.
+  static GeoObject? _lengthSubject(ToolInput input) {
+    final hit = input.hit;
+    if (hit is GeoCircle) {
+      return hit;
+    }
+    if (hit is GeoPoint || hit is GeoLine) {
+      return null;
+    }
+    for (final under in input.hits) {
+      if (under is SectionPolygon && under.isDefined) {
+        return under;
+      }
+    }
+    return null;
   }
 
   ToolResult _toPlane(ToolInput input, GeoPoint point, PlaneTarget target) {

@@ -164,7 +164,10 @@ String objectKindLabel(GeoObject object) => switch (object) {
   VolumeMeasurement() => 'Volume',
   SurfaceAreaMeasurement(:final lateral) =>
     lateral ? 'Lateral area' : 'Surface area',
-  LengthMeasurement() => 'Length',
+  LengthMeasurement(:final subject) =>
+    subject is SectionPolygon || subject is RoundSection
+        ? 'Perimeter'
+        : 'Length',
   SlopeMeasurement() => 'Slope',
   GeoMeasurement() => 'Measurement',
   GeoText() => 'Text',

@@ -130,6 +130,76 @@ class ConicPiece {
     return best;
   }
 
+  /// How fast the point moves at [t]: the length of the derivative of
+  /// [pointAt].
+  double speedAt(double t) {
+    final s = 1 - t;
+    final a = s * s;
+    final b = 2 * weight * s * t;
+    final c = t * t;
+    final under = a + b + c;
+    final da = -2 * s;
+    final db = 2 * weight * (s - t);
+    final dc = 2 * t;
+    final over = start * a + control * b + end * c;
+    final dOver = start * da + control * db + end * dc;
+    return (dOver * under - over * (da + db + dc)).norm / (under * under);
+  }
+
+  /// The length of the piece (intent 020).
+  ///
+  /// A conic's arc has no closed form but a circle's and a parabola's,
+  /// so it is integrated: [speedAt] by Gauss–Legendre at eight points,
+  /// on halves until the two halves of a stretch say what the stretch
+  /// said, to a part in 10¹⁴ of the piece. The piece is a rational
+  /// quadratic with a positive weight, so its speed is smooth and never
+  /// zero, and eight points are exact to rounding after a few halvings.
+  double get length {
+    final tolerance =
+        1e-14 * (start.distanceTo(control) + control.distanceTo(end));
+    double over(double from, double to) {
+      final middle = (from + to) / 2;
+      final half = (to - from) / 2;
+      var sum = 0.0;
+      for (var k = 0; k < _gaussNodes.length; k++) {
+        final step = half * _gaussNodes[k];
+        sum +=
+            _gaussWeights[k] *
+            (speedAt(middle - step) + speedAt(middle + step));
+      }
+      return sum * half;
+    }
+
+    double refine(double from, double to, double whole, int depth) {
+      final middle = (from + to) / 2;
+      final first = over(from, middle);
+      final second = over(middle, to);
+      if (depth == 0 || (first + second - whole).abs() <= tolerance) {
+        return first + second;
+      }
+      return refine(from, middle, first, depth - 1) +
+          refine(middle, to, second, depth - 1);
+    }
+
+    return refine(0, 1, over(0, 1), _maxLengthHalvings);
+  }
+
+  static const int _maxLengthHalvings = 16;
+
+  /// The eight-point Gauss–Legendre rule on [−1, 1], its positive half.
+  static const List<double> _gaussNodes = [
+    0.1834346424956498,
+    0.5255324099163290,
+    0.7966664774136267,
+    0.9602898564975363,
+  ];
+  static const List<double> _gaussWeights = [
+    0.3626837833783620,
+    0.3137066458778873,
+    0.2223810344533745,
+    0.1012285362903763,
+  ];
+
   /// The area between the piece and its chord, positive when the piece
   /// turns counter-clockwise.
   double get signedCap =>
@@ -198,6 +268,15 @@ final class CutArc extends RoundCutEdge {
 
   /// The edge, end to end.
   final List<ConicPiece> pieces;
+
+  /// The length of the edge: its pieces' (see [ConicPiece.length]).
+  double get length {
+    var sum = 0.0;
+    for (final piece in pieces) {
+      sum += piece.length;
+    }
+    return sum;
+  }
 
   /// Points of the edge from [start] to [end], both included, with no
   /// point of the edge farther than [flatness] from the polyline. They
@@ -387,6 +466,22 @@ class RoundCut {
       }
     }
     return sum.abs();
+  }
+
+  /// The length of the boundary (intent 020): the straight edges end to
+  /// end and the curved ones by [CutArc.length]. Worked out when first
+  /// asked for, and kept with the cut.
+  late final double perimeter = _perimeter();
+
+  double _perimeter() {
+    var sum = 0.0;
+    for (final edge in edges) {
+      sum += switch (edge) {
+        CutChord() => edge.start.distanceTo(edge.end),
+        CutArc() => edge.length,
+      };
+    }
+    return sum;
   }
 
   /// The centre of mass: where a text about the region hangs. It is

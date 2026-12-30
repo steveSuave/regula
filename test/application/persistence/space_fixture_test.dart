@@ -1011,6 +1011,7 @@ void sectionPartsFixtures() {
         expect((c.byId('side${k}a')! as SectionCorner).isInternal, isTrue);
       }
       expect(valueOf(c, 'len'), closeTo(side, 1e-9));
+      expect(valueOf(c, 'around'), closeTo(6 * side, 1e-9));
     });
 
     test('the cube made half again as large, every corner stays on the '
@@ -1029,6 +1030,7 @@ void sectionPartsFixtures() {
         final middle = (vertices[corner.name.a] + vertices[corner.name.b]) / 2;
         expect(corner.spacePosition!.distanceTo(middle), lessThan(1e-9));
         expect(lengthOf(c, 'side$k'), closeTo(90 * math.sqrt2, 1e-9));
+        expect(valueOf(c, 'around'), closeTo(540 * math.sqrt2, 1e-9));
         final end = c.byId('side${k}a')! as SectionCorner;
         expect(
           cube.faceFrame(end.name.a)!.heightOf(end.spacePosition!).abs(),
@@ -1049,6 +1051,7 @@ void sectionPartsFixtures() {
       expect(valueOf(c, 'slant1'), closeTo(slant, 1e-9));
       expect(valueOf(c, 'across'), closeTo(160, 1e-9));
       expect(lengthOf(c, 'chord'), closeTo(160, 1e-9));
+      expect(valueOf(c, 'around'), closeTo(160 + 2 * slant, 1e-9));
       // The rim corners are the ends of the diameter the plane stands on.
       final onRim = {
         for (final id in ['east', 'west'])
@@ -1076,6 +1079,7 @@ void sectionPartsFixtures() {
       final section = c.byId('tri')! as RoundSection;
       expect(section.cut!.kind, RoundCutKind.triangle);
       expect(valueOf(c, 'across'), closeTo(80 * math.sqrt2, 1e-9));
+      expect(valueOf(c, 'around'), closeTo(200 + 80 * math.sqrt2, 1e-9));
       expect(valueOf(c, 'slant0'), closeTo(100, 1e-9));
       expect(valueOf(c, 'slant1'), closeTo(100, 1e-9));
     });
