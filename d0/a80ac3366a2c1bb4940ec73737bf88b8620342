@@ -1,0 +1,27 @@
+docs/DECISIONS.md
+  s_7a12e8e085344d::t_6ee6d515ca840d 16,815-827
+lib/application/providers/prover_provider.dart
+  s_7a12e8e085344d::t_1c2a1d8cfbab79 8,14,244,249-254,268-281,430-432,506,600,802,840
+lib/presentation/panels/proof_panel.dart
+  s_7a12e8e085344d::t_b8629e90ba80c6 31,69-71,102-107,110,113,116,119,122-147,150-159,165,169-171,178,182,188-213,469-472,927-928,938-939,947-952,958,960,963-964,992-996
+test/domain/prover/obvious_test.dart
+  s_7a12e8e085344d::t_33f72c1787fb39 1-142
+test/presentation/panels/proof_panel_test.dart
+  s_7a12e8e085344d::t_3086cff46bc6b2 31,122-135,146-147,152-164,411-417,427,433,1259,1586,1597-1598,1718-1720,1727-1734,1737-1738,1740-1744,1747,1750,1755-1757,1762-1777,1780,1797-1798,1803-1804,1808-1851,1861-1862,1877-1881,1948-1956,1979,1982,2011-2012,2022-2028,2031,2036,2040-2042,2044,2052,2056,2059,2062-2064,2324
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d0a80ac3366a2c1bb4940ec73737bf88b8620342",
+  "prompts": {},
+  "sessions": {
+    "s_7a12e8e085344d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_7a12e8e085344d",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
