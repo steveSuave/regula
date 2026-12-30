@@ -1,6 +1,6 @@
 # Plan: the measurements a solid geometry problem still asks for
 
-Written 2026-12-30 from [spec](spec.md) · Status: approved 2026-12-30; stages A and B built · Branch: `intent-017-space-measurements`
+Written 2026-12-30 from [spec](spec.md) · Status: done 2026-12-30, all three stages · Branch: `intent-017-space-measurements`
 
 Three stages. Each ends green on the full gate, with a look, and merges to `main`.
 
@@ -85,5 +85,11 @@ Three stages. Each ends green on the full gate, with a look, and merges to `main
   - The tool's chord is `X A`.
   - **A stage A test was weaker than it read, and is fixed here.** `cube_distances.rgl`'s session-level drag did not apply the command `DragSession.end` returns, so its "after the drag" readings were of the figure put back. With the command applied they hold, and undo and redo are now real.
   - **Look** (headless Chrome, release wasm build, mouse, 1280 wide): `round_solids.rgl`, `X A` and a click on the cone and on the oblique cylinder; each reading appears a line under the solid's volume. **Not seen**: the inspector's switch on a real renderer (a widget test drives it), phone size, and touch.
-- Next: stage C, step 11.
+- 2026-12-30, **stage C built** (steps 11 to 13), and the intent is done. After it: analyze clean, 5041 VM tests, 47 browser tests.
+  - The gate is `_onOneSheet` in `text_evaluator.dart`, written there and not shared with `DistanceMeasurement`: the measurement's is three lines inside its `recompute`, and lifting it out would have touched a kind this stage had no other reason to touch.
+  - `GeoObjectEnv` takes `euclidean`, which `ExpressionText.recompute` passes from the absolute it is given. Sheet readings ignore it, as they always did.
+  - **Found by the look, not by the tests: the codec refused every text with no sheet.** A text naming a solid, a raised point or objects of two planes was saved and then could not be read back ("its parents are not in one plane"), and the tab's stored copy went with it. This predates the intent for raised points and would have made `volume(S)` unusable. `GeoText` is now exempt from the one-plane check, with a round-trip test. DECISIONS §"Texts read space".
+  - One existing test changed: "kind mismatch yields null" used `dist(P, s)` with a segment, which now has a distance; it uses a circle.
+  - Not done, and not in the spec: a text names a segment `e` or `pi` as the constant, not the object. That is the expression language's older rule.
+  - **Look** (headless Chrome, release wasm build, 1280 wide): `pyramid_angles.rgl` with a text added to the file by hand, reading `volume`, `surface`, `lateral`, `dist` between the apex and a corner, the edge's bare name, `angle` at the apex, `dist` from the apex to the base and from a corner to an edge. All eight agree with the side-200 pyramid worked by hand. **Not seen**: the text typed into the Text tool's dialog (the document was loaded, not typed), phone size, touch.
 

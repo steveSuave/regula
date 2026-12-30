@@ -1,6 +1,6 @@
 # Intent: the measurements a solid geometry problem still asks for
 
-Author: SLevantis, drafted with Claude · Status: accepted 2026-12-30, with the four proposals below as drafted; [spec](spec.md), [plan](plan.md)
+Author: SLevantis, drafted with Claude · Status: accepted 2026-12-30, with the four proposals below as drafted; done 2026-12-30; [spec](spec.md), [plan](plan.md)
 
 ## Problem
 
