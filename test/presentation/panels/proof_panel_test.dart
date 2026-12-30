@@ -15,6 +15,7 @@ import 'package:regula/application/providers/proof_highlight_provider.dart';
 import 'package:regula/application/providers/proof_walk_provider.dart';
 import 'package:regula/application/providers/prover_provider.dart';
 import 'package:regula/application/providers/selection_provider.dart';
+import 'package:regula/application/providers/viewport_provider.dart';
 import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/document_kernel.dart';
 import 'package:regula/domain/construction/geo_object.dart';
@@ -39,6 +40,7 @@ import 'package:regula/domain/prover/proof.dart';
 import 'package:regula/domain/prover/questions.dart';
 import 'package:regula/domain/prover/rule_reasons.dart';
 import 'package:regula/main.dart';
+import 'package:regula/presentation/canvas/canvas_viewport.dart';
 import 'package:regula/presentation/canvas/geometry_canvas.dart';
 import 'package:regula/presentation/canvas/geometry_painter.dart';
 import 'package:regula/presentation/panels/proof_panel.dart';
@@ -2890,6 +2892,61 @@ void main() {
       await settle(tester);
       expect(find.byTooltip('Show the whole proof'), findsNothing);
       expect(find.byTooltip('Prove'), findsOneWidget);
+    });
+
+    testWidgets('a tap on a point the step names leaves the strip, and the '
+        'proof comes back on that step (intent 014)', (tester) async {
+      final rig = seedVarignon();
+      await pumpPhoneEditor(tester);
+      await openSheet(tester);
+      await tester.tap(find.byTooltip('Prove'));
+      await settle(tester);
+      await expandGroup(tester, const KindGroup(PredicateKind.para));
+      final row = find.text(readFact(rig.goal));
+      await tester.scrollUntilVisible(
+        row,
+        60,
+        scrollable: inPanel(find.byType(Scrollable)),
+      );
+      await tester.ensureVisible(row);
+      await settle(tester);
+      await openProof(tester, rig.goal);
+      await settle(tester);
+      await tester.tap(find.byTooltip('Shrink to a strip'));
+      await settle(tester);
+      final walk = container.read(proofWalkProvider);
+
+      // The rig is a few units across: spread it over the canvas.
+      container
+          .read(viewportProvider.notifier)
+          .set(const ViewportState(pan: Vec2(-2.5, 7.5), scale: 40));
+      await settle(tester);
+      final reading = container.read(proofHighlightProvider)!;
+      final id = reading.statementPointIds.first;
+      final construction = container.read(constructionProvider).construction;
+      final at =
+          tester.getTopLeft(find.byType(GeometryCanvas)) +
+          CanvasViewport(container.read(viewportProvider))
+              .worldToScreen((construction.byId(id)! as GeoPoint).position!);
+      expect(
+        at.dy,
+        lessThan(tester.getTopLeft(find.byType(ProofPanel)).dy),
+        reason: 'rig sanity: the point is above the strip',
+      );
+      await tester.tapAt(at);
+      await settle(tester);
+
+      expect(container.read(selectionProvider), {id});
+      expect(container.read(proofWalkProvider), walk);
+      await tester.tap(find.byTooltip('Show the whole proof'));
+      await settle(tester);
+      expect(
+        find.text(
+          'Step ${walk!.steps.indexOf(walk.current!) + 1} of '
+          '${walk.steps.length}',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('the docked panel owns its own scrolling — no controller, '

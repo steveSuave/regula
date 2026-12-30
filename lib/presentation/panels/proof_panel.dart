@@ -543,6 +543,31 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
   }
 
   @override
+  void didUpdateWidget(ProofPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Back from the strip the steps are a new scrollable, at its top:
+    // bring the step the reader walked to into view.
+    if (oldWidget.strip && !widget.strip) _showRow(_readingStep);
+  }
+
+  /// Scrolls the row of step [number] into view after this frame, if
+  /// it has one. A row already in view does not move.
+  void _showRow(int? number) {
+    if (number == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final row = _rowKeys[number]?.currentContext;
+      if (row == null || !row.mounted) return;
+      // Twice: once for each edge it could be past.
+      for (final policy in const [
+        ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      ]) {
+        Scrollable.ensureVisible(row, alignmentPolicy: policy);
+      }
+    });
+  }
+
+  @override
   void dispose() {
     // The emphasis belongs to a panel that is being read; the canvas
     // outlives this one and must not be left pulsing at a step nobody
@@ -664,18 +689,7 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
     // Not when the proof opens: it opens at its top, where an answer's
     // verdict is, and the reader moves from there.
     if (previous == null || previous.current == number) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final row = _rowKeys[number]?.currentContext;
-      if (row == null || !row.mounted) return;
-      // Twice, so that a row already in view does not move: once for
-      // each edge it could be past.
-      for (final policy in const [
-        ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-        ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-      ]) {
-        Scrollable.ensureVisible(row, alignmentPolicy: policy);
-      }
-    });
+    _showRow(number);
   }
 
   /// Opens the proof of [goal], a row of the list [state] shows.
@@ -1002,7 +1016,9 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
     final view = _shownView(state);
     return _scrolled(
       theme,
-      key: const PageStorageKey<String>('proof-answer'),
+      // Keyed by the answer and kept in no page storage: another
+      // question's answer opens at its top, where its verdict is.
+      key: ObjectKey(answer),
       walked: view,
       children: [
         Padding(
@@ -1219,7 +1235,9 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
 
   Widget _proof(ThemeData theme, FoldedProof view) => _scrolled(
     theme,
-    key: const PageStorageKey<String>('proof-steps'),
+    // Keyed by the proof and kept in no page storage: a proof opens at
+    // its top, not where the last one was left.
+    key: ObjectKey(view),
     walked: view,
     children: _proofRows(theme, view),
   );
