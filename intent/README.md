@@ -32,6 +32,7 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 026 | [Objects of space can be moved, mirrored and turned](026-space-transforms/intent.md) | draft 2026-12-28, **waiting for acceptance** | 004; proposed after 027 |
 | 027 | [A whole figure is transformed at once](027-transform-many/intent.md) | draft 2026-12-28, **waiting for acceptance** | — |
 | 028 | [A user can make a tool of their own from a figure](028-user-tools/intent.md) | draft 2026-12-28, **waiting for acceptance** | — |
+| 029 | [The two circles of a typed radius say how they differ](029-stated-radius/intent.md) | done 2026-12-30 (express, no spec or plan) | — |
 
 ## Where the next session starts
 
