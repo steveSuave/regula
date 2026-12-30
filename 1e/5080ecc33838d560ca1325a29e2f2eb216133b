@@ -1,0 +1,43 @@
+CLAUDE.md
+  s_9797140a5f33b4::t_2200eaeb9aef87 24
+docs/DECISIONS.md
+  s_9797140a5f33b4::t_8bd6bf8ef57b0a 13,1142-1161
+intent/025-far-from-origin/plan.md
+  s_9797140a5f33b4::t_d8d7e60e28b1c5 3,108-129
+intent/README.md
+  s_9797140a5f33b4::t_006594dd193688 31,39
+lib/application/command_stack.dart
+  s_9797140a5f33b4::t_e78eabb22a80df 6-9,33,46,58
+lib/application/persistence/construction_codec.dart
+  s_9797140a5f33b4::t_c0a6380f7133c0 330-332
+lib/domain/construction/construction.dart
+  s_9797140a5f33b4::t_69dac525f1c7b4 83-87,131-202,1329-1333,1420-1422
+lib/domain/construction/objects/free_point.dart
+  s_9797140a5f33b4::t_a1f7e488a897fa 45-47,71-82,98,111-114,129,146-147,166
+lib/domain/projective/kernel_origin.dart
+  s_9797140a5f33b4::t_32759f623b8707 9-10
+test/application/persistence/moved_fixture_test.dart
+  s_9797140a5f33b4::t_41d6076797d5e7 34
+test/domain/construction/kernel_frame_test.dart
+  s_9797140a5f33b4::t_92d1a5f7d1aa96 6-8,10,149-164,354-486
+test/domain/tools/drag_far_from_origin_test.dart
+  s_9797140a5f33b4::t_3f8a3e340f1916 131-133,142
+test/same_figure.dart
+  s_9797140a5f33b4::t_d8deadb2773bbf 14-15,18-22,29-30,32,36-37,41,68-69,129-130,199-201
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1e5080ecc33838d560ca1325a29e2f2eb216133b",
+  "prompts": {},
+  "sessions": {
+    "s_9797140a5f33b4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_9797140a5f33b4",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
