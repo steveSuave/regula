@@ -1,0 +1,27 @@
+docs/DECISIONS.md
+  s_114ec7dba8da8d::t_ff754b4dfa6428 694
+intent/029-stated-radius/intent.md
+  s_114ec7dba8da8d::t_9154cbf6e8d406 1,3,7,11-13,15,17
+intent/README.md
+  s_114ec7dba8da8d::t_a8ee4a208e60f4 35
+lib/presentation/panels/toolbar.dart
+  s_114ec7dba8da8d::t_dab4f028a6a83b 574,579-580
+test/presentation/panels/toolbar_test.dart
+  s_114ec7dba8da8d::t_df9d50dc4f4471 839-865,1651-1652
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "794e95f51ab1c0342c315605aafcfd94e57741cf",
+  "prompts": {},
+  "sessions": {
+    "s_114ec7dba8da8d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_114ec7dba8da8d",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
