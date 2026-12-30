@@ -4,7 +4,6 @@ import 'dart:ui';
 import '../../application/providers/camera_glide_provider.dart';
 import '../../application/providers/viewport_provider.dart';
 import '../../domain/construction/geo_object.dart';
-import '../../domain/math/vec2.dart';
 import '../../domain/math/vec3.dart';
 import 'canvas_viewport.dart';
 import 'fit_viewport.dart';
@@ -112,14 +111,9 @@ ViewportState glideCamera(CameraGlide glide, double t) {
   );
 }
 
-/// Reset in the space view: the world origin at the canvas centre, 100 %,
-/// at the oblique preset. (The planar Reset puts the origin at the
-/// canvas corner; a turned figure about a corner would be mostly off
-/// screen.)
-ViewportState resetSpaceView(Size canvasSize) => CanvasViewport.pinning(
-  world: Vec2.zero,
-  focal: canvasSize.center(Offset.zero),
-  scale: 1,
+/// Reset in the space view: the opening view, at the oblique preset.
+ViewportState resetSpaceView(Size canvasSize) => openingView(
+  canvasSize,
   rotation: SpaceViewPreset.oblique.rotation,
   tilt: SpaceViewPreset.oblique.tilt,
 );

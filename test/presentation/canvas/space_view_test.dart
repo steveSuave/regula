@@ -94,7 +94,7 @@ void main() {
   test('reset is the oblique view of the origin at the canvas centre', () {
     const size = Size(800, 600);
     final state = resetSpaceView(size);
-    expect(state.scale, 1);
+    expect(state.scale, openingScale);
     expect(state.tilt, obliqueTilt);
     expect(state.rotation, -math.pi / 6);
     final origin = CanvasViewport(state).worldToScreen(Vec2.zero);

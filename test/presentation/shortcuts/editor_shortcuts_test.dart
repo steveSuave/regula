@@ -1495,7 +1495,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.equal);
     await tester.sendKeyEvent(LogicalKeyboardKey.equal);
     await tester.sendKeyEvent(LogicalKeyboardKey.digit0);
-    expect(container.read(viewportProvider).scale, 1);
+    expect(container.read(viewportProvider).scale, openingScale);
   });
 
   testWidgets('F fits the construction', (tester) async {
@@ -1510,7 +1510,11 @@ void main() {
 
     await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
     final viewport = container.read(viewportProvider);
-    expect(viewport.scale, 1, reason: 'single point centers at 100 %');
+    expect(
+      viewport.scale,
+      openingScale,
+      reason: 'single point centers at the opening scale',
+    );
     expect(viewport.pan, isNot(Vec2.zero));
   });
 

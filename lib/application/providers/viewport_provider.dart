@@ -24,9 +24,19 @@ part 'viewport_provider.g.dart';
 /// to 0, and at tilt 0 every transform is the planar one.
 /// DECISIONS §"The space view is a camera over one document".
 ///
+/// The default, one pixel per unit from the canvas corner, is what a
+/// document with no stored view opens at, and what there is before the
+/// canvas has a size. An empty sheet opens at [openingScale] about the
+/// canvas centre (`openingView`, intent 025).
+///
 /// This is the *state* only. World↔screen transforms (which need screen
 /// sizes, i.e. Flutter types) live in the presentation layer's `Viewport`
 /// (Phase 5), which is built from this.
+/// Screen pixels per world unit on an empty sheet: the grid's finest
+/// labelled step is then one unit, and a circle of radius 2 is a circle.
+/// DECISIONS §"An empty sheet opens on the origin, in ones".
+const double openingScale = 50;
+
 class ViewportState {
   const ViewportState({
     this.pan = Vec2.zero,
@@ -91,7 +101,4 @@ class ViewportNotifier extends _$ViewportNotifier {
   );
 
   void set(ViewportState viewport) => state = viewport;
-
-  /// Back to origin at 100 %.
-  void reset() => state = const ViewportState();
 }

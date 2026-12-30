@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:regula/application/providers/viewport_provider.dart';
 import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/document_kernel.dart';
 import 'package:regula/domain/construction/geo_object.dart';
@@ -213,13 +214,12 @@ void main() {
       }
     });
 
-    test('a single point centers at 100 % instead of zooming to the clamp', () {
+    test('a single point centers at the opening scale instead of zooming to '
+        'the clamp', () {
       final state = fittedViewport([point('a', 40, -20)], canvas)!;
-      expect(state.scale, 1);
-      expect(
-        CanvasViewport(state).worldToScreen(const Vec2(40, -20)),
-        const Offset(400, 300),
-      );
+      expect(state.scale, openingScale);
+      final shown = CanvasViewport(state).worldToScreen(const Vec2(40, -20));
+      expect((shown - const Offset(400, 300)).distance, lessThan(1e-9));
     });
 
     test('scale clamps at both extremes', () {

@@ -1,6 +1,6 @@
 # Plan: a figure works the same wherever it is drawn, and a circle of radius 2 is not a dot
 
-Written 2026-12-27 from [spec](spec.md) · Status: written, **not started: the user put the implementation off on 2026-12-27**; confirm the plan with them before step 1 · Branch: `intent-025-far-from-origin`
+Written 2026-12-27 from [spec](spec.md) · Status: **approved 2026-12-30, stage 1 in progress** · Branch: `intent-025-far-from-origin`
 
 Three stages. Each is useful alone and is merged to `main` when complete, which deploys it.
 
@@ -8,7 +8,7 @@ Three stages. Each is useful alone and is merged to `main` when complete, which 
 
 | File | Change | Stage |
 |---|---|---|
-| `lib/application/providers/viewport_provider.dart`, `lib/main.dart`, `lib/presentation/canvas/space_view.dart` | the opening view, New, and both resets | 1 |
+| `lib/application/providers/viewport_provider.dart`, `opens_empty_provider.dart`, `lib/application/persistence/restore_document.dart`, `lib/main.dart`, `lib/presentation/canvas/space_view.dart`, `fit_viewport.dart` | the opening view, New, and both resets | 1 |
 | `lib/presentation/canvas/fit_viewport.dart`, `lib/main.dart` | the view that shows a typed circle or segment | 1 |
 | `lib/domain/construction/construction.dart`, `trace_acceptance.dart` | the figure's frame for a traced pass, used by every comparison | 2 |
 | `test/domain/projective/tracing/recompute_along_path_test.dart`, `test/domain/tools/drag_session_tracing_test.dart` | the four pinned step counts and bounds, measured again | 2 |
@@ -60,3 +60,11 @@ Three stages. Each is useful alone and is merged to `main` when complete, which 
 ## Progress and gotchas
 
 - Prototype gotcha: adding a zero origin turns −0.0 into 0.0 and moved one conic test. At zero, a conversion must not add at all.
+- **Baseline, 2026-12-30, `main` at `753d6810`**: analyze clean; VM suite 5093 passed; goldens 47 passed. Drag benchmarks on the VM (`drag_budget_bench.dart`, `tracing_bench.dart`): the 100-object stress construction 0.128 ms a traced frame (2% of the 8 ms budget), 1.671 ms with a 128-sample locus (21%); a starving frame at the derived budget of 128 trials 4.7 ms, 10.2 ms with the locus. The browser suite's own baseline line was lost to a truncated log; it is run at the stage's gate.
+- **Step 2 done, 2026-12-30.** Departures from the plan, all recorded in DECISIONS §"An empty sheet opens on the origin, in ones":
+  - **Who decides that a tab starts empty is `restoreDocument`, not the screen.** It leaves a note (`opensEmptyProvider`) that the screen takes after its first frame. The first version had the screen ask "is the construction empty?", and 179 widget tests failed: they mount the editor on a bare container and tap at pixel coordinates read as world units. Those tests are about tools at one pixel per unit and stay as they are; a container nothing was restored on keeps the bare default.
+  - **An empty sheet the tab was keeping gets the opening view** and not its stored one (the user's answer, 2026-12-30). An empty hyperbolic or elliptic sheet keeps its view.
+  - **Zoom to 100 % (`0`) is the opening scale**, and a single point is fitted at it. Both were "scale 1", which is now a zoom nobody starts from.
+  - **Reset in a hyperbolic document frames the absolute.** It used to go to one pixel per unit, where the disc is a dot; 50 pixels per unit is no better there.
+  - **`ViewportNotifier.reset()` is gone**: a reset needs the canvas size, so it lives with the screen. The Reset button's tooltip is "Reset view (origin in the middle)".
+  - The search for sizes that assumed one pixel per unit found none that needs changing: the plane patch, hit radii and markers are sized in pixels, and a locus takes its span from the visible width.
