@@ -1,0 +1,35 @@
+intent/025-far-from-origin/plan.md
+  s_bbaa7709e2614a::t_a4ffbdf9669d4c 3,90-95
+intent/README.md
+  s_bbaa7709e2614a::t_dc6fbdaa09ae2f 31,39
+lib/domain/math/line_eq.dart
+  s_bbaa7709e2614a::t_ec9f708c4b8ebb 63-66
+lib/domain/projective/conic_matrix.dart
+  s_bbaa7709e2614a::t_0336f2e038e040 6,83-105,391-397,415
+lib/domain/projective/kernel_origin.dart
+  s_bbaa7709e2614a::t_2315f3af1029e4 1-61
+lib/domain/projective/proj_line.dart
+  s_bbaa7709e2614a::t_64723cbeb1d9e3 5,26-32,115-121,127,144-148
+lib/domain/projective/proj_point.dart
+  s_bbaa7709e2614a::t_8995bd60c3098b 5,36-43,162-168,170
+lib/domain/projective/tracing/drag_path.dart
+  s_bbaa7709e2614a::t_4a1608bca2c83a 3,20,25-29,42-43,45-46
+test/domain/projective/kernel_origin_test.dart
+  s_bbaa7709e2614a::t_9e72df3bee140f 1-120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1d851723ef048241d8adf03d115f32b956670480",
+  "prompts": {},
+  "sessions": {
+    "s_bbaa7709e2614a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_bbaa7709e2614a",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
