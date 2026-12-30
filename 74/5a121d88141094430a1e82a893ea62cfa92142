@@ -1,0 +1,31 @@
+docs/DECISIONS.md
+  s_ef90ce170d8ccc::t_b39ccdeea64042 14,1133-1143
+lib/domain/construction/construction.dart
+  s_ef90ce170d8ccc::t_d72857f071dfaf 584-586,616-617,628,881,1056-1071,1088,1103
+lib/domain/construction/trace_acceptance.dart
+  s_ef90ce170d8ccc::t_b757bbae2ff618 40-116,259-261,272
+test/domain/construction/trace_acceptance_test.dart
+  s_ef90ce170d8ccc::t_40edc7248eba5b 280-363
+test/domain/projective/tracing/recompute_along_path_test.dart
+  s_ef90ce170d8ccc::t_cf384d3f52936d 17,894-898,901,1152-1156,1186,1207,1260,1269
+test/domain/tools/drag_far_from_origin_test.dart
+  s_ef90ce170d8ccc::t_975f3f264a0355 96-98
+test/domain/tools/drag_session_tracing_test.dart
+  s_ef90ce170d8ccc::t_5512f84d202cf0 220-224
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "745a121d88141094430a1e82a893ea62cfa92142",
+  "prompts": {},
+  "sessions": {
+    "s_ef90ce170d8ccc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_ef90ce170d8ccc",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
