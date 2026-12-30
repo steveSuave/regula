@@ -15,6 +15,7 @@ import '../projective/space/line3.dart';
 import '../projective/space/plane3.dart';
 import '../projective/space/plane_frame.dart';
 import '../projective/space/point3.dart';
+import '../projective/space/space_metric.dart';
 import 'object_attributes.dart';
 
 /// The plane an object's planar values are written in: the base plane, a
@@ -685,6 +686,18 @@ abstract class GeoSolid extends GeoObject {
   /// not the solid is right or its base convex.
   double? get volume;
 
+  /// The area of the whole surface, or null while the solid is
+  /// undefined (intent 017): every face of a polyhedron; a sphere's
+  /// `4πr²`; the side of a cone or a cylinder with its base or its two
+  /// ends. A flat solid has the area of what it has collapsed onto,
+  /// counted as often as it is covered.
+  double? get surfaceArea;
+
+  /// [surfaceArea] without the base, or for a prism and a cylinder
+  /// without both ends: the lateral area. A sphere has no base, and its
+  /// lateral area is its surface.
+  double? get lateralArea;
+
   /// Where text about the whole solid hangs — its name, its volume; null
   /// while undefined.
   Vec3? get spaceCentre;
@@ -740,6 +753,33 @@ abstract class GeoPolyhedron extends GeoSolid {
 
   /// Each edge once, as a pair of indices into [spaceVertices].
   List<(int, int)> get edges;
+
+  /// The faces a lateral area leaves out, as indices into [faces]: a
+  /// pyramid's base, a prism's two ends. Fixed for the object's
+  /// lifetime.
+  List<int> get endFaces;
+
+  /// Every face's area, summed. A face is flat by construction, so the
+  /// magnitude of its vector area is its area.
+  @override
+  double? get surfaceArea => _areaOf((face) => true);
+
+  @override
+  double? get lateralArea => _areaOf((face) => !endFaces.contains(face));
+
+  double? _areaOf(bool Function(int face) counts) {
+    final vertices = spaceVertices;
+    if (vertices == null) {
+      return null;
+    }
+    var sum = 0.0;
+    for (var face = 0; face < faces.length; face++) {
+      if (counts(face)) {
+        sum += vectorArea([for (final i in faces[face]) vertices[i]]).norm;
+      }
+    }
+    return sum;
+  }
 
   /// The corners of face [index] in space, in loop order; null while
   /// undefined.

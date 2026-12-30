@@ -16,10 +16,14 @@ import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/line_through_two_points.dart';
 import 'package:regula/domain/construction/objects/perpendicular_line.dart';
 import 'package:regula/domain/construction/objects/polygon.dart';
+import 'package:regula/domain/construction/objects/pyramid.dart';
 import 'package:regula/domain/construction/objects/sector.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
+import 'package:regula/domain/construction/objects/sphere.dart';
+import 'package:regula/domain/construction/objects/surface_area_measurement.dart';
 import 'package:regula/domain/construction/objects/three_point_circle.dart';
 import 'package:regula/domain/construction/objects/vertex_angle.dart';
+import 'package:regula/domain/construction/objects/volume_measurement.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/main.dart';
 import 'package:regula/presentation/panels/attributes_inspector.dart';
@@ -967,5 +971,58 @@ void main() {
     // Down to one object — the header is the survivor's kind, not a count.
     expect(find.text('Point'), findsOneWidget);
     expect(find.text('2 selected'), findsNothing);
+  });
+
+  // Intent 017.
+  testWidgets('a surface area has a Lateral only switch: one command, undo '
+      'restores; a sphere\'s has none, and nor has anything else', (
+    tester,
+  ) async {
+    await pumpEditor(tester);
+    final construction = container.read(constructionProvider).construction;
+    final base = [
+      addPoint('a', Vec2.zero),
+      addPoint('b', const Vec2(2, 0)),
+      addPoint('c', const Vec2(2, 2)),
+      addPoint('d', const Vec2(0, 2)),
+    ];
+    final apex = FreePoint(
+      id: 'o',
+      position: const Vec2(1, 1),
+      height: math.sqrt2,
+    );
+    final pyramid = Pyramid(id: 'py', base: base, apex: apex);
+    final surface = SurfaceAreaMeasurement(id: 's', solid: pyramid);
+    final ball = Sphere(id: 'ball', centre: base[0], through: base[1]);
+    final ballSurface = SurfaceAreaMeasurement(id: 'bs', solid: ball);
+    construction
+      ..add(apex)
+      ..add(pyramid)
+      ..add(surface)
+      ..add(ball)
+      ..add(ballSurface)
+      ..add(VolumeMeasurement(id: 'v', solid: pyramid));
+    final toggle = find.widgetWithText(CheckboxListTile, 'Lateral only');
+
+    container.read(selectionProvider.notifier).select('s');
+    await tester.pump();
+    expect(find.text('Surface area'), findsOneWidget);
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pump();
+    expect(surface.lateral, isTrue);
+    expect(surface.value, closeTo(4 * math.sqrt(3), 1e-12));
+    expect(find.text('Lateral area'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.undo));
+    await tester.pump();
+    expect(surface.lateral, isFalse);
+    expect(surface.value, closeTo(4 + 4 * math.sqrt(3), 1e-12));
+    expect(container.read(commandStackProvider).canUndo, isFalse);
+
+    for (final id in ['bs', 'v', 'py', 'a']) {
+      container.read(selectionProvider.notifier).select(id);
+      await tester.pump();
+      expect(toggle, findsNothing, reason: id);
+    }
   });
 }

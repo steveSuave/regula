@@ -95,6 +95,7 @@ import 'domain/tools/solid_tool.dart';
 import 'domain/tools/sphere_tool.dart';
 import 'domain/tools/square_macro_tool.dart';
 import 'domain/tools/stated_radius_circle_tool.dart';
+import 'domain/tools/surface_area_tool.dart';
 import 'domain/tools/tangent_tool.dart';
 import 'domain/tools/text_tool.dart';
 import 'domain/tools/three_point_tool.dart';
@@ -1238,6 +1239,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         _activateSpaceTool(() => CylinderTool(newId: newObjectId));
       case AppAction.volumeTool:
         _activateSpaceTool(() => VolumeTool(newId: newObjectId));
+      case AppAction.surfaceAreaTool:
+        _activateSpaceTool(() => SurfaceAreaTool(newId: newObjectId));
       case AppAction.pyramidTool:
         _activateSpaceTool(() => PyramidTool(newId: newObjectId));
       case AppAction.prismTool:

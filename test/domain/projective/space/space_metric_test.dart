@@ -491,4 +491,120 @@ void main() {
       expect(linePlaneGap(through(o, far), floor, o), isNull);
     });
   });
+
+  group('cylinderLateralArea', () {
+    test('upright is 2πrh; flat is the strip the rim sweeps, 4rd', () {
+      expect(cylinderLateralArea(3, 4, 0), closeTo(24 * math.pi, 1e-12));
+      expect(cylinderLateralArea(3, 0, 5), 60);
+      expect(cylinderLateralArea(3, 0, 0), 0);
+      expect(cylinderLateralArea(3, -4, 0), closeTo(24 * math.pi, 1e-12));
+    });
+
+    test('oblique, against a prism of 100 000 sides on the same circle', () {
+      for (final (r, h, d) in [
+        (1.0, 1.0, 1.0),
+        (3.0, 4.0, 2.5),
+        (0.7, 0.01, 5.0),
+        (2.0, 9.0, 1e-3),
+        (1.0, 1e-6, 1.0),
+      ]) {
+        const n = 100000;
+        // Each side face is a parallelogram on a chord and the axis.
+        final axis = Vec3(d, 0, h);
+        var sum = 0.0;
+        for (var i = 0; i < n; i++) {
+          final a = 2 * math.pi * i / n;
+          final b = 2 * math.pi * (i + 1) / n;
+          final chord =
+              Vec3(math.cos(b), math.sin(b), 0) * r -
+              Vec3(math.cos(a), math.sin(a), 0) * r;
+          sum += chord.cross(axis).norm;
+        }
+        expect(
+          cylinderLateralArea(r, h, d),
+          closeTo(sum, 1e-9 * sum),
+          reason: 'r $r, h $h, d $d',
+        );
+      }
+    });
+
+    test('is continuous as the height goes to 0', () {
+      expect(cylinderLateralArea(2, 1e-9, 3), closeTo(24, 1e-7));
+      expect(cylinderLateralArea(2, 1e-150, 3), closeTo(24, 1e-10));
+    });
+  });
+
+  group('coneLateralArea', () {
+    test('upright is πr√(r² + h²); the fixture\'s cone is 15π', () {
+      expect(coneLateralArea(3, 4, 0), closeTo(15 * math.pi, 1e-12));
+      expect(coneLateralArea(3, -4, 0), closeTo(15 * math.pi, 1e-12));
+    });
+
+    /// The side as [n] triangles from the apex to the rim.
+    double byTriangles(double r, double h, double d, int n) {
+      final apex = Vec3(d, 0, h);
+      var sum = 0.0;
+      for (var i = 0; i < n; i++) {
+        final a = 2 * math.pi * i / n;
+        final b = 2 * math.pi * (i + 1) / n;
+        final p = Vec3(math.cos(a), math.sin(a), 0) * r;
+        final q = Vec3(math.cos(b), math.sin(b), 0) * r;
+        sum += (p - apex).cross(q - apex).norm / 2;
+      }
+      return sum;
+    }
+
+    test('oblique, against a pyramid of 100 000 sides on the same '
+        'circle', () {
+      for (final (r, h, d) in [
+        (1.0, 1.0, 1.0),
+        (3.0, 4.0, 2.5),
+        (3.0, 4.0, 3.0),
+        (3.0, 4.0, 30.0),
+        (0.7, 0.01, 0.5),
+        (2.0, 9.0, 1e-3),
+      ]) {
+        final sum = byTriangles(r, h, d, 100000);
+        expect(
+          coneLateralArea(r, h, d),
+          closeTo(sum, 1e-9 * sum),
+          reason: 'r $r, h $h, d $d',
+        );
+      }
+    });
+
+    test('flat: the disc while the apex is in it, and more outside', () {
+      expect(coneLateralArea(2, 0, 0), closeTo(4 * math.pi, 1e-12));
+      expect(coneLateralArea(2, 0, 1.5), closeTo(4 * math.pi, 1e-12));
+      expect(coneLateralArea(2, 0, 2), closeTo(4 * math.pi, 1e-12));
+      final outside = coneLateralArea(2, 0, 5);
+      expect(outside, closeTo(byTriangles(2, 0, 5, 400000), 1e-8 * outside));
+      expect(outside, greaterThan(4 * math.pi));
+    });
+
+    test('nearly flat with the apex outside, the worst case the cap '
+        'bounds: within 1e-8 of the flat value', () {
+      final flat = coneLateralArea(1, 0, 3);
+      expect(coneLateralArea(1, 1e-6, 3), closeTo(flat, 1e-8 * flat));
+    });
+
+    test('is continuous as the lean passes the radius and as it goes '
+        'to 0', () {
+      final at = coneLateralArea(3, 4, 3);
+      expect(coneLateralArea(3, 4, 3 - 1e-9), closeTo(at, 1e-7));
+      expect(coneLateralArea(3, 4, 3 + 1e-9), closeTo(at, 1e-7));
+      expect(coneLateralArea(3, 4, 1e-12), closeTo(15 * math.pi, 1e-9));
+    });
+
+    test('a hundred cones at the cap take well under a frame', () {
+      final watch = Stopwatch()..start();
+      var sum = 0.0;
+      for (var i = 0; i < 100; i++) {
+        sum += coneLateralArea(1, 1e-6 * (i + 1), 3);
+      }
+      watch.stop();
+      expect(sum, greaterThan(0));
+      expect(watch.elapsedMilliseconds, lessThan(400));
+    });
+  });
 }

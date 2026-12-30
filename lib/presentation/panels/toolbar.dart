@@ -78,6 +78,7 @@ import '../../domain/tools/solid_tool.dart';
 import '../../domain/tools/sphere_tool.dart';
 import '../../domain/tools/square_macro_tool.dart';
 import '../../domain/tools/stated_radius_circle_tool.dart';
+import '../../domain/tools/surface_area_tool.dart';
 import '../../domain/tools/tangent_tool.dart';
 import '../../domain/tools/three_point_tool.dart';
 import '../../domain/tools/tool.dart';
@@ -313,7 +314,8 @@ class GeometryToolbar extends ConsumerWidget {
         tool is RoundSolidTool ||
         tool is SectionTool ||
         (tool is LineDistanceTool && inSpace) ||
-        tool is VolumeTool;
+        tool is VolumeTool ||
+        tool is SurfaceAreaTool;
     final measureActive =
         (tool is LineDistanceTool && !inSpace) ||
         tool is AreaTool ||
@@ -951,6 +953,11 @@ class GeometryToolbar extends ConsumerWidget {
               'Volume (a solid)',
               _pick(() => VolumeTool(newId: newObjectId)),
               AppAction.volumeTool,
+            ),
+            (
+              'Surface area (a solid; lateral in the inspector)',
+              _pick(() => SurfaceAreaTool(newId: newObjectId)),
+              AppAction.surfaceAreaTool,
             ),
           ],
         ),

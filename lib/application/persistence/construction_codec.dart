@@ -83,6 +83,7 @@ import '../../domain/construction/objects/space_line_angle.dart';
 import '../../domain/construction/objects/sphere.dart';
 import '../../domain/construction/objects/sphere_section_circle.dart';
 import '../../domain/construction/objects/stated_radius_circle.dart';
+import '../../domain/construction/objects/surface_area_measurement.dart';
 import '../../domain/construction/objects/tangent_line.dart';
 import '../../domain/construction/objects/three_point_circle.dart';
 import '../../domain/construction/objects/three_point_plane.dart';
@@ -561,6 +562,7 @@ bool _needsNoSheet(GeoObject object) =>
     object is AreaMeasurement ||
     object is FaceAreaMeasurement ||
     object is VolumeMeasurement ||
+    object is SurfaceAreaMeasurement ||
     object is SpaceLineAngle ||
     object is LinePlaneAngle ||
     object is DihedralAngle;
@@ -594,6 +596,7 @@ const Set<String> _spaceTypes = {
   'LinePlaneDistanceMeasurement',
   'FaceAreaMeasurement',
   'VolumeMeasurement',
+  'SurfaceAreaMeasurement',
   'Sphere',
   'LineSphereIntersectionPoint',
   'SphereSectionCircle',
@@ -804,6 +807,10 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
     AreaMeasurement() => ('AreaMeasurement', const {}),
     FaceAreaMeasurement(:final face) => ('FaceAreaMeasurement', {'face': face}),
     VolumeMeasurement() => ('VolumeMeasurement', const {}),
+    SurfaceAreaMeasurement(:final lateral) => (
+      'SurfaceAreaMeasurement',
+      {'lateral': lateral},
+    ),
     LengthMeasurement() => ('LengthMeasurement', const {}),
     SlopeMeasurement() => ('SlopeMeasurement', const {}),
     Locus(:final sampleCount, :final center, :final halfSpan) => (
@@ -1464,6 +1471,12 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
     'VolumeMeasurement' => VolumeMeasurement(
       id: id,
       solid: _typedParent<GeoSolid>(id, parents, 0),
+      attributes: attributes,
+    ),
+    'SurfaceAreaMeasurement' => SurfaceAreaMeasurement(
+      id: id,
+      solid: _typedParent<GeoSolid>(id, parents, 0),
+      lateral: _boolParam(id, params, 'lateral'),
       attributes: attributes,
     ),
     'SpaceLineAngle' => SpaceLineAngle(

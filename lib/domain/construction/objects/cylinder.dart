@@ -4,6 +4,7 @@ import '../../math/round_shape.dart';
 import '../../math/vec3.dart';
 import '../../projective/absolute.dart';
 import '../../projective/space/plane_frame.dart';
+import '../../projective/space/space_metric.dart';
 import '../geo_object.dart';
 import 'cone.dart';
 
@@ -46,6 +47,22 @@ class Cylinder extends GeoRoundSolid {
   double? get volume => switch (_shape) {
     null => null,
     final solid => math.pi * solid.radius * solid.radius * solid.height.abs(),
+  };
+
+  /// The side, right or oblique (`cylinderLateralArea`), from the far
+  /// end's height over the base plane and how far it leans along it.
+  @override
+  double? get lateralArea => switch (_shape) {
+    null => null,
+    final solid => cylinderLateralArea(solid.radius, solid.height, solid.lean),
+  };
+
+  /// The side and the two ends.
+  @override
+  double? get surfaceArea => switch ((lateralArea, _shape)) {
+    (final side?, final solid?) =>
+      side + 2 * math.pi * solid.radius * solid.radius,
+    _ => null,
   };
 
   @override

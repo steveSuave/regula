@@ -4,6 +4,7 @@ import '../../math/round_shape.dart';
 import '../../math/vec3.dart';
 import '../../projective/absolute.dart';
 import '../../projective/space/plane_frame.dart';
+import '../../projective/space/space_metric.dart';
 import '../geo_object.dart';
 
 /// The disc a round solid stands on: [base]'s circle carried from its
@@ -67,6 +68,21 @@ class Cone extends GeoRoundSolid {
   double? get volume => switch (_shape) {
     null => null,
     final cone => math.pi * cone.radius * cone.radius * cone.height.abs() / 3,
+  };
+
+  /// The side, right or oblique (`coneLateralArea`), from the apex's
+  /// height over the base plane and how far it leans along it.
+  @override
+  double? get lateralArea => switch (_shape) {
+    null => null,
+    final cone => coneLateralArea(cone.radius, cone.height, cone.lean),
+  };
+
+  /// The side and the base.
+  @override
+  double? get surfaceArea => switch ((lateralArea, _shape)) {
+    (final side?, final cone?) => side + math.pi * cone.radius * cone.radius,
+    _ => null,
   };
 
   /// The centroid: a quarter of the way from the base to the apex.

@@ -58,6 +58,7 @@ import 'package:regula/domain/tools/solid_tool.dart';
 import 'package:regula/domain/tools/sphere_tool.dart';
 import 'package:regula/domain/tools/square_macro_tool.dart';
 import 'package:regula/domain/tools/stated_radius_circle_tool.dart';
+import 'package:regula/domain/tools/surface_area_tool.dart';
 import 'package:regula/domain/tools/tangent_tool.dart';
 import 'package:regula/domain/tools/three_point_tool.dart';
 import 'package:regula/domain/tools/tool.dart';
@@ -432,6 +433,31 @@ void main() {
       await tester.tap(find.text('Volume'));
       await tester.pumpAndSettle();
       expect(container.read(toolProvider).tool, isA<VolumeTool>());
+    });
+
+    testWidgets('Surface area: its chord turns the space view on with the '
+        'tool, and it is in the Space menu (intent 017)', (tester) async {
+      await pumpEditor(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyX);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+      await tester.pump();
+      expect(container.read(toolProvider).tool, isA<SurfaceAreaTool>());
+      expect(container.read(spaceViewProvider), isTrue);
+      final theme = Theme.of(tester.element(find.byType(AppBar)));
+      expect(
+        iconColor(tester, Icons.layers_outlined),
+        theme.colorScheme.primary,
+      );
+
+      container.read(toolProvider.notifier).deactivate();
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.layers_outlined));
+      await tester.pump(kDoubleTapTimeout);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Surface area'));
+      await tester.tap(find.text('Surface area'));
+      await tester.pumpAndSettle();
+      expect(container.read(toolProvider).tool, isA<SurfaceAreaTool>());
     });
 
     testWidgets('Sphere: its chord turns the space view on with the tool, '
