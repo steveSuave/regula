@@ -1,0 +1,21 @@
+intent/029-stated-radius/intent.md
+  s_793be9b8d58d78::t_1cd3affbaecc7d 1-56
+intent/README.md
+  s_793be9b8d58d78::t_bc5436eb6944e8 35,53-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "72189e04518df8bdd513540822362676d97ddfa0",
+  "prompts": {},
+  "sessions": {
+    "s_793be9b8d58d78": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_793be9b8d58d78",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
