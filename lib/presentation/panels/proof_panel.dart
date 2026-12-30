@@ -28,6 +28,7 @@ import '../../application/providers/selection_provider.dart';
 import '../../domain/commands/add_object_command.dart';
 import '../../domain/construction/geo_object.dart';
 import '../../domain/prover/carriers.dart';
+import '../../domain/prover/derived_listing.dart';
 import '../../domain/prover/fact.dart';
 import '../../domain/prover/fact_database.dart';
 import '../../domain/prover/predicate.dart';
@@ -65,8 +66,9 @@ List<Fact> provableGoals(
         fact,
 ];
 
-/// A heading in the grouped derived list: one per kind that has
-/// something, and one for the facts that relate a line to itself.
+/// A heading in the grouped derived list: the results that took the
+/// most steps, one per kind that has something, and one for the facts
+/// a reader does not need told.
 ///
 /// A sealed pair rather than a string key so that [KindGroup] carries the
 /// kind (the fact's own) while the label stays a display decision, and
@@ -97,67 +99,117 @@ final class KindGroup extends GoalGroup {
   String toString() => 'KindGroup(${kind.name})';
 }
 
-/// The facts that are true and content-free — a line parallel to
-/// itself, two zero angles equal (`CarrierIndex.isTrivial`). Last in the
-/// list, born folded, so the pollution is one line reading `Trivial 20`
-/// while the facts stay reachable: proofs cite them, the count explains
-/// the run's total, and a question answered *proved* for "AB ∥ AC" on
-/// collinear points has a place to be found. Grouped rather than hidden
-/// by decision (Phase 158b).
-final class TrivialGroup extends GoalGroup {
-  const TrivialGroup();
+/// The results whose proofs took the most steps (intent 014,
+/// requirement 10): what the panel opens on. First in the list and born
+/// unfolded. Its rows are in their kind's group too, so this is a short
+/// way in and not a place of its own.
+final class MostStepsGroup extends GoalGroup {
+  const MostStepsGroup();
 
   @override
-  String get label => 'Trivial';
+  String get label => 'Took the most steps';
 
   @override
-  bool operator ==(Object other) => other is TrivialGroup;
+  bool operator ==(Object other) => other is MostStepsGroup;
 
   @override
-  int get hashCode => (TrivialGroup).hashCode;
+  int get hashCode => (MostStepsGroup).hashCode;
 
   @override
-  String toString() => 'TrivialGroup';
+  String toString() => 'MostStepsGroup';
 }
 
-/// What the [TrivialGroup] is, said once when it is opened — because
+/// The facts a reader does not need told (intent 014, requirements 6 to
+/// 8): a line related to itself (`CarrierIndex.isTrivial`), a
+/// restatement of what a tool was told (`ObviousIndex`), and a relation
+/// already listed under other points' names. Last in the list, born
+/// folded, so they are one line with a count while staying reachable:
+/// proofs cite them, the count explains the run's total, and a question
+/// answered *proved* for "AB ∥ AC" on collinear points has a place to
+/// be found. It replaces the "Trivial" group of Phase 158b, which held
+/// the first kind only.
+final class ObviousGroup extends GoalGroup {
+  const ObviousGroup();
+
+  @override
+  String get label => 'Obvious and repeated';
+
+  @override
+  bool operator ==(Object other) => other is ObviousGroup;
+
+  @override
+  int get hashCode => (ObviousGroup).hashCode;
+
+  @override
+  String toString() => 'ObviousGroup';
+}
+
+/// What the [ObviousGroup] is, said once when it is opened — because
 /// "ED is parallel to AB" reads as a real fact unless the reader knows
 /// the four points are collinear.
-const String trivialGroupNote =
-    'Relations between a line and itself — true, and content-free. '
-    'The prover derives them because a degenerate figure can satisfy a '
-    'rule; they are kept because proofs cite them.';
+const String obviousGroupNote =
+    'What the construction already says, in other words: a line and '
+    'itself, a midpoint on its segment, a relation listed above under '
+    'other points. True, and kept because proofs cite them.';
+
+/// How many results a list may hold and still open unfolded when none
+/// of them took two steps (intent 014, plan decision 1). Without a
+/// "Took the most steps" section the panel would otherwise open on
+/// folded headers only, hiding the two or three results there are.
+const int shortListLength = 8;
 
 /// [goals], bucketed for the grouped list — the object tree's shape
 /// (`object_tree_panel.dart`), mirrored: every kind seeded in
 /// `PredicateKind.values`' declaration order, facts appended in the
 /// order they arrive, empty buckets dropped before anything renders.
-/// Then, last, the [TrivialGroup]: the facts [carriers] calls trivial,
+/// Then, last, the [ObviousGroup]: the facts [carriers] calls trivial,
 /// *removed* from their kind's bucket. Without carriers nothing can be
 /// called trivial, and every fact sits under its kind.
 ///
-/// Takes the goals *after* [provableGoals]' selection filter, exactly as
-/// the tree filters before it buckets, so a header's count is the
-/// filtered count. Dropping empties after filtering is where the rule
-/// earns its keep: with a selection live most kinds are empty, and the
-/// surviving headers are then a direct answer to "what does the prover
-/// know about this?". A header reading "Similar triangles 0" would be a
-/// claim about the run that the header's absence already makes better.
+/// This is the grouping of a bare list of facts. The panel's own list
+/// is [listedGroups], over a run's `DerivedListing`, which also knows
+/// what a tool was told and how long each proof is.
 Map<GoalGroup, List<Fact>> groupedGoals(
   Iterable<Fact> goals, {
   CarrierIndex? carriers,
 }) {
   final groups = <GoalGroup, List<Fact>>{
     for (final kind in PredicateKind.values) KindGroup(kind): <Fact>[],
-    const TrivialGroup(): <Fact>[],
+    const ObviousGroup(): <Fact>[],
   };
   for (final goal in goals) {
     final trivial = carriers?.isTrivial(goal) ?? false;
-    groups[trivial ? const TrivialGroup() : KindGroup(goal.kind)]!.add(goal);
+    groups[trivial ? const ObviousGroup() : KindGroup(goal.kind)]!.add(goal);
   }
   groups.removeWhere((_, facts) => facts.isEmpty);
   return groups;
 }
+
+/// The panel's list (intent 014, stage 2): the results that took the
+/// most steps, then every result by kind with the longest proofs first,
+/// then the obvious and the repeated. A group with nothing in it is
+/// absent, for the reason the object tree's is: a header reading
+/// "Similar triangles 0" is a claim its absence makes better.
+Map<GoalGroup, List<Fact>> listedGroups(ListedGoals listed) => {
+  if (listed.mostSteps.isNotEmpty) const MostStepsGroup(): listed.mostSteps,
+  for (final MapEntry(key: kind, value: facts) in listed.byKind.entries)
+    KindGroup(kind): facts,
+  if (listed.obviousAndRepeated.isNotEmpty)
+    const ObviousGroup(): listed.obviousAndRepeated,
+};
+
+/// Whether [group] starts folded in the list [listed] makes.
+///
+/// The top section starts open: it is what the panel opens on. The
+/// folded group starts folded, always. The kinds start folded, as an
+/// overview of what sort of thing the run found, except in a short
+/// list with no top section ([shortListLength]).
+bool startsFolded(GoalGroup group, ListedGoals listed) => switch (group) {
+  MostStepsGroup() => false,
+  ObviousGroup() => true,
+  KindGroup() =>
+    listed.mostSteps.isNotEmpty || listed.listedCount > shortListLength,
+};
 
 /// The reason column for one step: `given`, or the rule and the steps it
 /// cites.
@@ -414,11 +466,10 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
     _spelled.clear();
   }
 
-  /// The kinds whose group the user has unfolded — empty at first, so
-  /// every group starts folded and a finished run opens as a per-kind
-  /// overview of *what sort* of thing it found; expanding is opting into
-  /// the list. View state, like the tree's: gone when the panel closes.
-  final Set<GoalGroup> _expanded = {};
+  /// The groups whose fold the user has changed from how it started
+  /// ([startsFolded]) — empty at first. View state, like the tree's:
+  /// gone when the panel closes.
+  final Set<GoalGroup> _toggled = {};
 
   /// The goal whose points are emphasized on the figure, or null. The
   /// goal-list twin of [_readingStep]: a tap on a row points at what
@@ -873,8 +924,8 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
       };
 
   Widget _goals(ThemeData theme, ProverReady state, Set<String> selectedIds) {
-    final goals = provableGoals(state.database, selectedIds: selectedIds);
-    if (goals.isEmpty) {
+    final listed = state.listing.view(selectedIds: selectedIds);
+    if (listed.isEmpty) {
       return _note(
         theme,
         selectedIds.isEmpty
@@ -884,6 +935,8 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
                   'everything the prover found.',
       );
     }
+    bool folded(GoalGroup group) =>
+        startsFolded(group, listed) != _toggled.contains(group);
     return ListView(
       controller: widget.scrollController,
       // Distinct storage keys, so the two lists keep their own scroll
@@ -891,25 +944,24 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
       // must land where the reader left the list.
       key: const PageStorageKey<String>('proof-goals'),
       children: [
-        // Grouped like the object tree (Phase 158): a header per kind
-        // that has something, folded until opened, the count standing in
-        // for the hidden rows. What follows the groups is about the run
-        // and the reading, not about a kind, so it stays outside them.
-        for (final (index, MapEntry(key: group, value: facts)) in groupedGoals(
-          goals,
-          carriers: state.carriers,
+        // Grouped like the object tree (Phase 158): a header per group
+        // that has something, the count standing in for hidden rows.
+        // What follows the groups is about the run and the reading, not
+        // about a group, so it stays outside them.
+        for (final (index, MapEntry(key: group, value: facts)) in listedGroups(
+          listed,
         ).entries.indexed) ...[
           if (index > 0) const Divider(height: 17, indent: 12, endIndent: 12),
           _FactGroupHeader(
             label: group.label,
             count: facts.length,
-            folded: !_expanded.contains(group),
+            folded: folded(group),
             onToggleFold: () => setState(() {
-              if (!_expanded.remove(group)) _expanded.add(group);
+              if (!_toggled.remove(group)) _toggled.add(group);
             }),
           ),
-          if (_expanded.contains(group)) ...[
-            if (group is TrivialGroup) _smallNote(theme, trivialGroupNote),
+          if (!folded(group)) ...[
+            if (group is ObviousGroup) _smallNote(theme, obviousGroupNote),
             for (final goal in facts)
               ListTile(
                 dense: true,
@@ -937,7 +989,11 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
           ],
         ],
         if (!state.reachedFixpoint) _continueTile(theme, state),
-        if (conventionApplies(goals)) _conventionNote(theme),
+        if (conventionApplies([
+          ...listed.byKind.values.expand((facts) => facts),
+          ...listed.obviousAndRepeated,
+        ]))
+          _conventionNote(theme),
       ],
     );
   }

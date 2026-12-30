@@ -127,7 +127,24 @@ The spec's acceptance, item by item: counts (steps 10, 11), angles (step 2, and 
 
 **Step 9, the gate and the look (2026-12-30).** `flutter analyze` clean; VM suite 5419 passed; browser suite 52 passed. `drag_budget_bench.dart`, nothing being read, the gate rig: 34.2 µs per trial and 4.15 ms at budget 128 (baseline 35.8 µs and 4.36 ms), so no cost. Looked at in headless Chrome at 1280 px with a mouse, in both themes, on `tangent-chord.rgl` and `provoleas2.json`: equal angles (also with a shared arm), a perpendicular whose crossing is beyond one segment, equal ratios, similar triangles, and a drag of a point while a statement was read, which the marks followed. Not looked at: a tilted camera, a phone, and a figure with user-chosen colours.
 
-**Next: stage 2, step 10** (`obvious.dart`).
+**Stage 2 is complete and merged** (steps 10 to 13, 2026-12-30).
+
+- Steps 10 and 11: `obvious.dart`, `folded_proof.dart`, `derived_listing.dart`, and `CarrierIndex.sameLinesKey`. The spec's counts reproduce as a test: 217 derived over the seven fixtures, 90 left listed (2 on `perp-true-unproved`, 24 on `provoleas2`), 48 of 83 proof steps folded. The 27 one-tool figures of the harness are pinned by what each lists.
+- Step 12: `ProverReady.objects` and `ProverReady.listing` (built once, on first use); the panel's `MostStepsGroup` and `ObviousGroup`, `listedGroups`, `startsFolded`, `shortListLength = 8`. `TrivialGroup` and `trivialGroupNote` are gone.
+- DECISIONS §"Obvious is display, and the list opens on what took the most steps".
+- Step 13: `flutter analyze` clean; VM suite 5435 passed; browser suite 52 passed. Looked at in headless Chrome at 1280 px with a mouse: `provoleas2.json` in the dark theme opens on five rows under "Took the most steps" with the kinds folded below and "Obvious and repeated 67" last, its note showing when opened; `perp-true-unproved.rgl` in the light theme opens unfolded on its two results with "Obvious and repeated 43", and reading the perpendicular draws it. Not looked at: a phone, a selection narrowing the list.
+
+**Departures and gotchas, stage 2**
+
+- **`groupedGoals` is kept** as the grouping of a bare list of facts (it has unit tests and no listing to hand), with `ObviousGroup` where `TrivialGroup` was. The panel does not call it; it calls `listedGroups` over the run's listing.
+- **The trivial test reads the run's closure; the rest read the givens'.** "AB ∥ BC" on points a theorem put on one line is still folded, as it was in Phase 158b. The collinearity itself, and a relation renamed along it, stay listed (`obvious_test.dart`).
+- **A repeat of a *given* is obvious, a repeat of a *derived* fact is a repeat.** The first is decided over the givens' lines, the second over the run's, among what the selection leaves.
+- **The diameter circle's centre** is listed with "angles BAO and OBA are equal", two zero angles: `hypotheses` does not say the centre is on the diameter, so nothing can call it trivial. Pinned as it is, noted in DECISIONS as a known gap, not cured here.
+- **Three of the five top rows on `provoleas2` are ratio spellings of one pair of triangles** (AO : AN = ON : AO and two more). The spec folds repeats of relations between *lines* only; ratios and triangles have no such key. Seen at the look, left as the spec has it.
+- **The panel tests' `expandGroup` folds the top section away first**, so a row a test looks for is on screen once; and it does nothing to a group that is already open (a short list). A leftover sanity check in the tooltip test (the hovered row is not the rig's goal) was dropped: longest-first puts the goal first, and the test never used the distinction.
+- **`ProverReady.objects` is empty for a state made by hand**, and its listing then calls nothing obvious but the trivial.
+
+**Next: stage 3, step 14** (`rule_reasons.dart`).
 
 **Gotchas**
 

@@ -259,6 +259,55 @@ class CarrierIndex {
     };
   }
 
+  /// A key two facts share exactly when they relate the same lines in
+  /// the same way, whatever points name them (intent 014, requirement
+  /// 7); null for a kind that does not relate lines.
+  ///
+  /// `para(A,B,C,D)` and `para(A,X,C,D)` with `X` on `AB` are different
+  /// facts and one statement to a reader. For `para` and `perp` the key
+  /// is the unordered pair of lines; for `eqangle` it is the least of
+  /// the eight arrangements of its four lines that say the same thing
+  /// (`fact.dart`'s dihedral group, over lines in place of segments).
+  /// "The same line" is this index's: build it over a run's facts to
+  /// find repeats in the run, over the givens alone to ask what the
+  /// tools already said.
+  String? sameLinesKey(Fact fact) {
+    final p = fact.points;
+    String line(int i) {
+      if (identical(p[i], p[i + 1]) || p[i].id == p[i + 1].id) {
+        return p[i].id;
+      }
+      final ids = [
+        for (final point in lineThrough(p[i], p[i + 1]).points) point.id,
+      ];
+      return ids.join('+');
+    }
+
+    switch (fact.kind) {
+      case PredicateKind.para || PredicateKind.perp:
+        final lines = [line(0), line(2)]..sort();
+        return '${fact.kind.name}:${lines.join('|')}';
+      case PredicateKind.eqangle:
+        final l = [for (var i = 0; i < 8; i += 2) line(i)];
+        const forms = [
+          [0, 1, 2, 3],
+          [2, 3, 0, 1],
+          [1, 0, 3, 2],
+          [3, 2, 1, 0],
+          [0, 2, 1, 3],
+          [1, 3, 0, 2],
+          [2, 0, 3, 1],
+          [3, 1, 2, 0],
+        ];
+        final spellings = [
+          for (final form in forms) form.map((i) => l[i]).join('|'),
+        ]..sort();
+        return 'eqangle:${spellings.first}';
+      default:
+        return null;
+    }
+  }
+
   /// Every line the closure has materialized — those a `coll` created,
   /// never the singletons [lineThrough] answers for an unmentioned pair.
   Iterable<Carrier> get lines => _closures[CarrierKind.line]!.carriers;
