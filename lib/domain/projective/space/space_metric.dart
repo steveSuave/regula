@@ -275,3 +275,107 @@ Vec3 vectorArea(List<Vec3> loop) {
   }
   return sum * 0.5;
 }
+
+/// The area of the curved side of a cylinder, right or oblique (intent
+/// 017): of base radius [radius], with its far end [height] above the
+/// base plane and [lean] to the side along it.
+///
+/// The side is swept by a segment equal to the axis as its foot goes
+/// round the rim, so the area is `r · ∫₀^2π √(h² + d² cos² t) dt`,
+/// which is `4 r √(h² + d²) · E(k)` with `k² = d² ⁄ (h² + d²)`: the
+/// complete elliptic integral of the second kind, taken by the
+/// arithmetic-geometric mean and exact to rounding. Upright that is
+/// `2π r h`; flat, with the far end in the base's plane, `4 r d`, the
+/// strip the rim sweeps there and back.
+double cylinderLateralArea(double radius, double height, double lean) {
+  final h = height.abs();
+  final d = lean.abs();
+  final slant = math.sqrt(h * h + d * d);
+  if (slant == 0) {
+    return 0;
+  }
+  if (h == 0) {
+    return 4 * radius * d;
+  }
+  // Gauss's iteration from (1, k′) with c₀ = k: K = π ⁄ 2a, and
+  // E = K · (1 − Σ 2ⁿ⁻¹ cₙ²).
+  var a = 1.0;
+  var b = h / slant;
+  var c = d / slant;
+  var sum = c * c / 2;
+  var weight = 1.0;
+  for (var i = 0; i < 40 && c.abs() > 1e-17 * a; i++) {
+    final mean = (a + b) / 2;
+    c = (a - b) / 2;
+    b = math.sqrt(a * b);
+    a = mean;
+    sum += weight * c * c;
+    weight *= 2;
+  }
+  return 4 * radius * slant * (math.pi / (2 * a)) * (1 - sum);
+}
+
+/// How many points [coneLateralArea] stops doubling at. A cone nearly
+/// flat with its apex outside its base has an integrand with two
+/// near-corners, and there this many points leave an error of about
+/// 10⁻⁹ of the area; everywhere else the sum has converged to rounding
+/// long before.
+const int coneLateralAreaCap = 1 << 14;
+
+/// The area of the curved side of a cone, right or oblique (intent
+/// 017): of base radius [radius], with its apex [height] above the
+/// base plane and [lean] to the side of the base's centre along it.
+///
+/// The side is the triangles from the apex to the rim, so the area is
+/// `(r ⁄ 2) · ∫₀^2π √(h² + (r − d cos t)²) dt`. Upright that is
+/// `π r √(r² + h²)`. Leaning it is no one standard integral, and is
+/// summed: the integrand is smooth and periodic, so the trapezoid rule
+/// converges geometrically, and the points are doubled until two sums
+/// agree to rounding or [coneLateralAreaCap] is reached. A flat cone,
+/// its apex in the base's plane, has corners in the integrand and a
+/// closed form instead: the disc, plus what the apex adds when it is
+/// outside it.
+double coneLateralArea(double radius, double height, double lean) {
+  final r = radius;
+  final h = height.abs();
+  final d = lean.abs();
+  if (h == 0) {
+    if (d <= r) {
+      return math.pi * r * r;
+    }
+    final alpha = math.acos(r / d);
+    return r * (2 * d * math.sin(alpha) + r * (math.pi - 2 * alpha));
+  }
+  if (d == 0) {
+    return math.pi * r * math.sqrt(r * r + h * h);
+  }
+  double f(double t) {
+    final across = r - d * math.cos(t);
+    return math.sqrt(h * h + across * across);
+  }
+
+  // The integrand is even about t = 0, so half the turn is summed, at
+  // midpoints: for a periodic integrand the midpoint and the trapezoid
+  // sums are the same rule, shifted.
+  double sumAt(int n) {
+    var total = 0.0;
+    final step = math.pi / n;
+    for (var i = 0; i < n; i++) {
+      total += f((i + 0.5) * step);
+    }
+    return total * step * 2;
+  }
+
+  var n = 32;
+  var integral = sumAt(n);
+  while (n < coneLateralAreaCap) {
+    n *= 2;
+    final finer = sumAt(n);
+    final settled = (finer - integral).abs() <= 1e-13 * finer;
+    integral = finer;
+    if (settled) {
+      break;
+    }
+  }
+  return r / 2 * integral;
+}

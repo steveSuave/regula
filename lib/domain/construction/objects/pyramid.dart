@@ -63,6 +63,9 @@ class Pyramid extends GeoPolyhedron {
   @override
   List<Vec3>? get spaceVertices => _vertices;
 
+  @override
+  List<int> get endFaces => const [0];
+
   /// A third of the base's area times the apex's height over it:
   /// `|A · (apex − b₀)| / 3`, with `A` the base's vector area. For a
   /// base of three whose corners are anywhere, that is the tetrahedron

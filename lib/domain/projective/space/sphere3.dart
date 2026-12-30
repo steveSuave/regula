@@ -28,6 +28,9 @@ class Sphere3 {
   /// The volume enclosed: 4⁄3 π r³.
   double get volume => 4 / 3 * math.pi * radiusSquared * radius;
 
+  /// The area of the surface: 4π r².
+  double get surfaceArea => 4 * math.pi * radiusSquared;
+
   /// Where the line through [origin] along the unit [direction] meets
   /// the sphere: the two parameters `t`, the smaller first, with the
   /// points at `origin + direction · t`.

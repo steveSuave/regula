@@ -42,6 +42,13 @@ class Sphere extends GeoRoundSolid {
   @override
   double? get volume => _sphere?.volume;
 
+  /// 4πr², and all of it is side.
+  @override
+  double? get surfaceArea => _sphere?.surfaceArea;
+
+  @override
+  double? get lateralArea => surfaceArea;
+
   @override
   Vec3? get spaceCentre => _sphere?.centre;
 

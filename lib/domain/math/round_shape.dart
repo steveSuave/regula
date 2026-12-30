@@ -103,6 +103,10 @@ sealed class DiscSolidShape extends RoundShape {
   /// [normal]. Zero for a solid that is flat.
   double get height => normal.dot(rise);
 
+  /// How far the far point is to the side of the base's centre, along
+  /// the base plane: zero for a right solid.
+  double get lean => (rise - normal * height).norm;
+
   /// The point of the base's rim at [angle], from [u] towards [v].
   Vec3 rim(double angle) =>
       centre + (u * math.cos(angle) + v * math.sin(angle)) * radius;
