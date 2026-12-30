@@ -28,14 +28,14 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 022 | [A point that slides on a sphere](022-point-on-sphere/intent.md) | draft 2026-12-25, **waiting for acceptance**, and for a decision on an invariant | 004 |
 | 023 | [A picture behind the construction](023-background-picture/intent.md) | accepted 2026-12-26; [spec](023-background-picture/spec.md) and [plan](023-background-picture/plan.md) written, **plan waiting for approval, no code** | 012 |
 | 024 | [A point can be frozen](024-freeze-point/intent.md) | accepted 2026-12-26; [spec](024-freeze-point/spec.md) and [plan](024-freeze-point/plan.md) written, **plan waiting for approval, no code** | — |
-| 025 | [A figure works the same wherever it is drawn, and a circle of radius 2 is not a dot](025-far-from-origin/intent.md) | accepted 2026-12-27; [spec](025-far-from-origin/spec.md) and [plan](025-far-from-origin/plan.md) written, **not started, put off by the user 2026-12-27, no code** | touches the same traced pass as 011 |
+| 025 | [A figure works the same wherever it is drawn, and a circle of radius 2 is not a dot](025-far-from-origin/intent.md) | plan approved 2026-12-30; stage 1 (the opening view, typed sizes) done and merged 2026-12-30, **stages 2 (the drag's measure) and 3 (the kernel origin) not started**; [spec](025-far-from-origin/spec.md), [plan](025-far-from-origin/plan.md) | touches the same traced pass as 011 |
 | 026 | [Objects of space can be moved, mirrored and turned](026-space-transforms/intent.md) | draft 2026-12-28, **waiting for acceptance** | 004; proposed after 027 |
 | 027 | [A whole figure is transformed at once](027-transform-many/intent.md) | draft 2026-12-28, **waiting for acceptance** | — |
 | 028 | [A user can make a tool of their own from a figure](028-user-tools/intent.md) | draft 2026-12-28, **waiting for acceptance** | — |
 
 ## Where the next session starts
 
-**Intent 025 is accepted and planned, and the user put its implementation off** ([plan](025-far-from-origin/plan.md)): the opening view and typed sizes, then the drag's measure, then a kernel origin near the figure. When they take it up, confirm the plan and start at step 1.
+**Intent 025 is in progress** ([plan](025-far-from-origin/plan.md)), its plan approved 2026-12-30. Stage 1 is merged: an empty sheet opens with the origin in the middle at 50 pixels per unit, and a circle or segment made with a typed size brings the view to itself when it is a dot or does not fit. The next session starts at the plan's step 5, the first step of stage 2: failing tests for the tangency figure at 20 and 80 units. The two reported figures still misbehave far from the origin until stages 2 and 3.
 
 **Intents 023 and 024 are accepted, and their plans wait for approval** ([023 plan](023-background-picture/plan.md), [024 plan](024-freeze-point/plan.md)). They are independent. 024 is proposed first, since it is much smaller; the next session starts at step 1 of whichever plan is approved.
 

@@ -1,6 +1,6 @@
 # Plan: a figure works the same wherever it is drawn, and a circle of radius 2 is not a dot
 
-Written 2026-12-27 from [spec](spec.md) · Status: written, **not started: the user put the implementation off on 2026-12-27**; confirm the plan with them before step 1 · Branch: `intent-025-far-from-origin`
+Written 2026-12-27 from [spec](spec.md) · Status: **approved 2026-12-30; stage 1 done and merged 2026-12-30, stages 2 and 3 not started** · Branch: `intent-025-far-from-origin`
 
 Three stages. Each is useful alone and is merged to `main` when complete, which deploys it.
 
@@ -8,8 +8,8 @@ Three stages. Each is useful alone and is merged to `main` when complete, which 
 
 | File | Change | Stage |
 |---|---|---|
-| `lib/application/providers/viewport_provider.dart`, `lib/main.dart`, `lib/presentation/canvas/space_view.dart` | the opening view, New, and both resets | 1 |
-| `lib/presentation/canvas/fit_viewport.dart`, `lib/main.dart` | the view that shows a typed circle or segment | 1 |
+| `lib/application/providers/viewport_provider.dart`, `opens_empty_provider.dart`, `lib/application/persistence/restore_document.dart`, `lib/main.dart`, `lib/presentation/canvas/space_view.dart`, `fit_viewport.dart` | the opening view, New, and both resets | 1 |
+| `lib/presentation/canvas/fit_viewport.dart`, `geometry_canvas.dart` | the view that shows a typed circle or segment | 1 |
 | `lib/domain/construction/construction.dart`, `trace_acceptance.dart` | the figure's frame for a traced pass, used by every comparison | 2 |
 | `test/domain/projective/tracing/recompute_along_path_test.dart`, `test/domain/tools/drag_session_tracing_test.dart` | the four pinned step counts and bounds, measured again | 2 |
 | `lib/domain/projective/{proj_point,proj_line,conic_matrix,conic_intersection,conic_shape}.dart`, `tracing/drag_path.dart` | conversions take an origin; internal ones stay relative | 3 |
@@ -60,3 +60,16 @@ Three stages. Each is useful alone and is merged to `main` when complete, which 
 ## Progress and gotchas
 
 - Prototype gotcha: adding a zero origin turns −0.0 into 0.0 and moved one conic test. At zero, a conversion must not add at all.
+- **Baseline, 2026-12-30, `main` at `753d6810`**: analyze clean; VM suite 5093 passed; goldens 47 passed. Drag benchmarks on the VM (`drag_budget_bench.dart`, `tracing_bench.dart`): the 100-object stress construction 0.128 ms a traced frame (2% of the 8 ms budget), 1.671 ms with a 128-sample locus (21%); a starving frame at the derived budget of 128 trials 4.7 ms, 10.2 ms with the locus. The browser suite's own baseline line was lost to a truncated log; it is run at the stage's gate.
+- **Step 2 done, 2026-12-30.** Departures from the plan, all recorded in DECISIONS §"An empty sheet opens on the origin, in ones":
+  - **Who decides that a tab starts empty is `restoreDocument`, not the screen.** It leaves a note (`opensEmptyProvider`) that the screen takes after its first frame. The first version had the screen ask "is the construction empty?", and 179 widget tests failed: they mount the editor on a bare container and tap at pixel coordinates read as world units. Those tests are about tools at one pixel per unit and stay as they are; a container nothing was restored on keeps the bare default.
+  - **An empty sheet the tab was keeping gets the opening view** and not its stored one (the user's answer, 2026-12-30). An empty hyperbolic or elliptic sheet keeps its view.
+  - **Zoom to 100 % (`0`) is the opening scale**, and a single point is fitted at it. Both were "scale 1", which is now a zoom nobody starts from.
+  - **Reset in a hyperbolic document frames the absolute.** It used to go to one pixel per unit, where the disc is a dot; 50 pixels per unit is no better there.
+  - **`ViewportNotifier.reset()` is gone**: a reset needs the canvas size, so it lives with the screen. The Reset button's tooltip is "Reset view (origin in the middle)".
+  - The search for sizes that assumed one pixel per unit found none that needs changing: the plane patch, hit radii and markers are sized in pixels, and a locus takes its span from the visible width.
+- **Step 3 done, 2026-12-30.** `viewShowingTypedSize` is the rule, and the canvas calls it when one of the three typed-size tools commits, since the canvas is where a tap becomes a command and where the size is known (the plan said `main.dart`). It reads the object that was made and not the number that was typed, so a circle in a hyperbolic document is judged by how large it is drawn. "Does not fit" means wider than the canvas's shorter side, wherever it stands. The view is no part of the command. Gate after step 3: analyze clean, VM suite 5118, goldens 47, browser suite 49.
+- **Step 4, the look, 2026-12-30**, in a separate headless Chrome on the wasm release build, mouse on a 1280 by 800 window and touch on a 400 by 800 phone layout. Seen: an empty sheet with the origin in the middle and the axes in ones; radius 2 a circle 200 pixels across; radius 200 brought into view at half the shorter side on both layouts; a refresh keeping the view of a sheet with something on it; Reset going back to the opening view; the same figure stored at one pixel per unit opening as it was, and a radius of 2 drawn at (774, −324) in it brought up where it stands. Not looked at in the browser, and covered by widget tests only: a link, a typed segment, and the space view's reset. Not looked at under a finger on a phone.
+- **Found by the look: the first frame is not the final size.** The phone layout's first frame was 163 by 278 logical pixels and the origin was centred in that, off to the top left of the real canvas. An untouched empty sheet now follows its canvas (`_followCanvas` in `main.dart`), which also keeps the origin centred when a window is resized before anything is drawn. A widget test cannot see the first-frame size, so the tests resize the window instead.
+- Gotcha for the next look: with the phone override, inputs sent in a second script run after the first one disconnected landed on the wrong things. One run from navigate to the last screenshot worked every time.
+- **Stage 2 starts at step 5**: failing tests for the tangency figure at 20 and 80 units, through `DragSession` and its command.

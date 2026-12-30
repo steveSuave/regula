@@ -28,6 +28,7 @@ import 'application/providers/command_stack_provider.dart';
 import 'application/providers/construction_provider.dart';
 import 'application/providers/document_settings_provider.dart';
 import 'application/providers/experimental_prover_provider.dart';
+import 'application/providers/opens_empty_provider.dart';
 import 'application/providers/preferences_provider.dart';
 import 'application/providers/question_draft_provider.dart';
 import 'application/providers/selection_provider.dart';
@@ -47,7 +48,6 @@ import 'domain/construction/objects/nine_point_circle.dart';
 import 'domain/construction/objects/orthocenter.dart';
 import 'domain/construction/objects/parallel_line.dart';
 import 'domain/construction/objects/perpendicular_line.dart';
-import 'domain/math/vec2.dart';
 import 'domain/projective/tracing/trace_diagnostics.dart';
 import 'domain/tools/angle_bisector_tool.dart';
 import 'domain/tools/angle_by_size_tool.dart';
@@ -288,6 +288,10 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   Rect? _exportRegion;
   ExportOptions _exportOptions = const ExportOptions();
 
+  /// The opening view this screen gave an empty sheet, while the sheet is
+  /// still as it was opened; see [_followCanvas].
+  ViewportState? _openedAt;
+
   /// Fit-to-viewport needs the canvas's laid-out size at tap time; the
   /// key reads it without threading sizes through providers.
   final GlobalKey _canvasKey = GlobalKey();
@@ -300,6 +304,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _openEmptySheet();
       _showStartupNotice();
       _openArrivingLinks();
     });
@@ -338,20 +343,49 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     }
   }
 
-  /// World origin at the canvas center, 100 % — where File > New puts the
-  /// view. (The app still *launches* with the origin at the top-left; the
-  /// canvas has no laid-out size before the first frame. Revisit with the
-  /// Phase 11 shortcuts if it grates.)
+  /// Where File > New puts the view: the opening view (intent 025).
   ViewportState _centeredViewport() {
     final size = _canvasKey.currentContext?.size;
     if (size == null) {
-      return const ViewportState();
+      return const ViewportState(scale: openingScale);
     }
-    return CanvasViewport.pinning(
-      world: Vec2.zero,
-      focal: size.center(Offset.zero),
-      scale: 1,
-    );
+    return openingView(size);
+  }
+
+  /// Gives a tab that starts empty the opening view. After the first
+  /// frame, because the canvas has no size before it; `restoreDocument`
+  /// says whether it is owed.
+  void _openEmptySheet() {
+    if (mounted && ref.read(opensEmptyProvider.notifier).take()) {
+      _resetView();
+      _openedAt = ref.read(viewportProvider);
+    }
+  }
+
+  /// Keeps an untouched empty sheet's origin in the middle while the
+  /// canvas changes size under it. The first frame is not always laid out
+  /// at the size the page settles on (a phone's browser was seen giving
+  /// 163 by 278 and then 400 by 752), and a window that is resized before
+  /// anything is drawn should not leave the origin off to one side. It
+  /// lets go at the first thing the user does to the view or the sheet.
+  void _followCanvas() {
+    final held = _openedAt;
+    if (held == null || !mounted) {
+      return;
+    }
+    final size = _canvasKey.currentContext?.size;
+    if (ref.read(viewportProvider) != held ||
+        !ref.read(constructionProvider).construction.isEmpty) {
+      _openedAt = null;
+    } else if (size != null) {
+      final view = ref.read(spaceViewProvider)
+          ? resetSpaceView(size)
+          : openingView(size);
+      if (view != held) {
+        ref.read(viewportProvider.notifier).set(view);
+        _openedAt = view;
+      }
+    }
   }
 
   Future<void> _newConstruction() async {
@@ -381,11 +415,13 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       }
     }
     // A new document starts as the planar figure it is (intent 004).
+    final viewport = _centeredViewport();
     applyDocument(
       ProviderScope.containerOf(context, listen: false),
       construction: Construction(),
-      viewport: _centeredViewport(),
+      viewport: viewport,
     );
+    _openedAt = viewport;
   }
 
   /// Tells the user what reading [decoded] had to repair, if anything.
@@ -721,15 +757,25 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     }
   }
 
-  /// Reset: the origin at 100 %. In the space view that is the oblique
-  /// preset about the canvas centre, since the view stays a space view.
+  /// Reset: the opening view, the origin in the middle of the canvas at
+  /// [openingScale]. In the space view that is at the oblique preset,
+  /// since the view stays a space view; and a hyperbolic document goes
+  /// back to its absolute, which is where its plane is.
   void _resetView() {
     final size = _canvasKey.currentContext?.size;
-    if (ref.read(spaceViewProvider) && size != null) {
-      ref.read(viewportProvider.notifier).set(resetSpaceView(size));
-    } else {
-      ref.read(viewportProvider.notifier).reset();
+    if (size == null) {
+      return;
     }
+    final inSpace = ref.read(spaceViewProvider);
+    final framed = inSpace
+        ? null
+        : fittedToAbsolute(
+            ref.read(constructionProvider).construction.kernel,
+            size,
+          );
+    ref
+        .read(viewportProvider.notifier)
+        .set(framed ?? (inSpace ? resetSpaceView(size) : openingView(size)));
   }
 
   /// Activates a tool that builds in space (intent 004, milestone 2).
@@ -889,8 +935,9 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         .set(viewport.zoomedAbout(center, factor));
   }
 
-  /// Back to 100 % keeping the world point at the canvas center fixed —
-  /// unlike Reset, which also jumps the view back to the origin.
+  /// Back to 100 %, which is the opening scale, keeping the world point
+  /// at the canvas center fixed — unlike Reset, which also jumps the view
+  /// back to the origin.
   void _zoomTo100() {
     final center = _canvasCenter;
     if (center == null) {
@@ -903,7 +950,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
           CanvasViewport.pinning(
             world: viewport.screenToWorld(center),
             focal: center,
-            scale: 1,
+            scale: openingScale,
             rotation: viewport.state.rotation,
           ),
         );
@@ -1561,7 +1608,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                   onPressed: _fitConstruction,
                 ),
                 IconButton(
-                  tooltip: 'Reset view (origin at 100 %)',
+                  tooltip: 'Reset view (origin in the middle)',
                   icon: const Icon(Icons.filter_center_focus),
                   onPressed: _resetView,
                 ),
@@ -2009,7 +2056,17 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          GeometryCanvas(key: _canvasKey),
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              // Runs again when the canvas changes size.
+                              if (_openedAt != null) {
+                                WidgetsBinding.instance.addPostFrameCallback(
+                                  (_) => _followCanvas(),
+                                );
+                              }
+                              return GeometryCanvas(key: _canvasKey);
+                            },
+                          ),
                           const NamePointsHint(),
                           const CopyStyleHint(),
                           const LiftedPointHint(),

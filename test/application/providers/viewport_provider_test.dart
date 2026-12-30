@@ -31,19 +31,16 @@ void main() {
       expect(state.scale, 4);
     });
 
-    test('set replaces wholesale; reset restores defaults', () {
+    test('set replaces wholesale', () {
       final notifier = container.read(viewportProvider.notifier);
       notifier.set(const ViewportState(pan: Vec2(10, -10), scale: 0.5));
       expect(
         container.read(viewportProvider),
         const ViewportState(pan: Vec2(10, -10), scale: 0.5),
       );
-
-      notifier.reset();
-      expect(container.read(viewportProvider), const ViewportState());
     });
 
-    test('panBy and zoomBy preserve rotation; reset clears it', () {
+    test('panBy and zoomBy preserve rotation', () {
       final notifier = container.read(viewportProvider.notifier);
       notifier
         ..set(const ViewportState(rotation: 0.75))
@@ -54,9 +51,6 @@ void main() {
       expect(state.rotation, 0.75);
       expect(state.pan, const Vec2(3, 4));
       expect(state.scale, 2);
-
-      notifier.reset();
-      expect(container.read(viewportProvider).rotation, 0);
     });
   });
 

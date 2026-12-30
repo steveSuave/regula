@@ -1118,6 +1118,18 @@ File > Copy link puts the document File > Save would write into the app's own ad
 - **Flutter never hears of a link.** It would remember the fragment as a route name, write it back into the address at the next Back, and push a route this app does not have. `listenForLinks` is called before the binding exists, so that its `popstate` listener is the first and can stop the event. `setUrlStrategy(null)` was rejected: Back would then leave the page instead of closing an open menu or dialog.
 - **Compression is the platform's own**, `CompressionStream` or `dart:io`, behind a conditional import, held together by one fixed vector read on both sides.
 
+### An empty sheet opens on the origin, in ones (intent 025, stage 1; 2026-12-30)
+
+An empty Euclidean sheet opens at 50 pixels per unit (`openingScale`) with the world origin in the middle of the canvas, so the grid's step is one unit and a circle of radius 2 is a circle. Until intent 025 it opened at one pixel per unit from the canvas corner: the middle of the sheet was about 840 units out, a figure drawn there was a few pixels across until it was zoomed into, and it sat where the kernel had already lost digits.
+
+- **Launch, File > New, Reset and Zoom to 100 % agree.** All four come from `openingView`, and "100 %" is the opening scale. Reset in the space view is the same view at the oblique preset. A single point is fitted at the opening scale too.
+- **A document that has a view keeps it.** A file, a link and a construction the tab was keeping open where they were left. A file with no `viewport` still reads as one pixel per unit from the corner: that default is part of version 1 and is not the opening view.
+- **An empty sheet the tab was keeping is an empty sheet.** It gets the opening view and not the view it was left at, or everyone who had the app open before this change would keep the old view until they chose File > New.
+- **A hyperbolic or elliptic sheet is framed by its geometry.** It keeps its view when it is restored, empty or not, and Reset in a hyperbolic document frames the absolute.
+- **A circle or segment made with a typed size brings the view to itself** when it comes out under 12 pixels (its radius, or its length) or wider than the canvas's shorter side: the view centres on it at the scale where it takes half that side (`viewShowingTypedSize`). Otherwise the view does not move. The view is not part of the command, so undo removes the object and leaves the view. This is what makes a typed radius usable in a document that is still at one pixel per unit.
+- **The view is set after the first frame**, because it is centred on a canvas that has no size before it. `restoreDocument` says whether the tab starts empty (`opensEmptyProvider`) and the screen takes that once. A container nothing was restored on is left at the bare default, which is what widget tests that tap at pixel coordinates are written in.
+- **An untouched empty sheet follows its canvas.** The first frame is not always laid out at the size the page settles on (a phone layout was seen at 163 by 278 for one frame, then 400 by 752), so the screen keeps the origin in the middle while the canvas changes size, until the user moves the view or draws something.
+
 ## Risks & de-risking
 
 Three spikes are scheduled first in their tracks, each killing the biggest unknown before architecture hardens on it:

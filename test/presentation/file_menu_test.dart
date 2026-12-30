@@ -339,7 +339,7 @@ void main() {
 
     final canvasSize = tester.getSize(find.byType(GeometryCanvas));
     final viewport = CanvasViewport(container.read(viewportProvider));
-    expect(viewport.state.scale, 1);
+    expect(viewport.state.scale, openingScale);
     final originOnScreen = viewport.worldToScreen(Vec2.zero);
     expect(originOnScreen.dx, moreOrLessEquals(canvasSize.width / 2));
     expect(originOnScreen.dy, moreOrLessEquals(canvasSize.height / 2));

@@ -163,13 +163,67 @@ const double fitMarginPx = 48;
   return (min: Vec2(across.min, along.min), max: Vec2(across.max, along.max));
 }
 
+/// The view an empty sheet opens at: the world origin at the centre of
+/// [canvasSize], [openingScale] pixels per unit. Launch, File > New and
+/// Reset all come here, so they agree (intent 025).
+ViewportState openingView(
+  Size canvasSize, {
+  double rotation = 0,
+  double tilt = 0,
+}) => CanvasViewport.pinning(
+  world: Vec2.zero,
+  focal: canvasSize.center(Offset.zero),
+  scale: openingScale,
+  rotation: rotation,
+  tilt: tilt,
+);
+
+/// Screen pixels under which a typed radius or length is a dot.
+const double typedSizeMinPx = 12;
+
+/// The view that shows an object just made with a typed size, or null
+/// when [current] already shows it and the view stays where it is
+/// (intent 025).
+///
+/// [measure] is the number that was typed, a circle's radius or a
+/// segment's length, and [extent] is how far the object reaches across,
+/// the diameter or the length. Under [typedSizeMinPx] on screen the
+/// object is a dot, and wider than the canvas's shorter side it cannot be
+/// seen whole. Either way the view centres on [centre] at the scale where
+/// the object takes half that side, keeping the camera's angles.
+ViewportState? viewShowingTypedSize(
+  ViewportState current,
+  Size canvasSize, {
+  required Vec3 centre,
+  required double measure,
+  required double extent,
+}) {
+  final side = canvasSize.shortestSide;
+  if (side <= 0 || !(extent > 0) || !extent.isFinite || !measure.isFinite) {
+    return null;
+  }
+  final isDot = measure * current.scale < typedSizeMinPx;
+  final overflows = extent * current.scale > side;
+  if (!isDot && !overflows) {
+    return null;
+  }
+  return CanvasViewport.pinning(
+    world: Vec2(centre.x, centre.y),
+    worldZ: centre.z,
+    focal: canvasSize.center(Offset.zero),
+    scale: side / 2 / extent,
+    rotation: current.rotation,
+    tilt: current.tilt,
+  );
+}
+
 /// The viewport framing the Cayley–Klein absolute — the unit disc — in
 /// [canvasSize], or null when the document's geometry has no real
 /// absolute to frame (Phase 126).
 ///
 /// A hyperbolic document lives *inside its absolute*, and the app's
-/// default scale is one pixel per world unit, so at the canonical radius
-/// the entire plane is a two-pixel dot at the origin. Framing the disc is
+/// opening scale is [openingScale] pixels per world unit, so at the
+/// canonical radius the entire plane is a small disc at the origin. Framing the disc is
 /// how the user is shown where the geometry is; without it the mode is
 /// technically present and practically invisible.
 ///
@@ -218,7 +272,7 @@ ViewportState? fittedToAbsolute(
 /// view frame, so the content fits at that angle. Scale is clamped to
 /// [CanvasViewport.minScale]..[CanvasViewport.maxFitScale]; a zero-size
 /// extent (a single
-/// point) centers at 100 % instead of zooming to the clamp.
+/// point) centers at [openingScale] instead of zooming to the clamp.
 ///
 /// [tilt] is the space view's camera tilt (intent 004): the extent along
 /// the view frame's y is foreshortened by `|cos tilt|` on screen, so that
@@ -351,7 +405,7 @@ ViewportState? _fittedInSpace(
   final availableWidth = math.max(1.0, canvasSize.width - 2 * marginPx);
   final availableHeight = math.max(1.0, canvasSize.height - 2 * marginPx);
   final scale = (box.width <= 0 && box.height <= 0)
-      ? 1.0
+      ? openingScale
       : math
             .min(
               box.width > 0 ? availableWidth / box.width : double.infinity,
@@ -399,7 +453,7 @@ ViewportState? fittedViewport(
   final availableWidth = math.max(1.0, canvasSize.width - 2 * marginPx);
   final availableHeight = math.max(1.0, canvasSize.height - 2 * marginPx);
   final scale = (width <= 0 && height <= 0)
-      ? 1.0
+      ? openingScale
       : math
             .min(
               width > 0 ? availableWidth / width : double.infinity,

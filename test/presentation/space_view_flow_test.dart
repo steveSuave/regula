@@ -173,14 +173,16 @@ void main() {
           );
         }
 
-        await tapInBar(tester, 'Reset view (origin at 100 %)');
-        expect(view().scale, 1);
+        await tapInBar(tester, 'Reset view (origin in the middle)');
+        expect(view().scale, openingScale);
         expect(view().tilt, obliqueTilt);
         final origin = CanvasViewport(view()).worldToScreen(Vec2.zero);
         expect((origin - size.center(Offset.zero)).distance, lessThan(1e-6));
       });
 
-      testWidgets('planar Fit and Reset are what they were', (tester) async {
+      testWidgets('planar Fit is what it was, and Reset is the opening view', (
+        tester,
+      ) async {
         await pumpEditor(tester, screen);
         await tapInBar(tester, 'Fit construction to view');
         final size = tester.getSize(find.byType(GeometryCanvas));
@@ -191,8 +193,8 @@ void main() {
             size,
           ),
         );
-        await tapInBar(tester, 'Reset view (origin at 100 %)');
-        expect(view(), const ViewportState());
+        await tapInBar(tester, 'Reset view (origin in the middle)');
+        expect(view(), openingView(size));
       });
 
       testWidgets('File > New goes back to the planar view', (tester) async {

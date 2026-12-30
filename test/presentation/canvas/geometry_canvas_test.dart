@@ -2335,7 +2335,7 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.filter_center_focus));
     await tester.pump();
-    expect(container.read(viewportProvider), const ViewportState());
+    expect(container.read(viewportProvider), openingView(canvasSize));
   });
 
   testWidgets('fingers that lift one by one without moving end the '

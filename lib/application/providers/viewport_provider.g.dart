@@ -59,7 +59,7 @@ final class ViewportNotifierProvider
   }
 }
 
-String _$viewportNotifierHash() => r'4c8d061240d94ccd1146667321139403add03e10';
+String _$viewportNotifierHash() => r'ae88c4e4cbe0b70f6f3164c7880ab9ed0bc67ded';
 
 /// Pan/zoom state for the canvas. Not undoable, not persisted with the
 /// construction's undo history (the save format snapshots it separately).
