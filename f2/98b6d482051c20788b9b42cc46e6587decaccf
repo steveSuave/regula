@@ -1,0 +1,21 @@
+intent/017-space-measurements/plan.md
+  s_38c1adcd0d2c10::t_8a51248bc43ca1 3,82-88
+intent/README.md
+  s_38c1adcd0d2c10::t_768088fe640e76 23,44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f298b6d482051c20788b9b42cc46e6587decaccf",
+  "prompts": {},
+  "sessions": {
+    "s_38c1adcd0d2c10": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_38c1adcd0d2c10",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
