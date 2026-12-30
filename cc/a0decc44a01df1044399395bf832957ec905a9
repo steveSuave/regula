@@ -1,0 +1,47 @@
+lib/application/persistence/construction_codec.dart
+  s_7b14bb9e78b6fe::t_282eaaef36fee6 86,565,599,810-813,1476-1481
+lib/domain/commands/set_surface_part_command.dart
+  s_7b14bb9e78b6fe::t_d93134a332cc83 1-28
+lib/domain/construction/construction.dart
+  s_7b14bb9e78b6fe::t_186302d1e7dbe1 24,170-184
+lib/domain/construction/objects/surface_area_measurement.dart
+  s_7b14bb9e78b6fe::t_0f148092f504a5 1-64
+lib/domain/tools/surface_area_tool.dart
+  s_7b14bb9e78b6fe::t_ce0a5ee39ce6fa 1-69
+lib/main.dart
+  s_7b14bb9e78b6fe::t_b9a5e4e8c462dd 98,1242-1243
+lib/presentation/panels/attributes_inspector.dart
+  s_7b14bb9e78b6fe::t_49f47ba4ac7a46 10-12,19-20,236-249,481-509,550
+lib/presentation/panels/object_kind_label.dart
+  s_7b14bb9e78b6fe::t_24f039bff8edfe 67,163-164
+lib/presentation/panels/toolbar.dart
+  s_7b14bb9e78b6fe::t_44ffc0261fa329 81,317-318,957-961
+lib/presentation/shortcuts/shortcut_table.dart
+  s_7b14bb9e78b6fe::t_9d94f1e3647c39 83,926-931
+test/application/persistence/space_fixture_test.dart
+  s_7b14bb9e78b6fe::t_72f0223128a9ed 946
+test/domain/construction/objects/surface_area_measurement_test.dart
+  s_7b14bb9e78b6fe::t_8fc7c338f46bc9 1-369
+test/domain/tools/area_volume_tool_space_test.dart
+  s_7b14bb9e78b6fe::t_c3361ebc853b9a 8,17,23,208-275
+test/presentation/panels/attributes_inspector_test.dart
+  s_7b14bb9e78b6fe::t_bdf96380426d58 19,22-23,26,975-1027
+test/presentation/panels/toolbar_test.dart
+  s_7b14bb9e78b6fe::t_f52ca1cd1995df 61,438-462
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cca0decc44a01df1044399395bf832957ec905a9",
+  "prompts": {},
+  "sessions": {
+    "s_7b14bb9e78b6fe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_7b14bb9e78b6fe",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
