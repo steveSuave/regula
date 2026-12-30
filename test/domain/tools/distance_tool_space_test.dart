@@ -14,6 +14,9 @@ import 'package:regula/domain/construction/objects/face_plane.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/length_measurement.dart';
 import 'package:regula/domain/construction/objects/line_distance_measurement.dart';
+import 'package:regula/domain/construction/objects/line_plane_distance_measurement.dart';
+import 'package:regula/domain/construction/objects/plane_distance_measurement.dart';
+import 'package:regula/domain/construction/objects/point_line_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
 import 'package:regula/domain/construction/objects/point_plane_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/pyramid.dart';
@@ -268,13 +271,135 @@ void main() {
       expect(tool.hasPartialInput, isFalse);
     });
 
-    test('a line seen through a face is taken; anything else is ignored', () {
-      expect(tool.onInput(tap([pyramid], face: 1)), isA<ToolIgnored>());
-      expect(tool.onInput(tap([a])), isA<ToolIgnored>());
+    test('a line seen through a face is taken, and a point over a line; '
+        'a tap on nothing, or on what is held, is ignored', () {
       expect(tool.onInput(tap([])), isA<ToolIgnored>());
-      expect(tool.onInput(tap([a, ab, pyramid])), isA<ToolAccepted>());
+      expect(tool.onInput(tap([ab, pyramid], face: 1)), isA<ToolAccepted>());
+      expect(tool.previewObjectIds, ['ab']);
       expect(tool.onInput(tap([ab])), isA<ToolIgnored>());
       expect(tool.hasPartialInput, isTrue);
+      tool.reset();
+      expect(tool.onInput(tap([a, ab, pyramid])), isA<ToolAccepted>());
+      expect(tool.previewObjectIds, ['a']);
+      expect(tool.onInput(tap([a])), isA<ToolIgnored>());
+      expect(tool.hasPartialInput, isTrue);
+    });
+
+    test('a point and a line, in either order: the perpendicular', () {
+      tool.onInput(tap([cc]));
+      final result = tool.onInput(tap([ab]));
+      expect((result as ToolCommitted).command, isA<AddObjectCommand>());
+      final distance = commit<PointLineDistanceMeasurement>(result);
+      expect(distance.value, 2);
+      expect(distance.anchor, const Vec2(2, 1), reason: 'in their sheet');
+      // The same pair the other way round is the same measurement.
+      tool.onInput(tap([ab]));
+      expect(tool.onInput(tap([cc])), isA<ToolIgnored>());
+      // A lifted point is read in space.
+      tool.onInput(tap([cd]));
+      final lifted = commit<PointLineDistanceMeasurement>(
+        tool.onInput(tap([o])),
+      );
+      expect(lifted.value, closeTo(math.sqrt(3), 1e-12));
+      expect(lifted.anchor, isNull);
+    });
+
+    test('two points: the distance', () {
+      tool.onInput(tap([a]));
+      final distance = commit<DistanceMeasurement>(tool.onInput(tap([cc])));
+      expect(distance.value, const Vec2(2, 2).norm);
+      tool.onInput(tap([cc]));
+      expect(tool.onInput(tap([a])), isA<ToolIgnored>());
+    });
+
+    test('a point and a face, in either order: the face\'s plane rides in '
+        'one macro, and one undo removes both', () {
+      tool.onInput(tap([pyramid], face: 2));
+      expect(tool.previewObjectIds, ['py']);
+      final result = tool.onInput(tap([a]));
+      final command = (result as ToolCommitted).command;
+      expect(command, isA<MacroCommand>());
+      final distance = commit<PointPlaneDistanceMeasurement>(result);
+      expect(distance.value, closeTo(2 * math.sqrt(2 / 3), 1e-12));
+      expect(c.objects.whereType<FacePlane>(), hasLength(1));
+      command.undo(c);
+      expect(c.objects.whereType<FacePlane>(), isEmpty);
+      expect(c.objects.whereType<PointPlaneDistanceMeasurement>(), isEmpty);
+      command.apply(c);
+      // The other order finds the plane and the measurement there.
+      tool.onInput(tap([a]));
+      expect(tool.onInput(tap([pyramid], face: 2)), isA<ToolIgnored>());
+      expect(c.objects.whereType<FacePlane>(), hasLength(1));
+    });
+
+    test('a line and a face, in either order; the face\'s plane is reused '
+        'by the next measurement on it', () {
+      tool.onInput(tap([pyramid], face: 0));
+      final first = tool.onInput(tap([oa]));
+      expect((first as ToolCommitted).command, isA<MacroCommand>());
+      final meets = commit<LinePlaneDistanceMeasurement>(first);
+      expect(meets.value, 0, reason: 'the edge meets the base at a corner');
+      expect(meets.witness, isNull);
+      tool.onInput(tap([ab]));
+      final second = tool.onInput(tap([pyramid], face: 0));
+      expect((second as ToolCommitted).command, isA<AddObjectCommand>());
+      final lies = commit<LinePlaneDistanceMeasurement>(second);
+      expect(lies.value, 0);
+      expect(identical(lies.plane, meets.plane), isTrue);
+      expect(c.objects.whereType<FacePlane>(), hasLength(1));
+      tool.onInput(tap([pyramid], face: 0));
+      expect(tool.onInput(tap([ab])), isA<ToolIgnored>());
+    });
+
+    test('two faces: one macro with both planes; the same two again are '
+        'refused, and the same face twice is ignored', () {
+      tool.onInput(tap([pyramid], face: 1));
+      expect(tool.onInput(tap([pyramid], face: 1)), isA<ToolIgnored>());
+      expect(tool.hasPartialInput, isTrue);
+      final result = tool.onInput(tap([pyramid], face: 3));
+      expect((result as ToolCommitted).command, isA<MacroCommand>());
+      final distance = commit<PlaneDistanceMeasurement>(result);
+      expect(distance.value, 0, reason: 'two sides of a pyramid meet');
+      expect(c.objects.whereType<FacePlane>(), hasLength(2));
+      tool.onInput(tap([pyramid], face: 3));
+      expect(tool.onInput(tap([pyramid], face: 1)), isA<ToolIgnored>());
+      expect(c.objects.whereType<FacePlane>(), hasLength(2));
+    });
+
+    test('a patch is a plane, the active plane included', () {
+      final wall = added(
+        ThreePointPlane(id: 'w', point1: a, point2: b, point3: o),
+      );
+      final level = added(
+        ThreePointPlane(
+          id: 'v',
+          point1: added(FreePoint(id: 'v1', position: Vec2.zero, height: 5)),
+          point2: added(
+            FreePoint(id: 'v2', position: const Vec2(1, 0), height: 5),
+          ),
+          point3: added(
+            FreePoint(id: 'v3', position: const Vec2(0, 1), height: 5),
+          ),
+        ),
+      );
+      expect(tool.onInput(tap([wall], plane: wall)), isA<ToolAccepted>());
+      expect(tool.previewObjectIds, ['w']);
+      final distance = commit<PlaneDistanceMeasurement>(
+        tool.onInput(tap([level], plane: wall)),
+      );
+      expect(distance.value, 0);
+      // A section drawn in a patch is seen through to the plane.
+      tool.onInput(tap([level]));
+      final toBase = commit<PlaneDistanceMeasurement>(
+        tool.onInput(tap([pyramid], face: 0)),
+      );
+      expect(toBase.value, closeTo(5, 1e-12));
+    });
+
+    test('something stroked that is no point or line is no plane', () {
+      final circle = added(CircleCenterPoint(id: 'k', center: a, onCircle: b));
+      expect(tool.onInput(tap([circle, pyramid], face: 1)), isA<ToolIgnored>());
+      expect(tool.hasPartialInput, isFalse);
     });
 
     test('the same pair again, in either order, is refused', () {

@@ -390,9 +390,23 @@ void main() {
       await tester.tap(find.byIcon(Icons.layers_outlined));
       await tester.pump(kDoubleTapTimeout);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Distance between lines'));
+      await tester.tap(find.text('Distance between lines and planes'));
       await tester.pumpAndSettle();
       expect(container.read(toolProvider).tool, isA<LineDistanceTool>());
+    });
+
+    testWidgets('Distance to a line is in the Measure menu too, and '
+        'picking it there leaves the view as it is (intent 017)', (
+      tester,
+    ) async {
+      await pumpEditor(tester);
+      await tester.tap(find.byIcon(Icons.straighten));
+      await tester.pump(kDoubleTapTimeout);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Distance to a line'));
+      await tester.pumpAndSettle();
+      expect(container.read(toolProvider).tool, isA<LineDistanceTool>());
+      expect(container.read(spaceViewProvider), isFalse);
     });
 
     testWidgets('Volume: its chord turns the space view on with the tool, '

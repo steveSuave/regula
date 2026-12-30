@@ -1,6 +1,6 @@
 # Spec: the measurements a solid geometry problem still asks for
 
-Written 2026-12-30 from [intent](intent.md) · Status: drafted, waiting for approval with the [plan](plan.md)
+Written 2026-12-30 from [intent](intent.md) · Status: approved 2026-12-30 with the [plan](plan.md), decisions 1 to 5 as drafted
 
 After this a user reads off a figure of space the three things intent 004 left out: the surface area of a solid, total or lateral; the distance from a point to a line, between two parallel planes, and between a line and a plane parallel to it; and all of it, with volume, from a text. One finding from writing this spec comes first, because two requirements rest on it.
 
@@ -162,7 +162,7 @@ All extend `GeoMeasurement` on milestone 4's pattern.
 | Sphere 4πr²; right cylinder 2πrh, 2πr(r + h) | kind tests |
 | Cube: corner to a space diagonal a√6⁄3; opposite faces a; an edge to the opposite face a | new `test/space_fixtures/cube_distances.rgl`, all three pairs of faces, before and after drags of each base corner |
 
-## Decisions to take at approval
+## Decisions taken at approval (2026-12-30): each stands as drafted
 
 1. **Parallel to rounding** (requirement 1), in place of exact comparison, for line-line, plane-plane and line-plane distance. It changes a reading in existing documents: a wrong one becomes the gap. It rewrites one bullet of DECISIONS §"Distances and their witnesses". *The alternative* is parallel by construction, as `liesIn` decides incidence: sound, and it needs a calculus of directions through rotations, translations and perpendiculars that covers a tool-built cube and not a box a user builds another way, where the reading would stay noise.
 2. **Planes that meet read 0** and stay defined, with the text on their common line, as lines that meet do. *The alternative*: undefined.

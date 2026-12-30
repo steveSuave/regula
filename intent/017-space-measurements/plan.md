@@ -1,6 +1,6 @@
 # Plan: the measurements a solid geometry problem still asks for
 
-Written 2026-12-30 from [spec](spec.md) · Status: waiting for approval, no code · Branch: `intent-017-space-measurements`
+Written 2026-12-30 from [spec](spec.md) · Status: approved 2026-12-30; stage A built · Branch: `intent-017-space-measurements`
 
 Three stages. Each ends green on the full gate, with a look, and merges to `main`.
 

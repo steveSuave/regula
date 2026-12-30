@@ -820,6 +820,14 @@ class GeometryToolbar extends ConsumerWidget {
               _pick(() => DistanceTool(newId: newObjectId)),
               AppAction.distanceTool,
             ),
+            // The same tool as the Space menu's (intent 017), reached
+            // here without turning the space view on: a point's
+            // distance to a line is a planar question too.
+            (
+              'Distance to a line (a point and a line)',
+              _pick(() => LineDistanceTool(newId: newObjectId)),
+              AppAction.lineDistanceTool,
+            ),
             (
               'Area (tap a polygon, circle, sector, arc or a face)',
               _pick(() => AreaTool(newId: newObjectId)),
@@ -930,7 +938,7 @@ class GeometryToolbar extends ConsumerWidget {
             ),
             // Measurements that only space has (milestone 4).
             (
-              'Distance between lines (two lines)',
+              'Distance between lines and planes (two of: point, line, plane)',
               _pick(() => LineDistanceTool(newId: newObjectId)),
               AppAction.lineDistanceTool,
             ),

@@ -918,7 +918,7 @@ final List<ShortcutBinding> shortcutTable = [
   _x(
     LogicalKeyboardKey.keyD,
     AppAction.lineDistanceTool,
-    'Distance between lines (two lines)',
+    'Distance between lines and planes (two of: point, line, plane)',
     'X D',
   ),
   _x(LogicalKeyboardKey.keyO, AppAction.volumeTool, 'Volume (a solid)', 'X O'),
