@@ -1,0 +1,35 @@
+README.md
+  s_7c007713b9ed9f::t_f226019236f13c 56-57
+docs/DECISIONS.md
+  s_7c007713b9ed9f::t_67abd50c632069 1225,1237-1239
+intent/026-space-transforms/plan.md
+  s_7c007713b9ed9f::t_30280724b0484c 117-133,136-137
+intent/README.md
+  s_7c007713b9ed9f::t_402ed98312f6e7 32,55
+lib/domain/tools/tool.dart
+  s_7c007713b9ed9f::t_601cda615a2575 289-292
+lib/domain/tools/transform_images.dart
+  s_7c007713b9ed9f::t_7dc6a147288530 304-306
+lib/domain/tools/transform_object_tool.dart
+  s_7c007713b9ed9f::t_3ea26917275ee6 303-308,522-526
+lib/presentation/canvas/active_plane_chip.dart
+  s_7c007713b9ed9f::t_42b347421e0373 199-201
+test/application/providers/transform_mirror_test.dart
+  s_7c007713b9ed9f::t_523389d36912b7 251-256,258
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0f6568c718c78d90e8907d32bc41e838a8deaefb",
+  "prompts": {},
+  "sessions": {
+    "s_7c007713b9ed9f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_7c007713b9ed9f",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
