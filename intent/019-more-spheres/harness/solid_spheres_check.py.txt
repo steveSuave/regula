@@ -1,0 +1,256 @@
+"""Intent 019: when do more corners than four lie on one sphere, and more
+faces than four touch one?
+
+    python3 solid_spheres_check.py.txt        (about 5 seconds)
+
+The solver under test: put one equation per corner (or face) in, pick the
+best-conditioned ones by pivoted Gram-Schmidt, solve those, and measure how
+far each of the others is from the sphere found. Residuals are printed as
+multiples of the coordinates' extent, the scale sectionMergeEpsilon uses.
+"""
+import math, random
+
+random.seed(19)
+AGAIN = True
+
+def sub(a, b): return [x - y for x, y in zip(a, b)]
+def add(a, b): return [x + y for x, y in zip(a, b)]
+def mul(a, s): return [x * s for x in a]
+def dot(a, b): return sum(x * y for x, y in zip(a, b))
+def norm(a): return math.sqrt(dot(a, a))
+def unit(a): return mul(a, 1 / norm(a))
+def cross(a, b):
+    return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]
+
+def pivoted(rows, rhs, n, flat):
+    """Solve row.x = rhs on the n best rows; None when they do not span."""
+    q, z, left = [], [], [list(r) for r in rows]
+    done = set()
+    for _ in range(n):
+        k = max((i for i in range(len(rows)) if i not in done),
+                key=lambda i: norm(left[i]))
+        p = norm(left[k])
+        if p <= flat: return None
+        e = mul(left[k], 1 / p)
+        # Once more against the directions before it: on a very flat solid
+        # what is left of a row is mostly rounding along them.
+        if AGAIN:
+            for d in q: e = sub(e, mul(d, dot(e, d)))
+            e = unit(e)
+        # The unknown's coordinate along e, from this row's own equation.
+        z.append((rhs[k] - sum(dot(rows[k], q[j]) * z[j]
+                               for j in range(len(q)))) / dot(rows[k], e))
+        q.append(e); done.add(k)
+        for i in range(len(rows)):
+            if i not in done: left[i] = sub(left[i], mul(e, dot(left[i], e)))
+    return q, z
+
+def extent(vs): return max(abs(x) for v in vs for x in v)
+
+def outer(vs, pivot=True):
+    """(centre, radius, worst distance of a corner from the sphere)."""
+    a = vs[0]
+    rows = [sub(v, a) for v in vs[1:]]
+    if not pivot: rows_used = rows[:3]
+    else: rows_used = rows
+    got = pivoted(rows_used, [dot(r, r) / 2 for r in rows_used], 3,
+                  1e-12 * extent(vs))
+    if got is None: return None
+    q, z = got
+    r = norm(z)
+    worst = 0
+    for row in rows:
+        c = [dot(row, e) for e in q]
+        power = sum(ci * (ci - 2 * zi) for ci, zi in zip(c, z))
+        worst = max(worst, abs(power) / (norm(sub(c, z)) + r))
+    centre = a
+    for e, zi in zip(q, z): centre = add(centre, mul(e, zi))
+    return centre, r, worst
+
+def inner(vs, faces):
+    """(centre, radius, worst error of a face's distance), or None."""
+    a = vs[0]
+    ext = extent(vs)
+    rows, rhs = [], []
+    for f in faces:
+        n = [0, 0, 0]
+        for k in range(len(f)):
+            n = add(n, cross(sub(vs[f[k]], vs[f[0]]),
+                             sub(vs[f[(k+1) % len(f)]], vs[f[0]])))
+        n = unit(n)
+        at = mul([sum(vs[i][j] for i in f) for j in range(3)], 1 / len(f))
+        hs = [dot(sub(v, at), n) for v in vs]
+        lo, hi = min(hs), max(hs)
+        if hi < -lo: n, lo, hi = mul(n, -1), -hi, -lo
+        if lo < -1e-12 * ext: return None              # not convex here
+        # n.(c - a) - r = n.(at - a), with the unknown (c - a, r).
+        rows.append(n + [-1.0]); rhs.append(dot(n, sub(at, a)))
+    got = pivoted(rows, rhs, 4, 1e-12)
+    if got is None: return None
+    q, z = got
+    x = [sum(e[j] * zi for e, zi in zip(q, z)) for j in range(4)]
+    worst = max(abs(dot(r, x) - b) for r, b in zip(rows, rhs))
+    return add(a, x[:3]), x[3], worst
+
+# ---- Figures, built with the operations the app builds them with. --------
+
+def frame(off):
+    n = unit([random.gauss(0, 1) for _ in range(3)])
+    w = unit([random.gauss(0, 1) for _ in range(3)])
+    u = unit(sub(w, mul(n, dot(w, n))))
+    o = [random.uniform(-off, off) for _ in range(3)]
+    return o, u, cross(n, u), n
+
+def lift(fr, x, y, h=0):
+    o, u, v, n = fr
+    return [o[i] + u[i]*x + v[i]*y + n[i]*h for i in range(3)]
+
+def prism(base, top):
+    n = len(base)
+    t = sub(top, base[0])
+    vs = base + [top] + [add(b, t) for b in base[1:]]
+    return vs, [list(range(n)), list(range(n, 2*n))] + [
+        [i, (i+1) % n, n + (i+1) % n, n + i] for i in range(n)]
+
+def pyramid(base, apex):
+    n = len(base)
+    return base + [apex], [list(range(n))] + [[i, (i+1) % n, n] for i in range(n)]
+
+def rot(p, c, t):
+    d = sub(p, c)
+    return [c[0]+d[0]*math.cos(t)-d[1]*math.sin(t),
+            c[1]+d[0]*math.sin(t)+d[1]*math.cos(t)]
+
+def cube(fr):
+    a = [random.uniform(-5, 5), random.uniform(-5, 5)]
+    b = [random.uniform(-5, 5), random.uniform(-5, 5)]
+    c, d = rot(a, b, -math.pi/2), rot(b, a, math.pi/2)
+    return prism([lift(fr, *p) for p in (a, b, c, d)],
+                 lift(fr, *a, norm(sub(b, a))))
+
+def angles(n):
+    while True:
+        t = sorted(random.uniform(0, 2*math.pi) for _ in range(n))
+        g = [(t[(i+1) % n] - t[i]) % (2*math.pi) for i in range(n)]
+        if min(g) > 0.05 and max(g) < 3.0: return t
+
+def cyclic(n, r): return [[r*math.cos(t), r*math.sin(t)] for t in angles(n)]
+
+def tangential(n, r):
+    t = angles(n); out = []
+    for i in range(n):
+        s, e = t[i], t[i] + ((t[(i+1) % n] - t[i]) % (2*math.pi))
+        k = r / math.cos((e - s) / 2)
+        out.append([k*math.cos((s+e)/2), k*math.sin((s+e)/2)])
+    return out
+
+def shake(vs, s):
+    return [add(v, [random.uniform(-s, s) for _ in range(3)]) for v in vs]
+
+def report(name, xs):
+    xs = sorted(xs)
+    print(f'  {name:46s} worst {xs[-1]:.1e}   median {xs[len(xs)//2]:.1e}')
+
+N = 1500
+print('Outer sphere: corners that are on one by theorem, distance / extent')
+for off in (0, 100, 1e6):
+    for h in (1e-6, 1e-3, 1, 1e3):
+        rs, bad, naive = [], 0, []
+        for _ in range(N // 3):
+            fr, n, r = frame(off), random.randint(4, 12), random.uniform(1, 5)
+            c = [random.uniform(-5, 5), random.uniform(-5, 5)]
+            base = [lift(fr, *add(c, p)) for p in cyclic(n, r)]
+            if random.random() < .5:
+                vs, _f = prism(base, add(base[0], mul(fr[3], h * r)))
+            else:
+                vs, _f = pyramid(base, lift(fr, random.uniform(-5, 5),
+                                            random.uniform(-5, 5), h * r))
+            got = outer(vs)
+            if got is None: bad += 1; continue
+            rs.append(got[2] / extent(vs))
+            plain = outer(vs, pivot=False)
+            if plain: naive.append(plain[2] / extent(vs))
+        if rs: report(f'offset {off:g}, height {h:g} r ({bad} flat)', rs)
+        if naive: report('   ... first four corners, unpivoted', naive)
+rs = []
+for off in (0, 100, 1e6):
+    for _ in range(N): vs, f = cube(frame(off)); rs.append(outer(vs)[2]/extent(vs))
+report('cubes', rs)
+
+AGAIN = False
+rs = []
+for _ in range(N):
+    fr = frame(0); r = random.uniform(1, 5)
+    base = [lift(fr, *p) for p in cyclic(random.randint(4, 12), r)]
+    vs, _f = pyramid(base, lift(fr, random.uniform(-5, 5),
+                                random.uniform(-5, 5), 1e-6 * r))
+    rs.append(outer(vs)[2] / extent(vs))
+report('pyramids 1e-6 r high, without the second pass', rs)
+AGAIN = True
+
+print('Inner sphere: faces that touch one by theorem, distance / extent')
+for off in (0, 100, 1e6):
+    cs, ps, ys = [], [], []
+    for _ in range(N):
+        fr = frame(off)
+        vs, f = cube(fr)
+        cs.append(inner(vs, f)[2] / extent(vs))
+        n, r = random.randint(3, 10), random.uniform(1, 5)
+        base = [lift(fr, *p) for p in tangential(n, r)]
+        vs, f = prism(base, add(base[0], mul(fr[3], 2*r)))
+        got = inner(vs, f)
+        if got: ps.append(got[2] / extent(vs))
+        else: ps.append(9)
+        # Over the incentre every side face leans the same: a sphere.
+        vs, f = pyramid(base, lift(fr, 0, 0, r * 10 ** random.uniform(-2, 2)))
+        got = inner(vs, f)
+        ys.append(got[2] / extent(vs) if got else 9)
+    report(f'offset {off:g}: cubes', cs)
+    report(f'offset {off:g}: prisms over tangential bases', ps)
+    report(f'offset {off:g}: pyramids over the incentre', ys)
+
+print('The other way: a corner moved, smallest distance / extent seen')
+for s in (1e-6, 1e-9, 1e-11):
+    o, i = [], []
+    for _ in range(N):
+        fr = frame(0); vs, f = cube(fr)
+        k = random.randrange(8)
+        d = unit([random.gauss(0, 1) for _ in range(3)])
+        vs = list(vs); vs[k] = add(vs[k], mul(d, s * extent(vs)))
+        o.append(outer(vs)[2] / extent(vs))
+        # Its faces are no longer flat, so the inner one is asked of a box.
+        a, e = [lift(fr, *p) for p in ([0,0],[3,0],[3,3],[0,3])], 3
+        vs, f = prism(a, lift(fr, 0, 0, e * (1 + s)))
+        i.append(inner(vs, f)[2] / extent(vs))
+    o.sort(); i.sort()
+    print(f'  moved by {s:.0e}: outer, 1st percentile {o[N//100]:.1e}, median'
+          f' {o[N//2]:.1e};  inner of a box off by it, min {i[0]:.1e}')
+
+print('Acceptance figures')
+vs, f = prism([[0,0,0],[2,0,0],[2,2,0],[0,2,0]], [0,0,2])
+print('  cube 2: outer', outer(vs)[1] - math.sqrt(3), ' inner', inner(vs, f)[1] - 1)
+h = math.sqrt(2/3)
+vs, f = pyramid([[0,0,0],[1,0,0],[.5,math.sqrt(3)/2,0]], [.5,math.sqrt(3)/6,h])
+o, i = outer(vs), inner(vs, f)
+print('  tetrahedron 1: outer', o[1]-math.sqrt(6)/4, ' inner', i[1]-math.sqrt(6)/12,
+      ' centres apart', norm(sub(o[0], i[0])))
+
+print('Two spheres: the common circle from either sphere, one of them large')
+for big in (1e3, 1e6, 1e9):
+    worst = [0, 0]
+    for _ in range(N):
+        r = random.uniform(1, 5)
+        # The large one's surface passes at depth k below the small centre.
+        k = random.uniform(-.99, .99) * r
+        D = big + k; R = big
+        # Truth: distance of the plane from the small centre, by a series
+        # free of cancellation: (k^2 + 2 R k + r^2) / (2 D).
+        t = (k*k + 2*R*k + r*r) / (2*D)
+        rho2 = r*r - t*t
+        if rho2 <= 1e-3: continue
+        s = ((D - R) * (D + R) + r*r) / (2*D)              # from the small
+        l = ((D - r) * (D + r) + R*R) / (2*D)              # from the large
+        worst[0] = max(worst[0], abs(r*r - s*s - rho2) / rho2)
+        worst[1] = max(worst[1], abs(R*R - l*l - rho2) / rho2)
+    print(f'  R = {big:.0e}: relative error of the squared radius,'
+          f' from the smaller {worst[0]:.1e}, from the larger {worst[1]:.1e}')
