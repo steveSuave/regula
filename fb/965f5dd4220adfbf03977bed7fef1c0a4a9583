@@ -1,0 +1,27 @@
+lib/domain/construction/objects/central_reflection_point.dart
+  s_7283eead48f438::t_f6caf9b4ff0d84 2,6-7,9,21-24,45-85,93
+lib/domain/construction/objects/homothetic_point.dart
+  s_7283eead48f438::t_993644dbcc787c 2,6-7,9,24-27,55-95,111
+lib/domain/construction/objects/translated_point.dart
+  s_7283eead48f438::t_317ffdf4c36df3 7,9,23,79-96
+lib/domain/construction/space_image.dart
+  s_7283eead48f438::t_29d33a4b6c035a 1-68
+test/domain/construction/objects/image_points_in_space_test.dart
+  s_7283eead48f438::t_1dbf50bc33240f 1-181
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fb965f5dd4220adfbf03977bed7fef1c0a4a9583",
+  "prompts": {},
+  "sessions": {
+    "s_7283eead48f438": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_7283eead48f438",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
