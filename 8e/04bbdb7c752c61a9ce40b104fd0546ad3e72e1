@@ -1,0 +1,35 @@
+lib/application/persistence/construction_codec.dart
+  s_8052b8f8ca4ed8::t_3e455e3a5b97b8 33,961,992
+lib/domain/construction/objects/geo_sphere.dart
+  s_8052b8f8ca4ed8::t_e13426acea1a45 1-59
+lib/domain/construction/objects/line_sphere_intersection_point.dart
+  s_8052b8f8ca4ed8::t_3eab6109d3a52c 7,44
+lib/domain/construction/objects/sphere.dart
+  s_8052b8f8ca4ed8::t_bc229fb8e1b82e 4,13-15,31,40-42
+lib/domain/construction/objects/sphere_section_circle.dart
+  s_8052b8f8ca4ed8::t_42177f1538751d 7,35
+lib/domain/tools/intersection_tool.dart
+  s_8052b8f8ca4ed8::t_fd712d6cdfdb8b 6,311,331
+lib/domain/tools/solid_cut.dart
+  s_8052b8f8ca4ed8::t_e752979f26045a 5,36
+lib/presentation/panels/attributes_inspector.dart
+  s_8052b8f8ca4ed8::t_95fac8567bb748 17,240
+lib/presentation/panels/object_kind_label.dart
+  s_8052b8f8ca4ed8::t_6f85311adead60 22,103,198,206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8e04bbdb7c752c61a9ce40b104fd0546ad3e72e1",
+  "prompts": {},
+  "sessions": {
+    "s_8052b8f8ca4ed8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_8052b8f8ca4ed8",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
