@@ -30,7 +30,7 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 024 | [A point can be frozen](024-freeze-point/intent.md) | accepted 2026-12-26; [spec](024-freeze-point/spec.md) and [plan](024-freeze-point/plan.md) written, **plan waiting for approval, no code** | — |
 | 025 | [A figure works the same wherever it is drawn, and a circle of radius 2 is not a dot](025-far-from-origin/intent.md) | **done**, merged to `main` 2026-12-30 in three stages: the opening view and typed sizes, the drag's measure, the kernel origin; [spec](025-far-from-origin/spec.md), [plan](025-far-from-origin/plan.md) | touches the same traced pass as 011 |
 | 026 | [Objects of space can be moved, mirrored and turned](026-space-transforms/intent.md) | draft 2026-12-28, **waiting for acceptance** | 004; proposed after 027 |
-| 027 | [A whole figure is transformed at once](027-transform-many/intent.md) | draft 2026-12-28, **waiting for acceptance** | — |
+| 027 | [A whole figure is transformed at once](027-transform-many/intent.md) | accepted 2026-12-31; [spec](027-transform-many/spec.md) and [plan](027-transform-many/plan.md) written, **plan waiting for approval, no code** | — |
 | 028 | [A user can make a tool of their own from a figure](028-user-tools/intent.md) | draft 2026-12-28, **waiting for acceptance** | — |
 | 029 | [The two circles of a typed radius say how they differ](029-stated-radius/intent.md) | done 2026-12-30 (express, no spec or plan) | — |
 
@@ -50,7 +50,9 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 
 **Intents 019 to 022 and 026 are drafts, and each waits for the user** to accept, correct or drop it. With 017 they are what intents 004 and 015 left for later in 3D. Each ends with its open questions; a spec follows acceptance. They are independent, except that 020 and 021 both have to name a section's corners.
 
-**Intents 026, 027 and 028 are drafts from 2026-12-28, and wait for the user**, who wants to go through their details in a later session: transforms for objects of space (026), transforms of a polygon or a selection in one go (027, proposed before 026), and tools a user makes from a figure (028). Each ends with its open questions.
+**Intent 027 is accepted (2026-12-31), with its six proposals as written, and its plan waits for approval** ([spec](027-transform-many/spec.md), [plan](027-transform-many/plan.md)), on branch `intent-027-transform-many`: a polygon or a selection is transformed in one go. No code is written. The spec carries two questions for the user: a point on the mirror being its own image, and the tool stepping aside after a figure. The next session starts at the plan's step 1 once it is approved.
+
+**Intents 026 and 028 are drafts from 2026-12-28, and wait for the user**, who wants to go through their details in a later session: transforms for objects of space (026, proposed after 027) and tools a user makes from a figure (028). Each ends with its open questions.
 
 **Intent 012 is done** ([intent](012-keep-and-share/intent.md), [spec](012-keep-and-share/spec.md), [plan](012-keep-and-share/plan.md)): a tab keeps its construction, and File > Copy link sends one. Looked at in Chrome and Firefox. A link through a mail and a chat client, and Safari, were not looked at; the user closed the intent without them on 2026-12-30.
 
