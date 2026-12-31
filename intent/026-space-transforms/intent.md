@@ -1,6 +1,6 @@
 # Intent: objects of space can be moved, mirrored and turned
 
-Author: SLevantis, drafted with Claude · Status: accepted 2026-12-31 with the five proposals below as written, and with a selection of objects of space as a figure (see the [spec](spec.md))
+Author: SLevantis, drafted with Claude · Status: done 2026-12-31, all five stages; accepted the same day with the five proposals below as written, and with a selection of objects of space as a figure (see the [spec](spec.md))
 
 ## Problem
 
