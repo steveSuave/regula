@@ -1,6 +1,6 @@
 # Spec: a whole figure is transformed at once
 
-Written 2026-12-31 from [intent](intent.md), accepted the same day with its six proposals as written · Status: waiting for approval, with the plan
+Written 2026-12-31 from [intent](intent.md), accepted the same day with its six proposals as written · Status: approved 2026-12-31 with the plan, including requirement 7's mirror and requirement 11's stepping aside
 
 ## The rule
 
@@ -10,7 +10,7 @@ Written 2026-12-31 from [intent](intent.md), accepted the same day with its six 
 
 1. **A tap on a polygon picks it**, as a tap on a segment does. Its image is one `Polygon` over the images of its corners, with the source's fill.
 2. **With a selection, the transform acts on it.** If the selection holds anything that has an image when the transform is picked, the tool starts with that as its figure, and the first tap is already the mirror, the centre or the vector's tail. With nothing selected, or nothing in it that has an image, every tap means what it means today.
-3. **The figure about to be transformed is said before the first tap**: a chip on the canvas, "Reflecting 7 objects", with a ✕. The ✕ or `Esc` drops the figure and clears the selection; the tool stays, taking one object by a tap as today.
+3. **The figure about to be transformed is said before the first tap**: a chip at the top left of the canvas, "Reflecting 7 objects", with a ✕. The ✕ or `Esc` drops the figure and clears the selection; the tool stays, taking one object by a tap as today.
 4. **A selected curve brings the points it rests on.** A selected point brings nothing.
 5. **One command, one undo**, for the whole image.
 6. **Shared points have one image.** Each point is imaged once per gesture, and an image that already exists in the construction is used and not made again (`equivalentExisting`, as today).
@@ -28,7 +28,7 @@ Written 2026-12-31 from [intent](intent.md), accepted the same day with its six 
    | `Sector` | not under a reflection in a line | as today |
 
 9. **What has no image is left out, and the chip says how many**: "Reflecting 7 objects · 2 have no image". These are measurements, texts, loci, every curve kind not in requirement 8, a parallel, perpendicular or tangent whose line or circle is not in the figure, and anything that is not on the sheet of the active plane (objects of space wait for intent 026).
-10. **The same transform of the same figure again adds nothing**, and the tap is ignored.
+10. **The same transform of the same figure again adds nothing**, and the tap is refused with "That is already in the figure".
 11. **After a figure is transformed, its image is the selection and the tool steps aside.** Picking a transform again acts on the image. After one tapped object the tool stays and the selection is untouched, as today.
 12. **The image takes the source's fill** and the default for everything else.
 13. **The image follows every drag**, because every part of it is an ordinary derived object.

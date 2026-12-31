@@ -1210,6 +1210,18 @@ A transform makes no new kind of object. Every point of the figure gets one tran
 
 *Rejected: one kind, "the image of this curve".* It would take every curve at once, at the price of a format version and of objects whose geometry cannot be read from their parents.
 
+### A transform picked with a selection acts on the selection (intent 027, stage 2; 2026-12-31)
+
+A square from the Square tool is no object, so a whole figure can only be named by selecting it. The transform tool takes the selection as its **figure** when it is picked (`TakesSelection`, offered by the notifier's `activate`, so no menu or shortcut handler reads the selection). With a figure, the first tap is already the mirror, the centre or the vector's tail. With nothing selected, or nothing in the selection that has an image, the first tap picks the object as it always did.
+
+- **What is about to be transformed is said before the first tap.** A selection can be minutes old. A chip on the canvas counts the figure and what is left out of it, reading the tool and not the selection; its ✕, `Esc` and undo's first stage drop the figure *and* the selection it came from, whose halo would otherwise still claim it.
+- **What has no image is left out and counted**: measurements, texts, loci, a parallel without its line, and everything not on the active plane's sheet. The active plane's scope adapts a tapped object and is not asked about a figure, so an object of another sheet is never built on.
+- **A selected curve brings the points it rests on; a selected point brings nothing.**
+- **After a figure, the tool steps aside and the image is the selection.** A tool left active would turn the next tap on the same mirror into a second image stacked on the first figure, and the image's halo would read as a figure still pending. After one tapped object the tool stays, as before.
+- **One command for the whole image**, and the same transform of the same figure again adds nothing and is ignored, the figure kept.
+
+*Rejected: reading the selection where the tool is picked, as Hide does.* Ten call sites, and the dialogs of rotate and dilate sit between the pick and the tool.
+
 ## Risks & de-risking
 
 Three spikes are scheduled first in their tracks, each killing the biggest unknown before architecture hardens on it:
