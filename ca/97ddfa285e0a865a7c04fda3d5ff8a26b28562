@@ -1,0 +1,23 @@
+docs/DECISIONS.md
+  s_e51bd45d1020b4::t_019042e94a05fd 1234
+lib/domain/tools/transform_images.dart
+  s_e51bd45d1020b4::t_7972d302f84a37 295-299,302,312-313,318-320
+test/application/providers/transform_space_test.dart
+  s_e51bd45d1020b4::t_1ef7ca694a9b87 569-605
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ca97ddfa285e0a865a7c04fda3d5ff8a26b28562",
+  "prompts": {},
+  "sessions": {
+    "s_e51bd45d1020b4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_e51bd45d1020b4",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
