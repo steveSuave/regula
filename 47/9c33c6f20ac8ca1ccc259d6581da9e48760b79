@@ -1,0 +1,29 @@
+README.md
+  s_2aa436f8621670::t_581a51cab59680 54
+docs/DECISIONS.md
+  s_2aa436f8621670::t_c898e5e9383843 1200-1212
+intent/027-transform-many/plan.md
+  s_2aa436f8621670::t_2bd719f6a9d20e 56-73
+lib/domain/tools/transform_equivalence.dart
+  s_2aa436f8621670::t_8824be7792a44c 16,18,26,82-85,110
+lib/domain/tools/transform_images.dart
+  s_2aa436f8621670::t_cab92cad65214f 18,20,28,118,120-174,176-180,182-189,191,193-196,209,213-216,413-433
+test/domain/tools/transform_images_test.dart
+  s_2aa436f8621670::t_a940e329c3a561 8-9,13,15,20,23,248-257,261-264,268-275,306-386,480-564
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "479c33c6f20ac8ca1ccc259d6581da9e48760b79",
+  "prompts": {},
+  "sessions": {
+    "s_2aa436f8621670": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_2aa436f8621670",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
