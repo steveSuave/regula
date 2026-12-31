@@ -15,6 +15,9 @@ import 'package:regula/domain/construction/geo_object.dart';
 import 'package:regula/domain/construction/objects/area_measurement.dart';
 import 'package:regula/domain/construction/objects/cone.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/construction/objects/intersection_point.dart';
+import 'package:regula/domain/construction/objects/parallel_plane.dart';
+import 'package:regula/domain/construction/objects/plane_trace_line.dart';
 import 'package:regula/domain/construction/objects/point_line_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
 import 'package:regula/domain/construction/objects/polyhedron_part.dart';
@@ -25,6 +28,7 @@ import 'package:regula/domain/construction/objects/round_section.dart';
 import 'package:regula/domain/construction/objects/section_corner.dart';
 import 'package:regula/domain/construction/objects/section_polygon.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
+import 'package:regula/domain/construction/objects/three_point_plane.dart';
 import 'package:regula/domain/construction/space_content.dart';
 import 'package:regula/domain/math/round_shape.dart';
 import 'package:regula/domain/math/vec2.dart';
@@ -39,6 +43,7 @@ void main() {
   pyramidAnglesFixture();
   sphereMeetsFixture();
   moreSpheresFixture();
+  circleMeetsFixture();
   roundSolidsFixture();
   roundSectionsFixture();
   solidMeetsFixture();
@@ -639,6 +644,148 @@ void moreSpheresFixture() {
           .apply(c);
       expect(at(c, 'g').distanceTo(before), lessThan(1e-9));
       expectTheFigure(c);
+    });
+  });
+}
+
+/// Intent 019, stage B: what a circle meets a sphere and a plane in, on
+/// the sphere's hidden cut and the plane's trace.
+void circleMeetsFixture() {
+  final file = File('test/space_fixtures/circle_meets.rgl');
+  Map<String, dynamic> read() =>
+      jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+
+  Vec3 at(Construction c, String id) =>
+      (c.byId(id)! as GeoPoint).spacePosition!;
+
+  /// Every meet that is there is on both of the things that meet.
+  int expectTheFigure(Construction c) {
+    var there = 0;
+    bool shown(String id) {
+      final is_ = c.byId(id)!.isDefined;
+      there += is_ ? 1 : 0;
+      return is_;
+    }
+
+    for (final id in ['s1', 's2', 'w1', 'w2']) {
+      if (shown(id)) {
+        expect(at(c, id).z.abs(), lessThan(1e-9), reason: id);
+        expect(
+          at(c, id).distanceTo(at(c, 'o')),
+          closeTo(at(c, 'a').distanceTo(at(c, 'o')), 1e-6),
+          reason: id,
+        );
+      }
+    }
+    for (final id in ['h1', 'h2']) {
+      if (shown(id)) {
+        expect(at(c, id).distanceTo(at(c, 'h')), closeTo(60, 1e-6));
+      }
+    }
+    for (final id in ['s1', 's2', 'h1', 'h2']) {
+      if (c.byId(id)!.isDefined) {
+        expect(at(c, id).distanceTo(at(c, 'm')), closeTo(60, 1e-6), reason: id);
+      }
+    }
+    final wall = (c.byId('wall')! as GeoPlane).frame!;
+    for (final id in ['w1', 'w2', 'h1', 'h2']) {
+      if (c.byId(id)!.isDefined) {
+        expect(wall.heightOf(at(c, id)).abs(), lessThan(1e-6), reason: id);
+      }
+    }
+    return there;
+  }
+
+  group('circle_meets.rgl', () {
+    test('is a version 4 document, is what the builder builds, and the '
+        'encoder says so again', () {
+      final json = read();
+      expect(json['version'], 4);
+      final decoded = decodeDocument(json);
+      final again = encodeDocument(
+        decoded.construction,
+        viewport: decoded.viewport,
+        settings: decoded.settings,
+      );
+      expect(jsonEncode(again), jsonEncode(json));
+      final built = encodeDocument(
+        buildCircleMeets(),
+        viewport: decoded.viewport,
+      );
+      expect(jsonEncode(built), jsonEncode(json));
+      for (final object in decoded.construction.objects) {
+        expect(object.isDefined, isTrue, reason: object.id);
+      }
+      expect([
+        for (final object in json['objects'] as List)
+          (object as Map<String, dynamic>)['type'],
+      ], contains('PlaneTraceLine'));
+    });
+
+    test('a trace on a plane of its own keeps both', () {
+      final c = buildCircleMeets();
+      final wall = c.byId('wall')! as GeoPlane;
+      final level = ParallelPlane(
+        id: 'level',
+        through: c.byId('m')! as GeoPoint,
+        reference: ThreePointPlane(
+          id: 'ground',
+          point1: c.byId('o')! as GeoPoint,
+          point2: c.byId('a')! as GeoPoint,
+          point3: c.byId('p')! as GeoPoint,
+        ),
+      );
+      c
+        ..add(level.reference)
+        ..add(level);
+      final trace = PlaneTraceLine(id: 'onto', plane: level, onto: wall);
+      c
+        ..add(trace)
+        ..add(
+          IntersectionPoint(
+            id: 'x',
+            curve1: c.byId('hoop')!,
+            curve2: trace,
+            branchIndex: 0,
+          ),
+        );
+      final json = encodeDocument(c, viewport: const ViewportState());
+      final back = decodeDocument(json).construction;
+      final read = back.byId('onto')! as PlaneTraceLine;
+      expect(read.plane.id, 'level');
+      expect(read.onto!.id, 'wall');
+      expect(read.projLine, trace.projLine);
+    });
+
+    test('the meets hold and keep their names through session-level drags, '
+        'to where there are none and back', () {
+      final c = decodeDocument(read()).construction;
+      expect(expectTheFigure(c), 6);
+      final before = {
+        for (final id in ['s1', 's2', 'w1', 'w2', 'h1', 'h2']) id: at(c, id),
+      };
+      var fewest = 6;
+      for (final (id, path) in [
+        ('m', [const Vec2(120, 90), const Vec2(300, 200), const Vec2(50, 55)]),
+        ('q', [const Vec2(80, 140), const Vec2(20, 140)]),
+        ('o', [const Vec2(-90, 30), const Vec2(-40, -30), Vec2.zero]),
+        ('h', [const Vec2(150, 60), const Vec2(150, -20)]),
+      ]) {
+        final point = c.byId(id)! as FreePoint;
+        final session = DragSession.start(c, point, point.chartPosition)!;
+        for (final to in path) {
+          session.update(to);
+          final there = expectTheFigure(c);
+          fewest = there < fewest ? there : fewest;
+        }
+        session.end()?.apply(c);
+        expect(expectTheFigure(c), 6, reason: id);
+        before.forEach(
+          (name, p) =>
+              expect(at(c, name).distanceTo(p), lessThan(1e-6), reason: name),
+        );
+      }
+      expect(fewest, lessThan(4));
     });
   });
 }

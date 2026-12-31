@@ -130,7 +130,9 @@ Document and workspace:
   radius. The Midpoint tool, tapped on a sphere, gives its centre; the Tangent
   plane tool takes a sphere and a point drawn on it. The Intersection tool meets
   two spheres in a circle, and a tap on that circle with no tool makes its plane
-  the one the 2D tools work in. The Intersection tool also meets a sphere
+  the one the 2D tools work in. It meets a circle with a sphere, and with a
+  plane, in up to two points, one a use, the nearer to the tap first; an arc or
+  a conic counts whole. The Intersection tool also meets a sphere
   with a line, in two points, and with a plane, in a circle that the 2D tools
   take like any circle drawn in that plane; the Section tool makes the same
   cut, and with the sphere held a tap on bare ground cuts it by the base plane.
