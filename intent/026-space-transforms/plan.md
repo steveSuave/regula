@@ -1,6 +1,6 @@
 # Plan: objects of space can be moved, mirrored and turned
 
-Written 2026-12-31 from [spec](spec.md) · Status: waiting for approval · Branch: `intent-026-space-transforms`
+Written 2026-12-31 from [spec](spec.md) · Status: approved 2026-12-31, with shortcuts for the two new tools · Branch: `intent-026-space-transforms`
 
 Five stages, in the order accepted with the intent. Each is merged to `main` when complete, which deploys it, and each is useful by itself.
 
@@ -20,7 +20,7 @@ Five stages, in the order accepted with the intent. Each is merged to `main` whe
 | `lib/application/providers/tool_provider.dart` | The whole selection for a tool of space scope |
 | `lib/application/persistence/construction_codec.dart` | Three types |
 | `lib/presentation/canvas/` (input building, `active_plane_chip.dart`) | `seenThrough` and `viewDirection` filled in; the refusals' words |
-| `lib/presentation/panels/toolbar.dart`, `lib/main.dart` | Two Space menu entries, the angle dialog |
+| `lib/presentation/panels/toolbar.dart`, `lib/main.dart`, `lib/presentation/shortcuts/shortcut_table.dart` | Two Space menu entries, the angle dialog, `X F` and `X W` |
 | Kind lists: labels, object tree, style traits, hit test, painter | The new kinds wherever a kind is switched on |
 | `docs/DECISIONS.md`, `README.md`, `intent/README.md` | The rule in space; the feature; status |
 
@@ -45,13 +45,13 @@ Five stages, in the order accepted with the intent. Each is merged to `main` whe
 **Stage 3: reflect in a plane** (requirement 3)
 
 11. **`PlaneReflectedPoint`**, codec, equivalence, held in place when in the mirror.
-12. **The tool and the menu entry**: the plane or a face as the second tap. Fixtures 1, 2 and half of 5.
+12. **The tool, the menu entry and `X F`**: the plane or a face as the second tap. Fixtures 1, 2 and half of 5.
 13. **Gate, a look, merge.**
 
 **Stage 4: rotate about a line** (requirements 4, 5)
 
 14. **`AxisRotatedPoint`**, codec, equivalence, held in place when on the axis.
-15. **`ToolInput.viewDirection` and the sense**; the tool, the dialog and the menu entry. Fixture 3 and the rest of 5.
+15. **`ToolInput.viewDirection` and the sense**; the tool, the dialog, the menu entry and `X W`. Fixture 3 and the rest of 5.
 16. **Gate, a look, merge.**
 
 **Stage 5: circles in a plane of space, cones and cylinders**
@@ -78,4 +78,4 @@ The five fixtures as tests through the notifier; the per-kind checks against `Sp
 
 ## Progress and gotchas
 
-Nothing built. The spec and this plan wait for approval.
+Approved 2026-12-31. Nothing built yet.

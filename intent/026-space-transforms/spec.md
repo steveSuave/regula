@@ -1,6 +1,6 @@
 # Spec: objects of space can be moved, mirrored and turned
 
-Written 2026-12-31 from [intent](intent.md), accepted the same day with its five proposals as written, and with one addition: a selection that holds objects of space is a figure (intent 027) · Status: waiting for approval with the plan
+Written 2026-12-31 from [intent](intent.md), accepted the same day with its five proposals as written, and with one addition: a selection that holds objects of space is a figure (intent 027) · Status: approved 2026-12-31 with the plan; the four open questions answered as proposed, except that the two new tools get shortcuts
 
 ## The rule
 
@@ -16,8 +16,8 @@ Three things are new, and each is there because the rule needs it:
 
 1. **A tap on a solid, a sphere or a plane never starts a point behind it.** With a transform that cannot take the object, the tap is refused and says why. The exception is ground: the active plane itself, and the face of a solid that is being worked in.
 2. **Translate, Reflect in a point and Dilate take objects of space**: a point wherever it is, a segment, ray or line, a polygon, an angle, a plane, a sphere, a pyramid and a prism. The parameter taps (centre, vector) take any point, and an empty tap still places one in the active plane.
-3. **Reflect in a plane** (Space menu): the object, then the plane. A face of a solid is a plane for this. A point in the mirror by construction is its own image.
-4. **Rotate about a line** (Space menu): an angle from the dialog Rotate uses, then the object, then any line, segment or ray. A point on the axis by construction is its own image.
+3. **Reflect in a plane** (Space menu, `X F`): the object, then the plane. A face of a solid is a plane for this. A point in the mirror by construction is its own image.
+4. **Rotate about a line** (Space menu, `X W`): an angle from the dialog Rotate uses, then the object, then any line, segment or ray. A point on the axis by construction is its own image.
 5. **A positive angle turns anticlockwise as the viewer sees it when the axis is tapped**, and is stored about the line's own direction, so turning the camera afterwards changes nothing. An axis seen exactly side-on has no such sense, and the line's own direction decides.
 6. **The image is the same kind as the source.**
 
@@ -95,9 +95,11 @@ The intent's five, as tests through the notifier and the command stack, each wit
 
 ## Open questions carried
 
+All four were answered at approval, 2026-12-31: the first, second and fourth as proposed.
+
 - **The selection as a figure of space (requirement 10)** was my addition at acceptance. Say so if it should wait.
 - **An older build that reads version 4** opens a file with a point reflected or dilated in space and shows that point, and what is built on it, as undefined: missing, not misplaced. Milestone 3 of intent 004 did the same when `Polygon` and `TranslatedPoint` took space values. Proposed: no bump.
-- **Shortcuts for the two new tools.** Proposed: none until asked for; the Space menu's entries are enough on a phone.
+- **Shortcuts for the two new tools.** Answered at approval: they get them. `X F` for Reflect in a plane and `X W` for Rotate about a line, two of the `X` chords still free, listed in the cheat sheet with the Space menu's others.
 - **A hidden `ImagePlane` under each image solid with a base of four or more** shows in the object tree and with hidden objects shown. The other choice is scaffolding like `FacePlane`, never listed; then a tapped plane's image needs a second kind or a flag.
 
 ## Areas of concern
