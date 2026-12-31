@@ -61,6 +61,7 @@ class ToolInput {
     this.viewerSide = 1,
     this.faceUnder,
     this.spacePointOn,
+    this.surfacePointOn,
     this.placed = true,
     this.hitBehindSolid = false,
     this.frame,
@@ -113,6 +114,12 @@ class ToolInput {
   /// planes was tapped on. Null outside the space view.
   final Vec3? Function(GeoPlane plane)? spacePointOn;
 
+  /// The point of [solid]'s surface under the tap that is nearest the
+  /// viewer, in space, or null when the tap is over none of it (intent
+  /// 021). A cut reads which side of its plane the solid was tapped on.
+  /// Null outside the space view.
+  final Vec3? Function(GeoSolid solid)? surfacePointOn;
+
   /// Whether the tap names a point of the active plane. False when that
   /// plane is seen so nearly edge-on that a pointer cannot pick a point
   /// of it (the Front view, for the base plane): [position] is then
@@ -163,6 +170,7 @@ class ToolInput {
         viewerSide: viewerSide,
         faceUnder: faceUnder,
         spacePointOn: spacePointOn,
+        surfacePointOn: surfacePointOn,
         placed: placed,
         hitBehindSolid: hitBehindSolid,
         frame: frame,

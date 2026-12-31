@@ -2,11 +2,15 @@ import '../construction/geo_object.dart';
 import '../construction/object_attributes.dart';
 import '../construction/objects/cone.dart';
 import '../construction/objects/cylinder.dart';
+import '../construction/objects/prism.dart';
+import '../construction/objects/pyramid.dart';
 import '../construction/objects/round_section.dart';
 import '../construction/objects/section_polygon.dart';
+import '../construction/objects/segment.dart';
 import '../construction/objects/solid_end_circle.dart';
 import '../construction/objects/sphere.dart';
 import '../construction/objects/sphere_section_circle.dart';
+import '../construction/objects/translated_point.dart';
 
 /// The fill a new section gets, so that it reads as a surface. A
 /// sphere's is a circle like any other and gets none.
@@ -74,4 +78,47 @@ GeoObject? newSolidCut(
     default:
       return null;
   }
+}
+
+/// The segments among [objects] that are edges of [solid]: those the
+/// solid tools put between its corners, or that were there before them
+/// (intent 021). A cut hides them with the solid, since the part
+/// strokes its own.
+///
+/// A pyramid's corners are its base and its apex; a prism's far corners
+/// are the translations of its base by the vector from the first base
+/// corner to its top, as `PrismTool` builds them. A corner that is not
+/// in the figure has no edges. Any other solid has none.
+List<Segment> solidEdgeSegments(Iterable<GeoObject> objects, GeoSolid solid) {
+  final List<GeoPoint?> corners;
+  switch (solid) {
+    case Pyramid(:final base, :final apex):
+      corners = [...base, apex];
+    case Prism(:final base, :final top):
+      corners = [
+        ...base,
+        top,
+        for (final corner in base.skip(1))
+          objects
+              .whereType<TranslatedPoint>()
+              .where(
+                (o) =>
+                    identical(o.point, corner) &&
+                    identical(o.vectorFrom, base.first) &&
+                    identical(o.vectorTo, top),
+              )
+              .firstOrNull,
+      ];
+    default:
+      return const [];
+  }
+  return [
+    for (final (i, j) in (solid as GeoPolyhedron).edges)
+      if ((corners[i], corners[j]) case (final p?, final q?))
+        ...objects.whereType<Segment>().where(
+          (o) =>
+              (identical(o.point1, p) && identical(o.point2, q)) ||
+              (identical(o.point1, q) && identical(o.point2, p)),
+        ),
+  ];
 }

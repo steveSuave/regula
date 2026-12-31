@@ -82,6 +82,7 @@ import 'package:regula/domain/construction/objects/space_line_angle.dart';
 import 'package:regula/domain/construction/objects/sphere.dart';
 import 'package:regula/domain/construction/objects/sphere_section_circle.dart';
 import 'package:regula/domain/construction/objects/stated_radius_circle.dart';
+import 'package:regula/domain/construction/objects/surface_area_measurement.dart';
 import 'package:regula/domain/construction/objects/tangent_line.dart';
 import 'package:regula/domain/construction/objects/three_point_circle.dart';
 import 'package:regula/domain/construction/objects/three_point_plane.dart';
@@ -91,7 +92,9 @@ import 'package:regula/domain/construction/objects/vertex_angle.dart';
 import 'package:regula/domain/construction/objects/volume_measurement.dart';
 import 'package:regula/domain/math/rational.dart';
 import 'package:regula/domain/math/vec2.dart';
+import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/projective/space/round_section.dart';
+import 'package:regula/domain/tools/cut_tool.dart';
 import 'package:regula/domain/tools/regular_solid_tool.dart';
 import 'package:regula/domain/tools/section_parts.dart';
 import 'package:regula/domain/tools/solid_tool.dart';
@@ -1413,5 +1416,131 @@ Construction buildUPrismSection() {
   ]) {
     c.add(object);
   }
+  return c;
+}
+
+/// The Cut tool on [solid] and [plane], the solid tapped at [at]: the
+/// section, the part on that side and then the other, under [ids] in
+/// that order.
+void _cutBothWays(
+  Construction c,
+  GeoSolid solid,
+  GeoPlane plane,
+  Vec3 at,
+  List<String> ids,
+) {
+  final names = ids.iterator;
+  final tool = CutTool(
+    newId: () {
+      names.moveNext();
+      return names.current;
+    },
+  );
+  tool.onInput(ToolInput(Vec2.zero, hit: plane, objects: c.objects));
+  (tool.onInput(
+    ToolInput(
+      Vec2.zero,
+      hit: solid,
+      objects: c.objects,
+      surfacePointOn: (_) => at,
+    ),
+  ) as ToolCommitted).command.apply(c);
+  (tool.onInput(
+    ToolInput(Vec2.zero, hit: c.byId(ids[1]), objects: c.objects),
+  ) as ToolCommitted).command.apply(c);
+}
+
+/// Intent 021: a cube of side 120 cut through the three corners next to
+/// one corner, as the Cut tool cuts it. The corner is a tetrahedron of
+/// 120³⁄6, and the rest is five times that.
+///
+/// Ids: the cube tool's own, `c0` on; `cut` the plane, `tri` the
+/// section, `corner` and `rest` the two parts, `vc` and `vr` their
+/// volumes.
+Construction buildCubeCornerCut() {
+  final c = Construction();
+  var ids = 0;
+  final tool = CubeTool(newId: () => 'c${ids++}');
+  tool.onInput(ToolInput(const Vec2(-60, -60), objects: c.objects));
+  (tool.onInput(
+    ToolInput(const Vec2(60, -60), objects: c.objects),
+  ) as ToolCommitted).command.apply(c);
+  final cube = c.objects.whereType<Prism>().single;
+  final plane = ThreePointPlane(
+    id: 'cut',
+    point1: cube.base[1],
+    point2: cube.base[3],
+    point3: cube.top,
+  );
+  c.add(plane);
+  _cutBothWays(c, cube, plane, cube.base[0].spacePosition!, [
+    'tri',
+    'corner',
+    'rest',
+  ]);
+  c
+    ..add(VolumeMeasurement(id: 'vc', solid: c.byId('corner')! as GeoSolid))
+    ..add(VolumeMeasurement(id: 'vr', solid: c.byId('rest')! as GeoSolid));
+  return c;
+}
+
+/// Intent 021: a pyramid of height 160 over a square of side 120, cut
+/// level at half its height by the plane on the midpoints of three of
+/// its slant edges, as the Cut tool cuts it. The top is an eighth of
+/// the pyramid and the frustum seven; the frustum's sides are four
+/// trapezia of 120 and 60 by √7300.
+///
+/// Ids: `p0` to `p3` the base, `apex`, `pyr`, `e0` on its edges; `m0`
+/// to `m2` the midpoints, `cut` the plane, `square` the section,
+/// `frustum` and `top` the parts; `vf` and `vt` their volumes and `lat`
+/// the frustum's lateral area.
+Construction buildPyramidFrustum() {
+  final base = [
+    for (final (i, (x, y)) in const [
+      (0.0, 0.0),
+      (120.0, 0.0),
+      (120.0, 120.0),
+      (0.0, 120.0),
+    ].indexed)
+      FreePoint(id: 'p$i', position: Vec2(x, y)),
+  ];
+  final apex = FreePoint(id: 'apex', position: const Vec2(60, 60), height: 160);
+  final built = PyramidTool(newId: () => 'pyr').build(base, apex, null);
+  final pyramid = built.solid;
+  final middles = [
+    for (var i = 0; i < 3; i++)
+      Midpoint(id: 'm$i', point1: base[i], point2: apex),
+  ];
+  final plane = ThreePointPlane(
+    id: 'cut',
+    point1: middles[0],
+    point2: middles[1],
+    point3: middles[2],
+  );
+  final c = Construction();
+  for (final object in <GeoObject>[
+    ...base,
+    apex,
+    ...built.created,
+    for (final (k, (i, j)) in pyramid.edges.indexed)
+      Segment(id: 'e$k', point1: built.corners[i], point2: built.corners[j]),
+    ...middles,
+    plane,
+  ]) {
+    c.add(object);
+  }
+  _cutBothWays(c, pyramid, plane, base[0].spacePosition!, [
+    'square',
+    'frustum',
+    'top',
+  ]);
+  final frustum = c.byId('frustum')! as GeoSolid;
+  final top = c.byId('top')! as GeoSolid;
+  // The two parts told apart by colour, as a figure of them would be.
+  c.setAttributes(top.id, top.attributes.copyWith(colorArgb: 0xFFC0392B));
+  c
+    ..add(VolumeMeasurement(id: 'vf', solid: frustum))
+    ..add(VolumeMeasurement(id: 'vt', solid: top))
+    ..add(SurfaceAreaMeasurement(id: 'lat', solid: frustum, lateral: true));
   return c;
 }

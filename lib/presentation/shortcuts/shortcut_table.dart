@@ -84,6 +84,7 @@ enum AppAction {
   reflectInPlaneTool,
   rotateAboutLineTool,
   sectionTool,
+  cutTool,
   lineDistanceTool,
   volumeTool,
   surfaceAreaTool,
@@ -939,6 +940,12 @@ final List<ShortcutBinding> shortcutTable = [
     'Section (a plane and a solid)',
     'X ⇧ C',
     shift: true,
+  ),
+  _x(
+    LogicalKeyboardKey.keyZ,
+    AppAction.cutTool,
+    'Cut a solid (a plane and a solid, on the side to keep)',
+    'X Z',
   ),
   _x(
     LogicalKeyboardKey.keyD,

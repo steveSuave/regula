@@ -39,6 +39,7 @@ import '../../domain/tools/angle_tool.dart';
 import '../../domain/tools/area_tool.dart';
 import '../../domain/tools/bifocal_conic_tool.dart';
 import '../../domain/tools/conic_tool.dart';
+import '../../domain/tools/cut_tool.dart';
 import '../../domain/tools/distance_tool.dart';
 import '../../domain/tools/equilateral_triangle_macro_tool.dart';
 import '../../domain/tools/fixed_angle_line_tool.dart';
@@ -313,6 +314,7 @@ class GeometryToolbar extends ConsumerWidget {
         tool is SphereTool ||
         tool is RoundSolidTool ||
         tool is SectionTool ||
+        tool is CutTool ||
         (tool is LineDistanceTool && inSpace) ||
         tool is VolumeTool ||
         tool is SurfaceAreaTool;
@@ -958,6 +960,11 @@ class GeometryToolbar extends ConsumerWidget {
               'Section (a plane and a solid)',
               _pick(() => SectionTool(newId: newObjectId)),
               AppAction.sectionTool,
+            ),
+            (
+              'Cut a solid (a plane and a solid, on the side to keep)',
+              _pick(() => CutTool(newId: newObjectId)),
+              AppAction.cutTool,
             ),
             // Transforms that only space has (intent 026). The other
             // five are in the Transform menu and take objects of space

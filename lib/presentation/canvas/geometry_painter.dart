@@ -679,7 +679,7 @@ class GeometryPainter extends CustomPainter {
           ], true);
         if (activeFace != null &&
             identical(activeFace.solid, object) &&
-            activeFace.face == i) {
+            activeFace.face == object.faceOfLoop(i)) {
           activeOutline = path;
           activeFill = path;
         }
@@ -1264,8 +1264,11 @@ class GeometryPainter extends CustomPainter {
   }) {
     // A solid strokes nothing of its own: its edges are segments beside
     // it. Only the selection halo and the highlight trace them, so that
-    // a selected solid shows which one it is.
-    if (object is GeoPolyhedron && pointRadiusExtra == 0) {
+    // a selected solid shows which one it is. A part of a solid has no
+    // segments beside it and strokes its edges itself (intent 021).
+    if (object is GeoPolyhedron &&
+        pointRadiusExtra == 0 &&
+        !object.strokesOwnEdges) {
       return;
     }
     final direct = SheetCanvas(canvas.screen, _flat);
@@ -1500,6 +1503,7 @@ class GeometryPainter extends CustomPainter {
   static bool _isStraightInk(GeoObject object) =>
       object is GeoLine ||
       object is GeoPolygon ||
+      (object is GeoPolyhedron && object.strokesOwnEdges) ||
       (object is GeoMeasurement && object.witness != null);
 
   /// Draws a straight-edged object's stroke in the stretches no face

@@ -47,6 +47,7 @@ import '../../domain/construction/objects/point_line_distance_measurement.dart';
 import '../../domain/construction/objects/point_on_object.dart';
 import '../../domain/construction/objects/point_plane_distance_measurement.dart';
 import '../../domain/construction/objects/polar_line.dart';
+import '../../domain/construction/objects/polyhedron_part.dart';
 import '../../domain/construction/objects/prism.dart';
 import '../../domain/construction/objects/projection_point.dart';
 import '../../domain/construction/objects/proportional_raised_point.dart';
@@ -95,6 +96,8 @@ String objectKindLabel(GeoObject object) => switch (object) {
     0 => 'Section (none)',
     final n => 'Section ($n sides)',
   },
+  // A part says what it is a part of, down to the solid no plane cut.
+  PolyhedronPart() => 'Part of a ${_rootKind(object)}',
   LinePlaneIntersectionPoint() => 'Line meets plane',
   LineSphereIntersectionPoint() => 'Line meets sphere',
   LineSolidIntersectionPoint(:final solid) =>
@@ -234,4 +237,18 @@ String _roundSectionLabel(RoundSection section) {
     (false, false) => '',
   };
   return 'Section: $name$by';
+}
+
+/// What a part is cut from, in a word: the solid at the bottom of a
+/// part of a part.
+String _rootKind(GeoSolid part) {
+  var solid = part;
+  while (solid is PolyhedronPart) {
+    solid = solid.solid;
+  }
+  return switch (solid) {
+    Prism() => 'prism',
+    Pyramid() => 'pyramid',
+    _ => 'solid',
+  };
 }

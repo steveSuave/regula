@@ -111,6 +111,13 @@ Document and workspace:
   edge; a side stays in its face while the section changes shape. The Distance
   tool, tapped inside a section polygon or on a round section's curved edge,
   reads its perimeter, and `perimeter(s)` in a text does the same
+- **Parts of a solid** — the Cut tool (`X Z`) takes a plane and a pyramid or a
+  prism and gives the part on the side you tapped the solid: a frustum, a
+  truncated prism, a cube's corner. A tap on a part gives the other one. A part
+  is a solid: it has a volume and a surface, a colour, and faces to work in;
+  the two parts add up to the whole wherever the plane is dragged, and a part
+  is gone while the plane is off its side. The cut hides the solid and its
+  edges (undo brings them back; so does Show hidden) and makes the section
 - **Spheres** — a centre and a point on it. The Intersection tool meets one
   with a line, in two points, and with a plane, in a circle that the 2D tools
   take like any circle drawn in that plane; the Section tool makes the same

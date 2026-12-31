@@ -18,7 +18,7 @@ class FaceAreaMeasurement extends GeoMeasurement {
     required this.face,
     super.attributes,
   }) {
-    if (face < 0 || face >= solid.faces.length) {
+    if (face < 0 || face >= solid.faceCount) {
       throw ArgumentError.value(face, 'face', 'The solid has no such face');
     }
     recompute();
@@ -52,13 +52,23 @@ class FaceAreaMeasurement extends GeoMeasurement {
   void recompute([Absolute absolute = Absolute.euclidean]) {
     _value = null;
     _spaceAnchor = null;
-    final corners = solid.faceVertices(face);
-    if (!absolute.isEuclidean || corners == null) {
+    final loops = solid.faceLoops(face);
+    if (!absolute.isEuclidean || loops.isEmpty) {
       return;
     }
-    _value = vectorArea(corners).norm;
-    _spaceAnchor =
-        corners.reduce((sum, corner) => sum + corner) /
-        corners.length.toDouble();
+    // A face of a part can be left in several loops (intent 021): its
+    // area is theirs together, and the text hangs from all its corners.
+    var area = 0.0;
+    var sum = Vec3.zero;
+    var count = 0;
+    for (final loop in loops) {
+      area += vectorArea(loop).norm;
+      for (final corner in loop) {
+        sum += corner;
+        count++;
+      }
+    }
+    _value = area;
+    _spaceAnchor = sum / count.toDouble();
   }
 }

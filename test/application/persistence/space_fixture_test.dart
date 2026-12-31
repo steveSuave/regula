@@ -16,6 +16,9 @@ import 'package:regula/domain/construction/objects/area_measurement.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/point_line_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
+import 'package:regula/domain/construction/objects/polyhedron_part.dart';
+import 'package:regula/domain/construction/objects/prism.dart';
+import 'package:regula/domain/construction/objects/pyramid.dart';
 import 'package:regula/domain/construction/objects/round_section.dart';
 import 'package:regula/domain/construction/objects/section_corner.dart';
 import 'package:regula/domain/construction/objects/section_polygon.dart';
@@ -38,6 +41,7 @@ void main() {
   solidMeetsFixture();
   cubeDistancesFixture();
   sectionPartsFixtures();
+  solidPartFixtures();
 
   final file = File('test/space_fixtures/pyramid_skeleton.rgl');
   Map<String, dynamic> read() =>
@@ -1111,5 +1115,118 @@ void sectionPartsFixtures() {
       expect(valueOf(c, 'slant0'), closeTo(100, 1e-9));
       expect(valueOf(c, 'slant1'), closeTo(100, 1e-9));
     });
+  });
+}
+
+/// Intent 021: a cube's corner cut off and a pyramid's frustum, each as
+/// the Cut tool leaves it.
+void solidPartFixtures() {
+  Map<String, dynamic> read(String name) =>
+      jsonDecode(File('test/space_fixtures/$name.rgl').readAsStringSync())
+          as Map<String, dynamic>;
+  double valueOf(Construction c, String id) =>
+      (c.byId(id)! as GeoMeasurement).value!;
+
+  for (final (name, build, solid) in [
+    ('cube_corner_cut', buildCubeCornerCut, 'c'),
+    ('pyramid_frustum', buildPyramidFrustum, 'pyr'),
+  ]) {
+    test('$name.rgl is a version 4 document, what the builder builds, and '
+        'the encoder says so again; the solid and its edges are hidden '
+        'and nothing else is', () {
+      final json = read(name);
+      expect(json['version'], 4);
+      final decoded = decodeDocument(json);
+      for (final c in [decoded.construction, build()]) {
+        expect(
+          jsonEncode(encodeDocument(c, viewport: decoded.viewport)),
+          jsonEncode(json),
+        );
+      }
+      final c = decoded.construction;
+      for (final object in c.objects) {
+        expect(object.isDefined, isTrue, reason: object.id);
+        final whole =
+            object is Segment ||
+            (object is GeoPolyhedron && object is! PolyhedronPart);
+        expect(object.attributes.visible, !whole, reason: object.id);
+      }
+      expect(c.objects.whereType<PolyhedronPart>(), hasLength(2));
+      expect(c.objects.whereType<SectionPolygon>(), hasLength(1));
+      expect(solid, isNotEmpty);
+    });
+  }
+
+  test('cube_corner_cut.rgl: 1 : 5, and still 1 : 5 with the cube made '
+      'half again as large', () {
+    final c = decodeDocument(read('cube_corner_cut')).construction;
+    const whole = 120.0 * 120 * 120;
+    expect(valueOf(c, 'vc'), closeTo(whole / 6, 1e-6));
+    expect(valueOf(c, 'vr'), closeTo(whole * 5 / 6, 1e-6));
+    expect((c.byId('tri')! as SectionPolygon).sideCount, 3);
+    final free = c.objects.whereType<FreePoint>().toList();
+    expect(free, hasLength(2));
+    final session = DragSession.start(c, free[1], free[1].position!)!;
+    final from = free[0].position!;
+    for (var k = 1; k <= 10; k++) {
+      session.update(from + (free[1].position! - from) * (1 + 0.05 * k));
+      expect(valueOf(c, 'vr') / valueOf(c, 'vc'), closeTo(5, 1e-9));
+    }
+    session.end()!.apply(c);
+    expect(valueOf(c, 'vr') / valueOf(c, 'vc'), closeTo(5, 1e-9));
+    expect(
+      valueOf(c, 'vr') + valueOf(c, 'vc'),
+      closeTo(c.objects.whereType<Prism>().single.volume!, 1e-6),
+    );
+    expect(valueOf(c, 'vc'), greaterThan(whole / 6 * 1.2));
+  });
+
+  test('pyramid_frustum.rgl: 1 : 7 and the frustum\'s sides, and 1 : 7 '
+      'through every drag of the apex and of a base corner', () {
+    final c = decodeDocument(read('pyramid_frustum')).construction;
+    const whole = 120.0 * 120 * 160 / 3;
+    expect(valueOf(c, 'vt'), closeTo(whole / 8, 1e-6));
+    expect(valueOf(c, 'vf'), closeTo(whole * 7 / 8, 1e-6));
+    expect(valueOf(c, 'lat'), closeTo(4 * 90 * math.sqrt(7300), 1e-6));
+    expect((c.byId('square')! as SectionPolygon).sideCount, 4);
+    final pyramid = c.byId('pyr')! as Pyramid;
+    // The plane is on the midpoints of the slant edges, so it stays at
+    // half the height whatever the pyramid becomes.
+    // A lifted point has no place in the base plane for a planar drag
+    // to start from: the apex is moved by its foot.
+    for (final to in const [Vec2(10, 95), Vec2(-140, 20), Vec2(200, 300)]) {
+      c.moveFreePoint('apex', to);
+      expect(valueOf(c, 'vf') / valueOf(c, 'vt'), closeTo(7, 1e-9));
+      expect(
+        valueOf(c, 'vf') + valueOf(c, 'vt'),
+        closeTo(pyramid.volume!, 1e-6),
+      );
+    }
+    c.moveFreePoint('apex', const Vec2(60, 60));
+    final corner = c.byId('p2')! as FreePoint;
+    final session = DragSession.start(c, corner, corner.position!)!;
+    for (final to in const [Vec2(150, 90), Vec2(70, 70), Vec2(260, 10)]) {
+      session.update(to);
+      expect(valueOf(c, 'vf') / valueOf(c, 'vt'), closeTo(7, 1e-9));
+      expect(
+        valueOf(c, 'vf') + valueOf(c, 'vt'),
+        closeTo(pyramid.volume!, 1e-6),
+      );
+    }
+    final command = session.end()!..apply(c);
+    expect(valueOf(c, 'vf') / valueOf(c, 'vt'), closeTo(7, 1e-9));
+    command.undo(c);
+    expect(valueOf(c, 'vf'), closeTo(whole * 7 / 8, 1e-6));
+    command.apply(c);
+    // The apex lowered: the parts follow.
+    c.setFreePointHeight('apex', 40);
+    expect(valueOf(c, 'vf') / valueOf(c, 'vt'), closeTo(7, 1e-9));
+    // And lowered through the base. A part is one side of its plane,
+    // and the plane's normal still points up: what is under the plane
+    // is now the end with the apex, so the two have changed places and
+    // still add up.
+    c.setFreePointHeight('apex', -40);
+    expect(valueOf(c, 'vt') / valueOf(c, 'vf'), closeTo(7, 1e-9));
+    expect(valueOf(c, 'vf') + valueOf(c, 'vt'), closeTo(pyramid.volume!, 1e-6));
   });
 }
