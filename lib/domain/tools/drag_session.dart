@@ -578,14 +578,14 @@ class _TranslateDragSession implements DragSession {
         startStep: _startStep,
         seedMemory: _seedMemory,
       );
-      // Zero says the roots closed all the way, so this end state is
-      // one no pass can seed from: hold the anchor, exactly as a bail
-      // does. The anchor advances only to states identity can be picked
-      // up again at — which, for a pass that kept a crossing and
-      // stopped short (Phase 189), is where it stopped: the point lags
-      // the pointer by the rest of the path, and the next frame walks
-      // it from there.
-      if (result.closing > 0) {
+      // An end where two roots met is one no pass can seed from: hold
+      // the anchor, exactly as a bail does. The pass adopted nothing
+      // there, so the stored indices still describe the anchor. It
+      // advances only to states identity can be picked up again at —
+      // which, for a pass that kept a crossing and stopped short (Phase
+      // 189), is where it stopped: the point lags the pointer by the
+      // rest of the path, and the next frame walks it from there.
+      if (result.anchorable) {
         _lastPreview = result.reached < 1 ? path.at(result.reached) : target;
         _stale = 0;
       }
@@ -942,11 +942,11 @@ class _SlideDragSession implements DragSession {
         startStep: _startStep,
         seedMemory: _seedMemory,
       );
-      // See the free-point session: a fully-closed end is not an anchor,
+      // See the free-point session: an end where roots met is no anchor,
       // and a pass that kept a crossing anchors where it stopped — the
       // same lerp form as the drive, so the anchor is bitwise the
       // parameter the construction sits at.
-      if (result.closing > 0) {
+      if (result.anchorable) {
         _anchor = result.reached < 1
             ? from * (1 - result.reached) + _parameter * result.reached
             : _parameter;

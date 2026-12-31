@@ -121,6 +121,7 @@ void run(
     int rejectedSteps,
     int detours,
     double closing,
+    bool anchorable,
     double reached,
   })
   Function(void Function(double) onStep)
