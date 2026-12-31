@@ -136,20 +136,34 @@ void main() {
           ScopeRefusal.alreadyThere,
           1,
         ),
-        'Intersection of a circle and a sphere': (
+        // Since intent 019 a circle meets both, up to twice.
+        'Intersection of a circle and a sphere, a third time': (
           () => IntersectionTool(newId: newId),
           [
-            ['circle'],
-            ['ball2'],
+            for (var i = 0; i < 3; i++) ...[
+              ['circle'],
+              ['ball2'],
+            ],
           ],
-          ScopeRefusal.cannotCombine,
-          0,
+          ScopeRefusal.alreadyThere,
+          2,
         ),
-        'Intersection of a circle and a plane': (
+        'Intersection of a circle and a plane, a third time': (
           () => IntersectionTool(newId: newId),
           [
-            ['wall'],
+            for (var i = 0; i < 3; i++) ...[
+              ['wall'],
+              ['circle'],
+            ],
+          ],
+          ScopeRefusal.alreadyThere,
+          2,
+        ),
+        'Intersection of a circle and a cone': (
+          () => IntersectionTool(newId: newId),
+          [
             ['circle'],
+            ['cone'],
           ],
           ScopeRefusal.cannotCombine,
           0,

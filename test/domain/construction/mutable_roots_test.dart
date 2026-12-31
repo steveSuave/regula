@@ -10,6 +10,8 @@ import 'package:regula/domain/construction/objects/point_on_object.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/projective/absolute.dart';
 
+import '../../kitchen_sink.dart';
+
 void main() {
   group('MutableRoots.reachedFrom', () {
     test('finds free points through a derived chain', () {
@@ -40,6 +42,30 @@ void main() {
   });
 
   group('perturb and restore', () {
+    test('what stands on a plane, a solid or a section moves with them, and '
+        'comes back to the bit', () {
+      for (final figure in [buildCircleMeets(), buildSpaceKinds()]) {
+        final points = [
+          for (final o in figure.objects)
+            if (o is GeoPoint && o is! FreePoint) o,
+        ];
+        final before = [for (final p in points) p.spacePosition];
+        final roots = MutableRoots.reachedFrom(figure.objects)
+          ..perturb(math.Random(3));
+        recomputeCarriers(figure.objects, Absolute.euclidean);
+        final probed = [for (final p in points) p.spacePosition];
+        // The whole figure recomputed says the same: nothing was stale.
+        for (final object in figure.objects) {
+          object.recompute();
+        }
+        expect([for (final p in points) p.spacePosition], probed);
+        expect(probed, isNot(before));
+        roots.restore();
+        recomputeCarriers(figure.objects, Absolute.euclidean);
+        expect([for (final p in points) p.spacePosition], before);
+      }
+    });
+
     test('perturb moves every root; restore is bit-exact', () {
       final a = FreePoint(id: 'a', position: const Vec2(1, 2));
       final b = FreePoint(id: 'b', position: const Vec2(-3, 5));

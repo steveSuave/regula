@@ -1,4 +1,3 @@
-import '../commands/add_object_command.dart';
 import '../construction/geo_object.dart';
 import '../construction/objects/round_part.dart';
 import '../math/vec2.dart';
@@ -8,7 +7,8 @@ import 'tool.dart';
 /// Section: a plane and a solid, in either order, give what the plane
 /// cuts the solid in: a polygon (intent 004, milestone 3), a sphere's
 /// circle (milestone 5), or the region of a cone or a cylinder (intent
-/// 015). The same cut twice is one section; [newSolidCut] knows.
+/// 015). The same cut twice is one section, and one that is hidden is
+/// shown; [solidCutCommand] knows.
 ///
 /// A plane's patch and a solid's faces are both regions, and one is
 /// often in front of the other, so each tap is read for the kind still
@@ -72,10 +72,10 @@ class SectionTool implements ToolInputPreview, ScopedTool {
     if (solid is RoundPart) {
       return const ToolIgnored(ScopeRefusal.notUsable);
     }
-    final cut = newSolidCut(newId, input.objects, plane, solid);
+    final cut = solidCutCommand(newId, input.objects, plane, solid);
     return cut == null
         ? const ToolIgnored(ScopeRefusal.alreadyThere)
-        : ToolCommitted(AddObjectCommand(cut));
+        : ToolCommitted(cut);
   }
 
   @override

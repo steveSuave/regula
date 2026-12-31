@@ -107,12 +107,12 @@ class ToolInput {
   /// Null outside the space view.
   final int? Function(GeoSolid solid)? faceUnder;
 
-  /// The point of [plane] under the tap, in space, or null when the
-  /// plane is undefined or seen too nearly edge-on to pick (intent 004,
+  /// The point of [plane], null being the base plane, under the tap, in
+  /// space, or null when the plane is undefined or seen too nearly edge-on to pick (intent 004,
   /// milestone 4). [position] says this for the active plane only; a
   /// dihedral angle reads which side of their common line each of two
   /// planes was tapped on. Null outside the space view.
-  final Vec3? Function(GeoPlane plane)? spacePointOn;
+  final Vec3? Function(GeoPlane? plane)? spacePointOn;
 
   /// The point of [solid]'s surface under the tap that is nearest the
   /// viewer, in space, or null when the tap is over none of it (intent
@@ -263,7 +263,7 @@ enum ScopeRefusal {
   // view only: see [ToolIgnored.why].
 
   /// Intersection was given two things it has no answer for: two round
-  /// solids that are not both spheres, a circle and a plane.
+  /// solids that are not both spheres, a circle and its own plane.
   cannotCombine,
 
   /// Intersection was given two lines that no plane holds by

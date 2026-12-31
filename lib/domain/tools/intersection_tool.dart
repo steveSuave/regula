@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../commands/add_object_command.dart';
 import '../commands/macro_command.dart';
 import '../construction/geo_object.dart';
@@ -10,9 +12,11 @@ import '../construction/objects/line_plane_intersection_point.dart';
 import '../construction/objects/line_solid_intersection_point.dart';
 import '../construction/objects/line_sphere_intersection_point.dart';
 import '../construction/objects/plane_intersection_line.dart';
+import '../construction/objects/plane_trace_line.dart';
 import '../construction/objects/round_part.dart';
 import '../construction/objects/sphere_meet_circle.dart';
 import '../construction/objects/sphere_meet_plane.dart';
+import '../construction/objects/sphere_section_circle.dart';
 import '../construction/space_incidence.dart';
 import '../math/round_shape.dart';
 import '../math/vec2.dart';
@@ -104,22 +108,60 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
     if (first is GeoSphere && hit is GeoSphere) {
       return _spheresMeet(input, first, hit);
     }
+    // A circle meets a sphere, and a plane, in points of its own plane
+    // (intent 019).
+    switch ((first, hit)) {
+      case (final GeoCircle circle, final GeoSphere sphere) ||
+          (final GeoSphere sphere, final GeoCircle circle):
+        return _circleMeet(
+          input,
+          circle,
+          meets: !isCircleOf(circle, sphere),
+          existing: (o) => o is GeoCircle && isCircleOf(o, sphere),
+          make: () => SphereSectionCircle(
+            id: newId(),
+            sphere: sphere,
+            plane: circle.sheet.plane,
+            attributes: const ObjectAttributes(visible: false),
+          ),
+        );
+      case (final GeoCircle circle, final GeoPlane plane) ||
+          (final GeoPlane plane, final GeoCircle circle):
+        return _circleMeet(
+          input,
+          circle,
+          meets: !identical(circle.sheet.plane, plane),
+          existing: (o) => o is PlaneTraceLine && identical(o.plane, plane),
+          make: () => PlaneTraceLine(
+            id: newId(),
+            plane: plane,
+            onto: circle.sheet.plane,
+          ),
+        );
+      default:
+        break;
+    }
     // A round solid meets a line in two points and a plane in what the
     // Section tool builds (intent 004, milestone 5, and intent 015).
     if (first is GeoRoundSolid || hit is GeoRoundSolid) {
-      final meet = switch ((first, hit)) {
+      final command = switch ((first, hit)) {
         (final GeoLine l, final GeoRoundSolid s) ||
-        (final GeoRoundSolid s, final GeoLine l) => _lineSolidMeet(input, l, s),
+        (final GeoRoundSolid s, final GeoLine l) => switch (_lineSolidMeet(
+          input,
+          l,
+          s,
+        )) {
+          null => null,
+          final meet => AddObjectCommand(meet),
+        },
         (final GeoPlane p, final GeoRoundSolid s) ||
         (
           final GeoRoundSolid s,
           final GeoPlane p,
-        ) => newSolidCut(newId, input.objects, p, s),
-        // A circle and a sphere meet in two points of the circle's
-        // plane. Not offered yet.
+        ) => solidCutCommand(newId, input.objects, p, s),
         _ => null,
       };
-      if (meet == null) {
+      if (command == null) {
         final offered =
             first is GeoLine ||
             first is GeoPlane ||
@@ -130,7 +172,7 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
         );
       }
       _first = null;
-      return ToolCommitted(AddObjectCommand(meet));
+      return ToolCommitted(command);
     }
     // A plane meets a line in a point and a plane in a line (intent 004,
     // milestone 2). Those are single-valued, so there is no branch to
@@ -147,8 +189,6 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
           final GeoPlane p,
           final GeoLine l,
         ) => LinePlaneIntersectionPoint(id: newId(), line: l, plane: p),
-        // A circle and a plane: the circle's own plane meets the other
-        // in a line, and that line meets the circle. Not offered yet.
         _ => null,
       };
       if (meet == null) {
@@ -266,6 +306,106 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
               AddObjectCommand(candidate),
             ]),
     );
+  }
+
+  /// The meet of [circle] with a sphere or a plane that the tap names and
+  /// the figure does not hold yet: the one nearest the tap, else the next,
+  /// else none (intent 019).
+  ///
+  /// **Nothing new meets anything.** What the sphere or the plane draws in
+  /// the circle's own plane, a circle or a line, is found by [existing] or
+  /// [make], and the crossing is the planar kernel's: an
+  /// [IntersectionPoint], named and traced as any other. An arc counts
+  /// through its circle and a conic through its whole curve, as there.
+  ///
+  /// [meets] is whether there is anything to look for: not where the
+  /// circle is drawn on the sphere, or in the plane.
+  ToolResult _circleMeet(
+    ToolInput input,
+    GeoCircle circle, {
+    required bool meets,
+    required bool Function(GeoObject) existing,
+    required GeoObject Function() make,
+  }) {
+    final sheet = circle.sheet;
+    if (!meets || !sheet.exists) {
+      return const ToolIgnored(ScopeRefusal.cannotCombine);
+    }
+    final there = input.objects
+        .where((o) => o.sheet == sheet && existing(o))
+        .firstOrNull;
+    final drawn = there ?? make();
+    // A plane made some other way that is the circle's own as the figure
+    // stands: they share the circle, and there is no point to name.
+    if (drawn is PlaneTraceLine &&
+        drawn.projLine == null &&
+        drawn.plane.frame != null &&
+        sheet.frame != null) {
+      return const ToolIgnored(ScopeRefusal.cannotCombine);
+    }
+    final at = _tapOn(sheet, input);
+    final crossings = [
+      for (final p in intersectionCandidates(
+        circle,
+        drawn,
+        absolute: input.absolute,
+      ))
+        circle.worldPoint(p),
+    ];
+    double away(int i) {
+      final p = i < crossings.length ? crossings[i] : null;
+      return p == null
+          ? double.infinity
+          : at == null
+          ? 0
+          : p.distanceTo(at);
+    }
+
+    // Two of them at least: while the circle misses, there is nothing to
+    // be near, and the names are given in turn.
+    final order = [for (var i = 0; i < math.max(2, crossings.length); i++) i]
+      ..sort((i, j) {
+        final byDistance = away(i).compareTo(away(j));
+        return byDistance != 0 ? byDistance : i.compareTo(j);
+      });
+    for (final index in order) {
+      final candidate = IntersectionPoint(
+        curve1: circle,
+        curve2: drawn,
+        branchIndex: index,
+        id: newId(),
+        absolute: input.absolute,
+      );
+      if (_existingIntersection(input.objects, candidate, input.absolute) ||
+          coincidentExistingPoint(
+                input.objects,
+                candidate,
+                absolute: input.absolute,
+              ) !=
+              null) {
+        continue;
+      }
+      _first = null;
+      return ToolCommitted(
+        there != null
+            ? AddObjectCommand(candidate)
+            : MacroCommand([
+                AddObjectCommand(drawn),
+                AddObjectCommand(candidate),
+              ]),
+      );
+    }
+    return const ToolIgnored(ScopeRefusal.alreadyThere);
+  }
+
+  /// The tap as a point of [sheet], in its coordinates, whatever plane is
+  /// active: read along the view, or null where the tap names none.
+  static Vec2? _tapOn(Sheet sheet, ToolInput input) {
+    if (input.placed && sheet.plane == input.plane) {
+      return input.position;
+    }
+    final on = input.spacePointOn?.call(sheet.plane);
+    return on == null ? null : sheet.frame?.pull(on);
   }
 
   /// The circle two spheres meet in (intent 019), with the plane they

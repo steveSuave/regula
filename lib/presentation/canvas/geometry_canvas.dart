@@ -1526,7 +1526,7 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
           screen,
         ),
         spacePointOn: (plane) {
-          final frame = plane.frame;
+          final frame = plane == null ? PlaneFrame.base : plane.frame;
           final on = frame == null ? null : viewport.pickPlane(screen, frame);
           return on == null ? null : frame!.lift(on);
         },

@@ -1,5 +1,7 @@
 // Intent 004, milestone 2, stage B: the plane kinds and what planes give.
 
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/geo_object.dart';
@@ -11,8 +13,10 @@ import 'package:regula/domain/construction/objects/parallel_plane.dart';
 import 'package:regula/domain/construction/objects/perpendicular_plane.dart';
 import 'package:regula/domain/construction/objects/perpendicular_to_plane_line.dart';
 import 'package:regula/domain/construction/objects/plane_intersection_line.dart';
+import 'package:regula/domain/construction/objects/plane_trace_line.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/objects/three_point_plane.dart';
+import 'package:regula/domain/construction/space_incidence.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/projective/space/point3.dart';
@@ -317,6 +321,89 @@ void main() {
       );
       final edge = PlaneIntersectionLine(id: 'e', plane1: base, plane2: base);
       expect(edge.spaceLine, isNull);
+    });
+  });
+
+  group('PlaneTraceLine', () {
+    ThreePointPlane planeOf(String id, List<FreePoint> p) =>
+        ThreePointPlane(id: id, point1: p[0], point2: p[1], point3: p[2]);
+
+    test('is the line two planes share, on the sheet of one', () {
+      final random = math.Random(19);
+      double r() => random.nextDouble() * 20 - 10;
+      for (var i = 0; i < 300; i++) {
+        final a = planeOf('a', [
+          for (final k in ['1', '2', '3']) _p('a$k', r(), r(), r()),
+        ]);
+        final b = planeOf('b', [
+          for (final k in ['1', '2', '3']) _p('b$k', r(), r(), r()),
+        ]);
+        final shared = PlaneIntersectionLine(id: 'l', plane1: a, plane2: b);
+        final trace = PlaneTraceLine(id: 't', plane: a, onto: b);
+        expect(trace.sheet, Sheet.of(b));
+        expect(trace.isInternal, isTrue);
+        expect(trace.attributes.visible, isFalse);
+        expect(trace.spaceLine!.closeTo(shared.spaceLine!, 1e-9), isTrue);
+        expect(liesIn(trace, a), isTrue);
+        expect(liesIn(trace, b), isTrue);
+      }
+    });
+
+    test('on the base plane, and far from the origin to the last bits', () {
+      for (final away in [0.0, 1e6]) {
+        final c = Construction();
+        final points = [
+          FreePoint(id: 'a', position: Vec2(away, away)),
+          FreePoint(id: 'b', position: Vec2(away + 4, away + 1)),
+          FreePoint(id: 'o', position: Vec2(away + 2, away - 3), height: 5),
+        ];
+        points.forEach(c.add);
+        final plane = planeOf('p', points);
+        final trace = PlaneTraceLine(id: 't', plane: plane);
+        c
+          ..add(plane)
+          ..add(trace)
+          ..settleKernelOrigin();
+        expect(trace.kernelOrigin.isZero, away == 0);
+        expect(trace.sheet, Sheet.base);
+        for (final p in points.take(2)) {
+          expect(
+            trace.line!.distanceTo(p.position!),
+            lessThan(1e-15 * (10 + away)),
+          );
+        }
+      }
+    });
+
+    test('of a parallel plane is the line at infinity, and of its own '
+        'plane is none', () {
+      final base = planeOf('b', [_p('a', 0, 0), _p('b', 4, 0), _p('c', 0, 4)]);
+      final lid = ParallelPlane(
+        id: 'l',
+        through: _p('t', 0, 0, 2),
+        reference: base,
+      );
+      final far = PlaneTraceLine(id: 'e', plane: lid, onto: base);
+      expect(far.projLine, isNotNull);
+      expect(far.line, isNull);
+      expect(PlaneTraceLine(id: 's', plane: base, onto: base).projLine, isNull);
+      expect(PlaneTraceLine(id: 'g', plane: base).projLine, isNull);
+    });
+
+    test('of a plane that is parallel but for rounding is at infinity, and '
+        'of one a hair from it is far away', () {
+      final base = planeOf('b', [_p('a', 0, 0), _p('b', 4, 0), _p('c', 0, 4)]);
+      ThreePointPlane tilted(double by) => planeOf('t', [
+        _p('u', 1, 0, by),
+        _p('v', 5, 1, 0),
+        _p('w', 2, 6, -by),
+      ]);
+      final noise = PlaneTraceLine(id: 'n', plane: tilted(1e-15), onto: base);
+      expect(noise.projLine, isNotNull);
+      expect(noise.line, isNull);
+      final hair = PlaneTraceLine(id: 'h', plane: tilted(1e-6), onto: base);
+      expect(hair.line, isNotNull);
+      expect(liesIn(hair, base), isTrue);
     });
   });
 
