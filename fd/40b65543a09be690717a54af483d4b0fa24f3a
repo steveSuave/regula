@@ -1,0 +1,29 @@
+lib/domain/tools/plane_scope.dart
+  s_8168caf2fa024d::t_29e9bc53651473 10,78-86,93,100,111,150-153
+lib/domain/tools/plane_target.dart
+  s_8168caf2fa024d::t_8e3f6a86234c26 95-124
+lib/domain/tools/tool.dart
+  s_8168caf2fa024d::t_f09ce471b9ba4f 67,131-145,148-169,276-280
+lib/domain/tools/transform_object_tool.dart
+  s_8168caf2fa024d::t_61e704224081ce 186-192
+lib/presentation/canvas/active_plane_chip.dart
+  s_8168caf2fa024d::t_4c8152a1c69eee 195-197
+test/domain/tools/transform_seen_through_test.dart
+  s_8168caf2fa024d::t_4ff25c2c5a2fca 1-236
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fd40b65543a09be690717a54af483d4b0fa24f3a",
+  "prompts": {},
+  "sessions": {
+    "s_8168caf2fa024d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_8168caf2fa024d",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
