@@ -1,0 +1,23 @@
+lib/presentation/canvas/large_radius_arc.dart
+  s_23d1b1d14d23d1::t_a6a35b6775c8c4 178-185,206,208-225
+test/large_sphere_pixels.dart
+  s_23d1b1d14d23d1::t_3fc89c2d859f94 86,92-94,97-103,107-115
+test/presentation/canvas/large_radius_arc_test.dart
+  s_23d1b1d14d23d1::t_fd831be3ea062c 185-247
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a8356d4fdc3aa8ab3836a3d3d3780d902b826c71",
+  "prompts": {},
+  "sessions": {
+    "s_23d1b1d14d23d1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_23d1b1d14d23d1",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
