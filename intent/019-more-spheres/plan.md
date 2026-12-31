@@ -1,6 +1,6 @@
 # Plan: more ways to a sphere, and more that meets one
 
-Written 2026-12-31 from [spec](spec.md) · Status: approved 2026-12-31, with the spec's five decisions as recommended; in progress · Branch: `intent-019-more-spheres`
+Written 2026-12-31 from [spec](spec.md) · Status: approved 2026-12-31, with the spec's five decisions as recommended; done 2027-01-01, all three stages · Branch: `intent-019-more-spheres`
 
 Three stages. Each ends green on the full gate, with a look, and merges to `main`, which deploys it.
 
@@ -102,4 +102,10 @@ One commit a step, or two where a step has a domain and a presentation half.
   - `newSolidCut` split: `solidCutCommand` shows a hidden cut, `existingSolidCut` finds one. The Cut tool still leaves a hidden section hidden.
   - **The two meets can come back exchanged** after a drag that takes the ring's centre far off and back. Two circles drawn in the plane do the same on the same path, so it is the planar kernel's and was left alone. A candidate for an intent of its own.
   - **Looked at** in headless Chrome with a mouse and, at phone size, with touch: a circle with a sphere and with a plane, twice each and refused the third time; a circle of the plane with the sphere; the orbit. Not looked at: a drag of the sphere off the circle (session tests only), a finger on a phone.
-
+- **Stage C, steps 11 to 13, done (2027-01-01): the intent is closed.** `Sphere3.insideFaces`, the two kinds, `SolidSphereTool`, `cube_spheres.rgl` and `tetrahedron_spheres.rgl`.
+  - `Sphere3.throughPoints` was already the outer sphere's solve, from stage A. The harness's families are in `solid_spheres_test.dart`, at offsets of 0, 100 and a million.
+  - A solid whose corners are on both sides of one of its faces is refused before anything is solved: the four side lines of an arrowhead touch one circle, two of them past the dented corner, so a pyramid over that circle's centre would pass the linear test with a sphere that misses two faces.
+  - The image of a part and of a solid's sphere share one way to image the solid (`_polyhedronImage`).
+  - The CI run of the renderer fix (53047505914) passed the browser gate, on the machine that had shown the smear.
+  - **Looked at** in headless Chrome with a mouse and, at phone size, with touch: both entries in the menu, both spheres of a cube by taps through each other, the third tap refused, a corner of a tetrahedron dragged. With the mouse only: a corner of the cube dragged, the orbit. Not looked at: the refusal of a box in a browser (widget tests), a part's spheres, an image, the dark theme, a finger on a phone.
+  - **Inside its outer sphere a solid is all dashes**, near edges and far ones alike, because a sphere hides ink as every solid does. That is the rule the spec kept, and it costs the figure its depth. In the candidates of `intent/README.md`.
