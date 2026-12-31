@@ -14,7 +14,7 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 008 | [Styling is continuous, and the colour is anyone's choice](008-continuous-styling/intent.md) | done 2026-12-23; [spec](008-continuous-styling/spec.md), [plan](008-continuous-styling/plan.md) | — |
 | 009 | [The 3D controls are where you look for them](009-3d-controls/intent.md) | done 2026-12-23; [spec](009-3d-controls/spec.md), [plan](009-3d-controls/plan.md) | 004 |
 | 010 | [Hide, Delete and Name Points work on objects of space](010-space-hide-delete/intent.md) | done 2026-12-24; [spec](010-space-hide-delete/spec.md), [plan](010-space-hide-delete/plan.md) | 004 |
-| 011 | [A drag carries the same identity with or without a locus](011-drag-identity/intent.md) | spec and plan drafted 2026-12-24, **plan not approved, no code**; [spec](011-drag-identity/spec.md), [plan](011-drag-identity/plan.md) | — |
+| 011 | [A drag carries the same identity with or without a locus](011-drag-identity/intent.md) | plan approved 2026-12-31, **in progress**: stage 1 (the anchor and the adopted branches cannot disagree) done; [spec](011-drag-identity/spec.md), [plan](011-drag-identity/plan.md) | — |
 | 012 | [A construction survives a refresh, and can be sent as a link](012-keep-and-share/intent.md) | done 2026-12-24, both stages (closed by the user 2026-12-30); [spec](012-keep-and-share/spec.md), [plan](012-keep-and-share/plan.md) | — |
 | 013 | [A circle segment tool](013-circle-segment/intent.md) | done 2026-12-25 (express); [spec](013-circle-segment/spec.md), [plan](013-circle-segment/plan.md) | — |
 | 014 | [A proof you can follow on the figure](014-readable-prover/intent.md) | done 2026-12-31, all three stages; [spec](014-readable-prover/spec.md), [plan](014-readable-prover/plan.md) | 003, 007 |
@@ -60,7 +60,7 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 
 **Intent 012 is done** ([intent](012-keep-and-share/intent.md), [spec](012-keep-and-share/spec.md), [plan](012-keep-and-share/plan.md)): a tab keeps its construction, and File > Copy link sends one. Looked at in Chrome and Firefox. A link through a mail and a chat client, and Safari, were not looked at; the user closed the intent without them on 2026-12-30.
 
-**Intent 011 has a spec and a plan, and the plan waits for approval** ([intent](011-drag-identity/intent.md), [spec](011-drag-identity/spec.md), [plan](011-drag-identity/plan.md)): what identity a drag carries from frame to frame, with or without a locus. No code is written. The spec answers the intent's three questions itself, so the user confirms or changes those with the plan. The next session starts at the plan's step 1 once it is approved. Intent 010 closed 2026-12-24. Two fixes shipped the same day outside an intent, both recorded in DECISIONS: a locus is cut where its point passes through infinity (`3e45f9e1`), and a coasting slot does not hold the drag anchor (`ba735af0`).
+**Intent 011 is in progress** ([intent](011-drag-identity/intent.md), [spec](011-drag-identity/spec.md), [plan](011-drag-identity/plan.md)): what identity a drag carries from frame to frame, with or without a locus. Stage 1 is done; the next session starts at the plan's step 5, tracing a locus chain. Intent 010 closed 2026-12-24. Two fixes shipped the same day outside an intent, both recorded in DECISIONS: a locus is cut where its point passes through infinity (`3e45f9e1`), and a coasting slot does not hold the drag anchor (`ba735af0`).
 
 ## Candidates for the next intent
 

@@ -1,6 +1,6 @@
 # Plan: A drag carries the same identity with or without a locus
 
-Written 2026-12-24 from [spec](spec.md) · Status: draft, not approved; no code yet · Branch: `intent-011-drag-identity`
+Written 2026-12-24 from [spec](spec.md) · Status: approved 2026-12-31 with the spec's three answers; stage 1 built · Branch: `intent-011-drag-identity`
 
 Two stages. Each is merged to `main` when complete, which deploys it.
 
@@ -45,6 +45,14 @@ Two stages. Each is merged to `main` when complete, which deploys it.
 | A saved document's `branchIndex` reads differently | It does not: adoption writes the index that names the same root after a canonical relabel, which is what untraced points already rely on. The v1 fixtures load unchanged; step 4 and step 9 run them |
 | The measurement was made with a temporary flag, not the final code | Steps 5 to 7 repeat every number on the real change |
 
-## Progress
+## Progress and gotchas
 
-Nothing built. The measurements in the spec were made on 2026-12-24 at `12f09ead` with temporary edits that were reverted; the scripts are in [`harness/`](harness/) as `.txt`, to be copied into `test/` to run.
+**Before any code, 2026-12-31 at `1ac67ec5`.** The spec's measurements were made before intent 025 changed the traced pass, so they were repeated with the same temporary flag. They stand: `no-locus.rgl`, 200 sequences, 116 842 frames, 0 stuck, 0 bails and no gesture ending on the driver's root, with the exclusion on and off; the hyperbola document with its locus never trades with the exclusion on, and trades once per trip in all 72 gestures with it off, its locus three strokes through J each time. Without the locus, 288 of 288.
+
+**Stage 1.**
+
+1. Baseline: analyze clean, 5983 VM tests, 52 browser tests.
+2. and 3. The field `anchorable`, the gated adoption, both sessions on it, `coastingClosing` deleted. Four tests in `recompute_along_path_test.dart`; the one for a met end fails when adoption is not gated. The regression test of `ba735af0` passes unchanged. The risk that a pinned test relies on adoption at a met end did not come true: no existing test changed.
+4. Gate: analyze clean, 5987 VM tests, 52 browser tests, the round-trip simulation 288 of 288, and with pointer noise the parity of the crossings in 288 of 288.
+
+Two small departures. An end where the pair met still reports `closing` 0, not its tiny ratio: 0 is what it reported before, and the ratio of two separations both near 1e-6 is not tiny. And `benchmark/detour_cost_probe.dart` spells out the result's type, so it changed too.

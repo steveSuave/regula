@@ -389,12 +389,17 @@ class Construction {
   /// `closing`, which is what a caller sets this from.
   ///
   /// Returns the accepted and rejected trial counts, the number of
-  /// completed detours, and `closing`: how far the tightest candidate
-  /// pair closed over the pass, as a ratio of end separation to start.
-  /// Zero means they met — an end state no later pass can seed identity
-  /// from, so a caller must not anchor its next path there. A pass that
-  /// ends with a slot coasting reports [coastingClosing]: as cautious as
-  /// a ratio gets, and still an end to anchor on.
+  /// completed detours, and two statements about the end state.
+  /// `closing` is how far the tightest candidate pair closed over the
+  /// pass, as a ratio of end separation to start; a pass whose tightest
+  /// pair met, or that ends with a slot coasting, reports 0, the most
+  /// cautious a ratio gets.
+  /// `anchorable` is false when the tightest pair met, within
+  /// `doubleRootEpsilon`: no later pass can seed identity from such an
+  /// end, so a caller must not anchor its next path there, and the pass
+  /// adopts no branch, so that the stored indices keep describing the
+  /// state the path started from (DECISIONS §"A coasting slot does not
+  /// hold the anchor").
   ///
   /// [onStep] fires after each *accepted* step's
   /// recompute at a real parameter — the arc's interior steps are
@@ -407,6 +412,7 @@ class Construction {
     int rejectedSteps,
     int detours,
     double closing,
+    bool anchorable,
     double reached,
   })
   recomputeAlongPath(
@@ -468,6 +474,7 @@ class Construction {
     int rejectedSteps,
     int detours,
     double closing,
+    bool anchorable,
     double reached,
   })
   recomputeAlongParameterPath(
@@ -644,6 +651,7 @@ class Construction {
     int rejectedSteps,
     int detours,
     double closing,
+    bool anchorable,
     double reached,
   })
   _traceAlong({
@@ -778,6 +786,7 @@ class Construction {
           rejectedSteps: 0,
           detours: 0,
           closing: 1.0,
+          anchorable: true,
           reached: 1.0,
         );
       }
@@ -1114,10 +1123,18 @@ class Construction {
       // duplicate keeps every one of its pre-pass indices instead;
       // identity then rests on canonical addressing, which is exactly
       // where a pass that adopts nothing leaves it.
+      //
+      // **And only from an end the caller can anchor on** (intent 011).
+      // When the tightest pair has met, the caller holds its anchor at
+      // the state this path started from and the next pass seeds there,
+      // so an index adopted here, by any slot, would describe a state
+      // the anchor is not at.
+      final anchorable = sepCurr > doubleRootEpsilon;
       final proposed = <IntersectionPoint, int>{};
       for (final o in seeded) {
         final branch = o.tracedBranch;
-        if (branch.matchedIndex >= 0 &&
+        if (anchorable &&
+            branch.matchedIndex >= 0 &&
             branch.matchedIndex < IntersectionPoint.maxBranchCount &&
             branch.separation > doubleRootEpsilon) {
           proposed[o] = branch.matchedIndex;
@@ -1165,20 +1182,16 @@ class Construction {
         // itself has collapsed, which is the loudest warning the walk can
         // give.
         //
-        // Exactly zero is its own statement: the roots have closed all
-        // the way, so no pass can seed identity from this state — the
-        // caller must not anchor its next path here. Coasting is *not*
-        // that statement and used to make it: a slot whose candidates are
-        // gone is re-seeded from the gesture's memory, the other slots
-        // have had their branches adopted, and an anchor held behind them
-        // sends every later frame back over the same crossing.
-        closing: sepCurr <= doubleRootEpsilon
+        // It says nothing about whether the end can be anchored on; that
+        // is `anchorable`, and a coasting end can be: the slot is
+        // re-seeded from the gesture's memory, not from this state.
+        closing:
+            !anchorable || seeded.any((o) => o.tracedBranch.matchedIndex < 0)
             ? 0.0
-            : seeded.any((o) => o.tracedBranch.matchedIndex < 0)
-            ? coastingClosing
             : sepStart.isFinite && sepStart > 0
             ? (sepCurr / sepStart).clamp(0.0, 1.0)
             : 1.0,
+        anchorable: anchorable,
         reached: reached,
       );
     } finally {

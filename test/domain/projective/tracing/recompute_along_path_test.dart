@@ -474,6 +474,114 @@ void main() {
     });
   });
 
+  group('recomputeAlongPath: what a pass says of its end (intent 011)', () {
+    /// Two scripted points on two curve pairs, both downstream of `d`.
+    /// `sb`'s two candidates stand still and change places in the
+    /// canonical order, so a pass that adopts moves its index to 1.
+    /// `sa` ends on [endOfA].
+    (Construction, _ScriptedIntersectionPoint, _ScriptedIntersectionPoint)
+    twoPairs(List<ProjPoint> endOfA) {
+      final d = fp('d', 0, 0);
+      final g = fp('g', 10, 0);
+      final center = fp('o', 5, 0);
+      final line = LineThroughTwoPoints(id: 'l', point1: d, point2: g);
+      final circleA = FixedRadiusCircle(id: 'ka', center: center, radius: 3);
+      final circleB = FixedRadiusCircle(id: 'kb', center: center, radius: 4);
+      final p = ProjPoint.real(0, 0, 1);
+      final q = ProjPoint.real(5, 0, 1);
+      final a = _ScriptedIntersectionPoint(
+        id: 'sa',
+        curve1: circleA,
+        curve2: line,
+        branchIndex: 0,
+        staticCandidates: [p, q],
+        tracedCandidates: endOfA,
+      );
+      final b = _ScriptedIntersectionPoint(
+        id: 'sb',
+        curve1: circleB,
+        curve2: line,
+        branchIndex: 0,
+        staticCandidates: [p, q],
+        tracedCandidates: [q, p],
+      );
+      final construction = Construction()
+        ..add(d)
+        ..add(g)
+        ..add(center)
+        ..add(line)
+        ..add(circleA)
+        ..add(circleB)
+        ..add(a)
+        ..add(b);
+      return (construction, a, b);
+    }
+
+    const path = DragPath(Vec2(0, 0), Vec2(1, 0));
+
+    test('roots apart: anchorable, and every slot adopts', () {
+      final (construction, a, b) = twoPairs([
+        ProjPoint.real(0.1, 0, 1),
+        ProjPoint.real(5, 0, 1),
+      ]);
+      final result = construction.recomputeAlongPath('d', path);
+      expect(result.anchorable, isTrue);
+      expect(result.closing, greaterThan(0));
+      expect((a.branchIndex, b.branchIndex), (0, 1));
+    });
+
+    test('one pair met: not anchorable, and no slot of the pass adopts', () {
+      // A caller holds its anchor behind this end, so the next pass seeds
+      // at the anchor from the stored indices. `sb` could adopt here, and
+      // its index would then belong to a state the anchor is not at.
+      final (construction, a, b) = twoPairs([
+        ProjPoint.real(0.1, 0, 1),
+        ProjPoint.real(0.1 + 1e-8, 0, 1),
+      ]);
+      final result = construction.recomputeAlongPath('d', path);
+      expect(result.anchorable, isFalse);
+      expect(result.closing, 0);
+      expect((a.branchIndex, b.branchIndex), (0, 0));
+    });
+
+    test('a slot coasting: closing is 0, and the end is anchorable', () {
+      final construction = Construction();
+      final a = fp('a', -10, 0);
+      final b = fp('b', 10, 0);
+      final o = fp('c', 0, 5);
+      final line = LineThroughTwoPoints(id: 'l', point1: a, point2: b);
+      final circle = FixedRadiusCircle(id: 'k', center: o, radius: 3);
+      final p0 = IntersectionPoint(
+        id: 'p0',
+        curve1: line,
+        curve2: circle,
+        branchIndex: 0,
+      );
+      construction
+        ..add(a)
+        ..add(b)
+        ..add(o)
+        ..add(line)
+        ..add(circle)
+        ..add(p0);
+      // b ends on a, the carrier line is gone, and p0 has no candidates.
+      final result = construction.recomputeAlongPath(
+        'b',
+        const DragPath(Vec2(10, 0), Vec2(-10, 0)),
+      );
+      expect(p0.projPoint, isNull);
+      expect(result.closing, 0);
+      expect(result.anchorable, isTrue);
+    });
+
+    test('nothing to trace: anchorable', () {
+      final construction = Construction()..add(fp('d', 0, 0));
+      final result = construction.recomputeAlongPath('d', path);
+      expect(result.anchorable, isTrue);
+      expect(result.closing, 1);
+    });
+  });
+
   group('recomputeAlongPath: static fallbacks', () {
     test('nothing seedable collapses to a single static solve at the end', () {
       // line1's carrier is undefined (coincident endpoints), so its
