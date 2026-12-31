@@ -1,0 +1,31 @@
+lib/domain/tools/tool.dart
+  s_1aa3c6a39a4a7c::t_48aa64ba2687af 301-303
+lib/domain/tools/transform_equivalence.dart
+  s_1aa3c6a39a4a7c::t_c40ee0ca85c5f4 10-11,100-101
+lib/domain/tools/transform_images.dart
+  s_1aa3c6a39a4a7c::t_64d305f2977020 10-11,15-16,18,40,49,191-194,245-248,290,294,309-370,515-540,665-675,813,832-837
+lib/domain/tools/transform_object_tool.dart
+  s_1aa3c6a39a4a7c::t_b4a04e1cbbf84e 578
+lib/presentation/canvas/active_plane_chip.dart
+  s_1aa3c6a39a4a7c::t_38f7ad827b606f 198-199
+test/application/providers/transform_round_test.dart
+  s_1aa3c6a39a4a7c::t_f2d0ad64cdefca 1-605
+test/application/providers/transform_space_test.dart
+  s_1aa3c6a39a4a7c::t_734cf193828411 580
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "402cc27983dc4e0d20d75e32e8cf5998e13c9855",
+  "prompts": {},
+  "sessions": {
+    "s_1aa3c6a39a4a7c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_1aa3c6a39a4a7c",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
