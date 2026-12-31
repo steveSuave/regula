@@ -22,8 +22,14 @@ sealed class RoundShape {
   bool contains(Vec3 point);
 }
 
+/// A round solid that is whole: a sphere, a cone, a cylinder. What a
+/// [CutRoundShape] is a part of.
+sealed class WholeRoundShape extends RoundShape {
+  const WholeRoundShape();
+}
+
 /// A sphere: a centre and a positive radius.
-final class SphereShape extends RoundShape {
+final class SphereShape extends WholeRoundShape {
   const SphereShape(this.centre, this.radius);
 
   final Vec3 centre;
@@ -81,7 +87,7 @@ const double lineMeetEpsilon = 1e-12;
 /// solid's section is a disc about `centre + λ · rise`, parallel to the
 /// base: of the base's radius for a cylinder, of `(1 − λ)` times it for
 /// a cone. Everything here is read off that.
-sealed class DiscSolidShape extends RoundShape {
+sealed class DiscSolidShape extends WholeRoundShape {
   const DiscSolidShape(this.centre, this.u, this.v, this.radius, this.rise);
 
   final Vec3 centre;
@@ -388,4 +394,121 @@ final class CylinderShape extends DiscSolidShape {
 
   @override
   String toString() => 'CylinderShape($centre, $radius, to $far)';
+}
+
+/// The part of a round solid on one side of a plane (intent 021): a
+/// cap, a frustum, a wedge.
+///
+/// The plane passes through [origin] and [normal], of length one,
+/// points to the side that is kept. A part of a convex solid is convex,
+/// so every reader of a round shape that asks only [span] and
+/// [contains] reads a part as it reads a whole.
+final class CutRoundShape extends RoundShape {
+  const CutRoundShape(this.whole, this.origin, this.normal);
+
+  final WholeRoundShape whole;
+  final Vec3 origin;
+  final Vec3 normal;
+
+  /// How far [point] is over the plane, on the kept side.
+  double heightOf(Vec3 point) => (point - origin).dot(normal);
+
+  /// The stretch of a turn on which `middle + a cos t + b sin t` is not
+  /// negative, as where it starts and how far it runs counter-clockwise:
+  /// the whole turn from 0, a stretch shorter than a turn about the
+  /// angle where the sum is greatest, or null when it is never so.
+  ///
+  /// The height over a plane of a point going round any circle of space
+  /// is such a sum, so this is the part of a rim, or of a sphere's
+  /// outline, that a plane keeps. A circle that only touches the plane
+  /// from under it keeps nothing.
+  static ({double from, double sweep})? keptTurn(
+    double middle,
+    double a,
+    double b,
+  ) {
+    final swing = math.sqrt(a * a + b * b);
+    if (middle >= swing) {
+      return middle > 0 || swing > 0 ? (from: 0, sweep: 2 * math.pi) : null;
+    }
+    if (middle <= -swing) {
+      return null;
+    }
+    final half = math.acos((-middle / swing).clamp(-1.0, 1.0));
+    return (from: math.atan2(b, a) - half, sweep: 2 * half);
+  }
+
+  /// The part of the base's rim that is kept, or with [far] of a
+  /// cylinder's far rim, by the angle `DiscSolidShape.rim` takes
+  /// ([keptTurn]). Null when none of it is, and for a sphere, which has
+  /// no rim, and the far end of a cone, which is a point.
+  ({double from, double sweep})? keptRim({bool far = false}) {
+    final solid = whole;
+    if (solid is! DiscSolidShape || (far && solid is ConeShape)) {
+      return null;
+    }
+    return keptTurn(
+      heightOf(far ? solid.far : solid.centre),
+      normal.dot(solid.u) * solid.radius,
+      normal.dot(solid.v) * solid.radius,
+    );
+  }
+
+  /// Whether the plane leaves nothing of the solid on the kept side: no
+  /// point of it is over the plane. A solid that is flat has no inside
+  /// to keep a part of.
+  bool get isEmpty {
+    switch (whole) {
+      case SphereShape(:final centre, :final radius):
+        return heightOf(centre) <= -radius;
+      case final DiscSolidShape solid:
+        if (solid.height == 0) {
+          return true;
+        }
+        if (keptRim() != null) {
+          return false;
+        }
+        return switch (solid) {
+          ConeShape() => heightOf(solid.far) <= 0,
+          CylinderShape() => keptRim(far: true) == null,
+        };
+    }
+  }
+
+  @override
+  (double, double)? span(Vec3 origin, Vec3 direction) {
+    final inside = whole.span(origin, direction);
+    if (inside == null) {
+      return null;
+    }
+    var (low, high) = inside;
+    final height = heightOf(origin);
+    final rate = direction.dot(normal);
+    if (rate == 0) {
+      return height >= 0 ? inside : null;
+    }
+    final crossing = -height / rate;
+    if (rate > 0) {
+      low = math.max(low, crossing);
+    } else {
+      high = math.min(high, crossing);
+    }
+    return high > low ? (low, high) : null;
+  }
+
+  @override
+  bool contains(Vec3 point) => heightOf(point) >= 0 && whole.contains(point);
+
+  @override
+  bool operator ==(Object other) =>
+      other is CutRoundShape &&
+      other.whole == whole &&
+      other.origin == origin &&
+      other.normal == normal;
+
+  @override
+  int get hashCode => Object.hash(whole, origin, normal);
+
+  @override
+  String toString() => 'CutRoundShape($whole, over $origin along $normal)';
 }

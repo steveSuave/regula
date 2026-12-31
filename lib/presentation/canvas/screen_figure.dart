@@ -195,7 +195,8 @@ class ScreenInk {
   faces = [];
 
   /// The solid's face each of [faces] belongs to, for a part of a solid,
-  /// whose faces can be in several loops (intent 021). Empty for every
+  /// whose faces can be in several loops, and for a part of a round
+  /// one, which may keep none of an end (intent 021). Empty for every
   /// other solid, where a loop is its face.
   final List<int> faceIds = [];
 
@@ -610,6 +611,29 @@ void _spaceInk(
               depth: _depthOver(viewport, rim),
             ));
           }
+        case CutRoundShape():
+          // A part: its strokes are its ink, its picture the region,
+          // and what it keeps of each flat end, and the face the plane
+          // made, are faces by the numbers the part gives them.
+          final picture = roundPartPicture(viewport, shape);
+          for (final chain in picture.strokes) {
+            for (var i = 0; i + 1 < chain.length; i++) {
+              stroke(chain[i], chain[i + 1]);
+            }
+          }
+          if (picture.region.length >= 3) {
+            ink.fill = picture.region;
+            ink.fillDepth = (pointer) =>
+                roundSpanUnder(viewport, shape, pointer)?.near ??
+                viewport.depthOf(object.spaceCentre!);
+          }
+          for (final (:face, :loop) in picture.faces) {
+            ink.faces.add((
+              loop: [for (final p in loop) viewport.spaceToScreen(p)],
+              depth: _depthOver(viewport, loop),
+            ));
+            ink.faceIds.add(face);
+          }
       }
     case GeoPlane():
       final corners = planePatch(
@@ -640,8 +664,8 @@ void _spaceInk(
 /// the face there is seen too nearly edge-on to pick (intent 021).
 ///
 /// Read off the same ink a tap is tested against: the loop [ScreenInk]
-/// finds, and the plane of its corners. A round solid has no answer
-/// yet.
+/// finds, and the plane of its corners; for a round solid, where the
+/// view ray enters it.
 Vec3? surfacePointUnder(
   Iterable<GeoObject> objects,
   CanvasViewport viewport,
@@ -649,6 +673,16 @@ Vec3? surfacePointUnder(
   GeoSolid solid,
   Offset pointer,
 ) {
+  if (solid is GeoRoundSolid) {
+    final shape = solid.shape;
+    if (shape == null) {
+      return null;
+    }
+    final camera = viewport.forObject(solid);
+    final under = camera.spaceUnder(pointer);
+    final inside = shape.span(under, camera.towardsViewer);
+    return inside == null ? null : under + camera.towardsViewer * inside.$2;
+  }
   if (solid is! GeoPolyhedron || !solid.isDefined) {
     return null;
   }

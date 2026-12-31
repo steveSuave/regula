@@ -4,6 +4,8 @@ import 'dart:ui';
 import '../../domain/math/round_shape.dart';
 import '../../domain/math/vec2.dart';
 import '../../domain/math/vec3.dart';
+import '../../domain/projective/space/plane_frame.dart';
+import '../../domain/projective/space/round_part_measure.dart';
 import '../../domain/projective/space/round_section.dart';
 import 'canvas_viewport.dart';
 import 'hidden_line.dart';
@@ -295,4 +297,251 @@ class RoundHider implements Hider {
     }
     return cuts.length > before || hides(a, depthA, margin);
   }
+}
+
+/// What the part of a round solid on one side of a plane is to a view
+/// (intent 021): its strokes, the region it covers, and its flat faces.
+///
+/// **The strokes** are what a textbook draws of a frustum, a wedge or
+/// a cap: the kept part of each rim, the kept part of each grazing
+/// generator or of a sphere's outline, and the edge of the face the
+/// plane made. Each is a chain of points of space; a closed one ends on
+/// its first point.
+///
+/// **The region** is the convex hull of the strokes' points and of a
+/// cone's apex when it is kept. A part of a convex solid is convex, and
+/// every point of its outline is on one of those: the side between two
+/// of them is straight lines of the side, or the sphere's own outline.
+///
+/// **The faces** are the kept part of each flat end, numbered as the
+/// solid numbers them, and the cut face after them.
+class RoundPartPicture {
+  const RoundPartPicture(this.curves, this.region, this.faces);
+
+  /// The strokes, each with what the hidden pass needs to decide it at
+  /// its own points.
+  final List<RoundPartStroke> curves;
+
+  final List<Offset> region;
+  final List<({int face, List<Vec3> loop})> faces;
+
+  /// The strokes as chains of points of space.
+  List<List<Vec3>> get strokes => [for (final curve in curves) curve.points];
+}
+
+/// One stroke of a part of a round solid: its [points], which are
+/// points of it and what is drawn, and how to find any other.
+///
+/// A rim and a sphere's circles lie on a round surface, and so does the
+/// curved edge of a cut: a chord between two of their points sags
+/// inside the solid, where the solid itself is in front of it. So each
+/// says where it is exactly, [at] every parameter or by the [pieces] of
+/// the conic it is in the cut's [frame], and whether it is hidden is
+/// asked there (`hiddenAlongCurve`). A straight stroke, a line of the
+/// side or a chord of the cut, has neither: it is its two ends.
+class RoundPartStroke {
+  const RoundPartStroke(this.points, {this.at, this.pieces, this.frame});
+
+  final List<Vec3> points;
+  final Vec3 Function(double u)? at;
+  final List<ConicPiece>? pieces;
+  final PlaneFrame? frame;
+
+  bool get closed => points.length > 2 && points.first == points.last;
+}
+
+/// The picture of [shape] as [camera] sees it.
+RoundPartPicture roundPartPicture(CanvasViewport camera, CutRoundShape shape) {
+  final curves = <RoundPartStroke>[];
+  final faces = <({int face, List<Vec3> loop})>[];
+  final extra = <Vec3>[];
+  void face(int index, List<Vec3> chain) {
+    final loop = chain.length > 1 && chain.first == chain.last
+        ? chain.sublist(0, chain.length - 1)
+        : chain;
+    if (loop.length >= 3) {
+      faces.add((face: index, loop: loop));
+    }
+  }
+
+  /// A stretch of a turn as a stroke, and its points.
+  List<Vec3> turn(
+    Vec3 Function(double angle) at,
+    ({double from, double sweep}) kept,
+  ) {
+    final points = _turn(at, kept);
+    curves.add(
+      RoundPartStroke(points, at: (u) => at(kept.from + kept.sweep * u)),
+    );
+    return points;
+  }
+
+  final view = camera.towardsViewer;
+  switch (shape.whole) {
+    case SphereShape(:final centre, :final radius):
+      // The outline is the great circle square to the view; the plane
+      // keeps a stretch of it.
+      final (e1, e2) = _across(view);
+      final over = shape.heightOf(centre);
+      final outline = CutRoundShape.keptTurn(
+        over,
+        shape.normal.dot(e1) * radius,
+        shape.normal.dot(e2) * radius,
+      );
+      if (outline != null) {
+        turn(
+          (t) => centre + (e1 * math.cos(t) + e2 * math.sin(t)) * radius,
+          outline,
+        );
+      }
+      if (over.abs() < radius) {
+        final (p, q) = _across(shape.normal);
+        final middle = centre - shape.normal * over;
+        final across = math.sqrt(radius * radius - over * over);
+        face(
+          0,
+          turn((t) => middle + (p * math.cos(t) + q * math.sin(t)) * across, (
+            from: 0,
+            sweep: 2 * math.pi,
+          )),
+        );
+      }
+    case final DiscSolidShape solid:
+      final base = shape.keptRim();
+      if (base != null) {
+        face(0, turn(solid.rim, base));
+      }
+      final far = shape.keptRim(far: true);
+      if (far != null) {
+        face(1, turn((t) => solid.rim(t) + solid.rise, far));
+      }
+      for (final (from, to) in outlineGenerators(solid, view)) {
+        final a = shape.heightOf(from);
+        final b = shape.heightOf(to);
+        if (a < 0 && b < 0) {
+          continue;
+        }
+        final crossing = a == b ? from : from + (to - from) * (a / (a - b));
+        curves.add(
+          RoundPartStroke([a < 0 ? crossing : from, b < 0 ? crossing : to]),
+        );
+      }
+      if (solid is ConeShape && shape.heightOf(solid.far) >= 0) {
+        extra.add(solid.far);
+      }
+      final cut = roundPartCut(shape);
+      if (cut != null) {
+        final frame = cutFrameOf(shape);
+        final flatness = camera.screenToWorldLength(roundSectionFlatnessPx);
+        // Edge by edge: a chord of an end, a line of the side, or a
+        // stretch of the conic.
+        for (final edge in cut.edges) {
+          switch (edge) {
+            case CutChord():
+              curves.add(
+                RoundPartStroke([frame.lift(edge.start), frame.lift(edge.end)]),
+              );
+            case CutArc(:final pieces):
+              final points = [
+                for (final p in edge.polyline(flatness)) frame.lift(p),
+              ];
+              if (points.length < 2) {
+                continue;
+              }
+              if (cut.edges.length == 1) {
+                // A whole curve ends on the point it starts on.
+                points[points.length - 1] = points.first;
+              }
+              curves.add(RoundPartStroke(points, pieces: pieces, frame: frame));
+          }
+        }
+        face(solid is ConeShape ? 1 : 2, [
+          for (final p in cut.outline(flatness)) frame.lift(p),
+        ]);
+      }
+  }
+  return RoundPartPicture(
+    curves,
+    convexHull([
+      for (final curve in curves)
+        for (final p in curve.points) camera.spaceToScreen(p),
+      for (final p in extra) camera.spaceToScreen(p),
+    ]),
+    faces,
+  );
+}
+
+/// Points of space that bound the part [shape], whatever the view: for
+/// a box to fit. Round each kept rim and the cut, a cone's apex, and
+/// over a sphere's cap.
+List<Vec3> roundPartExtents(CutRoundShape shape) {
+  switch (shape.whole) {
+    case SphereShape(:final centre, :final radius):
+      final (p, q) = _across(shape.normal);
+      return [
+        // Rings of the sphere level with the plane, from the pole down
+        // to the cut or to the far pole.
+        for (var ring = 0; ring <= 8; ring++)
+          for (var k = 0; k < 16; k++)
+            if (math.cos(math.pi * ring / 8) * radius >=
+                -shape.heightOf(centre))
+              centre +
+                  shape.normal * (math.cos(math.pi * ring / 8) * radius) +
+                  (p * math.cos(math.pi * k / 8) +
+                          q * math.sin(math.pi * k / 8)) *
+                      (math.sin(math.pi * ring / 8) * radius),
+        if (shape.heightOf(centre).abs() < radius)
+          for (var k = 0; k < 32; k++)
+            centre -
+                shape.normal * shape.heightOf(centre) +
+                (p * math.cos(math.pi * k / 16) +
+                        q * math.sin(math.pi * k / 16)) *
+                    math.sqrt(
+                      radius * radius -
+                          shape.heightOf(centre) * shape.heightOf(centre),
+                    ),
+      ];
+    case final DiscSolidShape solid:
+      final cut = roundPartCut(shape);
+      final frame = cutFrameOf(shape);
+      return [
+        if (shape.keptRim() case final kept?)
+          ..._turn(solid.rim, kept, perTurn: 32),
+        if (shape.keptRim(far: true) case final kept?)
+          ..._turn((t) => solid.rim(t) + solid.rise, kept, perTurn: 32),
+        if (solid is ConeShape && shape.heightOf(solid.far) >= 0) solid.far,
+        if (cut != null)
+          for (final p in cut.outline(solid.radius * 1e-2)) frame.lift(p),
+      ];
+  }
+}
+
+/// Two unit vectors square to [normal] and to each other.
+(Vec3, Vec3) _across(Vec3 normal) {
+  final n = normal / normal.norm;
+  final along = n.x.abs() <= n.y.abs() && n.x.abs() <= n.z.abs()
+      ? Vec3.unitX
+      : n.y.abs() <= n.z.abs()
+      ? Vec3.unitY
+      : Vec3.unitZ;
+  final first = along - n * along.dot(n);
+  final e1 = first / first.norm;
+  return (e1, n.cross(e1));
+}
+
+/// Points along a stretch of a turn, both ends included; a whole turn
+/// ends on its first point exactly.
+List<Vec3> _turn(
+  Vec3 Function(double angle) at,
+  ({double from, double sweep}) kept, {
+  int perTurn = discRimSamples,
+}) {
+  final whole = kept.sweep >= 2 * math.pi;
+  final n = math.max(2, (perTurn * kept.sweep / (2 * math.pi)).ceil());
+  final first = at(kept.from);
+  return [
+    first,
+    for (var i = 1; i < n; i++) at(kept.from + kept.sweep * i / n),
+    if (whole) first else at(kept.from + kept.sweep),
+  ];
 }

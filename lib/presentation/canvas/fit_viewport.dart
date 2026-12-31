@@ -302,7 +302,9 @@ List<({Vec3 centre, double radius})> visibleBalls(
         SphereShape(:final centre, :final radius) => [
           (centre: centre, radius: radius),
         ],
-        DiscSolidShape() || null => const <({Vec3 centre, double radius})>[],
+        DiscSolidShape() ||
+        CutRoundShape() ||
+        null => const <({Vec3 centre, double radius})>[],
       },
 ];
 
@@ -318,6 +320,9 @@ List<Vec3> roundSolidExtents(Iterable<GeoObject> objects) => [
           ...rimPoints(solid, samples: 32),
           ...rimPoints(solid, far: true, samples: 32),
         ],
+        // A part is bounded by its own points: a ball round a cap would
+        // be the whole sphere's.
+        final CutRoundShape part => roundPartExtents(part),
         SphereShape() || null => const <Vec3>[],
       },
 ];

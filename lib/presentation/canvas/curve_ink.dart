@@ -9,6 +9,7 @@ import '../../domain/construction/objects/sector.dart';
 import '../../domain/math/circle_eq.dart';
 import '../../domain/math/round_shape.dart';
 import '../../domain/math/vec2.dart';
+import '../../domain/math/vec3.dart';
 import '../../domain/projective/conic_shape.dart';
 import '../../domain/projective/space/round_section.dart';
 import 'canvas_viewport.dart';
@@ -136,6 +137,33 @@ List<InkCurve>? curveInkOf(
               ),
               (point: viewport.spaceToScreen(to), depth: viewport.depthOf(to)),
             ]),
+        ];
+      case CutRoundShape():
+        // A part strokes all it shows of itself: its rims, its sides
+        // and the edge of its cut. What lies on a round surface is
+        // given by parameter, to be decided at its own points.
+        InkPoint ink(Vec3 p) =>
+            (point: viewport.spaceToScreen(p), depth: viewport.depthOf(p));
+        final step = viewport.screenToWorldLength(inkCurveStepPx);
+        final flatness = viewport.screenToWorldLength(roundSectionFlatnessPx);
+        return [
+          for (final stroke in roundPartPicture(viewport, shape).curves)
+            if (stroke.at case final at?)
+              InkCurve(
+                _stepsFor(_screenLength(viewport, stroke.points)),
+                (u) => ink(at(u)),
+                closed: stroke.closed,
+              )
+            else if (stroke.pieces case final pieces?)
+              ..._arcCurves(
+                pieces,
+                (p) => ink(stroke.frame!.lift(p)),
+                step: step,
+                flatness: flatness,
+                closed: stroke.closed,
+              )
+            else
+              InkCurve.through([for (final p in stroke.points) ink(p)]),
         ];
     }
   }
@@ -324,45 +352,74 @@ List<InkCurve> _sectionCurves(
           curves.add(InkCurve.through([lift(seen.$1), lift(seen.$2)]));
         }
       case CutArc():
-        // Runs of pieces in the box; one that is the whole of a closed
-        // edge closes.
-        final runs = <List<ConicPiece>>[[]];
-        var whole = true;
-        void walk(ConicPiece piece, int depth) {
-          if (isOut(piece)) {
-            whole = false;
-            if (runs.last.isNotEmpty) {
-              runs.add([]);
-            }
-          } else if (depth > 0 &&
-              (piece.start.distanceTo(piece.end) > step ||
-                  piece.rise > flatness)) {
-            final (first, second) = piece.split();
-            walk(first, depth - 1);
-            walk(second, depth - 1);
-          } else {
-            runs.last.add(piece);
-          }
-        }
-
-        for (final piece in edge.pieces) {
-          walk(piece, _maxSectionSplits);
-        }
-        for (final run in runs) {
-          if (run.isEmpty) {
-            continue;
-          }
-          curves.add(
-            InkCurve(run.length, closed: whole && section.isClosedCurve, (u) {
-              final x = u * run.length;
-              final i = x.floor().clamp(0, run.length - 1);
-              return lift(run[i].pointAt((x - i).clamp(0.0, 1.0)));
-            }),
-          );
-        }
+        curves.addAll(
+          _arcCurves(
+            edge.pieces,
+            lift,
+            step: step,
+            flatness: flatness,
+            isOut: isOut,
+            closed: section.isClosedCurve,
+          ),
+        );
     }
   }
   return curves;
+}
+
+/// A curved edge of a cut as curves given by parameter: runs of its
+/// [pieces], each split until it is a [step] long, with what is
+/// [isOut] of sight left out. A run that is the whole of a [closed]
+/// edge closes.
+List<InkCurve> _arcCurves(
+  List<ConicPiece> pieces,
+  InkPoint Function(Vec2) lift, {
+  required double step,
+  required double flatness,
+  required bool closed,
+  bool Function(ConicPiece piece)? isOut,
+}) {
+  final runs = <List<ConicPiece>>[[]];
+  var whole = true;
+  void walk(ConicPiece piece, int depth) {
+    if (isOut != null && isOut(piece)) {
+      whole = false;
+      if (runs.last.isNotEmpty) {
+        runs.add([]);
+      }
+    } else if (depth > 0 &&
+        (piece.start.distanceTo(piece.end) > step || piece.rise > flatness)) {
+      final (first, second) = piece.split();
+      walk(first, depth - 1);
+      walk(second, depth - 1);
+    } else {
+      runs.last.add(piece);
+    }
+  }
+
+  for (final piece in pieces) {
+    walk(piece, _maxSectionSplits);
+  }
+  return [
+    for (final run in runs)
+      if (run.isNotEmpty)
+        InkCurve(run.length, closed: whole && closed, (u) {
+          final x = u * run.length;
+          final i = x.floor().clamp(0, run.length - 1);
+          return lift(run[i].pointAt((x - i).clamp(0.0, 1.0)));
+        }),
+  ];
+}
+
+/// The length on the screen of the chain through [points].
+double _screenLength(CanvasViewport camera, List<Vec3> points) {
+  var length = 0.0;
+  for (var i = 0; i + 1 < points.length; i++) {
+    length +=
+        (camera.spaceToScreen(points[i + 1]) - camera.spaceToScreen(points[i]))
+            .distance;
+  }
+  return length;
 }
 
 /// Enough to take a piece of any size on screen down to a step.
