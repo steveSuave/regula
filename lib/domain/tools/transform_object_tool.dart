@@ -3,6 +3,7 @@ import '../commands/command.dart';
 import '../commands/macro_command.dart';
 import '../construction/geo_object.dart';
 import '../math/vec2.dart';
+import 'plane_target.dart';
 import 'point_resolution.dart';
 import 'tool.dart';
 import 'transform_equivalence.dart';
@@ -38,7 +39,18 @@ export 'transform_images.dart' show ObjectTransform;
 /// figure side by side images each shared vertex once. A commit that
 /// would add nothing refuses the tap instead ([ToolIgnored]), keeping the
 /// collected state.
-class TransformObjectTool implements ToolInputPreview, TakesSelection {
+///
+/// **In space** (intent 026). A translation, a reflection in a point and
+/// a dilation are maps of space, and the tool is then a tool of space
+/// ([scope]): it is handed whatever is tapped, a point lifted off its
+/// plane, a solid, a sphere, a plane, and the centre or the vector may
+/// be any point. The active plane has no say, so the tool keeps its two
+/// rules itself: the plane being worked in is ground and not an object
+/// ([isGroundUnder]), and no tap makes a point behind a solid. A
+/// reflection in a line and a rotation about a point stay tools of the
+/// active plane.
+class TransformObjectTool
+    implements ToolInputPreview, TakesSelection, ScopedTool {
   TransformObjectTool.reflectAboutLine({required this.newId})
     : transform = ObjectTransform.reflectAboutLine,
       angle = null,
@@ -68,6 +80,9 @@ class TransformObjectTool implements ToolInputPreview, TakesSelection {
 
   /// Produces a fresh unique object id per call (see `PointTool.newId`).
   final String Function() newId;
+
+  @override
+  ToolScope get scope => transform.inSpace ? ToolScope.space : ToolScope.plane;
 
   final ObjectTransform transform;
 
@@ -181,8 +196,16 @@ class TransformObjectTool implements ToolInputPreview, TakesSelection {
   ];
 
   @override
-  ToolResult onInput(ToolInput input) {
+  ToolResult onInput(ToolInput tap) {
     _figureResult = null;
+    // A tool of space is handed the ground with everything else: it is
+    // where the tap falls, not what it is on.
+    final input = transform.inSpace
+        ? tap.withHits([
+            for (final hit in tap.hits)
+              if (!isGroundUnder(hit, tap)) hit,
+          ])
+        : tap;
     // The tap was on a solid, a sphere or a plane, and found nothing the
     // tool is handed: every path from here would make a point of the
     // active plane behind it, which looks as if the object was taken
@@ -239,6 +262,10 @@ class TransformObjectTool implements ToolInputPreview, TakesSelection {
         _mirror = object;
         return const ToolAccepted();
       }
+      return const ToolIgnored();
+    }
+    // A tap that names no point of the active plane makes none.
+    if (!input.placed) {
       return const ToolIgnored();
     }
     _point = input.freePoint(id: newId());
@@ -307,7 +334,11 @@ class TransformObjectTool implements ToolInputPreview, TakesSelection {
   /// may reuse points, glue to curves or snap to crossings. An existing
   /// point already collected (as transformee or earlier parameter) is
   /// refused, matching `MultiPointTool`'s distinctness rule.
-  ToolResult _collectParam(ToolInput input) {
+  ToolResult _collectParam(ToolInput tap) {
+    final input = transform.inSpace ? _pointTap(tap) : tap;
+    if (input == null) {
+      return const ToolRefused(ScopeRefusal.wantsPoint);
+    }
     final resolved = tryResolvePoint(input, newId);
     if (resolved == null) {
       return const ToolIgnored();
@@ -332,6 +363,43 @@ class TransformObjectTool implements ToolInputPreview, TakesSelection {
     }
     return result;
   }
+
+  /// [tap] as a tap for a point, for a tool of space: an existing point
+  /// wherever it is, else only what a point can be glued to from where
+  /// the tap fell in the active plane, a curve of that plane's sheet or
+  /// a line of space. Null when the tap was on a solid, a sphere or a
+  /// plane and found none of those: a point behind it is not what was
+  /// meant.
+  ToolInput? _pointTap(ToolInput tap) {
+    if (tap.hit is GeoPoint) {
+      return tap;
+    }
+    final plane = tap.plane;
+    final sheet = plane == null ? Sheet.base : Sheet.of(plane);
+    bool gluable(GeoObject hit) => switch (hit) {
+      GeoLine() =>
+        (hit.sheet == sheet && hit.projLine != null) ||
+            (hit.line == null && hit.hasSpaceExtent) ||
+            (hit.line != null && hit.sheet != sheet),
+      GeoCircle() => hit.sheet == sheet,
+      _ => false,
+    };
+    final usable = [
+      for (final hit in tap.hits)
+        if (hit is GeoPoint || gluable(hit)) hit,
+    ];
+    if (usable.isEmpty && tap.hits.any(_isSolidGround)) {
+      return null;
+    }
+    return tap.withHits(usable);
+  }
+
+  /// What a planar tool sees through and a tap for a point must not: a
+  /// solid, a plane's patch, a region over points of space.
+  static bool _isSolidGround(GeoObject hit) =>
+      hit is GeoSolid ||
+      hit is GeoPlane ||
+      (hit is GeoPolygon && hit.polygonLoops.isEmpty);
 
   /// The builder of this gesture's images; reads [_params], so it must be
   /// made before [reset].
@@ -390,6 +458,11 @@ class TransformObjectTool implements ToolInputPreview, TakesSelection {
     bool figure = false,
   }) {
     final built = _images(objects, mirror).build(sources);
+    // Nothing could be built because the transform would carry it out
+    // of the plane it is drawn in: said, whatever the view.
+    if (built.images.isEmpty && built.leftInPlane > 0) {
+      return const ToolRefused(ScopeRefusal.staysInPlane);
+    }
     if (built.added.isEmpty) {
       // One tapped object: silent, as a duplicate always was (and said in
       // the 3D view). A figure: said everywhere, because a selection, a

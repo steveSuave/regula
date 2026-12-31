@@ -10,18 +10,24 @@ import '../construction/objects/diameter_circle.dart';
 import '../construction/objects/five_point_conic.dart';
 import '../construction/objects/fixed_radius_circle.dart';
 import '../construction/objects/homothetic_point.dart';
+import '../construction/objects/image_plane.dart';
 import '../construction/objects/inscribed_circle.dart';
 import '../construction/objects/line_through_two_points.dart';
 import '../construction/objects/nine_point_circle.dart';
 import '../construction/objects/parallel_line.dart';
 import '../construction/objects/perpendicular_bisector_line.dart';
 import '../construction/objects/perpendicular_line.dart';
+import '../construction/objects/perpendicular_to_plane_line.dart';
+import '../construction/objects/plane_intersection_line.dart';
 import '../construction/objects/polygon.dart';
+import '../construction/objects/prism.dart';
+import '../construction/objects/pyramid.dart';
 import '../construction/objects/ray.dart';
 import '../construction/objects/reflected_point.dart';
 import '../construction/objects/rotated_point.dart';
 import '../construction/objects/sector.dart';
 import '../construction/objects/segment.dart';
+import '../construction/objects/sphere.dart';
 import '../construction/objects/stated_radius_circle.dart';
 import '../construction/objects/tangent_line.dart';
 import '../construction/objects/three_point_circle.dart';
@@ -37,8 +43,9 @@ import '../construction/objects/vertex_angle.dart';
 /// parents deliberately does not match: it moves differently under drags.
 ///
 /// Covers exactly what `TransformImages` can emit — the five
-/// transform-point kinds and the rebuildable curve kinds; any other
-/// candidate finds nothing.
+/// transform-point kinds, the rebuildable curve kinds and, since intent
+/// 026, the objects of space that are built again; any other candidate
+/// finds nothing.
 GeoObject? equivalentExisting(
   Iterable<GeoObject> objects,
   GeoObject candidate,
@@ -82,7 +89,13 @@ bool _covered(GeoObject object) => switch (object) {
   StatedRadiusCircle() ||
   ParallelLine() ||
   PerpendicularLine() ||
-  TangentLine() => true,
+  TangentLine() ||
+  Sphere() ||
+  Pyramid() ||
+  Prism() ||
+  ImagePlane() ||
+  PerpendicularToPlaneLine() ||
+  PlaneIntersectionLine() => true,
   _ => false,
 };
 
@@ -108,6 +121,9 @@ bool _equivalent(GeoObject existing, GeoObject candidate) {
     (final StatedRadiusCircle a, final StatedRadiusCircle b) =>
       a.radius == b.radius,
     (final TangentLine a, final TangentLine b) => a.branch == b.branch,
+    // The same parents can be two maps: a reflection in a point and a
+    // dilation from it.
+    (final ImagePlane a, final ImagePlane b) => a.transform == b.transform,
     _ => true,
   };
 }

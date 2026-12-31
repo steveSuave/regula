@@ -278,6 +278,14 @@ enum ScopeRefusal {
   /// no point behind one.
   transformInPlane,
 
+  /// A tool waiting for a point was pointed at a solid, a sphere or a
+  /// plane: it makes no point behind one.
+  wantsPoint,
+
+  /// A transform of space was asked to carry out of its plane something
+  /// that has a value only in a plane: a circle, a bisector.
+  staysInPlane,
+
   /// The tap built something that has no value as the figure stands: a
   /// section by a plane that misses the solid.
   nothingToShow,

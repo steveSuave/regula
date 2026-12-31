@@ -1,5 +1,6 @@
 import '../construction/geo_object.dart';
 import '../construction/incidence.dart';
+import '../construction/object_attributes.dart';
 import '../construction/objects/angle_bisector_line.dart';
 import '../construction/objects/apollonius_circle.dart';
 import '../construction/objects/arc.dart';
@@ -12,23 +13,30 @@ import '../construction/objects/diameter_circle.dart';
 import '../construction/objects/five_point_conic.dart';
 import '../construction/objects/fixed_radius_circle.dart';
 import '../construction/objects/homothetic_point.dart';
+import '../construction/objects/image_plane.dart';
 import '../construction/objects/inscribed_circle.dart';
 import '../construction/objects/line_through_two_points.dart';
 import '../construction/objects/nine_point_circle.dart';
 import '../construction/objects/parallel_line.dart';
 import '../construction/objects/perpendicular_bisector_line.dart';
 import '../construction/objects/perpendicular_line.dart';
+import '../construction/objects/perpendicular_to_plane_line.dart';
+import '../construction/objects/plane_intersection_line.dart';
 import '../construction/objects/polygon.dart';
+import '../construction/objects/prism.dart';
+import '../construction/objects/pyramid.dart';
 import '../construction/objects/ray.dart';
 import '../construction/objects/reflected_point.dart';
 import '../construction/objects/rotated_point.dart';
 import '../construction/objects/sector.dart';
 import '../construction/objects/segment.dart';
+import '../construction/objects/sphere.dart';
 import '../construction/objects/stated_radius_circle.dart';
 import '../construction/objects/tangent_line.dart';
 import '../construction/objects/three_point_circle.dart';
 import '../construction/objects/translated_point.dart';
 import '../construction/objects/vertex_angle.dart';
+import '../construction/space_image.dart';
 import 'transform_equivalence.dart';
 
 /// Which transform is applied: the four Phase 24 isometries plus dilation
@@ -38,12 +46,28 @@ enum ObjectTransform {
   reflectAboutPoint,
   rotate,
   translate,
-  dilate,
+  dilate;
+
+  /// Whether the transform is a map of space (intent 026), and so takes
+  /// a point wherever it is, a plane, a sphere and a solid. A reflection
+  /// in a line and a rotation about a point are maps of one plane.
+  bool get inSpace => switch (this) {
+    reflectAboutPoint || translate || dilate => true,
+    reflectAboutLine || rotate => false,
+  };
 }
 
 /// What [TransformImages.build] made of a figure.
 class TransformImagesResult {
-  const TransformImagesResult({required this.added, required this.images});
+  const TransformImagesResult({
+    required this.added,
+    required this.images,
+    this.leftInPlane = 0,
+  });
+
+  /// How many sources were not built because the transform would carry
+  /// them out of the plane they need ([TransformImages.leavesSheet]).
+  final int leftInPlane;
 
   /// The objects to add, in dependency order: image points first, in the
   /// order they were first asked for, then the curves in the order of
@@ -51,8 +75,8 @@ class TransformImagesResult {
   /// already.
   final List<GeoObject> added;
 
-  /// The image of each source that has one, in the order of the sources:
-  /// a new object of [added], or one that was there already.
+  /// The image of each source that was built, in the order of the
+  /// sources: a new object of [added], or one that was there already.
   final List<GeoObject> images;
 }
 
@@ -81,6 +105,17 @@ class TransformImagesResult {
 /// of the same wedge; the other transforms keep it, a dilation of
 /// negative ratio included (plane homothety is `k·I`, det `k² > 0`). An
 /// `Arc` needs no care: the image of its via point picks the branch.
+///
+/// **In space** (intent 026) the rule is the same. A transform that is a
+/// map of space ([ObjectTransform.inSpace]) images a point wherever it
+/// is, and builds again what has a value in space: a line, a polygon and
+/// an angle over points of space, a sphere, a plane as its `ImagePlane`,
+/// and a pyramid or a prism as the solid tools build one, its corners,
+/// the edges the source has, then the solid. A base of four or more is
+/// in the `ImagePlane` of the source's base plane, which is what keeps
+/// it a base (`liesIn`). What has a value only in a sheet, a circle or a
+/// bisector, is built while the transform's own points are on that
+/// sheet, and left out when they are not ([leavesSheet]).
 class TransformImages {
   TransformImages({
     required this.transform,
@@ -116,6 +151,13 @@ class TransformImages {
   final Map<GeoPoint, GeoPoint> _pointImages = Map.identity();
   final List<GeoObject> _newPoints = [];
   final Map<GeoObject, GeoObject> _curveImages = Map.identity();
+
+  /// What a rebuild made beside its object, in order: the plane of an
+  /// image base, the edges of an image solid.
+  final List<GeoObject> _beside = [];
+
+  /// Everything but points that this build adds, in order.
+  final List<GeoObject> _curves = [];
 
   /// Whether [object] has an image under [transform], as part of
   /// [figure]: a point, or a curve that can be built again over the
@@ -164,6 +206,14 @@ class TransformImages {
       Sector() => transform != ObjectTransform.reflectAboutLine,
       ParallelLine(:final reference) ||
       PerpendicularLine(:final reference) => inFigure(reference),
+      // Objects of space, under a map of space. A face's plane is
+      // scaffolding and is never the object meant.
+      Sphere() || Pyramid() || Prism() => transform.inSpace,
+      GeoPlane() => transform.inSpace && !object.isInternal,
+      PerpendicularToPlaneLine(:final plane) =>
+        transform.inSpace && inFigure(plane),
+      PlaneIntersectionLine(:final plane1, :final plane2) =>
+        transform.inSpace && inFigure(plane1) && inFigure(plane2),
       TangentLine(:final point, :final circle) =>
         inFigure(circle) &&
             (!structurallyIncident(circle, point) ||
@@ -178,6 +228,9 @@ class TransformImages {
   ///
   /// The curves are built in the construction's order, whatever order
   /// they come in, so that a parallel finds the image of its line made.
+  ///
+  /// A source the transform would carry out of the plane it needs is
+  /// not built, nor is one that rests on it, and both are counted.
   TransformImagesResult build(Iterable<GeoObject> sources) {
     final order = <GeoObject, int>{};
     for (final (index, object) in objects.indexed) {
@@ -187,7 +240,8 @@ class TransformImages {
     // just made) rests on nothing in the figure: first.
     final ordered = sources.toList()
       ..sort((a, b) => (order[a] ?? -1).compareTo(order[b] ?? -1));
-    final curves = <GeoObject>[];
+    final curves = _curves;
+    var leftInPlane = 0;
     for (final source in ordered) {
       if (source is GeoPoint) {
         _pointImage(source);
@@ -196,7 +250,13 @@ class TransformImages {
       if (_curveImages.containsKey(source)) {
         continue;
       }
+      if (leavesSheet(source) || !_restsOnImages(source)) {
+        leftInPlane++;
+        continue;
+      }
       final rebuilt = _rebuild(source);
+      curves.addAll(_beside);
+      _beside.clear();
       // The fill comes along: a polygon or a circle segment without one
       // looks like something else.
       if (source.attributes.fillAlpha case final fill?) {
@@ -212,9 +272,182 @@ class TransformImages {
       added: [..._newPoints, ...curves],
       images: [
         for (final source in sources)
-          source is GeoPoint ? _pointImage(source) : _curveImages[source]!,
+          if (source is GeoPoint)
+            _pointImage(source)
+          else
+            ?_curveImages[source],
       ],
+      leftInPlane: leftInPlane,
     );
+  }
+
+  /// Whether [source] has a value only in a sheet: a circle, an arc, a
+  /// conic, and the lines that are drawn by a planar construction.
+  static bool needsSheet(GeoObject source) =>
+      source is GeoCircle ||
+      source is PerpendicularBisectorLine ||
+      source is AngleBisectorLine ||
+      source is PerpendicularLine ||
+      source is TangentLine;
+
+  /// Whether the transform would carry [source] out of the plane it
+  /// needs: it has a value only in its sheet, and the centre or the
+  /// vector is not on that sheet. Decided from where things were built,
+  /// like every incidence here, and not from where they are.
+  bool leavesSheet(GeoObject source) =>
+      transform.inSpace &&
+      needsSheet(source) &&
+      params.any((param) => param.sheet != source.sheet);
+
+  /// Whether what [source] rests on beside its points has an image in
+  /// this build: the line of a parallel, the circle of a tangent.
+  bool _restsOnImages(GeoObject source) => switch (source) {
+    ParallelLine(:final reference) ||
+    PerpendicularLine(:final reference) => _curveImages.containsKey(reference),
+    TangentLine(:final circle) => _curveImages.containsKey(circle),
+    PerpendicularToPlaneLine(:final plane) => _curveImages.containsKey(plane),
+    PlaneIntersectionLine(:final plane1, :final plane2) =>
+      _curveImages.containsKey(plane1) && _curveImages.containsKey(plane2),
+    _ => true,
+  };
+
+  /// The transform as a map of space, named by structure: what an
+  /// `ImagePlane` is the image by.
+  TransformSignature get _signature => switch (transform) {
+    ObjectTransform.translate => TransformSignature(
+      SpaceTransformKind.translation,
+      [params[0], params[1]],
+    ),
+    ObjectTransform.reflectAboutPoint => TransformSignature(
+      SpaceTransformKind.pointReflection,
+      [params[0]],
+    ),
+    ObjectTransform.dilate => TransformSignature(SpaceTransformKind.homothety, [
+      params[0],
+    ], ratio),
+    ObjectTransform.reflectAboutLine ||
+    ObjectTransform.rotate => throw StateError('$transform is no map of space'),
+  };
+
+  /// [candidate], or the object like it that is there already: in the
+  /// construction, or made beside an earlier rebuild of this build.
+  T _made<T extends GeoObject>(T candidate, List<GeoObject> into) {
+    final existing = equivalentExisting([
+      ...objects,
+      ..._newPoints,
+      ..._curves,
+      ..._beside,
+    ], candidate);
+    if (existing is T) {
+      return existing;
+    }
+    into.add(candidate);
+    return candidate;
+  }
+
+  /// The image of [plane], null being the base plane: what a tapped
+  /// plane becomes, and, [hidden], the plane of an image base.
+  ImagePlane _imagePlane(GeoPlane? plane, {bool hidden = false}) => _made(
+    ImagePlane(
+      id: newId(),
+      source: plane,
+      transform: _signature,
+      attributes: hidden
+          ? const ObjectAttributes(visible: false)
+          : const ObjectAttributes(),
+    ),
+    _beside,
+  );
+
+  /// The plane the image of [base] lies in by construction, for a solid
+  /// that needs one: a base of four or more. The source's own plane when
+  /// the transform holds every corner in place; else its image, made
+  /// hidden, because the base is its picture.
+  GeoPlane? _imageBasePlane(List<GeoPoint> base, GeoPlane? plane) {
+    if (base.length <= 3) {
+      return null;
+    }
+    if (base.every((corner) => identical(_pointImage(corner), corner))) {
+      return plane;
+    }
+    return _imagePlane(plane, hidden: true);
+  }
+
+  /// The image of each edge of a solid that the source has as a segment:
+  /// [corners] and [images] are the solid's vertices and their images in
+  /// the solid's own order, with null where the source has no such
+  /// point.
+  void _imageEdges(
+    GeoPolyhedron solid,
+    List<GeoPoint?> corners,
+    List<GeoPoint?> images,
+  ) {
+    bool has(Iterable<GeoObject> among, GeoPoint p, GeoPoint q) => among.any(
+      (o) =>
+          o is Segment &&
+          ((identical(o.point1, p) && identical(o.point2, q)) ||
+              (identical(o.point1, q) && identical(o.point2, p))),
+    );
+    for (final (i, j) in solid.edges) {
+      final p = corners[i];
+      final q = corners[j];
+      final ip = images[i];
+      final iq = images[j];
+      if (p == null || q == null || ip == null || iq == null) {
+        continue;
+      }
+      if (has(objects, p, q) &&
+          !has(objects.followedBy(_curves).followedBy(_beside), ip, iq)) {
+        _beside.add(Segment(id: newId(), point1: ip, point2: iq));
+      }
+    }
+  }
+
+  Pyramid _rebuildPyramid(Pyramid source) {
+    final base = [for (final corner in source.base) _pointImage(corner)];
+    final apex = _pointImage(source.apex);
+    final plane = _imageBasePlane(source.base, source.plane);
+    _imageEdges(source, [...source.base, source.apex], [...base, apex]);
+    return Pyramid(id: newId(), base: base, apex: apex, plane: plane);
+  }
+
+  /// A prism's far corners are translations of its base by the vector
+  /// from the first base corner to the top (`PrismTool`), and the image
+  /// prism gets its own the same way: it is what `liesIn` knows a far
+  /// corner by.
+  Prism _rebuildPrism(Prism source) {
+    final base = [for (final corner in source.base) _pointImage(corner)];
+    final top = _pointImage(source.top);
+    final plane = _imageBasePlane(source.base, source.plane);
+    final far = <GeoPoint?>[source.top];
+    final farImages = <GeoPoint?>[top];
+    for (var i = 1; i < source.base.length; i++) {
+      final corner = equivalentExisting(
+        objects,
+        TranslatedPoint(
+          id: '',
+          point: source.base[i],
+          vectorFrom: source.base.first,
+          vectorTo: source.top,
+        ),
+      ) as GeoPoint?;
+      far.add(corner);
+      farImages.add(
+        corner == null
+            ? null
+            : _made(
+                TranslatedPoint(
+                  id: newId(),
+                  point: base[i],
+                  vectorFrom: base.first,
+                  vectorTo: top,
+                ),
+                _newPoints,
+              ),
+      );
+    }
+    _imageEdges(source, [...source.base, ...far], [...base, ...farImages]);
+    return Prism(id: newId(), base: base, top: top, plane: plane);
   }
 
   /// Whether the transform holds [point] in place by construction: it is
@@ -430,6 +663,29 @@ class TransformImages {
         branch: transform == ObjectTransform.reflectAboutLine
             ? 1 - t.branch
             : t.branch,
+      ),
+      final Sphere s => Sphere(
+        id: newId(),
+        centre: img(s.centre),
+        through: img(s.through),
+      ),
+      final Pyramid p => _rebuildPyramid(p),
+      final Prism p => _rebuildPrism(p),
+      final PerpendicularToPlaneLine l => PerpendicularToPlaneLine(
+        id: newId(),
+        through: img(l.through),
+        plane: _curveImages[l.plane]! as GeoPlane,
+      ),
+      final PlaneIntersectionLine l => PlaneIntersectionLine(
+        id: newId(),
+        plane1: _curveImages[l.plane1]! as GeoPlane,
+        plane2: _curveImages[l.plane2]! as GeoPlane,
+      ),
+      // After the lines a plane gives: a plane's image is a plane.
+      final GeoPlane p => ImagePlane(
+        id: newId(),
+        source: p,
+        transform: _signature,
       ),
       _ => throw StateError(
         'unsupported transform source: ${source.runtimeType}',
