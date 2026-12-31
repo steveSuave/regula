@@ -1,6 +1,6 @@
 # Intent: a plane cuts a solid in two
 
-Author: SLevantis, drafted with Claude · Status: draft 2026-12-25, waiting for acceptance
+Author: SLevantis, drafted with Claude · Status: accepted 2026-12-31 with the answers below; [spec](spec.md) and [plan](plan.md) written, plan waiting for approval
 
 ## Problem
 
@@ -46,9 +46,12 @@ Author: SLevantis, drafted with Claude · Status: draft 2026-12-25, waiting for 
 - A sphere of radius r and a cap of height h: πh²(3r − h)⁄3. Half the sphere at h = r.
 - Each holds while the plane is dragged from one end of the solid to the other and out.
 
-## Open questions, to answer at acceptance
+## Answers at acceptance (2026-12-31)
 
-- **Can a part be cut again?** For flat solids that is the same operation. A cone cut twice needs a more general shape than cone, plane and side. Proposed: yes for flat solids, no for round ones, and the app says so.
-- **Is the original hidden when a part is made?** Proposed: yes, in the same undoable step, since the two would be drawn on top of each other.
-- **Stages.** Proposed: flat solids, then round ones. The first ships by itself.
-- **Before or after intent 020?** Both name a section's corners. Whichever is second should reuse the first's answer.
+- **A part can be cut again** when it is flat. A round part cannot, and the app says so.
+- **The original is hidden when a part is made**, in the same undoable step.
+- **Two stages**: flat solids, then round ones. The first ships by itself.
+- **After intent 020**, which is done: a part's new corners are named as a section's are (`SectionCornerName`).
+- **Surface area of the parts is in**, since intent 017 is done: each in the stage of its solid.
+- **A part of a solid that is not convex is one part in several pieces**, as a section is since intent 020.
+- **Transforms**: flat parts are imaged. Round parts were to be refused; the spec proposes to image them too (its decision 6).
