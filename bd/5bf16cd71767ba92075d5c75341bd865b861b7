@@ -1,0 +1,23 @@
+intent/026-space-transforms/plan.md
+  s_75bb7fad157f61::t_b9b8c0a870dd15 3,23,48,54,81
+intent/026-space-transforms/spec.md
+  s_75bb7fad157f61::t_75fdbda2d49182 3,19-20,98-99,102
+intent/README.md
+  s_75bb7fad157f61::t_01f2c6ccdd6173 32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bd5bf16cd71767ba92075d5c75341bd865b861b7",
+  "prompts": {},
+  "sessions": {
+    "s_75bb7fad157f61": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_75bb7fad157f61",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
