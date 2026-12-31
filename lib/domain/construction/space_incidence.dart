@@ -20,6 +20,7 @@ import 'objects/parallel_plane.dart';
 import 'objects/perpendicular_plane.dart';
 import 'objects/plane_intersection_line.dart';
 import 'objects/point_on_object.dart';
+import 'objects/polyhedron_part.dart';
 import 'objects/prism.dart';
 import 'objects/pyramid.dart';
 import 'objects/ray.dart';
@@ -57,6 +58,8 @@ import 'space_image.dart';
 /// - a defining point of the plane (always in it, wherever it is moved or
 ///   lifted, since the plane follows);
 /// - where a line meets the plane;
+/// - on the sheet of the same face of the solid a part was cut from, or
+///   of another part of it (intent 021);
 /// - the midpoint of two points in it; a point glued to, or an
 ///   intersection on, a line in it;
 /// - an adapter of a point in it;
@@ -82,7 +85,7 @@ bool _liesIn(GeoObject object, GeoPlane plane, Set<GeoObject> visiting) {
   }
   try {
     final sheet = object.sheet;
-    if (identical(sheet.plane, plane)) {
+    if (identical(sheet.plane, plane) || _isSameFace(sheet.plane, plane)) {
       return switch (object) {
         GeoPoint() => object.projPoint != null,
         GeoLine() => object.projLine != null,
@@ -161,22 +164,51 @@ bool _liesIn(GeoObject object, GeoPlane plane, Set<GeoObject> visiting) {
 /// far end of a prism — the translation of a base corner by the vector
 /// from the first base corner to the prism's top, which is the point the
 /// prism itself puts there.
-bool _isFaceCorner(FacePlane plane, GeoPoint point) {
-  final solid = plane.solid;
+bool _isFaceCorner(FacePlane plane, GeoPoint point) =>
+    _isCornerOfFace(plane.solid, plane.face, point);
+
+/// The solid a face of [solid] is first a face of: [solid] itself, or
+/// for a part (intent 021) the solid it was cut from, and so on down,
+/// for as long as that solid has the face. A part's cut face is its
+/// own.
+GeoSolid _faceOwner(GeoSolid solid, int face) {
+  var owner = solid;
+  while (owner is PolyhedronPart && face < owner.solid.faceCount) {
+    owner = owner.solid;
+  }
+  return owner;
+}
+
+/// Whether [a] and [b] are the plane of one face (intent 021): a part
+/// keeps the numbers and the frames of the faces its solid has, so a
+/// face of a part and that face of the solid are one plane with one
+/// frame, and what is in either is in the other. Which of them has a
+/// value just now is asked by whoever reads it.
+bool _isSameFace(GeoPlane? a, GeoPlane b) =>
+    a is FacePlane &&
+    b is FacePlane &&
+    a.face == b.face &&
+    identical(_faceOwner(a.solid, a.face), _faceOwner(b.solid, b.face));
+
+bool _isCornerOfFace(GeoSolid of, int face, GeoPoint point) {
+  // A corner of a face of the solid is in that face of each part of it,
+  // cut away or not: the plane is the same one.
+  final solid = _faceOwner(of, face);
   // A round solid's face has no corners, but a cylinder's far end has a
   // centre, and that is the point the cylinder was built to.
   if (solid is Cylinder) {
-    return plane.face == Cylinder.farEnd && identical(solid.top, point);
+    return face == Cylinder.farEnd && identical(solid.top, point);
   }
   if (solid is! GeoPolyhedron) {
     return false;
   }
-  // Only a solid built over points has corners that are objects: a
-  // part's are found at each recompute, and its loops are not its faces.
+  // Only a solid built over points has corners that are objects: the
+  // corners of a part's cut face are found at each recompute, and its
+  // loops are not its faces.
   if (solid is! Pyramid && solid is! Prism) {
     return false;
   }
-  final corners = solid.faces[plane.face];
+  final corners = solid.faces[face];
   switch (solid) {
     case Pyramid(:final base, :final apex):
       final all = [...base, apex];
