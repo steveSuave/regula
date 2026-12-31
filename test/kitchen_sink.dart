@@ -17,6 +17,7 @@ import 'package:regula/domain/construction/objects/compass_circle.dart';
 import 'package:regula/domain/construction/objects/cone.dart';
 import 'package:regula/domain/construction/objects/cylinder.dart';
 import 'package:regula/domain/construction/objects/diameter_circle.dart';
+import 'package:regula/domain/construction/objects/diameter_sphere.dart';
 import 'package:regula/domain/construction/objects/dihedral_angle.dart';
 import 'package:regula/domain/construction/objects/distance_measurement.dart';
 import 'package:regula/domain/construction/objects/expression_text.dart';
@@ -25,7 +26,9 @@ import 'package:regula/domain/construction/objects/face_plane.dart';
 import 'package:regula/domain/construction/objects/five_point_conic.dart';
 import 'package:regula/domain/construction/objects/fixed_angle_line.dart';
 import 'package:regula/domain/construction/objects/fixed_radius_circle.dart';
+import 'package:regula/domain/construction/objects/fixed_radius_sphere.dart';
 import 'package:regula/domain/construction/objects/focal_conic.dart';
+import 'package:regula/domain/construction/objects/four_point_sphere.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/harmonic_conjugate_point.dart';
 import 'package:regula/domain/construction/objects/homothetic_point.dart';
@@ -80,7 +83,11 @@ import 'package:regula/domain/construction/objects/slope_measurement.dart';
 import 'package:regula/domain/construction/objects/solid_end_circle.dart';
 import 'package:regula/domain/construction/objects/space_line_angle.dart';
 import 'package:regula/domain/construction/objects/sphere.dart';
+import 'package:regula/domain/construction/objects/sphere_center.dart';
+import 'package:regula/domain/construction/objects/sphere_meet_circle.dart';
+import 'package:regula/domain/construction/objects/sphere_meet_plane.dart';
 import 'package:regula/domain/construction/objects/sphere_section_circle.dart';
+import 'package:regula/domain/construction/objects/sphere_tangent_plane.dart';
 import 'package:regula/domain/construction/objects/stated_radius_circle.dart';
 import 'package:regula/domain/construction/objects/surface_area_measurement.dart';
 import 'package:regula/domain/construction/objects/tangent_line.dart';
@@ -807,6 +814,80 @@ Construction buildSphereKinds() {
       solid: sphere,
       attributes: const ObjectAttributes(labelDy: 6),
     ),
+  ]) {
+    construction.add(object);
+  }
+  return construction;
+}
+
+/// Intent 019, stage A: the other ways to a sphere, and what they give.
+///
+/// A sphere through three points of the base plane and one over them,
+/// with its centre; the plane that touches it at one of the three; a
+/// sphere of radius 60 that meets it, with the circle, its hidden plane
+/// and a point glued to it; and a sphere on a diameter, clear of both.
+Construction buildMoreSpheres() {
+  FreePoint point(String id, double x, double y, [double height = 0]) =>
+      FreePoint(
+        id: id,
+        position: Vec2(x, y),
+        height: height,
+        attributes: ObjectAttributes(name: id.toUpperCase()),
+      );
+  final a = point('a', -70, -40);
+  final b = point('b', 60, -50);
+  final c = point('c', 0, 75);
+  final d = point('d', 10, 5, 110);
+  final around = FourPointSphere(
+    id: 'around',
+    point1: a,
+    point2: b,
+    point3: c,
+    point4: d,
+    attributes: const ObjectAttributes(name: 's'),
+  );
+  final m = point('m', 95, 10, 60);
+  final stated = FixedRadiusSphere(
+    id: 'stated',
+    centre: m,
+    radius: 60,
+    attributes: const ObjectAttributes(name: 't'),
+  );
+  final shared = SphereMeetPlane(
+    id: 'shared',
+    sphere1: around,
+    sphere2: stated,
+    attributes: const ObjectAttributes(visible: false),
+  );
+  final circle = SphereMeetCircle(id: 'circle', plane: shared);
+  final p = point('p', -190, 40, 20);
+  final q = point('q', -130, 80, 60);
+  final construction = Construction();
+  for (final object in <GeoObject>[
+    a,
+    b,
+    c,
+    d,
+    around,
+    SphereCenter(
+      id: 'o',
+      sphere: around,
+      attributes: const ObjectAttributes(name: 'O'),
+    ),
+    SphereTangentPlane(id: 'touching', sphere: around, point: a),
+    m,
+    stated,
+    shared,
+    circle,
+    PointOnObject(
+      id: 'g',
+      curve: circle,
+      parameter: 1.1,
+      attributes: const ObjectAttributes(name: 'G'),
+    ),
+    p,
+    q,
+    DiameterSphere(id: 'across', point1: p, point2: q),
   ]) {
     construction.add(object);
   }

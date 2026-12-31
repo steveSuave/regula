@@ -5,7 +5,11 @@ import 'objects/chart_line.dart';
 import 'objects/chart_point.dart';
 import 'objects/cone.dart';
 import 'objects/cylinder.dart';
+import 'objects/diameter_sphere.dart';
 import 'objects/face_plane.dart';
+import 'objects/fixed_radius_sphere.dart';
+import 'objects/four_point_sphere.dart';
+import 'objects/geo_sphere.dart';
 import 'objects/homothetic_point.dart';
 import 'objects/image_plane.dart';
 import 'objects/intersection_point.dart';
@@ -30,6 +34,11 @@ import 'objects/section_corner.dart';
 import 'objects/section_polygon.dart';
 import 'objects/segment.dart';
 import 'objects/segment_ratio_point.dart';
+import 'objects/sphere.dart';
+import 'objects/sphere_center.dart';
+import 'objects/sphere_meet_circle.dart';
+import 'objects/sphere_section_circle.dart';
+import 'objects/sphere_tangent_plane.dart';
 import 'objects/three_point_plane.dart';
 import 'objects/translated_point.dart';
 import 'space_image.dart';
@@ -66,6 +75,8 @@ import 'space_image.dart';
 /// - an adapter of a point in it;
 /// - a point of it reflected in, dilated from or moved between points of
 ///   it;
+/// - the centre of a sphere drawn about a point in it, or on a diameter
+///   between two;
 /// - in the image of a plane: the image, under the same map, of a point
 ///   of that plane, and a point of that plane the map holds in place.
 ///
@@ -107,6 +118,13 @@ bool _liesIn(GeoObject object, GeoPlane plane, Set<GeoObject> visiting) {
               LineSolidIntersectionPoint(:final line) => within(line),
               Midpoint(:final point1, :final point2) =>
                 within(point1) && within(point2),
+              SphereCenter(:final sphere) => switch (sphere) {
+                Sphere(:final centre) ||
+                FixedRadiusSphere(:final centre) => within(centre),
+                DiameterSphere(:final point1, :final point2) =>
+                  within(point1) && within(point2),
+                _ => false,
+              },
               PointOnObject(:final curve) => curve is GeoLine && within(curve),
               IntersectionPoint(:final curve1, :final curve2) =>
                 (curve1 is GeoLine && within(curve1)) ||
@@ -343,6 +361,8 @@ bool _definesAsPoint(GeoPlane plane, GeoPoint point) => switch (plane) {
   LinePointPlane(point: final through) => identical(through, point),
   PerpendicularPlane(:final through) => identical(through, point),
   ParallelPlane(:final through) => identical(through, point),
+  // Where it touches its sphere.
+  SphereTangentPlane(point: final touch) => identical(touch, point),
   ImagePlane() => _isImageIn(plane, point),
   _ => false,
 };
@@ -368,6 +388,42 @@ bool _isImageIn(ImagePlane plane, GeoPoint point) {
 
 bool _definesAsLine(GeoPlane plane, GeoLine line) => switch (plane) {
   LinePointPlane(line: final host) => identical(host, line),
+  _ => false,
+};
+
+/// Whether [point] is on [sphere] **by construction** (intent 019): what
+/// a tangent plane asks of the point it touches at. Parent ties only and
+/// never positions, as [liesIn] is, and sound and incomplete as it is.
+///
+/// - a point the sphere is drawn through;
+/// - where a line meets the sphere;
+/// - on a circle of the sphere, a plane's cut of it or its meet with
+///   another sphere: glued to it, or an intersection on it;
+/// - an adapter of a point that is.
+bool onSphere(GeoPoint point, GeoSphere sphere) =>
+    _pointsOf(sphere).any((p) => identical(p, point)) ||
+    switch (point) {
+      LineSphereIntersectionPoint(sphere: final met) => identical(met, sphere),
+      PointOnObject(:final curve) => _isCircleOf(curve, sphere),
+      IntersectionPoint(:final curve1, :final curve2) =>
+        _isCircleOf(curve1, sphere) || _isCircleOf(curve2, sphere),
+      ChartPoint(:final source) => onSphere(source, sphere),
+      _ => false,
+    };
+
+/// The points [sphere] is drawn through.
+List<GeoPoint> _pointsOf(GeoSphere sphere) => switch (sphere) {
+  Sphere(:final through) => [through],
+  DiameterSphere(:final point1, :final point2) => [point1, point2],
+  FourPointSphere(:final points) => points,
+  _ => const [],
+};
+
+/// Whether [curve] is a circle drawn on [sphere] by what it is.
+bool _isCircleOf(GeoObject curve, GeoSphere sphere) => switch (curve) {
+  SphereSectionCircle(sphere: final cut) => identical(cut, sphere),
+  SphereMeetCircle(:final plane) =>
+    identical(plane.sphere1, sphere) || identical(plane.sphere2, sphere),
   _ => false,
 };
 

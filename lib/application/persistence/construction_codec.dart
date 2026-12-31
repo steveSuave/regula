@@ -20,6 +20,7 @@ import '../../domain/construction/objects/compass_circle.dart';
 import '../../domain/construction/objects/cone.dart';
 import '../../domain/construction/objects/cylinder.dart';
 import '../../domain/construction/objects/diameter_circle.dart';
+import '../../domain/construction/objects/diameter_sphere.dart';
 import '../../domain/construction/objects/dihedral_angle.dart';
 import '../../domain/construction/objects/distance_measurement.dart';
 import '../../domain/construction/objects/expression_text.dart';
@@ -28,7 +29,9 @@ import '../../domain/construction/objects/face_plane.dart';
 import '../../domain/construction/objects/five_point_conic.dart';
 import '../../domain/construction/objects/fixed_angle_line.dart';
 import '../../domain/construction/objects/fixed_radius_circle.dart';
+import '../../domain/construction/objects/fixed_radius_sphere.dart';
 import '../../domain/construction/objects/focal_conic.dart';
+import '../../domain/construction/objects/four_point_sphere.dart';
 import '../../domain/construction/objects/free_point.dart';
 import '../../domain/construction/objects/geo_sphere.dart';
 import '../../domain/construction/objects/harmonic_conjugate_point.dart';
@@ -88,7 +91,11 @@ import '../../domain/construction/objects/slope_measurement.dart';
 import '../../domain/construction/objects/solid_end_circle.dart';
 import '../../domain/construction/objects/space_line_angle.dart';
 import '../../domain/construction/objects/sphere.dart';
+import '../../domain/construction/objects/sphere_center.dart';
+import '../../domain/construction/objects/sphere_meet_circle.dart';
+import '../../domain/construction/objects/sphere_meet_plane.dart';
 import '../../domain/construction/objects/sphere_section_circle.dart';
+import '../../domain/construction/objects/sphere_tangent_plane.dart';
 import '../../domain/construction/objects/stated_radius_circle.dart';
 import '../../domain/construction/objects/surface_area_measurement.dart';
 import '../../domain/construction/objects/tangent_line.dart';
@@ -551,6 +558,7 @@ bool _needsNoSheet(GeoObject object) =>
     object is LinePlaneIntersectionPoint ||
     object is LineSphereIntersectionPoint ||
     object is LineSolidIntersectionPoint ||
+    object is SphereCenter ||
     object is RaisedPoint ||
     object is ProportionalRaisedPoint ||
     object is PlaneIntersectionLine ||
@@ -618,6 +626,13 @@ const Set<String> _spaceTypes = {
   'VolumeMeasurement',
   'SurfaceAreaMeasurement',
   'Sphere',
+  'FourPointSphere',
+  'DiameterSphere',
+  'FixedRadiusSphere',
+  'SphereCenter',
+  'SphereTangentPlane',
+  'SphereMeetPlane',
+  'SphereMeetCircle',
   'LineSphereIntersectionPoint',
   'SphereSectionCircle',
   'Cone',
@@ -800,6 +815,19 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
     // two it is; a plane's cut of one has the plane first, and no plane
     // when it is the base plane.
     Sphere() => ('Sphere', const {}),
+    // The other ways to a sphere (intent 019), told apart by type: their
+    // parents are what each was given, and only a radius is stored.
+    FourPointSphere() => ('FourPointSphere', const {}),
+    DiameterSphere() => ('DiameterSphere', const {}),
+    FixedRadiusSphere(:final radius) => (
+      'FixedRadiusSphere',
+      {'radius': radius},
+    ),
+    SphereCenter() => ('SphereCenter', const {}),
+    SphereTangentPlane() => ('SphereTangentPlane', const {}),
+    // Two spheres' plane, and their circle, whose parent is the plane.
+    SphereMeetPlane() => ('SphereMeetPlane', const {}),
+    SphereMeetCircle() => ('SphereMeetCircle', const {}),
     LineSphereIntersectionPoint(:final branch) => (
       'LineSphereIntersectionPoint',
       {'branch': branch},
@@ -953,6 +981,48 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
       id: id,
       centre: point(0),
       through: point(1),
+      attributes: attributes,
+    ),
+    'FourPointSphere' => FourPointSphere(
+      id: id,
+      point1: point(0),
+      point2: point(1),
+      point3: point(2),
+      point4: point(3),
+      attributes: attributes,
+    ),
+    'DiameterSphere' => DiameterSphere(
+      id: id,
+      point1: point(0),
+      point2: point(1),
+      attributes: attributes,
+    ),
+    'FixedRadiusSphere' => FixedRadiusSphere(
+      id: id,
+      centre: point(0),
+      radius: _doubleParam(id, params, 'radius'),
+      attributes: attributes,
+    ),
+    'SphereCenter' => SphereCenter(
+      id: id,
+      sphere: _typedParent<GeoSphere>(id, parents, 0),
+      attributes: attributes,
+    ),
+    'SphereTangentPlane' => SphereTangentPlane(
+      id: id,
+      sphere: _typedParent<GeoSphere>(id, parents, 0),
+      point: point(1),
+      attributes: attributes,
+    ),
+    'SphereMeetPlane' => SphereMeetPlane(
+      id: id,
+      sphere1: _typedParent<GeoSphere>(id, parents, 0),
+      sphere2: _typedParent<GeoSphere>(id, parents, 1),
+      attributes: attributes,
+    ),
+    'SphereMeetCircle' => SphereMeetCircle(
+      id: id,
+      plane: _typedParent<SphereMeetPlane>(id, parents, 0),
       attributes: attributes,
     ),
     'LineSphereIntersectionPoint' => LineSphereIntersectionPoint(

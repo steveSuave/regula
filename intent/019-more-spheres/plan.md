@@ -72,3 +72,12 @@ One commit a step, or two where a step has a domain and a presentation half.
 ## Progress and gotchas
 
 - **Before the plan**: the harness refused very flat pyramids (4e-9 of the extent) until its Gram–Schmidt was given a second pass. The Dart needs the same.
+- **Baseline** (2026-12-31, before any code): analyze clean, 5,995 VM tests, 52 browser tests.
+- **Step 1, done.** `GeoSphere` is the family, read off one `sphere3`; `Sphere` keeps its name and file type. Every site that named `Sphere`:
+  - now the family: `SphereSectionCircle.sphere`, `LineSphereIntersectionPoint.sphere`, the codec's two typed parents, `newSolidCut`, the Intersection tool's line meets, the kind labels, the inspector's end-face switch;
+  - still the one kind: `SphereTool`, `transform_images.dart` (two places), `transform_equivalence.dart`, the codec's own arm. The images need an arm for each new kind (step 5);
+  - by shape, so nothing to change: the painter, Fit, the hiders, the outline, the round parts.
+- **Step 2, done.** `pivotedSolve`, `Sphere3.throughPoints`, `Sphere3.meetSphere`.
+- **Steps 3 and 4, done**, in one commit: the tangent plane and the centre both lean on `space_incidence.dart`. Seven kinds, `onSphere`, the codec, the labels, and `buildMoreSpheres` in the round-trip sweep.
+  - `SphereCenter` had to be named in `_needsNoSheet`: the reader refused the document the app had written. Its own tests could not show that; the sweep did.
+  - The circle's axes come from its plane's normal alone. When one centre passes 1 unit from the vertical over the other, a tenth of a unit of the hand moves a point glued to a circle of radius 43 by about 4. A plane perpendicular to a line turns the same way.

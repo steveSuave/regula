@@ -68,7 +68,11 @@ import '../../domain/construction/objects/segment_ratio_point.dart';
 import '../../domain/construction/objects/slope_measurement.dart';
 import '../../domain/construction/objects/solid_end_circle.dart';
 import '../../domain/construction/objects/space_line_angle.dart';
+import '../../domain/construction/objects/sphere_center.dart';
+import '../../domain/construction/objects/sphere_meet_circle.dart';
+import '../../domain/construction/objects/sphere_meet_plane.dart';
 import '../../domain/construction/objects/sphere_section_circle.dart';
+import '../../domain/construction/objects/sphere_tangent_plane.dart';
 import '../../domain/construction/objects/stated_radius_circle.dart';
 import '../../domain/construction/objects/surface_area_measurement.dart';
 import '../../domain/construction/objects/tangent_line.dart';
@@ -110,6 +114,8 @@ String objectKindLabel(GeoObject object) => switch (object) {
   LineSolidIntersectionPoint(:final solid) =>
     solid is Cone ? 'Line meets cone' : 'Line meets cylinder',
   SphereSectionCircle() => 'Section of a sphere',
+  SphereMeetCircle() => 'Spheres meet',
+  SphereCenter() => 'Centre of a sphere',
   SolidEndCircle() => 'End of a cylinder',
   RoundSection() => _roundSectionLabel(object),
   SectionCorner() => 'Corner of a section',
@@ -207,6 +213,8 @@ String objectKindLabel(GeoObject object) => switch (object) {
   Cone() => 'Cone',
   Cylinder() => 'Cylinder',
   ImagePlane() => 'Image of a plane',
+  SphereTangentPlane() => 'Tangent plane',
+  SphereMeetPlane() => 'Plane two spheres share',
   GeoPlane() => 'Plane',
   GeoSolid() => 'Solid',
   GeoLocus() => 'Locus',
