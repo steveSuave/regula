@@ -1,0 +1,55 @@
+intent/019-more-spheres/plan.md
+  s_b5b79f2a2d7ce3::t_e6b5b8ca50a74b 89-94
+lib/main.dart
+  s_b5b79f2a2d7ce3::t_6249c025f64e4a 101,1082-1094,1323-1330
+lib/presentation/canvas/fit_viewport.dart
+  s_b5b79f2a2d7ce3::t_80bff9d2ccca7f 311-367,393,496
+lib/presentation/canvas/geometry_canvas.dart
+  s_b5b79f2a2d7ce3::t_5773f746a3e37a 31,35,47,1297-1303,1598-1603
+lib/presentation/canvas/geometry_painter.dart
+  s_b5b79f2a2d7ce3::t_5ebb02aee2f763 613-615,712,1286-1288,1324-1327,1330-1334,1338-1346,1361,1364-1375
+lib/presentation/canvas/hiders.dart
+  s_b5b79f2a2d7ce3::t_9bbe6e81d732d4 8,43-44,77-87,134
+lib/presentation/canvas/large_radius_arc.dart
+  s_b5b79f2a2d7ce3::t_aaf9b18b17858e 149-174
+lib/presentation/canvas/screen_figure.dart
+  s_b5b79f2a2d7ce3::t_fbae7153f78ca0 19,72-75,590-615
+lib/presentation/panels/toolbar.dart
+  s_b5b79f2a2d7ce3::t_e8655374f600d8 83,316-319,395-401,961-982,1306-1309
+lib/presentation/shortcuts/shortcut_table.dart
+  s_b5b79f2a2d7ce3::t_f84b8ebe2390f2 81-86,987-1014
+test/large_sphere_pixels.dart
+  s_b5b79f2a2d7ce3::t_b5ed347b761bbd 1-106
+test/presentation/canvas/large_sphere_fill_test.dart
+  s_b5b79f2a2d7ce3::t_d6423d7f1dc403 1-3
+test/presentation/canvas/more_spheres_view_test.dart
+  s_b5b79f2a2d7ce3::t_4e6a1316e7d9a0 1-277
+test/presentation/goldens/object_kinds_golden_test.dart
+  s_b5b79f2a2d7ce3::t_dd49308d9d388d 1167-1185
+test/presentation/more_spheres_flow_test.dart
+  s_b5b79f2a2d7ce3::t_4b6ff2680f1cde 1-178
+test/presentation/opening_view_flow_test.dart
+  s_b5b79f2a2d7ce3::t_a93584194eb0a2 20,29,351-365
+test/presentation/panels/object_kind_label_test.dart
+  s_b5b79f2a2d7ce3::t_318942be308846 33-34,36-61
+test/presentation/panels/toolbar_test.dart
+  s_b5b79f2a2d7ce3::t_0b64773dd6f589 62,371,556-616,639
+test/web/large_sphere_web_test.dart
+  s_b5b79f2a2d7ce3::t_2c37083e61657a 1-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a5ed1d353ced76bdb533a1a73969f31dbbffedb3",
+  "prompts": {},
+  "sessions": {
+    "s_b5b79f2a2d7ce3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_b5b79f2a2d7ce3",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
