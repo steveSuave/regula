@@ -1,6 +1,6 @@
 # Spec: more ways to a sphere, and more that meets one
 
-Written 2026-12-31 from [intent](intent.md) · Status: waiting for approval with the [plan](plan.md)
+Written 2026-12-31 from [intent](intent.md) · Status: approved 2026-12-31 with the [plan](plan.md), its five decisions as recommended
 
 ## Requirements
 
@@ -122,7 +122,7 @@ A sphere through four near-coplanar points can be thousands of times the figure.
 | 2D costs nothing; existing files unchanged | New kinds only; goldens and fixtures identical |
 | Domain rules | Kernel and kinds are pure Dart, one command per use, a test per API, a browser case for the large outline |
 
-## Decisions to take at approval
+## Decisions taken at approval (2026-12-31)
 
 1. **More than four corners: by the figure, at 1e-12 of its extent.** Recommended, for the reasons above. The cost: a box is not kept a cube by having an inner sphere. The sphere goes when the box changes.
 2. **A solid with no sphere is refused, not built and left invisible.** Recommended. The other way would let a user build first and drag until it appears.

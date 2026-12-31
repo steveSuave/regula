@@ -1,6 +1,6 @@
 # Plan: more ways to a sphere, and more that meets one
 
-Written 2026-12-31 from [spec](spec.md) · Status: waiting for approval, no code · Branch: `intent-019-more-spheres`
+Written 2026-12-31 from [spec](spec.md) · Status: approved 2026-12-31, with the spec's five decisions as recommended; in progress · Branch: `intent-019-more-spheres`
 
 Three stages. Each ends green on the full gate, with a look, and merges to `main`, which deploys it.
 
