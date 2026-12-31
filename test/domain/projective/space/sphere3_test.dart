@@ -183,4 +183,178 @@ void main() {
       },
     );
   });
+
+  group('throughPoints (intent 019)', () {
+    final random = math.Random(19);
+    double within(double size) => (random.nextDouble() * 2 - 1) * size;
+    Vec3 direction() {
+      while (true) {
+        final v = Vec3(within(1), within(1), within(1));
+        if (v.norm > 0.1 && v.norm <= 1) {
+          return v.normalizedOrNull!;
+        }
+      }
+    }
+
+    test('1000 random spheres are found again from four of their points', () {
+      for (var i = 0; i < 1000; i++) {
+        final centre = Vec3(within(100), within(100), within(100));
+        final radius = 0.5 + random.nextDouble() * 50;
+        final points = [
+          for (var k = 0; k < 4; k++) centre + direction() * radius,
+        ];
+        // How flat the four are decides how well they say the centre.
+        final height =
+            (points[1] - points[0])
+                .cross(points[2] - points[0])
+                .dot(points[3] - points[0])
+                .abs() /
+            (radius * radius * radius);
+        final s = Sphere3.throughPoints(points)!;
+        for (final p in points) {
+          expect((p - s.centre).norm, closeTo(s.radius, 1e-12 * s.radius));
+        }
+        if (height > 1e-2) {
+          expect(s.centre.distanceTo(centre), lessThan(1e-10));
+          expect(s.radius, closeTo(radius, 1e-10));
+        }
+      }
+    });
+
+    const flat = [Vec3(0, 0, 0), Vec3(4, 1, 0), Vec3(1, 5, 0), Vec3(-3, 2, 0)];
+
+    test('four points in one plane have none, however the plane lies', () {
+      expect(Sphere3.throughPoints(flat), isNull);
+      // Here they are in it only to the last bit.
+      expect(Sphere3.throughPoints([for (final p in flat) moved(p)]), isNull);
+      // Four on one circle are no better.
+      expect(
+        Sphere3.throughPoints(const [
+          Vec3(1, 0, 0),
+          Vec3(0, 1, 0),
+          Vec3(-1, 0, 0),
+          Vec3(0, -1, 0),
+        ]),
+        isNull,
+      );
+      expect(
+        Sphere3.throughPoints([flat[0], flat[1], flat[2], flat[2]]),
+        isNull,
+      );
+      expect(Sphere3.throughPoints(flat.sublist(0, 3)), isNull);
+    });
+
+    test('a hair out of the plane they have a very large one, through all '
+        'four, on the side the point went', () {
+      for (final height in [1e-3, 1e-6, 1e-9, -1e-6]) {
+        final points = [...flat.take(3), Vec3(-3, 2, height)];
+        final s = Sphere3.throughPoints(points)!;
+        expect(s.radius, greaterThan(1 / height.abs()));
+        for (final p in points) {
+          expect((p - s.centre).norm, closeTo(s.radius, 1e-15 * s.radius * 8));
+        }
+      }
+      double side(double height) =>
+          Sphere3.throughPoints([...flat.take(3), Vec3(-3, 2, height)])!
+              .centre
+              .z;
+      expect(side(1e-6).sign, -side(-1e-6).sign);
+    });
+
+    test('more points than four: on one sphere or not', () {
+      const cube = [
+        Vec3(0, 0, 0),
+        Vec3(2, 0, 0),
+        Vec3(2, 2, 0),
+        Vec3(0, 2, 0),
+        Vec3(0, 0, 2),
+        Vec3(2, 0, 2),
+        Vec3(2, 2, 2),
+        Vec3(0, 2, 2),
+      ];
+      final s = Sphere3.throughPoints([for (final p in cube) moved(p)])!;
+      expect(s.radius, closeTo(math.sqrt(3), 1e-14));
+      expect(s.centre.distanceTo(moved(const Vec3(1, 1, 1))), lessThan(1e-14));
+      expect(
+        Sphere3.throughPoints([...cube.take(7), const Vec3(0, 2, 2 + 1e-9)]),
+        isNull,
+      );
+    });
+  });
+
+  group('meetSphere (intent 019)', () {
+    test('two of radius r at distance r: r√3⁄2, halfway', () {
+      const r = 7.0;
+      final a = moved(Vec3.zero);
+      final b = moved(const Vec3(0, 0, r));
+      final meet = Sphere3(a, r * r).meetSphere(Sphere3(b, r * r))!;
+      expect(
+        math.sqrt(meet.radiusSquared),
+        closeTo(r * math.sqrt(3) / 2, 1e-13),
+      );
+      expect(meet.frame.origin.distanceTo((a + b) / 2), lessThan(1e-14));
+      expect(meet.frame.normal.distanceTo((b - a) / r), lessThan(1e-14));
+    });
+
+    Glados2(any.vec3, any.vec3).test(
+      'the same place from either sphere, with the normal turned round, and '
+      'the same circle as the plane cuts from each',
+      (c1, c2) {
+        if (c1.distanceTo(c2) < 1) {
+          return;
+        }
+        final s1 = Sphere3(c1, 900);
+        final s2 = Sphere3(c2, 2500);
+        final one = s1.meetSphere(s2)!;
+        final two = s2.meetSphere(s1)!;
+        expect(one.frame.origin, two.frame.origin);
+        expect(one.radiusSquared, two.radiusSquared);
+        expect((one.frame.normal + two.frame.normal).norm, lessThan(1e-14));
+        for (final sphere in [s1, s2]) {
+          final cut = sphere.sectionOf(one.frame);
+          final scale = 1 + one.radiusSquared.abs();
+          expect(cut.radiusSquared, closeTo(one.radiusSquared, 1e-11 * scale));
+          expect(cut.centre.norm, lessThan(1e-10));
+        }
+      },
+    );
+
+    test('touching: exactly zero; apart and one inside the other: negative, '
+        'and the plane is there', () {
+      const small = Sphere3(Vec3.zero, 9);
+      SphereMeet meet(double at) =>
+          small.meetSphere(Sphere3(Vec3(at, 0, 0), 25))!;
+      expect(meet(8).radiusSquared, 0);
+      expect(meet(8).frame.origin, const Vec3(3, 0, 0));
+      expect(meet(2).radiusSquared, 0);
+      expect(meet(2).frame.origin, const Vec3(-3, 0, 0));
+      expect(meet(8.001).radiusSquared, lessThan(0));
+      expect(meet(1).radiusSquared, lessThan(0));
+      expect(meet(7.9).radiusSquared, greaterThan(0));
+    });
+
+    test('about one centre there is none', () {
+      expect(
+        const Sphere3(
+          Vec3(1, 2, 3),
+          4,
+        ).meetSphere(const Sphere3(Vec3(1, 2, 3), 9)),
+        isNull,
+      );
+    });
+
+    test('a sphere of 1e9 beside one of 1 keeps its digits', () {
+      // The large surface passes k above the small centre, all but flat:
+      // the plane is at k + (1 − k²) ⁄ 2D.
+      const big = 1e9;
+      for (final k in [0.0, 0.25, -0.5]) {
+        final meet = const Sphere3(
+          Vec3.zero,
+          1,
+        ).meetSphere(Sphere3(const Vec3(big, 0, 0), (big - k) * (big - k)))!;
+        expect(meet.frame.origin.x, closeTo(k, 2e-7));
+        expect(meet.radiusSquared, closeTo(1 - k * k, 4e-7));
+      }
+    });
+  });
 }

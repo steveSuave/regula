@@ -4,7 +4,12 @@ import '../../math/vec2.dart';
 import '../../math/vec3.dart';
 import '../complex.dart';
 import '../conic_matrix.dart';
+import 'pivoted_solve.dart';
 import 'plane_frame.dart';
+import 'section.dart' show sectionMergeEpsilon;
+
+/// What two spheres share: see [Sphere3.meetSphere].
+typedef SphereMeet = ({PlaneFrame frame, double radiusSquared});
 
 /// A sphere of space: a centre and a squared radius (intent 004,
 /// milestone 5).
@@ -19,6 +24,58 @@ class Sphere3 {
   /// The sphere about [centre] through [through].
   Sphere3.through(this.centre, Vec3 through)
     : radiusSquared = (through - centre).normSquared;
+
+  /// The sphere through all of [points], four or more, or null when there
+  /// is none (intent 019).
+  ///
+  /// Two questions are asked, both at the scale of rounding,
+  /// [sectionMergeEpsilon] of the coordinates' extent, as `sectionLoops`
+  /// asks when two cuts are one corner. Are the points in one plane? Then
+  /// they have no sphere; a hair out of it they have a very large one.
+  /// And are the points past the fourth on the sphere of the others?
+  ///
+  /// The four are chosen to be the farthest apart (`pivotedSolve`), so an
+  /// error in one of them reaches the others unmagnified however flat the
+  /// figure is, and what is asked of the others is their distance from the
+  /// surface. The harness of intent 019 put true figures at 3e-15 of the
+  /// extent.
+  static Sphere3? throughPoints(List<Vec3> points) {
+    if (points.length < 4) {
+      return null;
+    }
+    final slack = sectionMergeEpsilon * _extent(points);
+    // From the first point a, the centre a + o has 2 (p − a) · o = |p − a|²
+    // for every other point p.
+    final from = points.first;
+    final arms = [for (final point in points.skip(1)) point - from];
+    final solution = pivotedSolve(
+      [
+        for (final arm in arms) [arm.x, arm.y, arm.z],
+      ],
+      [for (final arm in arms) arm.normSquared / 2],
+      flat: slack,
+    );
+    if (solution == null) {
+      return null;
+    }
+    final offset = Vec3(solution[0], solution[1], solution[2]);
+    final radius = offset.norm;
+    for (final arm in arms) {
+      // The point's distance from the surface: its power over the sum of
+      // the two lengths whose difference it is.
+      final power = arm.normSquared - 2 * arm.dot(offset);
+      if (power.abs() > slack * ((arm - offset).norm + radius)) {
+        return null;
+      }
+    }
+    return Sphere3(from + offset, offset.normSquared);
+  }
+
+  static double _extent(Iterable<Vec3> points) => points.fold(
+    0,
+    (extent, p) =>
+        math.max(extent, math.max(p.x.abs(), math.max(p.y.abs(), p.z.abs()))),
+  );
 
   final Vec3 centre;
   final double radiusSquared;
@@ -89,6 +146,44 @@ class Sphere3 {
       Complex(-b),
       Complex(a * a + b * b - cut.radiusSquared),
     );
+  }
+
+  /// Where this sphere and [other] meet: the plane they share and the
+  /// squared radius of the circle in it, about the frame's origin (intent
+  /// 019). Null when the two have one centre.
+  ///
+  /// **Total**, as [sectionOf] is: spheres that do not meet share a plane
+  /// all the same, and the squared radius is negative. The normal runs
+  /// from this centre to the other's.
+  ///
+  /// **It is read from the smaller sphere.** The larger one's part is a
+  /// difference of squares of its radius: at a radius of 1e6 beside one of
+  /// a few units that leaves two digits of the squared radius, and at 1e9
+  /// none.
+  SphereMeet? meetSphere(Sphere3 other) {
+    final between = other.centre - centre;
+    final apart = between.norm;
+    if (!(apart > 0) || !apart.isFinite) {
+      return null;
+    }
+    final fromThis = radiusSquared <= other.radiusSquared;
+    final small = fromThis ? this : other;
+    final large = fromThis ? other : this;
+    final r = small.radius;
+    final toLarge = between / (fromThis ? apart : -apart);
+    // How far the plane is from the smaller centre, towards the larger.
+    final along =
+        ((apart - large.radius) * (apart + large.radius) +
+            small.radiusSquared) /
+        (2 * apart);
+    final frame = PlaneFrame.horizontal(
+      small.centre + toLarge * along,
+      between,
+    );
+    if (frame == null || !along.isFinite) {
+      return null;
+    }
+    return (frame: frame, radiusSquared: (r - along) * (r + along));
   }
 
   @override
