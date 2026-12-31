@@ -16,6 +16,7 @@ import '../../domain/projective/conic_shape.dart';
 import '../../domain/projective/space/plane_frame.dart';
 import 'canvas_viewport.dart';
 import 'label_anchor.dart';
+import 'large_radius_arc.dart';
 import 'plane_patch.dart';
 import 'round_outline.dart';
 
@@ -67,6 +68,10 @@ Vec3? spaceLabelAnchor(GeoObject object) => switch (object) {
   GeoSolid(:final spaceCentre?) => spaceCentre,
   _ => null,
 };
+
+/// How far past the canvas a very large sphere's outline is ink, in
+/// pixels: past the reach of a tap at the edge.
+const double _largeRimMargin = 64;
 
 /// A line of space as the screen sees its parameter: where parameter 0
 /// is drawn and how far one unit of it travels, or null when the line
@@ -582,6 +587,32 @@ void _spaceInk(
       switch (shape) {
         case SphereShape():
           final outline = sphereOutline(viewport, shape);
+          if (outline.radius > largeRadiusThreshold) {
+            // What of it is on the canvas, as it is drawn: a chain round
+            // the whole of it would have chords a canvas long.
+            final arc = visibleRim(
+              center: outline.centre,
+              radius: outline.radius,
+              size: canvasSize,
+              margin: _largeRimMargin,
+            );
+            for (var i = 0; i + 1 < arc.length; i++) {
+              ink.segments.add((arc[i], arc[i + 1]));
+              depths.add((outline.depth, outline.depth));
+            }
+            final region = visibleDiscPolygon(
+              center: outline.centre,
+              radius: outline.radius,
+              frame: Offset.zero & canvasSize,
+              margin: _largeRimMargin,
+            );
+            if (region.isNotEmpty) {
+              ink.fill = region;
+              ink.fillDepth = (pointer) =>
+                  sphereDepthUnder(viewport, shape, pointer);
+            }
+            break;
+          }
           final chain = circleChain(outline.centre, outline.radius);
           for (var i = 0; i < chain.length; i++) {
             ink.segments.add((chain[i], chain[(i + 1) % chain.length]));

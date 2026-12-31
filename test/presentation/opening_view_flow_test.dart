@@ -17,6 +17,7 @@ import 'package:regula/domain/commands/add_object_command.dart';
 import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/document_kernel.dart';
 import 'package:regula/domain/construction/objects/fixed_radius_circle.dart';
+import 'package:regula/domain/construction/objects/fixed_radius_sphere.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/objects/stated_radius_circle.dart';
@@ -25,6 +26,7 @@ import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/tools/fixed_length_segment_tool.dart';
 import 'package:regula/domain/tools/fixed_radius_circle_tool.dart';
 import 'package:regula/domain/tools/point_tool.dart';
+import 'package:regula/domain/tools/sphere_tool.dart';
 import 'package:regula/domain/tools/stated_radius_circle_tool.dart';
 import 'package:regula/main.dart';
 import 'package:regula/presentation/canvas/canvas_viewport.dart';
@@ -344,6 +346,21 @@ void main() {
           .whereType<StatedRadiusCircle>()
           .single;
       expectCentred(tester, circle.center.position!, 6);
+    });
+
+    testWidgets('a sphere of typed radius too (intent 019)', (tester) async {
+      await load(tester, MemoryDocumentStore());
+      container
+          .read(toolProvider.notifier)
+          .activate(FixedRadiusSphereTool(newId: id, radius: 200));
+      await tapCanvas(tester);
+      final sphere = container
+          .read(constructionProvider)
+          .construction
+          .objects
+          .whereType<FixedRadiusSphere>()
+          .single;
+      expectCentred(tester, sphere.centre.position!, 400);
     });
 
     testWidgets('a segment of typed length follows it by its length', (

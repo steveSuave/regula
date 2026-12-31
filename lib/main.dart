@@ -98,6 +98,7 @@ import 'domain/tools/sphere_tool.dart';
 import 'domain/tools/square_macro_tool.dart';
 import 'domain/tools/stated_radius_circle_tool.dart';
 import 'domain/tools/surface_area_tool.dart';
+import 'domain/tools/tangent_plane_tool.dart';
 import 'domain/tools/tangent_tool.dart';
 import 'domain/tools/text_tool.dart';
 import 'domain/tools/three_point_tool.dart';
@@ -1078,6 +1079,19 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     );
   }
 
+  Future<void> _activateFixedRadiusSphereTool() async {
+    if (!ref.read(constructionProvider).construction.kernel.isDefault) {
+      return;
+    }
+    final radius = await askSphereRadius(context);
+    if (radius == null || !mounted) {
+      return;
+    }
+    _activateSpaceTool(
+      () => FixedRadiusSphereTool(newId: newObjectId, radius: radius),
+    );
+  }
+
   Future<void> _activateAngleBySizeTool() async {
     final angle = await askAngleSize(context);
     if (angle == null) {
@@ -1306,6 +1320,14 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         _activateSpaceTool(() => LineDistanceTool(newId: newObjectId));
       case AppAction.sphereTool:
         _activateSpaceTool(() => SphereTool(newId: newObjectId));
+      case AppAction.fourPointSphereTool:
+        _activateSpaceTool(() => FourPointSphereTool(newId: newObjectId));
+      case AppAction.diameterSphereTool:
+        _activateSpaceTool(() => DiameterSphereTool(newId: newObjectId));
+      case AppAction.fixedRadiusSphereTool:
+        unawaited(_activateFixedRadiusSphereTool());
+      case AppAction.tangentPlaneTool:
+        _activateSpaceTool(() => TangentPlaneTool(newId: newObjectId));
       case AppAction.rotateAboutLineTool:
         unawaited(_activateRotateAboutLineTool());
       case AppAction.reflectInPlaneTool:

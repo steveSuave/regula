@@ -38,6 +38,7 @@ void main() {
   cubeSectionFixture();
   pyramidAnglesFixture();
   sphereMeetsFixture();
+  moreSpheresFixture();
   roundSolidsFixture();
   roundSectionsFixture();
   solidMeetsFixture();
@@ -482,6 +483,162 @@ void sphereMeetsFixture() {
       }
       expect(at(c, 'smeet0').distanceTo(before.$1), lessThan(1e-9));
       expect(at(c, 'smeet1').distanceTo(before.$2), lessThan(1e-9));
+    });
+  });
+}
+
+/// Intent 019, stage A: a sphere through four points with its centre and
+/// a plane that touches it, one of a stated radius, the circle the two
+/// meet in with a point glued to it, and one on a diameter.
+void moreSpheresFixture() {
+  final file = File('test/space_fixtures/more_spheres.rgl');
+  Map<String, dynamic> read() =>
+      jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+
+  Vec3 at(Construction c, String id) =>
+      (c.byId(id)! as GeoPoint).spacePosition!;
+  SphereShape ball(Construction c, String id) =>
+      (c.byId(id)! as GeoRoundSolid).shape! as SphereShape;
+
+  /// Everything the figure says of itself, whatever has been dragged.
+  void expectTheFigure(Construction c) {
+    final around = ball(c, 'around');
+    final stated = ball(c, 'stated');
+    for (final id in ['a', 'b', 'c', 'd']) {
+      expect(
+        at(c, id).distanceTo(around.centre),
+        closeTo(around.radius, 1e-9 * around.radius),
+        reason: id,
+      );
+    }
+    expect(at(c, 'o'), around.centre);
+    expect(stated.centre, at(c, 'm'));
+    expect(stated.radius, 60);
+    final touching = (c.byId('touching')! as GeoPlane).frame!;
+    expect(
+      touching.heightOf(around.centre).abs(),
+      closeTo(around.radius, 1e-9 * around.radius),
+    );
+    expect(touching.heightOf(at(c, 'a')).abs(), lessThan(1e-9));
+    final circle = (c.byId('circle')! as GeoCircle).circle;
+    final apart = around.centre.distanceTo(stated.centre);
+    expect(
+      circle != null,
+      apart < around.radius + stated.radius &&
+          apart > (around.radius - stated.radius).abs(),
+    );
+    if (circle != null) {
+      // Heron: the radius is twice the area of the triangle of the two
+      // radii and the distance, over the distance.
+      final half = (around.radius + stated.radius + apart) / 2;
+      final area = math.sqrt(
+        half * (half - around.radius) * (half - stated.radius) * (half - apart),
+      );
+      expect(circle.radius, closeTo(2 * area / apart, 1e-9));
+      final glued = at(c, 'g');
+      expect(
+        glued.distanceTo(around.centre),
+        closeTo(around.radius, 1e-9 * around.radius),
+      );
+      expect(glued.distanceTo(stated.centre), closeTo(60, 1e-9));
+    }
+  }
+
+  group('more_spheres.rgl', () {
+    test('is a version 4 document, and the encoder says so again', () {
+      final json = read();
+      expect(json['version'], 4);
+      final decoded = decodeDocument(json);
+      final again = encodeDocument(
+        decoded.construction,
+        viewport: decoded.viewport,
+        settings: decoded.settings,
+      );
+      expect(jsonEncode(again), jsonEncode(json));
+      for (final object in decoded.construction.objects) {
+        expect(object.isDefined, isTrue, reason: object.id);
+      }
+    });
+
+    test('is what the builder builds', () {
+      final built = encodeDocument(
+        buildMoreSpheres(),
+        viewport: decodeDocument(read()).viewport,
+      );
+      expect(jsonEncode(built), jsonEncode(read()));
+    });
+
+    test('a reader that does not know these kinds refuses them by name', () {
+      expect(
+        [
+          for (final object in read()['objects'] as List)
+            (object as Map<String, dynamic>)['type'],
+        ],
+        containsAll([
+          'FourPointSphere',
+          'FixedRadiusSphere',
+          'DiameterSphere',
+          'SphereCenter',
+          'SphereTangentPlane',
+          'SphereMeetPlane',
+          'SphereMeetCircle',
+        ]),
+      );
+    });
+
+    test('a radius that is none is a format error', () {
+      for (final radius in [0, -3, 'wide']) {
+        final json = read();
+        for (final object in json['objects'] as List) {
+          if ((object as Map<String, dynamic>)['type'] == 'FixedRadiusSphere') {
+            (object['params'] as Map<String, dynamic>)['radius'] = radius;
+          }
+        }
+        expect(() => decodeDocument(json), throwsFormatException);
+      }
+    });
+
+    test('reads as it was built, through session-level drags', () {
+      final c = decodeDocument(read()).construction;
+      expectTheFigure(c);
+      expect(ball(c, 'across').radius, closeTo(math.sqrt(1700), 1e-12));
+      for (final (id, path) in [
+        ('a', [const Vec2(-90, -20), const Vec2(-60, -70)]),
+        ('c', [const Vec2(20, 95), const Vec2(-30, 60)]),
+        ('m', [const Vec2(80, 40), const Vec2(110, -20)]),
+      ]) {
+        final point = c.byId(id)! as FreePoint;
+        final session = DragSession.start(c, point, point.chartPosition)!;
+        for (final to in path) {
+          session.update(to);
+          expectTheFigure(c);
+        }
+        session.end()!.apply(c);
+        expectTheFigure(c);
+      }
+    });
+
+    test('the spheres pulled apart and back: the point on their circle is '
+        'where it was', () {
+      final c = decodeDocument(read()).construction;
+      final before = at(c, 'g');
+      final m = c.byId('m')! as FreePoint;
+      final home = m.chartPosition;
+      (DragSession.start(c, m, home)!
+            ..update(const Vec2(180, 20))
+            ..update(const Vec2(320, 40)))
+          .end()!
+          .apply(c);
+      expect(c.byId('circle')!.isDefined, isFalse);
+      expect(c.byId('shared')!.isDefined, isTrue);
+      expect(c.byId('g')!.isDefined, isFalse);
+      (DragSession.start(c, m, m.chartPosition)!
+            ..update(const Vec2(150, -20))
+            ..update(home))
+          .end()!
+          .apply(c);
+      expect(at(c, 'g').distanceTo(before), lessThan(1e-9));
+      expectTheFigure(c);
     });
   });
 }

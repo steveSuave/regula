@@ -1,6 +1,6 @@
 # Intent: more ways to a sphere, and more that meets one
 
-Author: SLevantis, drafted with Claude · Status: draft 2026-12-25, waiting for acceptance
+Author: SLevantis, drafted with Claude · Status: accepted 2026-12-31, with the proposed entries and stages; the first open question is answered in the [spec](spec.md)
 
 ## Problem
 

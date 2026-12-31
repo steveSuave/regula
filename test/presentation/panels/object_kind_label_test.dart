@@ -30,7 +30,35 @@ import 'package:regula/domain/math/rational.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/presentation/panels/object_kind_label.dart';
 
+import '../../kitchen_sink.dart';
+
 void main() {
+  test('the kinds of intent 019', () {
+    final c = buildMoreSpheres();
+    expect(
+      {
+        for (final id in [
+          'across',
+          'stated',
+          'o',
+          'touching',
+          'shared',
+          'circle',
+        ])
+          id: objectKindLabel(c.byId(id)!),
+      },
+      {
+        'across': 'Sphere (radius 41.23)',
+        'stated': 'Sphere (radius 60)',
+        'o': 'Centre of a sphere',
+        'touching': 'Tangent plane',
+        'shared': 'Plane two spheres share',
+        'circle': 'Spheres meet',
+      },
+    );
+    expect(objectKindLabel(c.byId('around')!), startsWith('Sphere (radius '));
+  });
+
   final a = FreePoint(id: 'a', position: Vec2.zero);
   final b = FreePoint(id: 'b', position: const Vec2(4, 0));
   final c = FreePoint(id: 'c', position: const Vec2(2, 3));

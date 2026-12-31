@@ -28,9 +28,11 @@ import '../../domain/construction/liftable.dart';
 import '../../domain/construction/objects/compass_circle.dart';
 import '../../domain/construction/objects/expression_text.dart';
 import '../../domain/construction/objects/fixed_radius_circle.dart';
+import '../../domain/construction/objects/fixed_radius_sphere.dart';
 import '../../domain/construction/objects/free_point.dart';
 import '../../domain/construction/objects/point_on_object.dart';
 import '../../domain/construction/objects/segment.dart';
+import '../../domain/construction/objects/sphere_meet_circle.dart';
 import '../../domain/construction/objects/stated_radius_circle.dart';
 import '../../domain/construction/text_evaluator.dart';
 import '../../domain/construction/text_template.dart';
@@ -42,6 +44,7 @@ import '../../domain/tools/delete_tool.dart';
 import '../../domain/tools/fixed_length_segment_tool.dart';
 import '../../domain/tools/fixed_radius_circle_tool.dart';
 import '../../domain/tools/section_parts.dart';
+import '../../domain/tools/sphere_tool.dart';
 import '../../domain/tools/stated_radius_circle_tool.dart';
 import '../../domain/tools/text_tool.dart';
 import '../../domain/tools/tool.dart';
@@ -1291,6 +1294,13 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
         measure = radius;
         extent = 2 * radius;
       }
+    } else if (tool is FixedRadiusSphereTool) {
+      final sphere = made.whereType<FixedRadiusSphere>().firstOrNull?.sphere3;
+      if (sphere != null) {
+        centre = sphere.centre;
+        measure = sphere.radius;
+        extent = 2 * sphere.radius;
+      }
     }
     if (centre == null || measure == null || extent == null) {
       return;
@@ -1584,6 +1594,12 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
       // patches overlap.
       if (target is GeoPlane && ref.read(spaceViewProvider)) {
         ref.read(activePlaneProvider.notifier).set(target.id);
+      }
+      // The circle two spheres meet in is the picture of the plane they
+      // share, which is hidden: a tap on it is a tap on the plane
+      // (intent 019).
+      if (target is SphereMeetCircle && ref.read(spaceViewProvider)) {
+        ref.read(activePlaneProvider.notifier).set(target.plane.id);
       }
       // A face of a solid is a plane to work in as well (milestone 3):
       // the one under the pointer nearest the viewer.

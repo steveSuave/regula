@@ -1170,6 +1170,25 @@ void main() {
     );
   });
 
+  // Intent 019, stage A: a sphere through four points with its centre and
+  // a plane that touches it, one of a given radius that meets it, their
+  // circle with a point on it, and one on a diameter.
+  testWidgets('more spheres, oblique camera — light', (tester) async {
+    final construction = buildMoreSpheres();
+    await expectSceneGolden(
+      tester,
+      construction: construction,
+      theme: AppTheme.light(),
+      golden: 'more_spheres_light',
+      viewport: fittedViewport(
+        construction.objects,
+        canvasSize,
+        rotation: -math.pi / 6,
+        tilt: math.pi / 3,
+      ),
+    );
+  });
+
   // Stage C: two cones and a leaning cylinder. Each as its two grazing
   // generators and an even tint; the far half of each base dashed; a
   // segment dashed where it is inside the cylinder or behind it; from

@@ -205,6 +205,9 @@ class ScopeRefusalHint extends ConsumerWidget {
           'Rotate about a point works on what is in the active plane. '
               'For a solid, a sphere or a plane use Rotate about a line, '
               'in the Space menu',
+        ScopeRefusal.notOnSphere =>
+          'Tap a point that is on the sphere by construction: one it is '
+              'drawn through, or one on a line or a circle that meets it',
         ScopeRefusal.nothingToShow =>
           'Built, but there is nothing to show in this position',
       };

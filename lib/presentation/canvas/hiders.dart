@@ -5,6 +5,7 @@ import '../../domain/construction/geo_object.dart';
 import '../../domain/math/round_shape.dart';
 import 'canvas_viewport.dart';
 import 'hidden_line.dart';
+import 'large_radius_arc.dart';
 import 'round_outline.dart';
 import 'screen_figure.dart';
 
@@ -39,6 +40,8 @@ Hiders hidersOf(
   final own = <String, Hider>{};
   var near = double.negativeInfinity;
   var far = double.infinity;
+  // What a sphere too large for the canvas adds: see below.
+  var large = 0.0;
   void span(double depth) {
     near = math.max(near, depth);
     far = math.min(far, depth);
@@ -71,6 +74,17 @@ Hiders hidersOf(
           );
           hiders.add(hider);
           own[object.id] = hider;
+          if (outline.radius > largeRadiusThreshold) {
+            // The margin is for rounding, at the scale of what is
+            // looked at. A sphere through four points nearly in one
+            // plane is a million times that, and its own depth would
+            // give a margin that shows every hidden edge of a cube
+            // beside it. It counts as deep as the canvas is wide.
+            large = viewport.screenToWorldLength(
+              size.bottomRight(Offset.zero).distance,
+            );
+            break;
+          }
           span(outline.depth + shape.radius);
           span(outline.depth - shape.radius);
         case final DiscSolidShape shape:
@@ -117,6 +131,6 @@ Hiders hidersOf(
   return (
     all: hiders,
     own: own,
-    margin: hiddenDepthMargin * (near - far) + hiddenDepthFloor,
+    margin: hiddenDepthMargin * math.max(near - far, large) + hiddenDepthFloor,
   );
 }

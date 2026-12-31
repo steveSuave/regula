@@ -10,8 +10,11 @@ import '../construction/objects/compass_circle.dart';
 import '../construction/objects/cone.dart';
 import '../construction/objects/cylinder.dart';
 import '../construction/objects/diameter_circle.dart';
+import '../construction/objects/diameter_sphere.dart';
 import '../construction/objects/five_point_conic.dart';
 import '../construction/objects/fixed_radius_circle.dart';
+import '../construction/objects/fixed_radius_sphere.dart';
+import '../construction/objects/four_point_sphere.dart';
 import '../construction/objects/homothetic_point.dart';
 import '../construction/objects/image_plane.dart';
 import '../construction/objects/inscribed_circle.dart';
@@ -97,6 +100,9 @@ bool _covered(GeoObject object) => switch (object) {
   PerpendicularLine() ||
   TangentLine() ||
   Sphere() ||
+  FourPointSphere() ||
+  DiameterSphere() ||
+  FixedRadiusSphere() ||
   Cone() ||
   Cylinder() ||
   Pyramid() ||
@@ -128,6 +134,8 @@ bool _equivalent(GeoObject existing, GeoObject candidate) {
     (final FixedRadiusCircle a, final FixedRadiusCircle b) =>
       a.radius == b.radius,
     (final StatedRadiusCircle a, final StatedRadiusCircle b) =>
+      a.radius == b.radius,
+    (final FixedRadiusSphere a, final FixedRadiusSphere b) =>
       a.radius == b.radius,
     (final TangentLine a, final TangentLine b) => a.branch == b.branch,
     // The same parents can be two maps: a reflection in a point and a

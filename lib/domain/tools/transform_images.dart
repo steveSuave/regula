@@ -15,9 +15,12 @@ import '../construction/objects/compass_circle.dart';
 import '../construction/objects/cone.dart';
 import '../construction/objects/cylinder.dart';
 import '../construction/objects/diameter_circle.dart';
+import '../construction/objects/diameter_sphere.dart';
 import '../construction/objects/face_plane.dart';
 import '../construction/objects/five_point_conic.dart';
 import '../construction/objects/fixed_radius_circle.dart';
+import '../construction/objects/fixed_radius_sphere.dart';
+import '../construction/objects/four_point_sphere.dart';
 import '../construction/objects/homothetic_point.dart';
 import '../construction/objects/image_plane.dart';
 import '../construction/objects/inscribed_circle.dart';
@@ -243,7 +246,12 @@ class TransformImages {
       PerpendicularLine(:final reference) => inFigure(reference),
       // Objects of space, under a map of space. A face's plane is
       // scaffolding and is never the object meant.
-      Sphere() || Pyramid() || Prism() => transform.inSpace,
+      Sphere() ||
+      FourPointSphere() ||
+      DiameterSphere() ||
+      FixedRadiusSphere() ||
+      Pyramid() ||
+      Prism() => transform.inSpace,
       // A part is its solid and a side of a plane (intent 021): both
       // come with it, as a pyramid's corners do, whether or not the
       // figure brought them.
@@ -902,6 +910,23 @@ class TransformImages {
         id: newId(),
         centre: img(s.centre),
         through: img(s.through),
+      ),
+      final FourPointSphere s => FourPointSphere(
+        id: newId(),
+        point1: img(s.point1),
+        point2: img(s.point2),
+        point3: img(s.point3),
+        point4: img(s.point4),
+      ),
+      final DiameterSphere s => DiameterSphere(
+        id: newId(),
+        point1: img(s.point1),
+        point2: img(s.point2),
+      ),
+      final FixedRadiusSphere s => FixedRadiusSphere(
+        id: newId(),
+        centre: img(s.centre),
+        radius: s.radius * _scale,
       ),
       final Pyramid p => _rebuildPyramid(p),
       final PolyhedronPart p => _rebuildPart(p),

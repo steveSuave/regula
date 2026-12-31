@@ -78,6 +78,12 @@ enum AppAction {
   regularTetrahedronTool,
   // Round solids (intent 004, milestone 5).
   sphereTool,
+  // The other ways to a sphere, and the plane that touches one (intent
+  // 019).
+  fourPointSphereTool,
+  diameterSphereTool,
+  fixedRadiusSphereTool,
+  tangentPlaneTool,
   coneTool,
   cylinderTool,
   // Transforms that exist only in space (intent 026).
@@ -977,6 +983,34 @@ final List<ShortcutBinding> shortcutTable = [
     AppAction.sphereTool,
     'Sphere (centre, then a point on it)',
     'X B',
+  ),
+  _x(
+    LogicalKeyboardKey.keyB,
+    AppAction.fourPointSphereTool,
+    'Sphere through four points',
+    'X ⇧ B',
+    shift: true,
+  ),
+  _x(
+    LogicalKeyboardKey.keyD,
+    AppAction.diameterSphereTool,
+    'Sphere on a diameter (two points)',
+    'X ⇧ D',
+    shift: true,
+  ),
+  _x(
+    LogicalKeyboardKey.keyG,
+    AppAction.fixedRadiusSphereTool,
+    'Sphere of a given radius…',
+    'X ⇧ G',
+    shift: true,
+  ),
+  _x(
+    LogicalKeyboardKey.keyP,
+    AppAction.tangentPlaneTool,
+    'Tangent plane (a sphere and a point on it)',
+    'X ⇧ P',
+    shift: true,
   ),
   _x(
     LogicalKeyboardKey.keyN,

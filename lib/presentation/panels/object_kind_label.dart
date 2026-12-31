@@ -19,6 +19,7 @@ import '../../domain/construction/objects/face_area_measurement.dart';
 import '../../domain/construction/objects/five_point_conic.dart';
 import '../../domain/construction/objects/fixed_angle_line.dart';
 import '../../domain/construction/objects/focal_conic.dart';
+import '../../domain/construction/objects/geo_sphere.dart';
 import '../../domain/construction/objects/harmonic_conjugate_point.dart';
 import '../../domain/construction/objects/homothetic_point.dart';
 import '../../domain/construction/objects/image_plane.dart';
@@ -67,8 +68,11 @@ import '../../domain/construction/objects/segment_ratio_point.dart';
 import '../../domain/construction/objects/slope_measurement.dart';
 import '../../domain/construction/objects/solid_end_circle.dart';
 import '../../domain/construction/objects/space_line_angle.dart';
-import '../../domain/construction/objects/sphere.dart';
+import '../../domain/construction/objects/sphere_center.dart';
+import '../../domain/construction/objects/sphere_meet_circle.dart';
+import '../../domain/construction/objects/sphere_meet_plane.dart';
 import '../../domain/construction/objects/sphere_section_circle.dart';
+import '../../domain/construction/objects/sphere_tangent_plane.dart';
 import '../../domain/construction/objects/stated_radius_circle.dart';
 import '../../domain/construction/objects/surface_area_measurement.dart';
 import '../../domain/construction/objects/tangent_line.dart';
@@ -100,7 +104,7 @@ String objectKindLabel(GeoObject object) => switch (object) {
   // A part says what it is a part of, down to the solid no plane cut.
   PolyhedronPart() => 'Part of a ${_rootKind(object)}',
   RoundPart(:final solid) => switch (solid) {
-    Sphere() => 'Part of a sphere',
+    GeoSphere() => 'Part of a sphere',
     Cone() => 'Part of a cone',
     Cylinder() => 'Part of a cylinder',
     _ => 'Part of a solid',
@@ -110,6 +114,8 @@ String objectKindLabel(GeoObject object) => switch (object) {
   LineSolidIntersectionPoint(:final solid) =>
     solid is Cone ? 'Line meets cone' : 'Line meets cylinder',
   SphereSectionCircle() => 'Section of a sphere',
+  SphereMeetCircle() => 'Spheres meet',
+  SphereCenter() => 'Centre of a sphere',
   SolidEndCircle() => 'End of a cylinder',
   RoundSection() => _roundSectionLabel(object),
   SectionCorner() => 'Corner of a section',
@@ -195,7 +201,7 @@ String objectKindLabel(GeoObject object) => switch (object) {
   // A round solid says its size, which nothing else on the canvas
   // prints: its radius, and for a cone and a cylinder the height over
   // the base, which is not the length of a leaning axis.
-  Sphere(shape: SphereShape(:final radius)) =>
+  GeoSphere(shape: SphereShape(:final radius)) =>
     'Sphere (radius ${_length(radius)})',
   Cone(:final shape?) =>
     'Cone (radius ${_length(shape.radius)}, '
@@ -203,10 +209,12 @@ String objectKindLabel(GeoObject object) => switch (object) {
   Cylinder(:final shape?) =>
     'Cylinder (radius ${_length(shape.radius)}, '
         'height ${_length(shape.height.abs())})',
-  Sphere() => 'Sphere',
+  GeoSphere() => 'Sphere',
   Cone() => 'Cone',
   Cylinder() => 'Cylinder',
   ImagePlane() => 'Image of a plane',
+  SphereTangentPlane() => 'Tangent plane',
+  SphereMeetPlane() => 'Plane two spheres share',
   GeoPlane() => 'Plane',
   GeoSolid() => 'Solid',
   GeoLocus() => 'Locus',

@@ -115,14 +115,26 @@ void main() {
   // and how many steps the taps leave on the undo stack.
   final cases =
       <String, (Tool Function(), List<List<String>>, ScopeRefusal, int)>{
-        'Intersection of two spheres': (
+        'Intersection of a sphere and a cone': (
+          () => IntersectionTool(newId: newId),
+          [
+            ['ball'],
+            ['cone'],
+          ],
+          ScopeRefusal.cannotCombine,
+          0,
+        ),
+        // Since intent 019 two spheres have one, and once.
+        'Intersection of two spheres, again': (
           () => IntersectionTool(newId: newId),
           [
             ['ball'],
             ['ball2'],
+            ['ball2'],
+            ['ball'],
           ],
-          ScopeRefusal.cannotCombine,
-          0,
+          ScopeRefusal.alreadyThere,
+          1,
         ),
         'Intersection of a circle and a sphere': (
           () => IntersectionTool(newId: newId),
@@ -371,7 +383,7 @@ void main() {
         'the plane, then the general one', () {
       notifier().activate(IntersectionTool(newId: newId));
       tap(['ball'], placed: false);
-      tap(['ball2'], placed: false);
+      tap(['cone'], placed: false);
       expect(notifier().lastRefusal, ScopeRefusal.cannotCombine);
       tap(['flat'], placed: false);
       expect(notifier().lastRefusal, ScopeRefusal.planeEdgeOn);

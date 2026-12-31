@@ -308,6 +308,63 @@ List<({Vec3 centre, double radius})> visibleBalls(
       },
 ];
 
+/// How many times as wide as everything else visible a sphere may be and
+/// still be framed whole (intent 019).
+const double ballFrameRatio = 10;
+
+/// The [visibleBalls] a view is made around: all of them but one more
+/// than [ballFrameRatio] times as wide as everything else visible, taken
+/// from the smallest up. Four points nearly in one plane have a sphere
+/// thousands of times the figure: framing it would show nothing, and the
+/// camera would turn about a point far from everything.
+///
+/// A sphere with nothing beside it to be compared with, or with one point
+/// only, is always framed.
+List<({Vec3 centre, double radius})> framedBalls(Iterable<GeoObject> objects) {
+  final balls = visibleBalls(objects)
+    ..sort((a, b) => a.radius.compareTo(b.radius));
+  if (balls.isEmpty) {
+    return balls;
+  }
+  Vec3? min;
+  Vec3? max;
+  void reach(Vec3 p) {
+    final low = min ?? p;
+    final high = max ?? p;
+    min = Vec3(
+      math.min(low.x, p.x),
+      math.min(low.y, p.y),
+      math.min(low.z, p.z),
+    );
+    max = Vec3(
+      math.max(high.x, p.x),
+      math.max(high.y, p.y),
+      math.max(high.z, p.z),
+    );
+  }
+
+  final bounds = visibleWorldBounds(objects);
+  if (bounds != null) {
+    reach(Vec3(bounds.min.x, bounds.min.y, 0));
+    reach(Vec3(bounds.max.x, bounds.max.y, 0));
+  }
+  liftedPositions(objects).forEach(reach);
+  roundSolidExtents(objects).forEach(reach);
+  final framed = <({Vec3 centre, double radius})>[];
+  for (final ball in balls) {
+    final width = min == null ? 0.0 : (max! - min!).norm;
+    if (width > 0 && 2 * ball.radius > ballFrameRatio * width) {
+      // The rest are larger still.
+      break;
+    }
+    framed.add(ball);
+    final corner = Vec3(ball.radius, ball.radius, ball.radius);
+    reach(ball.centre - corner);
+    reach(ball.centre + corner);
+  }
+  return framed;
+}
+
 /// Points that bound the visible cones and cylinders: round each end's
 /// rim, and a cone's apex. A ball round one would be far too large, and
 /// its base's circle and far point alone miss a cylinder's far rim.
@@ -333,7 +390,7 @@ List<Vec3> roundSolidExtents(Iterable<GeoObject> objects) => [
 Vec3? figureCentre(Iterable<GeoObject> objects) {
   final bounds = visibleWorldBounds(objects);
   final lifted = [...liftedPositions(objects), ...roundSolidExtents(objects)];
-  final balls = visibleBalls(objects);
+  final balls = framedBalls(objects);
   if (bounds == null && lifted.isEmpty && balls.isEmpty) {
     return null;
   }
@@ -436,7 +493,7 @@ ViewportState? fittedViewport(
   double tilt = 0,
 }) {
   final lifted = [...liftedPositions(objects), ...roundSolidExtents(objects)];
-  final balls = visibleBalls(objects);
+  final balls = framedBalls(objects);
   if (lifted.isNotEmpty || balls.isNotEmpty) {
     return _fittedInSpace(
       objects,

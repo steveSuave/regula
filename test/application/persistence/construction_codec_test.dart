@@ -52,6 +52,7 @@ void main() {
       ('the measures of space', buildSpaceQuantities),
       ('the sphere and its meets', buildSphereKinds),
       ('the cones and the cylinder', buildRoundSolids),
+      ('more spheres', buildMoreSpheres),
       ('the sections of round solids', buildRoundSections),
       ('a cube\'s hexagon, its corners and sides', buildCubeHexagon),
       ('a cone\'s triangle and its sides', buildConeAxialSection),

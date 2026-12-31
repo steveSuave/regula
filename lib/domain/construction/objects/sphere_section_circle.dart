@@ -4,7 +4,7 @@ import '../../math/circle_eq.dart';
 import '../../projective/absolute.dart';
 import '../../projective/conic_matrix.dart';
 import '../geo_object.dart';
-import 'sphere.dart';
+import 'geo_sphere.dart';
 
 /// The circle a plane cuts a sphere in (intent 004, milestone 5): a
 /// circle on the plane's sheet, in the plane's coordinates, so every
@@ -32,7 +32,7 @@ class SphereSectionCircle extends GeoCircle {
 
   /// The cutting plane, or null for the base plane.
   final GeoPlane? plane;
-  final Sphere sphere;
+  final GeoSphere sphere;
 
   ConicMatrix? _conic;
   CircleEq? _circle;
