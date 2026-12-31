@@ -370,12 +370,11 @@ class Construction {
   /// and a path ending on a singularity would otherwise lag for ever.
   /// See DECISIONS §"A pass keeps what it carried across".
   ///
-  /// Excluded from seeding: intersection points inside a [Locus.chain] —
-  /// the sweep-and-restore recompute would drag their roots along the
-  /// sweep (Phase 117 rewrites loci on tracing). Points whose candidate
-  /// set is empty at the start stay static too: there is no identity to
-  /// continue. When nothing seeds, the pass collapses to a single static
-  /// solve at the path's end (reported as one accepted step).
+  /// Excluded from seeding: intersection points off the dragged point's
+  /// sheet. Points whose candidate set is empty at the start stay static
+  /// too: there is no identity to continue. When nothing seeds, the pass
+  /// collapses to a single static solve at the path's end (reported as
+  /// one accepted step).
   ///
   /// The pass drives to `path.start` and recomputes before it seeds, so
   /// matching continuity is anchored on the path's own start rather than
@@ -668,33 +667,11 @@ class Construction {
     }
     TraceDiagnostics.count(TraceCounter.dragPasses);
     final (:affected, :affectedCore, :affectedLoci) = _tracedPartition(id);
-    // Locus-chain intersection points do not trace (Phase 113), and the
-    // reason has changed twice. The original one — that a locus
-    // recompute mid-walk would sweep its driver and drag the tracked
-    // root along — expired in Phase 117b, which holds loci out of the
-    // walk entirely. What kept it after that was **branch adoption**: a
-    // traced pass writes `branchIndex` back, so a pass that crosses a
-    // coalescence and cannot get back across leaves the stored index
-    // naming the wrong root *for good*, where an untraced point's index
-    // never moves and the canonical flip is symmetric — wrong, but
-    // self-healing.
+    // An intersection point in a locus chain traces like any other: a
+    // locus must not change how the figure under it drags. The locus
+    // itself is held out of the walk (DECISIONS §"A locus does not change
+    // how its figure drags").
     //
-    // Phase 134 tried the obvious separation — trace these slots and
-    // suppress only the write-back — and **it buys nothing**: without
-    // adoption the carried identity dies at the gesture's end, when the
-    // command applies and the point resolves canonically again. Measured
-    // on `no-locus.rgl`: byte-identical to not tracing at all. With
-    // adoption back on it crosses the collapse at A and strands 7 of 12
-    // randomized gesture sequences on the transversal at B — at every
-    // budget from 128 to 2048, so it is not the budget. Against 0 of 12
-    // stuck with the exclusion in place. The order therefore still
-    // stands: make *every* crossing on the shape crossable first.
-    final excluded = <GeoObject>{};
-    for (final o in _objects.values) {
-      if (o is Locus) {
-        excluded.addAll(o.chain);
-      }
-    }
     // An intersection reached from the dragged point only *through
     // another sheet* does not trace (intent 004, milestone 2). Space is
     // real: a detour's complex values have no image in it, so an object
@@ -704,6 +681,7 @@ class Construction {
     // which is what a structural double root does below, and the slots
     // on the root's own sheet keep tracing. A drag inside one plane
     // crosses nothing and is traced in full.
+    final excluded = <GeoObject>{};
     final rootSheet = _objects[id]?.sheet;
     final offSheet = <String>{};
     for (final o in _objects.values) {

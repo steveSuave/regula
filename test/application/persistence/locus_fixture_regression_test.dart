@@ -290,26 +290,20 @@ void main() {
     );
   });
 
-  test('no-locus.rgl: a branch flip the walk cannot cross is *self-healing* '
-      '— sliding F back between A and B brings the locus back', () {
-    // The document's two roots cross where AF ⟂ FB, at F = A and F = B,
-    // and the drag walk cannot presently carry G across either (Phase
-    // 134): at B the frame budget runs out just after the detour, and
-    // at A the circle itself has radius zero, so the walk coasts and
-    // re-acquires on a coin flip. G therefore lands on the driver's own
-    // root and the locus draws the x-axis, invisibly under line a.
-    //
-    // That is a defect, and this test does not pin it. What it pins is
-    // that it stays *recoverable*: `branchIndex` is not written by the
-    // pass, so the canonical flip is symmetric and sliding back undoes
-    // it. Tracing the chain member instead — which Phase 134 wants, and
-    // which its stated Phase 113 reason no longer forbids — adopts the
-    // index at the end of every pass, so one uncrossable return leaves
-    // the wrong root stored for good: measured at 12 of 12 randomized
-    // gesture sequences ending stuck, against 0 of 12 here.
+  test('no-locus.rgl: no sequence of slides strands the locus on the '
+      "driver's own root", () {
+    // The document's two roots cross where AF ⟂ FB, at F = A and F = B.
+    // If a slide carried G across onto F's root and left it there, the
+    // locus would be the x-axis, invisibly under line a. A traced pass
+    // stores the index it ends on, so such a wrong root would be stored
+    // for good. That happened when Phase 134 first traced this chain (7
+    // of 12 sequences), and it is why locus chains were left out of
+    // tracing until intent 011, when it no longer did: 0 of 200 sequences
+    // (measured in intent/011-drag-identity/plan.md). This is a sample of
+    // that run.
     const steps = [0.02, 0.05, 0.1, 0.25, 0.5, 1.0];
     final rng = math.Random(7);
-    for (var trial = 0; trial < 4; trial++) {
+    for (var trial = 0; trial < 8; trial++) {
       // A fresh document per trial: the point of the test is that no
       // *sequence* of gestures can strand the locus, so each one starts
       // from the state the user opens.
@@ -441,4 +435,141 @@ void main() {
     expect(quadrants, hasLength(4), reason: 'all four arms are drawn');
     expect(farthest, greaterThan(20 * r), reason: 'and run well out');
   });
+
+  test('locus-hyperbola-chords.rgl: E out of the circle and back trades F '
+      'and G once, with the locus in the document (intent 011)', () {
+    // The reported figure, through the drag session and its command.
+    // Outside the circle F and G are a complex pair, so a round trip
+    // closes a loop round the tangency and trades them (DECISIONS §"A
+    // round trip is honest"). With the locus present they never did.
+    for (final gesture in ['a leg', 'a trip', 'all four trips']) {
+      for (final frames in [3, 11]) {
+        final document = construction('locus-hyperbola-chords.rgl');
+        GeoPoint named(String name) => document.objects
+            .whereType<GeoPoint>()
+            .singleWhere((p) => p.attributes.name == name);
+        final e = named('E');
+        final c = named('C').position!;
+        final a = named('A').position!, b = named('B').position!;
+        final along = (b - a) * (1 / (b - a).norm);
+        final r = (named('D').position! - c).norm;
+        final home =
+            (e.position! - c).x * along.x + (e.position! - c).y * along.y;
+        final locus = document.objects.whereType<Locus>().single;
+        double side(String name) {
+          final p = named(name).position! - c;
+          return (p.y * along.x - p.x * along.y).sign;
+        }
+
+        DragSession? session;
+        void leg(double from, double to, {required bool lift}) {
+          session ??= DragSession.start(document, e, e.position!)!;
+          for (var k = 1; k <= frames; k++) {
+            session!.update(c + along * (from + (to - from) * k / frames));
+          }
+          if (lift) {
+            session!.end()?.apply(document);
+            session = null;
+          }
+        }
+
+        final start = side('F');
+        expect(side('G'), -start);
+        for (var trip = 1; trip <= 4; trip++) {
+          leg(home, 1.4 * r, lift: gesture == 'a leg');
+          expect(named('F').position, isNull, reason: 'complex outside');
+          leg(1.4 * r, home, lift: gesture != 'all four trips' || trip == 4);
+          final reason = 'one gesture is $gesture, $frames frames, trip $trip';
+          expect(side('F'), trip.isOdd ? -start : start, reason: reason);
+          expect(side('G'), -side('F'), reason: reason);
+          if (session != null) continue;
+          // Settled: the same curve, and J on it, on whichever arm.
+          expect(components(locus), hasLength(3), reason: reason);
+          final j = named('J').position!;
+          expect(
+            [
+              for (final p in locus.samples!)
+                if (p != null) p.distanceTo(j),
+            ].reduce(math.min),
+            lessThan(1e-6),
+            reason: '$reason: the locus passes through J',
+          );
+        }
+      }
+    }
+  });
+
+  for (final fixture in [
+    'locus-miss.json',
+    'locus-miss-2.json',
+    'locus3.json',
+    'apatitos-topos.rgl',
+    'no-locus.rgl',
+    'locus-hyperbola-chords.rgl',
+  ]) {
+    test('$fixture: the figure drags the same with its locus as without it '
+        '(intent 011)', () {
+      // The same document twice, one with the locus deleted, dragged by
+      // the same pointers. Every point is in the same place after every
+      // frame and every command, and the frames that give up tracing for
+      // a static solve are the same frames.
+      final json = jsonDecode(
+        File('test/fixtures/$fixture').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      final withLocus = decodeDocument(json).construction;
+      final driverId = withLocus.objects.whereType<Locus>().single.driver.id;
+      (json['objects'] as List).removeWhere(
+        (o) => (o as Map<String, dynamic>)['type'] == 'Locus',
+      );
+      final without = decodeDocument(json).construction;
+      final points = without.objects.whereType<GeoPoint>().toList();
+      final frees = [
+        for (final p in points)
+          if (p is FreePoint) p,
+      ];
+      var size = 100.0;
+      for (final p in frees) {
+        size = math.max(size, p.position!.distanceTo(frees.first.position!));
+      }
+
+      final rng = math.Random(11);
+      for (var gesture = 0; gesture < 16; gesture++) {
+        final id = gesture.isEven
+            ? driverId
+            : frees[rng.nextInt(frees.length)].id;
+        final documents = [withLocus, without];
+        final grabbed = [for (final c in documents) c.byId(id)! as GeoPoint];
+        final from = grabbed.last.position!;
+        final to =
+            from +
+            Vec2(rng.nextDouble() - 0.5, rng.nextDouble() - 0.5) * (3 * size);
+        final sessions = [
+          for (var i = 0; i < 2; i++)
+            DragSession.start(documents[i], grabbed[i], from)!,
+        ];
+        void expectSame(String when) {
+          for (final p in points) {
+            expect(
+              (withLocus.byId(p.id)! as GeoPoint).position,
+              p.position,
+              reason: 'gesture $gesture, $when: ${p.attributes.name}',
+            );
+          }
+        }
+
+        final frames = [3, 10, 30][rng.nextInt(3)];
+        for (var k = 1; k <= frames; k++) {
+          for (final session in sessions) {
+            session.update(from + (to - from) * (k / frames));
+          }
+          expect(sessions.first.traceStats, sessions.last.traceStats);
+          expectSame('frame $k of $frames');
+        }
+        for (var i = 0; i < 2; i++) {
+          sessions[i].end()?.apply(documents[i]);
+        }
+        expectSame('committed');
+      }
+    });
+  }
 }

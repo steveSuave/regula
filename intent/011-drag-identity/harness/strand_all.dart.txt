@@ -1,0 +1,178 @@
+// Stage 2, step 7: randomized gesture sequences on one locus fixture,
+// through the drag session and the command path. Copy to `test/` as
+// `strand_<fixture>_test.dart`, one file per fixture so that they run side
+// by side, with FIXTURE replaced by the file's name.
+//
+// Counted at the end of every gesture, after its command is applied:
+//  driver root   an intersection point, elsewhere in the document as it was
+//                saved, sits on the locus's driver
+//  duplicates    two points of one curve pair with one branch index
+//  jump          the command left a point elsewhere than the last frame
+//  off locus     the settled locus does not pass through its traced point
+//  empty         the settled locus has no samples
+// and once back home, against the document as saved:
+//  vanished      a point that had a position has none
+//  thinner       the locus has under 0.8 of the samples it had
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:regula/application/persistence/construction_codec.dart';
+import 'package:regula/domain/construction/geo_object.dart';
+import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/construction/objects/intersection_point.dart';
+import 'package:regula/domain/construction/objects/locus.dart';
+import 'package:regula/domain/construction/objects/point_on_object.dart';
+import 'package:regula/domain/math/vec2.dart';
+import 'package:regula/domain/tools/drag_session.dart';
+
+const fixture = 'FIXTURE';
+const sequences = 60;
+
+void main() {
+  for (final free in [false, true]) {
+    test('$fixture, ${free ? 'free points' : 'the driver'}', () {
+      final source = File('test/fixtures/$fixture').readAsStringSync();
+      var gestures = 0, frames = 0, bails = 0, detours = 0, moved = 0;
+      var onDriver = 0, duplicates = 0, jumps = 0, offLocus = 0, empty = 0;
+      var endStuck = 0, endEmpty = 0, vanished = 0, thinner = 0;
+      final sw = Stopwatch()..start();
+      for (var seq = 0; seq < sequences; seq++) {
+        final rng = math.Random(500 + seq);
+        final c = decodeDocument(
+          jsonDecode(source) as Map<String, dynamic>,
+        ).construction;
+        final locus = c.objects.whereType<Locus>().single;
+        final driver = locus.driver;
+        final meets = c.objects.whereType<IntersectionPoint>().toList();
+        final frees = c.objects.whereType<FreePoint>().toList();
+        var size = 0.0;
+        for (final p in frees) {
+          for (final q in frees) {
+            size = math.max(size, p.position!.distanceTo(q.position!));
+          }
+        }
+        if (size == 0) size = 100;
+        bool same(GeoPoint p, GeoPoint q) =>
+            p.position != null &&
+            q.position != null &&
+            p.position!.distanceTo(q.position!) < 1e-7 * size;
+        final watched = [
+          for (final m in meets)
+            if (!same(m, driver)) m,
+        ];
+        final defined0 = [
+          for (final p in c.objects.whereType<GeoPoint>())
+            if (p.position != null) p,
+        ];
+        int count() => locus.samples!.where((p) => p != null).length;
+        final count0 = count();
+        final index0 = [for (final m in meets) m.branchIndex];
+
+        void drag(GeoPoint p, List<Vec2> pointer) {
+          final session = DragSession.start(c, p, p.position!)!;
+          for (final at in pointer) {
+            session.update(at);
+            frames++;
+            final st = session.traceStats;
+            if (st?.bailed ?? false) bails++;
+            detours += st?.detours ?? 0;
+          }
+          final last = [for (final m in meets) m.position];
+          final lagging = (session.traceStats?.reached ?? 1) < 1;
+          session.end()?.apply(c);
+          gestures++;
+          if (!lagging) {
+            for (var i = 0; i < meets.length; i++) {
+              final a = last[i], b = meets[i].position;
+              if (a != null &&
+                  b != null &&
+                  a.distanceTo(b) > 1e-6 * (size + a.norm)) {
+                jumps++;
+              }
+            }
+          }
+          if (watched.any((m) => same(m, driver))) onDriver++;
+          final seen = <String>{};
+          for (final m in meets) {
+            final key = '${m.curve1.id} ${m.curve2.id} ${m.branchIndex}';
+            if (!seen.add(key)) duplicates++;
+          }
+          final samples = [for (final s in locus.samples ?? <Vec2?>[]) ?s];
+          if (samples.isEmpty) empty++;
+          final traced = locus.traced.position;
+          if (traced != null && samples.isNotEmpty) {
+            final near = samples.map(traced.distanceTo).reduce(math.min);
+            if (near > 1e-6 * (size + traced.norm)) offLocus++;
+          }
+        }
+
+        if (free) {
+          final home = {for (final p in frees) p: p.position!};
+          List<Vec2> way(Vec2 from, Vec2 to) {
+            final n = [2, 6, 20, 50][rng.nextInt(4)];
+            return [
+              for (var k = 1; k < n; k++) from + (to - from) * (k / n),
+              to,
+            ];
+          }
+
+          for (var k = 0; k < 6; k++) {
+            final p = frees[rng.nextInt(frees.length)];
+            final to =
+                home[p]! +
+                Vec2(rng.nextDouble() - 0.5, rng.nextDouble() - 0.5) *
+                    (3 * size);
+            drag(p, way(p.position!, to));
+          }
+          for (final p in frees) {
+            drag(p, way(p.position!, home[p]!));
+          }
+        } else {
+          final host = driver as PointOnObject;
+          final home = host.position!;
+          // A circular host is walked round, any other along its line.
+          final across = <Vec2>[
+            for (var k = 0; k < 7; k++)
+              k == 6
+                  ? home
+                  : home +
+                        Vec2(rng.nextDouble() - 0.5, rng.nextDouble() - 0.5) *
+                            (4 * size),
+          ];
+          for (final to in across) {
+            final from = host.position!;
+            final n = [3, 10, 30, 80][rng.nextInt(4)];
+            drag(host, [
+              for (var k = 1; k < n; k++) from + (to - from) * (k / n),
+              to,
+            ]);
+          }
+        }
+        if (watched.any((m) => same(m, driver))) endStuck++;
+        if (!(locus.samples ?? const <Vec2?>[]).any((p) => p != null)) {
+          endEmpty++;
+        }
+        if (defined0.any((p) => p.position == null)) vanished++;
+        if (count() < 0.8 * count0) thinner++;
+        for (var i = 0; i < meets.length; i++) {
+          if (meets[i].branchIndex != index0[i]) {
+            moved++;
+            break;
+          }
+        }
+      }
+      // ignore: avoid_print
+      print(
+        'STRAND $fixture ${free ? 'free' : 'driver'}: '
+        'back home stuck $endStuck/$sequences, empty $endEmpty, '
+        'vanished $vanished, thinner $thinner; '
+        'per gesture of $gestures: driver root $onDriver, '
+        'duplicates $duplicates, jump $jumps, off locus $offLocus, '
+        'empty $empty; index moved in $moved; detours $detours; '
+        'bails $bails/$frames frames; ${sw.elapsedMilliseconds} ms',
+      );
+    });
+  }
+}

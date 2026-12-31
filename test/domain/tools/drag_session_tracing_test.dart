@@ -6,6 +6,7 @@ import 'package:regula/domain/construction/objects/fixed_radius_circle.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/intersection_point.dart';
 import 'package:regula/domain/construction/objects/line_through_two_points.dart';
+import 'package:regula/domain/construction/objects/locus.dart';
 import 'package:regula/domain/construction/objects/perpendicular_line.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
 import 'package:regula/domain/math/vec2.dart';
@@ -401,7 +402,7 @@ void main() {
     late IntersectionPoint f;
     late IntersectionPoint g;
 
-    void build({required bool withJ}) {
+    void build({required bool withJ, bool withLocus = false}) {
       figure = Construction();
       final a = FreePoint(id: 'A', position: const Vec2(0, -300));
       final b = FreePoint(id: 'B', position: const Vec2(0, 300));
@@ -451,14 +452,16 @@ void main() {
         ..add(lineIF)
         ..add(lineGH);
       if (withJ) {
-        figure.add(
-          IntersectionPoint(
-            id: 'J',
-            curve1: lineGH,
-            curve2: lineIF,
-            branchIndex: 0,
-          ),
+        final j = IntersectionPoint(
+          id: 'J',
+          curve1: lineGH,
+          curve2: lineIF,
+          branchIndex: 0,
         );
+        figure.add(j);
+        if (withLocus) {
+          figure.add(Locus(id: 'g', driver: e, traced: j));
+        }
       }
     }
 
@@ -473,9 +476,14 @@ void main() {
       session.end()?.apply(figure);
     }
 
-    for (final withJ in [false, true]) {
+    for (final (withJ, withLocus) in [
+      (false, false),
+      (true, false),
+      (true, true),
+    ]) {
       test('out of the circle and back trades F and G once, however many '
-          'frames the trip took (${withJ ? 'with' : 'without'} J)', () {
+          'frames the trip took (${withJ ? 'with' : 'without'} J'
+          '${withLocus ? ' and its locus' : ''})', () {
         // A round trip closes one loop about the tangency, so F and G
         // trade (§"A round trip is honest"), and a second trip trades
         // them back. With J in the figure the pass used to report
@@ -487,7 +495,7 @@ void main() {
         // parity of the number of frames spent outside.
         for (final outward in [1, 2, 3, 4, 7]) {
           for (final inward in [1, 2, 3, 6]) {
-            build(withJ: withJ);
+            build(withJ: withJ, withLocus: withLocus);
             slide(150, 1);
             final side = f.position!.x.sign;
             expect(g.position!.x.sign, -side);
