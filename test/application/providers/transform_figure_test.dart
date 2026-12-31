@@ -150,7 +150,8 @@ void main() {
 
       final again = notifier.handleInput(tapOn(corner));
 
-      expect(again, isA<ToolIgnored>());
+      expect(again, isA<ToolRefused>());
+      expect(notifier.lastRefusal, ScopeRefusal.alreadyThere);
       expect(construction.objects.length, before + 7);
       expect(active().figureSize, 8);
     });

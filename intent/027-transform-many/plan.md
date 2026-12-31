@@ -1,6 +1,6 @@
 # Plan: a whole figure is transformed at once
 
-Written 2026-12-31 from [spec](spec.md) · Status: waiting for approval · Branch: `intent-027-transform-many`
+Written 2026-12-31 from [spec](spec.md) · Status: approved 2026-12-31, both stages built · Branch: `intent-027-transform-many`
 
 Two stages, each merged to `main` when complete, which deploys it. Stage 1 is the domain and is useful by itself: a polygon by a tap, and requirement 7. Stage 2 is the selection.
 
@@ -69,7 +69,28 @@ The four fixtures as tests through the notifier; the per-kind numeric checks; th
 - One case the spec did not foresee: a tangent at a point *glued* to its circle has no image (it would be read through a double root), while one at a point the circle is drawn through has. It is counted with what is left out.
 - `TransformImages.build` sorts the figure by the construction's order itself; the caller need not.
 
-**For stage 2**
+**Stage 2 is built** (2026-12-31), steps 7 to 10.
 
-- `hasImage(transform, object, figure: …)` is what the tool counts with; a figure's closure (a selected curve's points) needs nothing, since `build` images defining points on demand.
-- `build` returns `images` in the order of its sources: that is the set to hand to the selection.
+- **Step 7**: the tool holds a figure (`offerSelection`, `figureSize`, `leftOut`, `takeFigureResult`). With a figure, a reflection's tap takes the best-ranked line under it, and the other transforms go straight to the parameter ladder.
+- **Step 8**: `ToolNotifier.activate` offers the selection on the active plane's sheet; `cancelPartialInput` is what Esc, undo's first stage and the chip call. Tests in `test/application/providers/transform_figure_test.dart`: the intent's fixtures 2, 3 and 4, and what is taken and left out.
+- **Step 9**: `FigureChip` in `lib/presentation/canvas/figure_chip.dart`, and the menu texts.
+- **Step 10, the gate**: analyzer clean, VM suite 5510 passed, browser suite 52 passed (before the two fixes the look found; run again after them, see below).
+- **Step 10, the look**, in headless Chrome on the wasm build. Desktop, with a mouse: a five-corner polygon reflected by two taps, with its fill; a square from the Square tool taken by a box, the chip "Reflecting 8 objects", one tap on the mirror, the image selected and the tool put away. Phone size, with touch events: a polygon and a side taken by long presses, the Transform menu's new texts, the chip, a tap on a mirror building the image, a second transform picked on the image, and the chip's ✕ dropping the figure and its halo with the tool left active.
+
+**The look found two things, both fixed**
+
+- At phone width the chip, centred, ended two pixels from the 2D/3D switch, and a second count would have run under it. It is at the top left now, with room kept for the switch; the widget test asserts the gap.
+- A figure whose image is all there already ended in a tap that did nothing and said nothing. That tap is now refused with "That is already in the figure" (`ToolRefused`), in 2D as well. One tapped object stays silent, as it was.
+
+**Not looked at**: under a finger on a phone; a figure in a plane of space (the sheet filter is tested at the notifier, with a point of another plane counted and not built); rotate and dilate through their dialogs in the browser (the tool is the same after the dialog, and the shortcut tests cover the dialogs); the dark theme.
+
+**Departures from the plan, stage 2**
+
+- `HandsOverSelection` is unchanged. The set a figure leaves is `TakesSelection.takeFigureResult`, so the solid tools and their tests were not touched.
+- `figureSize` counts the selected objects that have an image, not the points a selected curve brings with it.
+
+**Gotchas**
+
+- `git checkout <file>` to undo a one-line experiment also undoes every uncommitted edit in that file: it cost a redo of step 5. Commit, or copy the file, before a mutation check.
+- In a look, a long press while a tool is active is a tap for the tool, and a segment under it is a mirror.
+- A point that only happens to lie on the mirror is imaged, and its image sits on it: seen in the look, where a polygon's corner was level with a square's side. That is the rule (DECISIONS), not a defect.

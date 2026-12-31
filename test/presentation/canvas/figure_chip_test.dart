@@ -90,7 +90,8 @@ void main() {
         find.ancestor(of: label, matching: find.byType(InkWell)).first,
       );
       expect(chip.left, greaterThanOrEqualTo(0));
-      expect(chip.right, lessThanOrEqualTo(screen.width));
+      // Clear of the 2D/3D switch in the top right corner.
+      expect(chip.right, lessThanOrEqualTo(screen.width - 120));
       expect(chip.height, greaterThanOrEqualTo(48));
 
       await tester.tap(label, kind: kind);

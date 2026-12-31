@@ -1,6 +1,6 @@
 # Intent: a whole figure is transformed at once
 
-Author: SLevantis, drafted with Claude · Status: accepted 2026-12-31, with the six proposals as written
+Author: SLevantis, drafted with Claude · Status: done 2026-12-31, both stages; accepted the same day with the six proposals as written
 
 ## Problem
 

@@ -365,8 +365,8 @@ class TransformObjectTool implements ToolInputPreview, TakesSelection {
   /// Figure commit: the image of everything in the figure that is still
   /// in the construction, in one command. The image is what the tool
   /// leaves for the selection ([takeFigureResult]). A figure whose whole
-  /// image is there already adds nothing: the tap is refused and the
-  /// figure kept, like a duplicate in the other modes.
+  /// image is there already adds nothing: the tap is refused, with the
+  /// reason, and the figure kept.
   ToolResult _commitFigure(Iterable<GeoObject> objects, {GeoLine? mirror}) {
     final present = Set<GeoObject>.identity()..addAll(objects);
     return _commit(objects, mirror, [
@@ -384,7 +384,12 @@ class TransformObjectTool implements ToolInputPreview, TakesSelection {
   }) {
     final built = _images(objects, mirror).build(sources);
     if (built.added.isEmpty) {
-      return const ToolIgnored(ScopeRefusal.alreadyThere);
+      // One tapped object: silent, as a duplicate always was (and said in
+      // the 3D view). A figure: said everywhere, because a selection, a
+      // menu and a tap that end in nothing look like a broken tool.
+      return figure
+          ? const ToolRefused(ScopeRefusal.alreadyThere)
+          : const ToolIgnored(ScopeRefusal.alreadyThere);
     }
     final params = List.of(_params);
     reset();

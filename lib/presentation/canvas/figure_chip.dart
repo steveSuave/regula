@@ -20,6 +20,9 @@ import '../../domain/tools/transform_object_tool.dart';
 class FigureChip extends ConsumerWidget {
   const FigureChip({super.key});
 
+  /// The room kept for the 2D/3D switch at the top right, with its margin.
+  static const double _viewControlsWidth = 120;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // The whole tool state: the revision bumps when the figure is dropped.
@@ -29,10 +32,12 @@ class FigureChip extends ConsumerWidget {
     }
     final theme = Theme.of(context);
     final color = theme.colorScheme.onTertiaryContainer;
+    // Top left, and clear of the view controls in the other corner: at a
+    // phone's width a centred chip with a second count ran under them.
     return Align(
-      alignment: Alignment.topCenter,
+      alignment: Alignment.topLeft,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(12, 12, _viewControlsWidth, 12),
         child: Tooltip(
           message: 'Drop the selection, and transform one object by a tap',
           child: Material(
