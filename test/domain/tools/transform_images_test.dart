@@ -1,13 +1,22 @@
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/geo_object.dart';
+import 'package:regula/domain/construction/object_attributes.dart';
+import 'package:regula/domain/construction/objects/angle_bisector_line.dart';
+import 'package:regula/domain/construction/objects/fixed_radius_circle.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/line_through_two_points.dart';
+import 'package:regula/domain/construction/objects/perpendicular_bisector_line.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
+import 'package:regula/domain/construction/objects/polygon.dart';
 import 'package:regula/domain/construction/objects/reflected_point.dart';
 import 'package:regula/domain/construction/objects/rotated_point.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
+import 'package:regula/domain/construction/objects/stated_radius_circle.dart';
+import 'package:regula/domain/math/line_eq.dart';
+import 'package:regula/domain/math/rational.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/tools/transform_images.dart';
 
@@ -138,6 +147,235 @@ void main() {
       final built = reflect([a, b, mirror, on]).build([on]);
 
       expect(built.added.single, isA<ReflectedPoint>());
+    });
+  });
+
+  // Every kind, under every transform, against the transform applied to
+  // the source's own value: at rest, and after a drag of a source point.
+  group('a curve built again is the image of its source', () {
+    const angle = 0.7;
+    const ratio = -1.5;
+
+    late Construction construction;
+    late FreePoint a;
+    late FreePoint b;
+    late FreePoint c;
+    late FreePoint m1;
+    late FreePoint m2;
+    late FreePoint o;
+    late FreePoint v;
+    late LineThroughTwoPoints mirror;
+
+    void fresh() {
+      construction = Construction();
+      a = FreePoint(id: 'a', position: const Vec2(1, 2));
+      b = FreePoint(id: 'b', position: const Vec2(5, 1));
+      c = FreePoint(id: 'c', position: const Vec2(3, 6));
+      m1 = FreePoint(id: 'm1', position: const Vec2(-1, -2));
+      m2 = FreePoint(id: 'm2', position: const Vec2(6, -1));
+      o = FreePoint(id: 'o', position: const Vec2(-2, 3));
+      v = FreePoint(id: 'v', position: const Vec2(0, 5));
+      mirror = LineThroughTwoPoints(id: 'm', point1: m1, point2: m2);
+      [a, b, c, m1, m2, o, v, mirror].forEach(construction.add);
+    }
+
+    setUp(fresh);
+
+    Vec2 Function(Vec2) mapOf(ObjectTransform transform) {
+      final centre = o.position!;
+      return switch (transform) {
+        ObjectTransform.reflectAboutLine => LineEq.throughPoints(
+          m1.position!,
+          m2.position!,
+        ).reflect,
+        ObjectTransform.reflectAboutPoint => (p) => centre * 2 - p,
+        ObjectTransform.rotate => (p) => centre + (p - centre).rotated(angle),
+        ObjectTransform.translate => (p) => p + (v.position! - centre),
+        ObjectTransform.dilate => (p) => centre + (p - centre) * ratio,
+      };
+    }
+
+    void expectImage(
+      GeoObject source,
+      GeoObject image,
+      ObjectTransform transform,
+      String when,
+    ) {
+      final map = mapOf(transform);
+      final scale = transform == ObjectTransform.dilate ? ratio.abs() : 1.0;
+      final reason = '${source.runtimeType} ${transform.name} $when';
+      switch (source) {
+        case final GeoPolygon polygon:
+          final want = polygon.polygonVertices!.map(map).toList();
+          final got = (image as GeoPolygon).polygonVertices!;
+          expect(got, hasLength(want.length), reason: reason);
+          for (var i = 0; i < want.length; i++) {
+            expect(got[i].closeTo(want[i], 1e-9), isTrue, reason: reason);
+          }
+        case final GeoLine line:
+          final got = (image as GeoLine).line!;
+          for (final t in [0.0, 1.0]) {
+            expect(
+              got.distanceTo(map(line.line!.pointAt(t))),
+              lessThan(1e-9),
+              reason: reason,
+            );
+          }
+        case final GeoCircle circle:
+          final got = (image as GeoCircle).circle!;
+          final from = circle.circle!;
+          expect(
+            got.center.closeTo(map(from.center), 1e-9),
+            isTrue,
+            reason: reason,
+          );
+          expect(
+            got.radius,
+            closeTo(from.radius * scale, 1e-9),
+            reason: reason,
+          );
+        default:
+          fail('no check for $reason');
+      }
+    }
+
+    /// Builds the images of [figure] (already in the construction), adds
+    /// them, and checks the image of [figure]'s last object at rest and
+    /// after a drag.
+    void checkAll(List<GeoObject> Function() makeFigure) {
+      for (final transform in ObjectTransform.values) {
+        fresh();
+        final figure = makeFigure()..forEach(construction.add);
+        final built = TransformImages(
+          transform: transform,
+          newId: newId,
+          objects: construction.objects,
+          mirror: mirror,
+          params: transform == ObjectTransform.translate ? [o, v] : [o],
+          angle: angle,
+          ratio: ratio,
+        ).build(figure);
+        built.added.forEach(construction.add);
+        expect(built.images, hasLength(figure.length));
+        expectImage(figure.last, built.images.last, transform, 'at rest');
+        construction.moveFreePoint('a', const Vec2(2.5, -0.5));
+        expectImage(figure.last, built.images.last, transform, 'after a drag');
+      }
+    }
+
+    test('polygon', () {
+      checkAll(
+        () => [
+          Polygon(id: 'p', vertices: [a, b, c]),
+        ],
+      );
+    });
+
+    test('perpendicular bisector', () {
+      checkAll(
+        () => [PerpendicularBisectorLine(id: 'l', point1: a, point2: b)],
+      );
+    });
+
+    test('angle bisector', () {
+      checkAll(() => [AngleBisectorLine(id: 'l', arm1: b, vertex: a, arm2: c)]);
+    });
+
+    test('circle of a fixed radius', () {
+      checkAll(() => [FixedRadiusCircle(id: 'k', center: a, radius: 2.5)]);
+    });
+
+    test('circle of a stated radius', () {
+      checkAll(
+        () => [
+          StatedRadiusCircle(
+            id: 'k',
+            center: a,
+            radius: Rational.fromInts(5, 2),
+          ),
+        ],
+      );
+    });
+  });
+
+  group('the new kinds', () {
+    late FreePoint a;
+    late FreePoint b;
+    late FreePoint c;
+    late FreePoint o;
+
+    setUp(() {
+      a = FreePoint(id: 'a', position: const Vec2(1, 2));
+      b = FreePoint(id: 'b', position: const Vec2(5, 1));
+      c = FreePoint(id: 'c', position: const Vec2(3, 6));
+      o = FreePoint(id: 'o', position: const Vec2(-2, 3));
+    });
+
+    TransformImages rotate(List<GeoObject> objects) => TransformImages(
+      transform: ObjectTransform.rotate,
+      newId: newId,
+      objects: objects,
+      params: [o],
+      angle: 1,
+    );
+
+    test('a polygon: one image per corner, in order, with its fill', () {
+      final polygon = Polygon(
+        id: 'p',
+        vertices: [a, b, c],
+        attributes: const ObjectAttributes(fillAlpha: 0.25),
+      );
+
+      final built = rotate([a, b, c, o, polygon]).build([polygon]);
+
+      expect(built.added, hasLength(4));
+      final image = built.added.last as Polygon;
+      expect([for (final v in image.vertices) v.parents.first], [a, b, c]);
+      expect(image.attributes.fillAlpha, 0.25);
+    });
+
+    test('the same polygon again adds nothing', () {
+      final polygon = Polygon(id: 'p', vertices: [a, b, c]);
+      final objects = <GeoObject>[a, b, c, o, polygon];
+      final first = rotate(objects).build([polygon]);
+      objects.addAll(first.added);
+
+      final again = rotate(objects).build([polygon]);
+
+      expect(again.added, isEmpty);
+      expect(again.images.single, same(first.images.single));
+    });
+
+    test('a fixed radius of another size is another circle', () {
+      final small = FixedRadiusCircle(id: 'k1', center: a, radius: 1);
+      final large = FixedRadiusCircle(id: 'k2', center: a, radius: 2);
+      final objects = <GeoObject>[a, o, small, large];
+      objects.addAll(rotate(objects).build([small]).added);
+
+      final built = rotate(objects).build([large]);
+
+      // The centre's image is there already; the circle is new.
+      expect(built.added.single, isA<FixedRadiusCircle>());
+    });
+
+    test('a stated radius stays stated under an isometry, not a dilation', () {
+      final stated = StatedRadiusCircle(
+        id: 'k',
+        center: a,
+        radius: Rational.fromInts(3, 2),
+      );
+
+      final turned = rotate([a, o, stated]).build([stated]).images.single;
+      expect((turned as StatedRadiusCircle).radius, Rational.fromInts(3, 2));
+
+      final dilated = TransformImages(
+        transform: ObjectTransform.dilate,
+        newId: newId,
+        objects: [a, o, stated],
+        params: [o],
+        ratio: -2,
+      ).build([stated]).images.single;
+      expect((dilated as FixedRadiusCircle).radius, 3);
     });
   });
 }

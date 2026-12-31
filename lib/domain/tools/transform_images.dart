@@ -1,6 +1,6 @@
 import '../construction/geo_object.dart';
 import '../construction/incidence.dart';
-import '../construction/object_attributes.dart';
+import '../construction/objects/angle_bisector_line.dart';
 import '../construction/objects/apollonius_circle.dart';
 import '../construction/objects/arc.dart';
 import '../construction/objects/bifocal_conic.dart';
@@ -10,15 +10,19 @@ import '../construction/objects/circle_segment.dart';
 import '../construction/objects/compass_circle.dart';
 import '../construction/objects/diameter_circle.dart';
 import '../construction/objects/five_point_conic.dart';
+import '../construction/objects/fixed_radius_circle.dart';
 import '../construction/objects/homothetic_point.dart';
 import '../construction/objects/inscribed_circle.dart';
 import '../construction/objects/line_through_two_points.dart';
 import '../construction/objects/nine_point_circle.dart';
+import '../construction/objects/perpendicular_bisector_line.dart';
+import '../construction/objects/polygon.dart';
 import '../construction/objects/ray.dart';
 import '../construction/objects/reflected_point.dart';
 import '../construction/objects/rotated_point.dart';
 import '../construction/objects/sector.dart';
 import '../construction/objects/segment.dart';
+import '../construction/objects/stated_radius_circle.dart';
 import '../construction/objects/three_point_circle.dart';
 import '../construction/objects/translated_point.dart';
 import '../construction/objects/vertex_angle.dart';
@@ -127,7 +131,12 @@ class TransformImages {
         FivePointConic() ||
         BifocalConic() ||
         Arc() ||
-        VertexAngle() => true,
+        VertexAngle() ||
+        Polygon() ||
+        PerpendicularBisectorLine() ||
+        AngleBisectorLine() ||
+        FixedRadiusCircle() ||
+        StatedRadiusCircle() => true,
         // Rebuilding would give the complementary wedge.
         Sector() => transform != ObjectTransform.reflectAboutLine,
         _ => false,
@@ -143,6 +152,11 @@ class TransformImages {
         continue;
       }
       final rebuilt = _rebuild(source);
+      // The fill comes along: a polygon or a circle segment without one
+      // looks like something else.
+      if (source.attributes.fillAlpha case final fill?) {
+        rebuilt.attributes = rebuilt.attributes.copyWith(fillAlpha: fill);
+      }
       final existing = equivalentExisting(objects, rebuilt);
       if (existing == null) {
         curves.add(rebuilt);
@@ -211,6 +225,9 @@ class TransformImages {
       ratio: ratio!,
     ),
   };
+
+  /// What the transform multiplies every length by.
+  double get _scale => transform == ObjectTransform.dilate ? ratio!.abs() : 1;
 
   /// The same kind built again over the images of [source]'s defining
   /// points.
@@ -284,14 +301,12 @@ class TransformImages {
         point: img(c.point),
         difference: c.difference,
       ),
-      // Before Arc, which it is. The fill comes along: without one the
-      // image on a drawn circle would look like a chord.
+      // Before Arc, which it is.
       final CircleSegment s => CircleSegment(
         id: newId(),
         start: img(s.start),
         via: img(s.via),
         end: img(s.end),
-        attributes: ObjectAttributes(fillAlpha: s.attributes.fillAlpha),
       ),
       final Arc a => Arc(
         id: newId(),
@@ -311,6 +326,42 @@ class TransformImages {
         vertex: img(v.vertex),
         arm2: img(swapArms ? v.arm1 : v.arm2),
       ),
+      final Polygon p => Polygon(
+        id: newId(),
+        vertices: [for (final v in p.vertices) img(v)],
+      ),
+      final PerpendicularBisectorLine l => PerpendicularBisectorLine(
+        id: newId(),
+        point1: img(l.point1),
+        point2: img(l.point2),
+      ),
+      final AngleBisectorLine l => AngleBisectorLine(
+        id: newId(),
+        arm1: img(l.arm1),
+        vertex: img(l.vertex),
+        arm2: img(l.arm2),
+      ),
+      final FixedRadiusCircle c => FixedRadiusCircle(
+        id: newId(),
+        center: img(c.center),
+        radius: c.radius * _scale,
+      ),
+      // A stated radius is an exact length a proof may cite. An isometry
+      // keeps it; a dilation's ratio is a decimal from a dialog, which
+      // cannot state one, so the image is the circle of that size and
+      // says nothing.
+      final StatedRadiusCircle c =>
+        transform == ObjectTransform.dilate
+            ? FixedRadiusCircle(
+                id: newId(),
+                center: img(c.center),
+                radius: c.radius.toDouble() * _scale,
+              )
+            : StatedRadiusCircle(
+                id: newId(),
+                center: img(c.center),
+                radius: c.radius,
+              ),
       _ => throw StateError(
         'unsupported transform source: ${source.runtimeType}',
       ),

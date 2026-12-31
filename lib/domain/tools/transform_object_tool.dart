@@ -23,40 +23,19 @@ export 'transform_images.dart' show ObjectTransform;
 /// either order and the shared resolution ladder for the later parameter
 /// taps (center, vector tail and tip).
 ///
-/// Curve mode rebuilds the **same kind over transform-point images of the
-/// defining points**, all in one `MacroCommand` — no new object kinds.
-/// Every transform is a *similarity*, which is all the rebuild needs: the
-/// isometries give congruent images, dilation a |ratio|-scaled similar
-/// one (a rebuilt circle's radius comes out right because its defining
-/// points scale together). Image points are committed visible (usable
-/// geometry).
+/// Curve mode builds the **same kind again over transform-point images
+/// of what the curve rests on**, all in one `MacroCommand` and with no
+/// new object kinds: see [TransformImages], which says which kinds have
+/// an image, how orientation is kept, and that a point the transform
+/// holds in place is its own image. A polygon is taken by a tap like any
+/// curve (intent 027). Image points are committed visible (usable
+/// geometry). A curve with no image is ignored as a transformee, though
+/// any `GeoLine` still serves as reflect's mirror.
 ///
-/// Supported sources are the curves whose parents are all `GeoPoint`s:
-/// `Segment`, `Ray`, `LineThroughTwoPoints`, `CircleCenterPoint`,
-/// `DiameterCircle`, `CompassCircle`, `ThreePointCircle`, `NinePointCircle`,
-/// `InscribedCircle`, `ApolloniusCircle` (distance *ratios* survive any
-/// similarity), `FivePointConic` (a similarity carries a conic to the
-/// conic through the image points, class included) and `BifocalConic`
-/// (foci go to foci and the focal sum scales with the ratio), `Arc`,
-/// `VertexAngle`, and `Sector`
-/// except under reflect-about-line (rebuilding would give the
-/// complementary wedge — documented limitation). Curves with non-point
-/// parents (`PerpendicularLine`, `ParallelLine`, `AngleBisectorLine`,
-/// `LineAngle`, `RadicalAxisLine`) are ignored as transformees —
-/// object-level recursion is deferred — though any `GeoLine` still
-/// serves as reflect's mirror.
-///
-/// Orientation: line reflection reverses it, so a reflected `VertexAngle`
-/// swaps its arm points and the marker measures the same wedge; the
-/// orientation-preserving transforms rebuild arms as-is — dilation
-/// included, even at negative ratios (plane homothety is `k·I`, det
-/// `k² > 0`). `Arc` needs no care — the via-point image picks the branch.
-///
-/// Images are reused across gestures (Phase 40): before adding an image
-/// point or rebuilt curve, the commit looks for an equivalent existing
-/// object ([equivalentExisting] — same kind, same parent instances, equal
-/// params) in `ToolInput.objects` and reuses it, so transforming a
-/// polygon side by side images each shared vertex once. A commit that
+/// Images are reused across gestures (Phase 40): an image point or a
+/// rebuilt curve that is in the construction already
+/// ([equivalentExisting]) is used and not made again, so transforming a
+/// figure side by side images each shared vertex once. A commit that
 /// would add nothing refuses the tap instead ([ToolIgnored]), keeping the
 /// collected state.
 class TransformObjectTool implements ToolInputPreview {
