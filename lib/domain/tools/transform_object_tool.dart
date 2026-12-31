@@ -2,42 +2,13 @@ import '../commands/add_object_command.dart';
 import '../commands/command.dart';
 import '../commands/macro_command.dart';
 import '../construction/geo_object.dart';
-import '../construction/object_attributes.dart';
-import '../construction/objects/apollonius_circle.dart';
-import '../construction/objects/arc.dart';
-import '../construction/objects/bifocal_conic.dart';
-import '../construction/objects/central_reflection_point.dart';
-import '../construction/objects/circle_center_point.dart';
-import '../construction/objects/circle_segment.dart';
-import '../construction/objects/compass_circle.dart';
-import '../construction/objects/diameter_circle.dart';
-import '../construction/objects/five_point_conic.dart';
-import '../construction/objects/homothetic_point.dart';
-import '../construction/objects/inscribed_circle.dart';
-import '../construction/objects/line_through_two_points.dart';
-import '../construction/objects/nine_point_circle.dart';
-import '../construction/objects/ray.dart';
-import '../construction/objects/reflected_point.dart';
-import '../construction/objects/rotated_point.dart';
-import '../construction/objects/sector.dart';
-import '../construction/objects/segment.dart';
-import '../construction/objects/three_point_circle.dart';
-import '../construction/objects/translated_point.dart';
-import '../construction/objects/vertex_angle.dart';
 import '../math/vec2.dart';
 import 'point_resolution.dart';
 import 'tool.dart';
 import 'transform_equivalence.dart';
+import 'transform_images.dart';
 
-/// Which transform a [TransformObjectTool] applies — the four Phase 24
-/// isometries plus dilation (Phase 68), a similarity.
-enum ObjectTransform {
-  reflectAboutLine,
-  reflectAboutPoint,
-  rotate,
-  translate,
-  dilate,
-}
+export 'transform_images.dart' show ObjectTransform;
 
 /// The Phase 24 transform tool: applies one of the isometries — or, since
 /// Phase 68, a dilation — to a point *or* a whole curve, replacing the
@@ -52,40 +23,19 @@ enum ObjectTransform {
 /// either order and the shared resolution ladder for the later parameter
 /// taps (center, vector tail and tip).
 ///
-/// Curve mode rebuilds the **same kind over transform-point images of the
-/// defining points**, all in one `MacroCommand` — no new object kinds.
-/// Every transform is a *similarity*, which is all the rebuild needs: the
-/// isometries give congruent images, dilation a |ratio|-scaled similar
-/// one (a rebuilt circle's radius comes out right because its defining
-/// points scale together). Image points are committed visible (usable
-/// geometry).
+/// Curve mode builds the **same kind again over transform-point images
+/// of what the curve rests on**, all in one `MacroCommand` and with no
+/// new object kinds: see [TransformImages], which says which kinds have
+/// an image, how orientation is kept, and that a point the transform
+/// holds in place is its own image. A polygon is taken by a tap like any
+/// curve (intent 027). Image points are committed visible (usable
+/// geometry). A curve with no image is ignored as a transformee, though
+/// any `GeoLine` still serves as reflect's mirror.
 ///
-/// Supported sources are the curves whose parents are all `GeoPoint`s:
-/// `Segment`, `Ray`, `LineThroughTwoPoints`, `CircleCenterPoint`,
-/// `DiameterCircle`, `CompassCircle`, `ThreePointCircle`, `NinePointCircle`,
-/// `InscribedCircle`, `ApolloniusCircle` (distance *ratios* survive any
-/// similarity), `FivePointConic` (a similarity carries a conic to the
-/// conic through the image points, class included) and `BifocalConic`
-/// (foci go to foci and the focal sum scales with the ratio), `Arc`,
-/// `VertexAngle`, and `Sector`
-/// except under reflect-about-line (rebuilding would give the
-/// complementary wedge — documented limitation). Curves with non-point
-/// parents (`PerpendicularLine`, `ParallelLine`, `AngleBisectorLine`,
-/// `LineAngle`, `RadicalAxisLine`) are ignored as transformees —
-/// object-level recursion is deferred — though any `GeoLine` still
-/// serves as reflect's mirror.
-///
-/// Orientation: line reflection reverses it, so a reflected `VertexAngle`
-/// swaps its arm points and the marker measures the same wedge; the
-/// orientation-preserving transforms rebuild arms as-is — dilation
-/// included, even at negative ratios (plane homothety is `k·I`, det
-/// `k² > 0`). `Arc` needs no care — the via-point image picks the branch.
-///
-/// Images are reused across gestures (Phase 40): before adding an image
-/// point or rebuilt curve, the commit looks for an equivalent existing
-/// object ([equivalentExisting] — same kind, same parent instances, equal
-/// params) in `ToolInput.objects` and reuses it, so transforming a
-/// polygon side by side images each shared vertex once. A commit that
+/// Images are reused across gestures (Phase 40): an image point or a
+/// rebuilt curve that is in the construction already
+/// ([equivalentExisting]) is used and not made again, so transforming a
+/// figure side by side images each shared vertex once. A commit that
 /// would add nothing refuses the tap instead ([ToolIgnored]), keeping the
 /// collected state.
 class TransformObjectTool implements ToolInputPreview {
@@ -238,24 +188,8 @@ class TransformObjectTool implements ToolInputPreview {
     return const ToolAccepted();
   }
 
-  bool _isSupportedSource(GeoObject object) => switch (object) {
-    Segment() ||
-    Ray() ||
-    LineThroughTwoPoints() ||
-    CircleCenterPoint() ||
-    DiameterCircle() ||
-    CompassCircle() ||
-    ThreePointCircle() ||
-    NinePointCircle() ||
-    InscribedCircle() ||
-    ApolloniusCircle() ||
-    FivePointConic() ||
-    BifocalConic() ||
-    Arc() ||
-    VertexAngle() => true,
-    Sector() => transform != ObjectTransform.reflectAboutLine,
-    _ => false,
-  };
+  bool _isSupportedSource(GeoObject object) =>
+      TransformImages.hasImage(transform, object);
 
   /// Reflect's slot 2, preserving `PointAndLineTool`'s behavior exactly:
   /// with the point slot filled only a line commits; with a line pending,
@@ -339,38 +273,18 @@ class TransformObjectTool implements ToolInputPreview {
     return result;
   }
 
-  /// The transform-point image of [point]; reads [_params] (and reflect's
-  /// [mirror]), so it must run before [reset].
-  GeoPoint _imageOf(GeoPoint point, {GeoLine? mirror}) => switch (transform) {
-    ObjectTransform.reflectAboutLine => ReflectedPoint(
-      id: newId(),
-      point: point,
-      mirror: mirror!,
-    ),
-    ObjectTransform.reflectAboutPoint => CentralReflectionPoint(
-      id: newId(),
-      point: point,
-      center: _params[0].point,
-    ),
-    ObjectTransform.rotate => RotatedPoint(
-      id: newId(),
-      point: point,
-      center: _params[0].point,
-      angle: angle!,
-    ),
-    ObjectTransform.translate => TranslatedPoint(
-      id: newId(),
-      point: point,
-      vectorFrom: _params[0].point,
-      vectorTo: _params[1].point,
-    ),
-    ObjectTransform.dilate => HomotheticPoint(
-      id: newId(),
-      point: point,
-      center: _params[0].point,
-      ratio: ratio!,
-    ),
-  };
+  /// The builder of this gesture's images; reads [_params], so it must be
+  /// made before [reset].
+  TransformImages _images(Iterable<GeoObject> objects, GeoLine? mirror) =>
+      TransformImages(
+        transform: transform,
+        newId: newId,
+        objects: objects,
+        mirror: mirror,
+        params: [for (final p in _params) p.point],
+        angle: angle,
+        ratio: ratio,
+      );
 
   /// Point-mode commit: new points in tap order, then the image — a bare
   /// `AddObjectCommand` when every input was an existing object, matching
@@ -382,168 +296,40 @@ class TransformObjectTool implements ToolInputPreview {
   /// unwinds its tentative slot and the collected state stays (Phase 40).
   ToolResult _commitPoint(Iterable<GeoObject> objects, {GeoLine? mirror}) {
     final point = _point!;
-    final pointIsNew = _pointIsNew;
-    final image = _imageOf(point, mirror: mirror);
-    if (equivalentExisting(objects, image) != null) {
-      return const ToolIgnored();
-    }
-    final params = List.of(_params);
-    reset();
-    final commands = <Command>[
-      if (pointIsNew) AddObjectCommand(point),
-      for (final p in params)
-        if (p.isNew) AddObjectCommand(p.point),
-      AddObjectCommand(image),
-    ];
-    return ToolCommitted(
-      commands.length == 1 ? commands.single : MacroCommand(commands),
-    );
+    return _commit(objects, mirror, point, newPoint: _pointIsNew);
   }
 
   /// Curve-mode commit: new parameter points, then one image per distinct
   /// defining point, then the rebuilt curve — dependency order, one
-  /// command, everything visible.
+  /// command, everything visible ([TransformImages]).
   ///
-  /// Phase 40: a defining point whose image already exists reuses the
-  /// existing image as the rebuilt curve's parent — attributes untouched,
-  /// a hidden equivalent stays hidden — so transforming a polygon side by
-  /// side images each shared vertex once. A rebuilt curve that already
-  /// exists means every image was reused too (its parents are those
-  /// images), the commit would add nothing, and the tap is refused like
-  /// [_commitPoint]'s duplicate.
-  ToolResult _commitSource(Iterable<GeoObject> objects, {GeoLine? mirror}) {
-    final source = _source!;
-    final images = <GeoPoint, GeoPoint>{};
-    final newImages = <GeoPoint>[];
-    GeoPoint img(GeoPoint parent) => images.putIfAbsent(parent, () {
-      final candidate = _imageOf(parent, mirror: mirror);
-      if (equivalentExisting(objects, candidate) case final GeoPoint existing) {
-        return existing;
-      }
-      newImages.add(candidate);
-      return candidate;
-    });
-    final rebuilt = _rebuild(source, img);
-    if (equivalentExisting(objects, rebuilt) != null) {
+  /// A rebuilt curve that already exists means every image point was
+  /// reused too (its parents are those images), the commit would add
+  /// nothing, and the tap is refused like [_commitPoint]'s duplicate.
+  ToolResult _commitSource(Iterable<GeoObject> objects, {GeoLine? mirror}) =>
+      _commit(objects, mirror, _source!);
+
+  ToolResult _commit(
+    Iterable<GeoObject> objects,
+    GeoLine? mirror,
+    GeoObject source, {
+    bool newPoint = false,
+  }) {
+    final built = _images(objects, mirror).build([source]);
+    if (built.added.isEmpty) {
       return const ToolIgnored();
     }
     final params = List.of(_params);
     reset();
     final commands = <Command>[
+      if (newPoint) AddObjectCommand(source),
       for (final p in params)
         if (p.isNew) AddObjectCommand(p.point),
-      for (final image in newImages) AddObjectCommand(image),
-      AddObjectCommand(rebuilt),
+      for (final object in built.added) AddObjectCommand(object),
     ];
     return ToolCommitted(
       commands.length == 1 ? commands.single : MacroCommand(commands),
     );
-  }
-
-  /// The same kind rebuilt over the images of [source]'s defining points.
-  /// Only reflect-about-line reverses orientation, so only there does the
-  /// rebuilt `VertexAngle` swap its arms (the marker then measures the
-  /// image of the same wedge instead of its 2π complement).
-  GeoObject _rebuild(GeoObject source, GeoPoint Function(GeoPoint) img) {
-    final swapArms = transform == ObjectTransform.reflectAboutLine;
-    return switch (source) {
-      final Segment s => Segment(
-        id: newId(),
-        point1: img(s.point1),
-        point2: img(s.point2),
-      ),
-      final Ray r => Ray(
-        id: newId(),
-        origin: img(r.origin),
-        through: img(r.through),
-      ),
-      final LineThroughTwoPoints l => LineThroughTwoPoints(
-        id: newId(),
-        point1: img(l.point1),
-        point2: img(l.point2),
-      ),
-      final CircleCenterPoint c => CircleCenterPoint(
-        id: newId(),
-        center: img(c.center),
-        onCircle: img(c.onCircle),
-      ),
-      final DiameterCircle c => DiameterCircle(
-        id: newId(),
-        point1: img(c.point1),
-        point2: img(c.point2),
-      ),
-      final CompassCircle c => CompassCircle(
-        id: newId(),
-        radiusPoint1: img(c.radiusPoint1),
-        radiusPoint2: img(c.radiusPoint2),
-        center: img(c.center),
-      ),
-      final ThreePointCircle c => ThreePointCircle(
-        id: newId(),
-        point1: img(c.point1),
-        point2: img(c.point2),
-        point3: img(c.point3),
-      ),
-      final NinePointCircle c => NinePointCircle(
-        id: newId(),
-        vertex1: img(c.vertex1),
-        vertex2: img(c.vertex2),
-        vertex3: img(c.vertex3),
-      ),
-      final ApolloniusCircle c => ApolloniusCircle(
-        id: newId(),
-        point1: img(c.point1),
-        point2: img(c.point2),
-        point3: img(c.point3),
-      ),
-      final InscribedCircle c => InscribedCircle(
-        id: newId(),
-        vertex1: img(c.vertex1),
-        vertex2: img(c.vertex2),
-        vertex3: img(c.vertex3),
-      ),
-      final FivePointConic c => FivePointConic(
-        id: newId(),
-        points: [for (final p in c.points) img(p)],
-      ),
-      final BifocalConic c => BifocalConic(
-        id: newId(),
-        focus1: img(c.focus1),
-        focus2: img(c.focus2),
-        point: img(c.point),
-        difference: c.difference,
-      ),
-      // Before Arc, which it is. The fill comes along: without one the
-      // image on a drawn circle would look like a chord.
-      final CircleSegment s => CircleSegment(
-        id: newId(),
-        start: img(s.start),
-        via: img(s.via),
-        end: img(s.end),
-        attributes: ObjectAttributes(fillAlpha: s.attributes.fillAlpha),
-      ),
-      final Arc a => Arc(
-        id: newId(),
-        start: img(a.start),
-        via: img(a.via),
-        end: img(a.end),
-      ),
-      final Sector s => Sector(
-        id: newId(),
-        center: img(s.center),
-        start: img(s.start),
-        end: img(s.end),
-      ),
-      final VertexAngle v => VertexAngle(
-        id: newId(),
-        arm1: img(swapArms ? v.arm2 : v.arm1),
-        vertex: img(v.vertex),
-        arm2: img(swapArms ? v.arm1 : v.arm2),
-      ),
-      _ => throw StateError(
-        'unsupported transform source: ${source.runtimeType}',
-      ),
-    };
   }
 
   @override

@@ -1197,6 +1197,19 @@ A homogeneous value far from where it is measured has already lost digits before
 - **What it does not reach.** One origin cannot be near everything: a figure with parts very far apart keeps today's error in the far part. A polygon's area and a locus's samples are still computed from world positions. A right angle is still judged within 1e-9.
 - **How it is held.** Both figures at 0, 839 and 5000 units through `DragSession` and its command; every fixture moved by (774, −324) and compared with itself; every kind and every fixture compared across three origins near it, and saved again with the same numbers after the origin moves.
 
+### The image of a figure is built from the images of its points (intent 027, stage 1; 2026-12-31)
+
+A transform makes no new kind of object. Every point of the figure gets one transform point (`ReflectedPoint`, `RotatedPoint`, `HomotheticPoint` and the others), and every curve is built again, as the same kind, over the images of what it rests on (`TransformImages`). So the save format does not move, an image's parents can be read off the figure, and an intersection's image is the image of that point and never a new intersection that could take the other branch.
+
+- **A point the transform holds in place by construction is its own image**: the centre of a rotation, a point reflection or a dilation, and a point on the mirror by parent ties (`structurallyIncident`). Nothing is stacked on it. A point that only happens to be there is imaged like any other, since a drag takes it away.
+- **A curve that rests on another curve has an image only inside a figure that holds that curve**: a parallel or a perpendicular with its line, a tangent with its circle. Its image is built over the other's image, and nothing outside the figure is imaged for it. Alone it has none.
+- **A tangent's branch is swapped by a reflection in a line** and kept by every other transform: the branch says on which side of the line from the centre to the point the tangent touches, and only that reflection swaps the sides. A tangent at a point that is merely glued to its circle has no image, because its image would be read through a double root (§"Root collisions").
+- **A stated radius stays stated under an isometry and becomes a fixed one under a dilation**: the ratio is a decimal from a dialog and cannot state an exact length for a proof to cite.
+- **The image takes the source's fill** and the default for the rest.
+- **An image that exists is used, not made again** (`equivalentExisting`, Phase 40's rule, now over every kind that has an image), so the same transform of the same figure adds nothing.
+
+*Rejected: one kind, "the image of this curve".* It would take every curve at once, at the price of a format version and of objects whose geometry cannot be read from their parents.
+
 ## Risks & de-risking
 
 Three spikes are scheduled first in their tracks, each killing the biggest unknown before architecture hardens on it:

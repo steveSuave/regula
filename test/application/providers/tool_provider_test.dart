@@ -14,6 +14,9 @@ import 'package:regula/domain/construction/object_attributes.dart';
 import 'package:regula/domain/construction/objects/centroid.dart';
 import 'package:regula/domain/construction/objects/distance_measurement.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/construction/objects/line_through_two_points.dart';
+import 'package:regula/domain/construction/objects/polygon.dart';
+import 'package:regula/domain/construction/objects/reflected_point.dart';
 import 'package:regula/domain/construction/objects/rotated_point.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/objects/vertex_angle.dart';
@@ -476,6 +479,69 @@ void main() {
         );
         expect(names, isNot(contains('')));
       });
+    });
+
+    test('a polygon of five corners reflected by two taps: five points '
+        'and one polygon, one undo (intent 027)', () {
+      final construction = container.read(constructionProvider).construction;
+      final corners = [
+        for (final (i, at) in const [
+          Vec2(0, 1),
+          Vec2(2, 1),
+          Vec2(3, 3),
+          Vec2(1, 5),
+          Vec2(-1, 3),
+        ].indexed)
+          FreePoint(id: 'c$i', position: at),
+      ];
+      final polygon = Polygon(
+        id: 'poly',
+        vertices: corners,
+        attributes: const ObjectAttributes(fillAlpha: 0.25),
+      );
+      final m1 = FreePoint(id: 'm1', position: const Vec2(-5, 0));
+      final m2 = FreePoint(id: 'm2', position: const Vec2(5, 0));
+      final mirror = LineThroughTwoPoints(id: 'm', point1: m1, point2: m2);
+      [...corners, polygon, m1, m2, mirror].forEach(construction.add);
+      final before = construction.objects.length;
+
+      final notifier = container.read(toolProvider.notifier);
+      var nextId = 0;
+      notifier.activate(
+        TransformObjectTool.reflectAboutLine(newId: () => 'n${nextId++}'),
+      );
+      ToolInput tapOn(GeoObject hit, Vec2 position) =>
+          ToolInput(position, hit: hit, objects: construction.objects);
+      expect(
+        notifier.handleInput(tapOn(polygon, const Vec2(1, 3))),
+        isA<ToolAccepted>(),
+      );
+      final result = notifier.handleInput(tapOn(mirror, const Vec2(4, 0)));
+
+      expect(result, isA<ToolCommitted>());
+      expect(construction.objects.length, before + 6);
+      expect(construction.objects.whereType<ReflectedPoint>(), hasLength(5));
+      final image = construction.objects.whereType<Polygon>().last;
+      expect(image, isNot(same(polygon)));
+      expect(image.attributes.fillAlpha, 0.25);
+
+      // The image follows a drag of a source corner.
+      construction.moveFreePoint('c3', const Vec2(2, 7));
+      expect(
+        image.polygonVertices![3].closeTo(const Vec2(2, -7), 1e-9),
+        isTrue,
+      );
+
+      // The same two taps again add nothing.
+      notifier.handleInput(tapOn(polygon, const Vec2(1, 3)));
+      expect(
+        notifier.handleInput(tapOn(mirror, const Vec2(4, 0))),
+        isA<ToolIgnored>(),
+      );
+      expect(construction.objects.length, before + 6);
+
+      container.read(commandStackProvider.notifier).undo();
+      expect(construction.objects.length, before);
     });
 
     test('activating a new tool starts it at revision 0', () {

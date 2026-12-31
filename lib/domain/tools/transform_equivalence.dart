@@ -1,4 +1,5 @@
 import '../construction/geo_object.dart';
+import '../construction/objects/angle_bisector_line.dart';
 import '../construction/objects/apollonius_circle.dart';
 import '../construction/objects/arc.dart';
 import '../construction/objects/bifocal_conic.dart';
@@ -7,15 +8,22 @@ import '../construction/objects/circle_center_point.dart';
 import '../construction/objects/compass_circle.dart';
 import '../construction/objects/diameter_circle.dart';
 import '../construction/objects/five_point_conic.dart';
+import '../construction/objects/fixed_radius_circle.dart';
 import '../construction/objects/homothetic_point.dart';
 import '../construction/objects/inscribed_circle.dart';
 import '../construction/objects/line_through_two_points.dart';
 import '../construction/objects/nine_point_circle.dart';
+import '../construction/objects/parallel_line.dart';
+import '../construction/objects/perpendicular_bisector_line.dart';
+import '../construction/objects/perpendicular_line.dart';
+import '../construction/objects/polygon.dart';
 import '../construction/objects/ray.dart';
 import '../construction/objects/reflected_point.dart';
 import '../construction/objects/rotated_point.dart';
 import '../construction/objects/sector.dart';
 import '../construction/objects/segment.dart';
+import '../construction/objects/stated_radius_circle.dart';
+import '../construction/objects/tangent_line.dart';
 import '../construction/objects/three_point_circle.dart';
 import '../construction/objects/translated_point.dart';
 import '../construction/objects/vertex_angle.dart';
@@ -28,9 +36,9 @@ import '../construction/objects/vertex_angle.dart';
 /// no epsilon). A numerically coincident object built from different
 /// parents deliberately does not match: it moves differently under drags.
 ///
-/// Covers exactly what `TransformObjectTool` can emit — the five
-/// transform-point kinds and the twelve rebuildable curve kinds; any
-/// other candidate finds nothing.
+/// Covers exactly what `TransformImages` can emit — the five
+/// transform-point kinds and the rebuildable curve kinds; any other
+/// candidate finds nothing.
 GeoObject? equivalentExisting(
   Iterable<GeoObject> objects,
   GeoObject candidate,
@@ -66,7 +74,15 @@ bool _covered(GeoObject object) => switch (object) {
   BifocalConic() ||
   Arc() ||
   Sector() ||
-  VertexAngle() => true,
+  VertexAngle() ||
+  Polygon() ||
+  PerpendicularBisectorLine() ||
+  AngleBisectorLine() ||
+  FixedRadiusCircle() ||
+  StatedRadiusCircle() ||
+  ParallelLine() ||
+  PerpendicularLine() ||
+  TangentLine() => true,
   _ => false,
 };
 
@@ -87,6 +103,11 @@ bool _equivalent(GeoObject existing, GeoObject candidate) {
   return switch ((existing, candidate)) {
     (final RotatedPoint a, final RotatedPoint b) => a.angle == b.angle,
     (final HomotheticPoint a, final HomotheticPoint b) => a.ratio == b.ratio,
+    (final FixedRadiusCircle a, final FixedRadiusCircle b) =>
+      a.radius == b.radius,
+    (final StatedRadiusCircle a, final StatedRadiusCircle b) =>
+      a.radius == b.radius,
+    (final TangentLine a, final TangentLine b) => a.branch == b.branch,
     _ => true,
   };
 }
