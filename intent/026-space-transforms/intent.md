@@ -1,6 +1,6 @@
 # Intent: objects of space can be moved, mirrored and turned
 
-Author: SLevantis, drafted with Claude · Status: draft 2026-12-28, waiting for acceptance
+Author: SLevantis, drafted with Claude · Status: accepted 2026-12-31 with the five proposals below as written, and with a selection of objects of space as a figure (see the [spec](spec.md))
 
 ## Problem
 
@@ -26,7 +26,7 @@ Of the five kinds of image point, `TranslatedPoint` has a value in space, becaus
 
 **Not in this intent**
 
-- Several objects in one go (intent 027).
+- Several objects in one go: intent 027, done since. Its selection takes objects of space with this intent (added at acceptance).
 - Reflecting in a line of space as a tool of its own: it is a half turn about that line.
 - Inversion in a sphere, and screw motions.
 - Moving an object itself. As in 2D, a transform makes an image and leaves the source.
