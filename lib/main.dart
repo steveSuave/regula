@@ -111,6 +111,7 @@ import 'domain/tools/volume_tool.dart';
 import 'presentation/canvas/active_plane_chip.dart' show ScopeRefusalHint;
 import 'presentation/canvas/canvas_viewport.dart';
 import 'presentation/canvas/copy_style_hint.dart';
+import 'presentation/canvas/figure_chip.dart';
 import 'presentation/canvas/fit_viewport.dart';
 import 'presentation/canvas/geometry_canvas.dart';
 import 'presentation/canvas/label_declutter.dart';
@@ -1124,7 +1125,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   /// consumed first; the stack pops only once the tool is idle.
   void _undo() {
     if (ref.read(toolProvider).tool?.hasPartialInput ?? false) {
-      ref.read(toolProvider.notifier).resetInProgress();
+      ref.read(toolProvider.notifier).cancelPartialInput();
     } else if (ref.read(commandStackProvider).canUndo) {
       ref.read(commandStackProvider.notifier).undo();
     }
@@ -1166,7 +1167,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         // By name: with no tool active, deactivating tells nobody.
         ref.read(boxSelectProvider.notifier).off();
         if (toolMidCollection) {
-          tools.resetInProgress();
+          tools.cancelPartialInput();
         } else {
           tools.deactivate();
         }
@@ -1998,6 +1999,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                           const CopyStyleHint(),
                           const LiftedPointHint(),
                           const ScopeRefusalHint(),
+                          const FigureChip(),
                           if (_showTraceOverlay) const TraceStatsOverlay(),
                           // Before the region-pick overlay, so an export
                           // pick owns the whole surface.

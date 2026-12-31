@@ -687,35 +687,37 @@ class GeometryToolbar extends ConsumerWidget {
         ),
         _ToolGroup(
           icon: const Icon(Icons.flip),
-          tooltip: 'Transform: reflect, rotate or translate a point or curve',
+          tooltip:
+              'Transform: reflect, rotate, translate or dilate an object, or the '
+              'selection',
           active: transformActive,
           items: [
             (
-              'Reflect about line (object and line)',
+              'Reflect about line (object or selection, and line)',
               _pick(
                 () => TransformObjectTool.reflectAboutLine(newId: newObjectId),
               ),
               AppAction.reflectAboutLineTool,
             ),
             (
-              'Reflect about point (object, then center)',
+              'Reflect about point (object or selection, then center)',
               _pick(
                 () => TransformObjectTool.reflectAboutPoint(newId: newObjectId),
               ),
               AppAction.reflectAboutPointTool,
             ),
             (
-              'Rotate around point (object, then center)…',
+              'Rotate around point (object or selection, then center)…',
               rotatePick,
               AppAction.rotateAroundPointTool,
             ),
             (
-              'Translate by vector (object, then tail, tip)',
+              'Translate by vector (object or selection, then tail, tip)',
               _pick(() => TransformObjectTool.translate(newId: newObjectId)),
               AppAction.translateByVectorTool,
             ),
             (
-              'Dilate from point (object, then center)…',
+              'Dilate from point (object or selection, then center)…',
               dilatePick,
               AppAction.dilateTool,
             ),
