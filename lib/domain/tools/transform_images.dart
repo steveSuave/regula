@@ -292,8 +292,14 @@ class TransformImages {
 
   /// Whether [source] has a value only in a sheet: a circle, an arc, a
   /// conic, and the lines that are drawn by a planar construction.
+  ///
+  /// An angle read in a plane is one of them. It is measured
+  /// anticlockwise there, up to a full turn; over three points of space
+  /// it would be read without a sense, and a reflex angle's image would
+  /// be drawn as the angle that completes it.
   static bool needsSheet(GeoObject source) =>
       source is GeoCircle ||
+      (source is VertexAngle && source.spaceAngle == null) ||
       source is PerpendicularBisectorLine ||
       source is AngleBisectorLine ||
       source is PerpendicularLine ||
@@ -303,12 +309,15 @@ class TransformImages {
   /// needs: it has a value only in its sheet, and the centre or the
   /// vector is not on that sheet, or the map is a reflection in a plane.
   /// Decided from where things were built, like every incidence here,
-  /// and not from where they are.
+  /// and from the one stored number that takes a point of a plane off
+  /// it: a centre lifted over the sheet has no value in it.
   bool leavesSheet(GeoObject source) =>
       transform.inSpace &&
       needsSheet(source) &&
       (mirrorPlane != null ||
-          params.any((param) => param.sheet != source.sheet));
+          params.any(
+            (param) => param.sheet != source.sheet || param.projPoint == null,
+          ));
 
   /// Whether what [source] rests on beside its points has an image in
   /// this build: the line of a parallel, the circle of a tangent.

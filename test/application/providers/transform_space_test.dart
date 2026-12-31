@@ -566,6 +566,43 @@ void main() {
       );
     });
 
+    test('an angle drawn in a plane is one of them: it is measured '
+        'anticlockwise there and has no sense over points of space', () {
+      // Reflex as drawn: from the second corner round to the fourth.
+      final angle = added(
+        VertexAngle(
+          id: 'angle',
+          arm1: square[3],
+          vertex: square[0],
+          arm2: square[1],
+        ),
+      );
+      expect(angle.measure, closeTo(3 * math.pi / 2, 1e-12));
+      // In its plane: imaged, and still reflex.
+      notifier.activate(tools['reflect in a point']!());
+      tap([angle]);
+      expect(tap([point('p', -2, -2)]), isA<ToolCommitted>());
+      final image = c.objects.whereType<VertexAngle>().last;
+      expect(image, isNot(same(angle)));
+      expect(image.measure, closeTo(3 * math.pi / 2, 1e-12));
+      // Out of it: refused, where it would have been drawn as 90°.
+      notifier.activate(tools['reflect in a point']!());
+      tap([angle]);
+      final count = c.objects.length;
+      expect(tap([apex]), isA<ToolRefused>());
+      expect(notifier.lastRefusal, ScopeRefusal.staysInPlane);
+      expect(c.objects.length, count);
+    });
+
+    test('nor by a centre lifted over its own plane', () {
+      notifier.activate(tools['dilate by 2']!());
+      tap([circle]);
+      final count = c.objects.length;
+      expect(tap([apex]), isA<ToolRefused>());
+      expect(notifier.lastRefusal, ScopeRefusal.staysInPlane);
+      expect(c.objects.length, count);
+    });
+
     test('is transformed in its plane as before', () {
       final inPlane = point('p', -2, -2);
       notifier.activate(tools['dilate by 2']!());
