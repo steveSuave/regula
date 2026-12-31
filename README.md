@@ -117,7 +117,11 @@ Document and workspace:
   is a solid: it has a volume and a surface, a colour, and faces to work in;
   the two parts add up to the whole wherever the plane is dragged, and a part
   is gone while the plane is off its side. The cut hides the solid and its
-  edges (undo brings them back; so does Show hidden) and makes the section
+  edges (undo brings them back; so does Show hidden) and makes the section.
+  A part is cut again by another plane, and again; the Section tool cuts it,
+  and the section's corners and sides are taken like any section's; the
+  transforms of space (translate, reflect in a point or a plane, dilate,
+  rotate about a line) image it, part for part
 - **Spheres** — a centre and a point on it. The Intersection tool meets one
   with a line, in two points, and with a plane, in a circle that the 2D tools
   take like any circle drawn in that plane; the Section tool makes the same

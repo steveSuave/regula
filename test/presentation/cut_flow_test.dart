@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:regula/application/providers/active_plane_provider.dart';
 import 'package:regula/application/providers/command_stack_provider.dart';
 import 'package:regula/application/providers/construction_provider.dart';
 import 'package:regula/application/providers/tool_provider.dart';
@@ -9,6 +10,7 @@ import 'package:regula/application/providers/viewport_provider.dart';
 import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/geo_object.dart';
 import 'package:regula/domain/construction/object_attributes.dart';
+import 'package:regula/domain/construction/objects/face_plane.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/polyhedron_part.dart';
 import 'package:regula/domain/construction/objects/prism.dart';
@@ -18,6 +20,7 @@ import 'package:regula/domain/construction/objects/three_point_plane.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/tools/cut_tool.dart';
+import 'package:regula/domain/tools/point_tool.dart';
 import 'package:regula/domain/tools/regular_solid_tool.dart';
 import 'package:regula/domain/tools/tool.dart';
 import 'package:regula/main.dart';
@@ -209,6 +212,59 @@ void main() {
           ),
           isTrue,
         );
+      });
+
+      testWidgets('a side of a part, tapped with no tool, is the plane to '
+          'work in: a point placed there is in that face of the part, and '
+          'stays put while the cutting plane is lowered', (tester) async {
+        await pumpEditor(tester, screen);
+        final low = onCubeAt(tester, 20);
+        final patch = onPlane(tester);
+        await use(tester, CutTool(newId: newId));
+        await tapAt(tester, patch);
+        await tapAt(tester, low);
+        final lower = parts().single;
+        container.read(toolProvider.notifier).deactivate();
+        await tester.pumpAndSettle();
+
+        await tapAt(tester, low);
+        final held = container.read(activePlaneProvider.notifier).pending!;
+        expect(container.read(activePlaneProvider), held.id);
+        expect(identical(held.solid, lower), isTrue);
+        expect(held.face, inInclusiveRange(2, 5));
+        expect(figure().objects.whereType<FacePlane>(), isEmpty);
+
+        await use(tester, PointTool(newId: newId));
+        final before = figure().objects.length;
+        await tapAt(tester, low);
+        // The face's plane comes with the first thing built in it.
+        expect(figure().objects, hasLength(before + 2));
+        final face = figure().objects.whereType<FacePlane>().single;
+        expect(identical(face, held), isTrue);
+        final point = figure().objects.whereType<FreePoint>().last;
+        expect(identical(point.sheet.plane, face), isTrue);
+        final at = point.spacePosition!;
+        expect(at.distanceTo(low), lessThan(1e-6));
+
+        for (final id in const ['w0', 'w1', 'w2']) {
+          figure().setFreePointHeight(id, 60);
+        }
+        await tester.pumpAndSettle();
+        expect(lower.volume, closeTo(side * side * 60, 1e-6));
+        expect(point.spacePosition!.distanceTo(at), 0);
+        // Under the point: the face is cut away whole only when the
+        // part is, and then the point has no place.
+        for (final id in const ['w0', 'w1', 'w2']) {
+          figure().setFreePointHeight(id, -10);
+        }
+        await tester.pumpAndSettle();
+        expect(lower.isDefined, isFalse);
+        expect(point.spacePosition, isNull);
+        for (final id in const ['w0', 'w1', 'w2']) {
+          figure().setFreePointHeight(id, cutAt);
+        }
+        await tester.pumpAndSettle();
+        expect(point.spacePosition!.distanceTo(at), 0);
       });
 
       testWidgets('the cube on its top, then the plane: the slab over the '
