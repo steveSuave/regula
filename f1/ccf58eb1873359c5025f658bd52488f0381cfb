@@ -1,0 +1,63 @@
+lib/application/persistence/construction_codec.dart
+  s_54599a5bfb4d58::t_99356c19130d68 19,43,636-637,828-829,1003-1012
+lib/domain/construction/objects/circumscribed_sphere.dart
+  s_54599a5bfb4d58::t_00d25d61f43118 1-40
+lib/domain/construction/objects/inscribed_sphere.dart
+  s_54599a5bfb4d58::t_1d3b9bcf09e164 1-37
+lib/domain/construction/space_incidence.dart
+  s_54599a5bfb4d58::t_0c35bbef2560b7 6,271-278,410-411,418
+lib/domain/projective/space/sphere3.dart
+  s_54599a5bfb4d58::t_5b6e2ba7742fad 10,75-142
+lib/domain/tools/solid_sphere_tool.dart
+  s_54599a5bfb4d58::t_e5ba82c4842f6c 1-74
+lib/domain/tools/tool.dart
+  s_54599a5bfb4d58::t_755aab8fe6da17 318-327
+lib/domain/tools/transform_equivalence.dart
+  s_54599a5bfb4d58::t_7f6a1504edbc54 9,22,108-109
+lib/domain/tools/transform_images.dart
+  s_54599a5bfb4d58::t_7d93d240ce60e6 14,28,260,262-264,550-565,578,944-951
+lib/main.dart
+  s_54599a5bfb4d58::t_1cd31b1b8b5515 96,1330-1339
+lib/presentation/canvas/active_plane_chip.dart
+  s_54599a5bfb4d58::t_5878d5ede86dc7 168-219
+lib/presentation/panels/toolbar.dart
+  s_54599a5bfb4d58::t_298ac61eb4e62a 78,321,979-998
+lib/presentation/shortcuts/shortcut_table.dart
+  s_54599a5bfb4d58::t_84e6b2271f8c38 87-88,1010-1023
+test/application/persistence/space_fixture_test.dart
+  s_54599a5bfb4d58::t_396c684cb1a6b6 18,38,49,796-885
+test/domain/projective/space/solid_spheres_test.dart
+  s_54599a5bfb4d58::t_6e6a6a1f1c3a3f 1-304
+test/domain/tools/more_sphere_tools_test.dart
+  s_54599a5bfb4d58::t_1cb9824e8390c1 29,99-100
+test/domain/tools/solid_sphere_tool_test.dart
+  s_54599a5bfb4d58::t_fe919c18ec3594 1-299
+test/kitchen_sink.dart
+  s_54599a5bfb4d58::t_25400ef0db9846 16,38,900-973
+test/presentation/more_spheres_flow_test.dart
+  s_54599a5bfb4d58::t_c7eef50f520f66 13,17,19-20,31,256-309
+test/presentation/panels/object_kind_label_test.dart
+  s_54599a5bfb4d58::t_03f40a72c332bb 60-62
+test/presentation/panels/toolbar_test.dart
+  s_54599a5bfb4d58::t_d6c030bdc0075d 57,577-594
+test/space_fixtures/cube_spheres.rgl
+  s_54599a5bfb4d58::t_64f989acecc054 1-648
+test/space_fixtures/tetrahedron_spheres.rgl
+  s_54599a5bfb4d58::t_60b784e872fa80 1-420
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f1ccf58eb1873359c5025f658bd52488f0381cfb",
+  "prompts": {},
+  "sessions": {
+    "s_54599a5bfb4d58": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_54599a5bfb4d58",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
