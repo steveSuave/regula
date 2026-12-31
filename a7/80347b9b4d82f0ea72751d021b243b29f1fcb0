@@ -1,0 +1,23 @@
+intent/019-more-spheres/plan.md
+  s_6f99224430d8ed::t_f2d7cfb12cabad 3
+intent/019-more-spheres/spec.md
+  s_6f99224430d8ed::t_460a3c01c170d2 3,125
+intent/README.md
+  s_6f99224430d8ed::t_40903195db4a37 25,53,65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a780347b9b4d82f0ea72751d021b243b29f1fcb0",
+  "prompts": {},
+  "sessions": {
+    "s_6f99224430d8ed": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_6f99224430d8ed",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
