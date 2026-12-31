@@ -192,6 +192,9 @@ class ScopeRefusalHint extends ConsumerWidget {
         ScopeRefusal.wantsPlane => 'Now tap a plane',
         ScopeRefusal.wantsSolid => 'Now tap a solid',
         ScopeRefusal.notUsable => 'This tool cannot use that',
+        ScopeRefusal.transformInPlane =>
+          'This transform works on what is in the active plane: it '
+              'cannot take a solid, a sphere or a plane',
         ScopeRefusal.nothingToShow =>
           'Built, but there is nothing to show in this position',
       };

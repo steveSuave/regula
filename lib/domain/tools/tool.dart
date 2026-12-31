@@ -64,6 +64,7 @@ class ToolInput {
     this.placed = true,
     this.hitBehindSolid = false,
     this.frame,
+    this.seenThrough,
   });
 
   final Vec2 position;
@@ -127,27 +128,45 @@ class ToolInput {
   /// notifier, which says so when the tool took the point.
   final bool hitBehindSolid;
 
+  /// What the tap was on, when the active plane's scope passed over it
+  /// as if it were ground and it is not (intent 026): a solid, a sphere,
+  /// the patch of a plane that is not the active one, a region over
+  /// points of space, as the best-ranked thing under the pointer. Null
+  /// for a tap on the ground being worked in, the active plane's patch
+  /// or the face that is the active plane, and for a tap on anything a
+  /// planar tool is handed or refused.
+  ///
+  /// A planar tool sees through all of these to the active plane, which
+  /// is right for a tool that places things in that plane. A tool that
+  /// acts on *the object tapped* reads this before it makes a point from
+  /// a tap that found nothing: the user tapped something, and a point
+  /// behind it would look as if the object had been taken.
+  final GeoObject? seenThrough;
+
   /// This input with its hits replaced: what the active plane's scope
   /// hands a tool once it has decided which hits the tool may see.
-  ToolInput withHits(List<GeoObject> hits) => ToolInput(
-    position,
-    hit: hits.firstOrNull,
-    extraHits: hits.length > 1 ? hits.sublist(1) : const [],
-    snapThreshold: snapThreshold,
-    objects: objects,
-    gridSnapStep: gridSnapStep,
-    viewExtent: viewExtent,
-    text: text,
-    absolute: absolute,
-    plane: plane,
-    spaceParameterOn: spaceParameterOn,
-    viewerSide: viewerSide,
-    faceUnder: faceUnder,
-    spacePointOn: spacePointOn,
-    placed: placed,
-    hitBehindSolid: hitBehindSolid,
-    frame: frame,
-  );
+  /// [seenThrough] is what it passed over to get there.
+  ToolInput withHits(List<GeoObject> hits, {GeoObject? seenThrough}) =>
+      ToolInput(
+        position,
+        hit: hits.firstOrNull,
+        extraHits: hits.length > 1 ? hits.sublist(1) : const [],
+        snapThreshold: snapThreshold,
+        objects: objects,
+        gridSnapStep: gridSnapStep,
+        viewExtent: viewExtent,
+        text: text,
+        absolute: absolute,
+        plane: plane,
+        spaceParameterOn: spaceParameterOn,
+        viewerSide: viewerSide,
+        faceUnder: faceUnder,
+        spacePointOn: spacePointOn,
+        placed: placed,
+        hitBehindSolid: hitBehindSolid,
+        frame: frame,
+        seenThrough: seenThrough ?? this.seenThrough,
+      );
 
   /// The frame of the construction the tool is working in (intent 025),
   /// or null where there is none to speak of: a test driving a tool over
@@ -253,6 +272,11 @@ enum ScopeRefusal {
 
   /// The tool has no use for the object tapped, and no more to say.
   notUsable,
+
+  /// A transform that works in the active plane was pointed at a solid,
+  /// a sphere or a plane (intent 026): it takes none of them, and makes
+  /// no point behind one.
+  transformInPlane,
 
   /// The tap built something that has no value as the figure stands: a
   /// section by a plane that misses the solid.

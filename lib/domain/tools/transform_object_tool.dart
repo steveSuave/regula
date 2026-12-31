@@ -183,6 +183,13 @@ class TransformObjectTool implements ToolInputPreview, TakesSelection {
   @override
   ToolResult onInput(ToolInput input) {
     _figureResult = null;
+    // The tap was on a solid, a sphere or a plane, and found nothing the
+    // tool is handed: every path from here would make a point of the
+    // active plane behind it, which looks as if the object was taken
+    // (intent 026). Refused, with the reason.
+    if (input.hits.isEmpty && input.seenThrough != null) {
+      return const ToolRefused(ScopeRefusal.transformInPlane);
+    }
     if (_figure.isNotEmpty) {
       return transform == ObjectTransform.reflectAboutLine
           ? _collectFigureMirror(input)
