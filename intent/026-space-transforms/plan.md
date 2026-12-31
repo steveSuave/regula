@@ -93,6 +93,29 @@ The five fixtures as tests through the notifier; the per-kind checks against `Sp
 - The refusal is said in 2D as well as in 3D (`ToolRefused`, not `ToolIgnored`): in the plan view a solid's footprint is tapped the same way.
 - `planeTargetOf` keeps its own copy of the ground rule for now. It differs in one case (a face lying in the base plane is ground there whatever plane is active), and stage 2's step 7 is where the two are made one or the difference is written down.
 
+**Stage 2 is built** (2026-12-31), steps 4 to 10.
+
+- **Step 4**: `SpaceTransform` in `lib/domain/projective/space/space_transform.dart`, all five maps, on points and frames.
+- **Step 5**: `CentralReflectionPoint` and `HomotheticPoint` in space, and `SpaceImage` (`lib/domain/construction/space_image.dart`): what the transform points have in common, with `TransformSignature`, the map named by structure.
+- **Step 6**: `ImagePlane`, the `liesIn` theorem and requirement 9, the codec's type. All five kinds of map are in the plane and the signature now, so stages 3 and 4 add a point kind each and no plane code.
+- **Steps 7 to 9**: the tool is `ToolScope.space` for the three maps of space; `TransformImages` builds planes, spheres, pyramids and prisms; the notifier offers a tool of space the whole selection. Tests in `test/application/providers/transform_space_test.dart`, through the notifier, for each of translate, reflect in a point and dilate by 2 and by −½: every kind against `SpaceTransform` applied to the source, at rest and after a drag, with one undo. Fixture 4 is there.
+- **Step 10, the gate**: analyzer clean, VM suite 5620 passed, browser suite 52 passed.
+- **Step 10, the look**, in headless Chrome on the wasm build, the pyramid and sphere of stage 1. Desktop with a mouse: Reflect in a point (`G P`), a tap inside the pyramid, a tap on a point: the image pyramid is drawn upside down beyond the point with its eight edges, its hidden edges dashed, and the file holds five reflected points, eight segments, one hidden `ImagePlane` and the pyramid. Translate (`G V`), the sphere, two points: a second sphere, moved up and across. Phone size with touch events: Reflect in a point, the sphere taken and haloed; a tap on the pyramid as the centre says "Now tap a point, or empty space" and builds nothing; a tap on a point builds the image.
+
+**Not looked at, stage 2**: under a finger on a phone; a prism, a plane's image and a figure from a selection in the browser (tested through the notifier); Dilate through its dialog; the dark theme. On the phone the image landed outside the view, and the view does not follow it.
+
+**Departures from the plan, stage 2**
+
+- **What is drawn in a plane is refused at the centre's tap, not at its own.** Whether a circle can be imaged depends on where the centre or the vector is, which the tool does not know when the circle is tapped. So the circle is taken, and the tap that would carry it out of its plane is refused with the reason (`ScopeRefusal.staysInPlane`) and unwound. In a figure such a curve is left out at the commit, and the chip, which counted before the centre was known, does not say so.
+- **An image base uses the source's own plane when the transform holds every base corner in place**, and its `ImagePlane` otherwise. No case in stage 2 reaches the first branch; a cube mirrored in its base will, in stage 3.
+- **`ImagePlane` is told from another by its map as well as its parents** in `equivalentExisting`: a reflection in a point and a dilation from it have the same parents.
+- **No test in a tilted plane changed.** The risk the plan named did not show: every existing tool and provider test passed untouched with the three transforms on the space scope. The only tests rewritten are stage 1's own, which had the three refusing a solid they now take.
+- `SolidTool`'s corners and edges were not pulled out into shared functions: `TransformImages` builds an image solid's edges from the edges the source has, which the tool's code does not do.
+- A plane's image gets a patch around its own frame's origin, the least size until something is built in it. The source's patch may be much larger.
+- A solid's image is named by the auto-namer like one from the solid tools, with the label shown.
+
 **Gotchas**
 
+- A tapped plane whose image exists already as the hidden plane of an image base is "already there", and stays hidden.
+- `dart format lib test` reformats two files that have nothing to do with the change (`proof_walk_provider.dart`, `derived_listing_test.dart`). Format the files touched, by name.
 - An edge ranked under a solid in the hits is still handed to the tool and taken: `seenThrough` refuses only a tap that found nothing else.
