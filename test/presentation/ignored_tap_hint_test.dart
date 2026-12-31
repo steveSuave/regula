@@ -51,16 +51,16 @@ void main() {
         return p;
       }
 
-      final p = point('p', 100, -450);
-      final q = point('q', 280, -450);
+      final p = point('p', 80, -450);
+      final q = point('q', 300, -450);
       final base = CircleCenterPoint(
         id: 'rim',
         center: q,
-        onCircle: point('s', 240, -450),
+        onCircle: point('s', 230, -450),
       );
-      final apex = RaisedPoint(id: 'apex', foot: q, height: 60);
+      final apex = RaisedPoint(id: 'apex', foot: q, height: 140);
       figure()
-        ..add(Sphere(id: 'one', centre: p, through: point('r', 140, -450)))
+        ..add(Sphere(id: 'one', centre: p, through: point('r', 120, -450)))
         ..add(base)
         ..add(apex)
         ..add(Cone(id: 'two', base: base, apex: apex))
@@ -81,14 +81,16 @@ void main() {
       }
 
       final message = find.text('Intersection cannot combine those two');
-      await tap(const Vec3(100, -450, 25));
+      await tap(const Vec3(80, -450, 25));
       expect(message, findsNothing);
-      await tap(const Vec3(280, -450, 25));
+      // The side of the cone, clear of its rim: that is a circle, and has
+      // a meet with the sphere.
+      await tap(const Vec3(300, -450, 70));
       expect(message, findsOneWidget);
       expect(tester.takeException(), isNull);
 
       // The first sphere is still held: the segment between them meets it.
-      await tap(const Vec3(190, -450, 0));
+      await tap(const Vec3(175, -450, 0));
       expect(message, findsNothing);
       expect(
         figure().objects.whereType<LineSphereIntersectionPoint>(),

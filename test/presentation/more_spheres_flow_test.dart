@@ -9,17 +9,21 @@ import 'package:regula/application/providers/construction_provider.dart';
 import 'package:regula/application/providers/tool_provider.dart';
 import 'package:regula/application/providers/viewport_provider.dart';
 import 'package:regula/domain/construction/construction.dart';
+import 'package:regula/domain/construction/objects/circle_center_point.dart';
 import 'package:regula/domain/construction/objects/diameter_sphere.dart';
 import 'package:regula/domain/construction/objects/fixed_radius_sphere.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/construction/objects/intersection_point.dart';
 import 'package:regula/domain/construction/objects/sphere_center.dart';
 import 'package:regula/domain/construction/objects/sphere_meet_circle.dart';
+import 'package:regula/domain/construction/objects/sphere_section_circle.dart';
 import 'package:regula/domain/construction/objects/sphere_tangent_plane.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/tools/intersection_tool.dart';
 import 'package:regula/domain/tools/midpoint_tool.dart';
 import 'package:regula/domain/tools/point_tool.dart';
+import 'package:regula/domain/tools/section_tool.dart';
 import 'package:regula/domain/tools/tangent_plane_tool.dart';
 import 'package:regula/domain/tools/tool.dart';
 import 'package:regula/main.dart';
@@ -142,6 +146,76 @@ void main() {
       await tester.pump();
       expect(figure().objects.whereType<SphereMeetCircle>(), isEmpty);
       expect(figure().length, 4);
+    });
+
+    testWidgets('a circle meets a sphere twice, the nearer first, and '
+        'Section shows the cut it was found on ($name)', (tester) async {
+      await open(tester);
+      final o = point('o', 200, -450);
+      final ring = CircleCenterPoint(
+        id: 'ring',
+        center: o,
+        onCircle: point('a', 260, -450),
+      );
+      final ball = FixedRadiusSphere(
+        id: 'ball',
+        centre: point('m', 270, -530),
+        radius: 70,
+      );
+      figure()
+        ..add(ring)
+        ..add(ball);
+      await inSpace(tester);
+      final cut = SphereSectionCircle(id: 'probe', sphere: ball);
+      final wanted = [
+        for (final i in [0, 1])
+          IntersectionPoint(
+            id: 'probe$i',
+            curve1: ring,
+            curve2: cut,
+            branchIndex: i,
+          ).spacePosition!,
+      ];
+      await use(tester, IntersectionTool(newId: newObjectId));
+      // The sphere on the side of a meet, clear of the ring and of its
+      // own centre.
+      final across = wanted[1] - wanted[0];
+      Vec3 beside(int side) =>
+          ball.spaceCentre! + across * ((side == 1 ? 45 : -45) / across.norm);
+      // The rim away from the sphere, then the sphere, both times on the
+      // side of the second meet.
+      for (var i = 0; i < 2; i++) {
+        await tap(tester, const Vec3(140, -450, 0));
+        await tap(tester, beside(1));
+      }
+      final made = figure().objects.whereType<IntersectionPoint>().toList();
+      expect(made, hasLength(2));
+      expect(made[0].spacePosition!.distanceTo(wanted[1]), lessThan(1e-6));
+      expect(made[1].spacePosition!.distanceTo(wanted[0]), lessThan(1e-6));
+      expect(made.map((p) => p.attributes.name), everyElement(isNotEmpty));
+      final hidden = figure().objects.whereType<SphereSectionCircle>().single;
+      expect(hidden.attributes.visible, isFalse);
+      expect(hidden.attributes.name, isEmpty);
+
+      // A third use says so.
+      await tap(tester, const Vec3(140, -450, 0));
+      await tap(tester, beside(0));
+      expect(find.text('That is already in the figure'), findsOneWidget);
+
+      await use(tester, SectionTool(newId: newObjectId));
+      await tap(tester, beside(0));
+      await tap(tester, const Vec3(330, -380, 0));
+      expect(hidden.attributes.visible, isTrue);
+      expect(tester.takeException(), isNull);
+
+      final stack = container.read(commandStackProvider.notifier)..undo();
+      await tester.pump();
+      expect(hidden.attributes.visible, isFalse);
+      stack
+        ..undo()
+        ..undo();
+      await tester.pump();
+      expect(figure().length, 5);
     });
 
     testWidgets('a tangent plane, the reason when there is none, and a '

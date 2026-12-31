@@ -301,6 +301,26 @@ void main() {
     });
   });
 
+  test('isCircleOf: a plane\'s cut of the sphere and its meet with another, '
+      'and no other circle', () {
+    final s = fourPoints();
+    final other = added(
+      FixedRadiusSphere(id: 'other', centre: point('m', 30, 10, 10), radius: 9),
+    );
+    final cut = added(SphereSectionCircle(id: 'cut', sphere: s));
+    final meet = added(
+      SphereMeetCircle(
+        id: 'meet',
+        plane: added(SphereMeetPlane(id: 'w', sphere1: s, sphere2: other)),
+      ),
+    );
+    expect(isCircleOf(cut, s), isTrue);
+    expect(isCircleOf(cut, other), isFalse);
+    expect(isCircleOf(meet, s), isTrue);
+    expect(isCircleOf(meet, other), isTrue);
+    expect(isCircleOf(s, s), isFalse);
+  });
+
   group('SphereTangentPlane', () {
     test('touches at its point through a drag: the radius is its distance '
         'from the centre, and the point is in it', () {

@@ -5,6 +5,7 @@ import '../projective/absolute.dart';
 import 'geo_object.dart';
 import 'objects/free_point.dart';
 import 'objects/point_on_object.dart';
+import 'objects/section_polygon.dart';
 
 /// How far a probe displaces each mutable root, relative to the root's
 /// magnitude (floored at 1 world unit): far enough that an accidental
@@ -92,14 +93,21 @@ class MutableRoots {
 
 /// Recomputes every point, line and circle in [objects] (which must be in
 /// topological order, as a `Construction`'s insertion order is) under
-/// [absolute] — what a probe must recompute after moving roots. Angles,
+/// [absolute] — what a probe must recompute after moving roots — and what
+/// points of space are found on: planes, whose frames their coordinates
+/// are in, solids, and the sections whose corners are points. Angles,
 /// polygons, measurements and loci are skipped: no point position depends
 /// on them, nothing reads them while probing, and the restore pass brings
 /// their carrier inputs back bit-exactly, so they are never observed
 /// stale.
 void recomputeCarriers(Iterable<GeoObject> objects, Absolute absolute) {
   for (final object in objects) {
-    if (object is GeoPoint || object is GeoLine || object is GeoCircle) {
+    if (object is GeoPoint ||
+        object is GeoLine ||
+        object is GeoCircle ||
+        object is GeoPlane ||
+        object is GeoSolid ||
+        object is SectionPolygon) {
       object.recompute(absolute);
     }
   }

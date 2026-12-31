@@ -57,6 +57,7 @@ import 'package:regula/domain/construction/objects/perpendicular_plane.dart';
 import 'package:regula/domain/construction/objects/perpendicular_to_plane_line.dart';
 import 'package:regula/domain/construction/objects/plane_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/plane_intersection_line.dart';
+import 'package:regula/domain/construction/objects/plane_trace_line.dart';
 import 'package:regula/domain/construction/objects/point_line_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
 import 'package:regula/domain/construction/objects/point_plane_distance_measurement.dart';
@@ -888,6 +889,79 @@ Construction buildMoreSpheres() {
     p,
     q,
     DiameterSphere(id: 'across', point1: p, point2: q),
+  ]) {
+    construction.add(object);
+  }
+  return construction;
+}
+
+/// Intent 019, stage B: what a circle meets.
+///
+/// A circle of the base plane, a sphere standing over its rim and a
+/// steep plane across it: the circle's two meets with each, found in its
+/// own plane on the sphere's hidden cut and on the plane's trace. A
+/// circle of the steep plane meets the sphere too.
+Construction buildCircleMeets() {
+  const hidden = ObjectAttributes(visible: false);
+  FreePoint point(String id, double x, double y, [double height = 0]) =>
+      FreePoint(
+        id: id,
+        position: Vec2(x, y),
+        height: height,
+        attributes: ObjectAttributes(name: id.toUpperCase()),
+      );
+  final o = point('o', 0, 0);
+  final a = point('a', 100, 0);
+  final ring = CircleCenterPoint(id: 'ring', center: o, onCircle: a);
+  final m = point('m', 50, 55, 30);
+  final ball = FixedRadiusSphere(
+    id: 'ball',
+    centre: m,
+    radius: 60,
+    attributes: const ObjectAttributes(name: 's'),
+  );
+  final p = point('p', -20, -140);
+  final q = point('q', 20, 140);
+  final r = point('r', -10, 0, 120);
+  final wall = ThreePointPlane(id: 'wall', point1: p, point2: q, point3: r);
+  final cut = SphereSectionCircle(id: 'cut', sphere: ball, attributes: hidden);
+  final trace = PlaneTraceLine(id: 'trace', plane: wall);
+  final h = FreePoint(
+    id: 'h',
+    position: const Vec2(150, -20),
+    plane: wall,
+    attributes: const ObjectAttributes(name: 'H'),
+  );
+  final hoop = FixedRadiusCircle(id: 'hoop', center: h, radius: 60);
+  final hoopCut = SphereSectionCircle(
+    id: 'hoopcut',
+    sphere: ball,
+    plane: wall,
+    attributes: hidden,
+  );
+  IntersectionPoint meet(
+    String id,
+    GeoObject curve1,
+    GeoObject curve2,
+    int branch,
+  ) => IntersectionPoint(
+    id: id,
+    curve1: curve1,
+    curve2: curve2,
+    branchIndex: branch,
+    attributes: ObjectAttributes(name: id.toUpperCase()),
+  );
+  final construction = Construction();
+  for (final object in <GeoObject>[
+    o, a, ring, m, ball, p, q, r, wall, cut, //
+    meet('s1', ring, cut, 0),
+    meet('s2', ring, cut, 1),
+    trace,
+    meet('w1', ring, trace, 0),
+    meet('w2', ring, trace, 1),
+    h, hoop, hoopCut, //
+    meet('h1', hoop, hoopCut, 0),
+    meet('h2', hoop, hoopCut, 1),
   ]) {
     construction.add(object);
   }

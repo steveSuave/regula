@@ -23,6 +23,7 @@ import 'objects/parallel_line.dart';
 import 'objects/parallel_plane.dart';
 import 'objects/perpendicular_plane.dart';
 import 'objects/plane_intersection_line.dart';
+import 'objects/plane_trace_line.dart';
 import 'objects/point_on_object.dart';
 import 'objects/polyhedron_part.dart';
 import 'objects/prism.dart';
@@ -82,7 +83,8 @@ import 'space_image.dart';
 ///
 /// Lines:
 /// - on the plane's sheet, with a value there;
-/// - a defining line of the plane; the line it shares with another plane;
+/// - a defining line of the plane; the line it shares with another plane,
+///   and its trace on another's sheet;
 /// - through two points in it; the parallel through a point in it to a
 ///   line in it;
 /// - an adapter of a line in it.
@@ -169,6 +171,7 @@ bool _liesIn(GeoObject object, GeoPlane plane, Set<GeoObject> visiting) {
               ParallelLine(:final through, :final reference) =>
                 within(through) && within(reference),
               ChartLine(:final source) => within(source),
+              PlaneTraceLine(plane: final host) => identical(host, plane),
               _ => false,
             },
       _ => false,
@@ -404,9 +407,9 @@ bool onSphere(GeoPoint point, GeoSphere sphere) =>
     _pointsOf(sphere).any((p) => identical(p, point)) ||
     switch (point) {
       LineSphereIntersectionPoint(sphere: final met) => identical(met, sphere),
-      PointOnObject(:final curve) => _isCircleOf(curve, sphere),
+      PointOnObject(:final curve) => isCircleOf(curve, sphere),
       IntersectionPoint(:final curve1, :final curve2) =>
-        _isCircleOf(curve1, sphere) || _isCircleOf(curve2, sphere),
+        isCircleOf(curve1, sphere) || isCircleOf(curve2, sphere),
       ChartPoint(:final source) => onSphere(source, sphere),
       _ => false,
     };
@@ -419,8 +422,9 @@ List<GeoPoint> _pointsOf(GeoSphere sphere) => switch (sphere) {
   _ => const [],
 };
 
-/// Whether [curve] is a circle drawn on [sphere] by what it is.
-bool _isCircleOf(GeoObject curve, GeoSphere sphere) => switch (curve) {
+/// Whether [curve] is a circle drawn on [sphere] by what it is: a plane's
+/// cut of it, or where it meets another sphere.
+bool isCircleOf(GeoObject curve, GeoSphere sphere) => switch (curve) {
   SphereSectionCircle(sphere: final cut) => identical(cut, sphere),
   SphereMeetCircle(:final plane) =>
     identical(plane.sphere1, sphere) || identical(plane.sphere2, sphere),

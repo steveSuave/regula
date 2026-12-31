@@ -222,8 +222,8 @@ void main() {
       expect(again.onInput(tap(base)), isA<ToolIgnored>());
     });
 
-    test('refuses a circle with a plane, and a line in space with a planar '
-        'line', () {
+    test('refuses a circle with the plane it is in, and a line in space '
+        'with a planar line', () {
       final circle = FixedRadiusCircle(id: 'k', center: a, radius: 1);
       final tool = IntersectionTool(newId: newId)..onInput(tap(circle));
       expect(tool.onInput(tap(base)), isA<ToolIgnored>());

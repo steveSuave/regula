@@ -63,6 +63,7 @@ import '../../domain/construction/objects/perpendicular_to_plane_line.dart';
 import '../../domain/construction/objects/plane_distance_measurement.dart';
 import '../../domain/construction/objects/plane_intersection_line.dart';
 import '../../domain/construction/objects/plane_reflected_point.dart';
+import '../../domain/construction/objects/plane_trace_line.dart';
 import '../../domain/construction/objects/point_line_distance_measurement.dart';
 import '../../domain/construction/objects/point_on_object.dart';
 import '../../domain/construction/objects/point_plane_distance_measurement.dart';
@@ -615,6 +616,7 @@ const Set<String> _spaceTypes = {
   'ProportionalRaisedPoint',
   'ChartPoint',
   'ChartLine',
+  'PlaneTraceLine',
   'SpaceLineAngle',
   'LinePlaneAngle',
   'DihedralAngle',
@@ -746,6 +748,7 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
     PlaneIntersectionLine() => ('PlaneIntersectionLine', const {}),
     ChartPoint() => ('ChartPoint', const {}),
     ChartLine() => ('ChartLine', const {}),
+    PlaneTraceLine() => ('PlaneTraceLine', const {}),
     AngleBisectorLine() => ('AngleBisectorLine', const {}),
     PerpendicularBisectorLine() => ('PerpendicularBisectorLine', const {}),
     TwoLineBisectorLine(:final branch) => (
@@ -1357,6 +1360,12 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
       id: id,
       source: line(0),
       plane: plane(1),
+      attributes: attributes,
+    ),
+    'PlaneTraceLine' => PlaneTraceLine(
+      id: id,
+      plane: plane(0),
+      onto: parents.length > 1 ? plane(1) : null,
       attributes: attributes,
     ),
     'AngleBisectorLine' => AngleBisectorLine(
