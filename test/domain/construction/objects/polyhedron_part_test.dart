@@ -8,6 +8,8 @@ import 'package:regula/application/persistence/construction_codec.dart';
 import 'package:regula/application/providers/viewport_provider.dart';
 import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/geo_object.dart';
+import 'package:regula/domain/construction/object_attributes.dart';
+import 'package:regula/domain/construction/objects/expression_text.dart';
 import 'package:regula/domain/construction/objects/face_area_measurement.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/polyhedron_part.dart';
@@ -290,6 +292,26 @@ void main() {
       () => PolyhedronPart(id: 'x', solid: pyramid, plane: plane, side: 0),
       throwsArgumentError,
     );
+  });
+
+  test('a text reads both parts: their sum is the pyramid\'s volume and '
+      'their ratio 7, and nothing while one of them is nothing', () {
+    c
+      ..setAttributes('top', const ObjectAttributes(name: 'T'))
+      ..setAttributes('frustum', const ObjectAttributes(name: 'F'));
+    final text = ExpressionText(
+      id: 't',
+      content: '{volume(T) + volume(F)} {volume(F) / volume(T)} {lateral(F)}',
+      anchor: Vec2.zero,
+      references: [top, frustum],
+    );
+    c.add(text);
+    expect(text.renderedText, '96.00 7.00 76.90');
+    level(6);
+    expect(text.renderedText, startsWith('96.00 63.00 '));
+    level(9);
+    expect(top.isDefined, isFalse);
+    expect(text.renderedText, isNot(contains('96')));
   });
 
   test('a prism and a pyramid are what they were: a loop is its face and '

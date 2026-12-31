@@ -1258,6 +1258,25 @@ void main() {
     );
   });
 
+  // Intent 021: a pyramid cut level at half its height. The frustum
+  // and the top are two parts in two colours, each stroking its own
+  // edges, dashed behind; the pyramid and its edges are hidden.
+  testWidgets('a pyramid in two parts, oblique camera — light', (tester) async {
+    final construction = buildPyramidFrustum();
+    await expectSceneGolden(
+      tester,
+      construction: construction,
+      theme: AppTheme.light(),
+      golden: 'solid_part_light',
+      viewport: fittedViewport(
+        construction.objects,
+        canvasSize,
+        rotation: 0.4,
+        tilt: math.pi / 3,
+      ),
+    );
+  });
+
   // Stage B: what is behind is dashed, curves too. A sphere's equator
   // on its far side; a cube's edges behind the sphere, and inside
   // itself; the sphere's outline where the cube is in front of it; a
