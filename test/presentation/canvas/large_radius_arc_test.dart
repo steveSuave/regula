@@ -182,4 +182,67 @@ void main() {
       expect((last - first).distance, lessThan(1e-3));
     });
   });
+
+  group('visibleDiscPolygon', () {
+    bool inside(List<Offset> polygon, Offset p) {
+      var hit = false;
+      for (var i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+        final a = polygon[i];
+        final b = polygon[j];
+        if ((a.dy > p.dy) != (b.dy > p.dy) &&
+            p.dx < (b.dx - a.dx) * (p.dy - a.dy) / (b.dy - a.dy) + a.dx) {
+          hit = !hit;
+        }
+      }
+      return hit;
+    }
+
+    test('is the disc on the canvas, with every corner near the canvas', () {
+      final random = math.Random(19);
+      var crossed = 0;
+      for (final size in const [Size(400, 300), Size(3840, 2160)]) {
+        final frame = Offset.zero & size;
+        final reach = frame.center.distance + 1;
+        for (var i = 0; i < 400; i++) {
+          final radius = 2048 * math.pow(10, random.nextDouble() * 6);
+          // The rim anywhere from just out of sight on one side to just
+          // out of sight on the other.
+          final dist = radius + (random.nextDouble() * 2.2 - 1.1) * reach;
+          final turn = random.nextDouble() * 2 * math.pi;
+          final center = frame.center + Offset.fromDirection(turn, dist);
+          final polygon = visibleDiscPolygon(
+            center: center,
+            radius: radius.toDouble(),
+            frame: frame,
+            margin: 1,
+          );
+          if (dist > reach && (dist - radius).abs() <= reach) {
+            crossed++;
+            for (final corner in polygon) {
+              expect(
+                (corner - frame.center).distance,
+                lessThan(2 * reach),
+                reason: 'radius $radius at $dist',
+              );
+            }
+          }
+          for (var k = 0; k < 60; k++) {
+            final p = Offset(
+              random.nextDouble() * size.width,
+              random.nextDouble() * size.height,
+            );
+            final depth = radius - (p - center).distance;
+            if (depth.abs() > 0.1) {
+              expect(
+                inside(polygon, p),
+                depth > 0,
+                reason: '$p, $depth deep in $radius at $dist',
+              );
+            }
+          }
+        }
+      }
+      expect(crossed, greaterThan(400));
+    });
+  });
 }

@@ -83,22 +83,36 @@ void largeSpherePixelTests() {
         // To the canvas's own edge: a region closed along it must not be
         // stroked there.
         var rim = 0;
+        final wrong = <String>[];
         for (var y = 0; y < 300; y += 1) {
           for (var x = 0; x < 400; x += (y % 10 == 0 ? 1 : 57)) {
             final depth = radius - (Offset(x + 0.5, y + 0.5) - centre).distance;
             if (depth.abs() < 0.3) {
               rim++;
-              expect(alpha(x, y), greaterThan(150), reason: 'rim ($x, $y)');
+              if (alpha(x, y) <= 150) {
+                wrong.add('rim ($x, $y) is ${alpha(x, y)}');
+              }
             } else if (depth.abs() > 12) {
               // The tint is one even one, 0.3 of 255.
-              expect(
-                alpha(x, y),
-                depth > 0 ? closeTo(76, 3) : 0,
-                reason: 'at ($x, $y)',
-              );
+              final tint = depth > 0 ? 76 : 0;
+              if ((alpha(x, y) - tint).abs() > (depth > 0 ? 3 : 0)) {
+                wrong.add(
+                  '($x, $y), ${depth.toStringAsFixed(1)} deep, is '
+                  '${alpha(x, y)}',
+                );
+              }
             }
           }
         }
+        // How many and where, and not the first one alone: this has failed
+        // on a renderer that is only on the build machine.
+        expect(
+          wrong,
+          isEmpty,
+          reason:
+              '${wrong.length} wrong: ${wrong.take(8).join('; ')} … '
+              '${wrong.reversed.take(4).join('; ')}',
+        );
         expect(rim > 0, !name.contains('deep') && !name.contains('sight'));
       });
     }

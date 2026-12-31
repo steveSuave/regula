@@ -175,7 +175,14 @@ List<Offset> visibleRim({
 /// A convex polygon that covers exactly the disc's pixels within [frame]:
 /// the frame itself when it sits inside the disc, empty when it sits
 /// outside, otherwise the pie slice over the visible window (every point
-/// of the frame lies inside the tangent cone the window comes from).
+/// of the frame lies inside the tangent cone the window comes from), cut
+/// off behind the frame.
+///
+/// **Cut off, because every corner has to be near the canvas** (see
+/// [largeRadiusThreshold]). The slice used to run to the centre. With that
+/// a million pixels away, the software renderer Chrome has on a machine
+/// without a GPU smeared the tint's edge over a dozen pixels and more
+/// (intent 019).
 List<Offset> visibleDiscPolygon({
   required Offset center,
   required double radius,
@@ -196,14 +203,26 @@ List<Offset> visibleDiscPolygon({
   if (window.halfWidth >= math.pi - 1e-9) {
     return sampledArc(center, radius, 0, 2 * math.pi);
   }
-  return [
-    ...sampledArc(
-      center,
-      radius,
-      window.center - window.halfWidth,
-      window.center + window.halfWidth,
-    ),
+  final arc = sampledArc(
     center,
+    radius,
+    window.center - window.halfWidth,
+    window.center + window.halfWidth,
+  );
+  // The frame is within `reach` of its middle, and the line across the
+  // slice at that depth cuts the slice's sides this far from the centre,
+  // `(dist - reach) / cos(halfWidth)`; never past the rim, where the slice
+  // is down to its cap.
+  final dist = (frame.center - center).distance;
+  final reach = (frame.center - frame.topLeft).distance + margin;
+  final behind = math.min(
+    1.0,
+    dist * math.sqrt((dist - reach) / (dist + reach)) / radius,
+  );
+  return [
+    ...arc,
+    center + (arc.last - center) * behind,
+    center + (arc.first - center) * behind,
   ];
 }
 
