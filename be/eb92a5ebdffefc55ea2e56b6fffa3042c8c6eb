@@ -1,0 +1,21 @@
+lib/application/persistence/construction_codec.dart
+  s_e48a12b7580478::t_155a45c36cafb4 561-563
+test/application/providers/transform_space_test.dart
+  s_e48a12b7580478::t_b46a5debcc55a7 5,10,16,389-418
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "beeb92a5ebdffefc55ea2e56b6fffa3042c8c6eb",
+  "prompts": {},
+  "sessions": {
+    "s_e48a12b7580478": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_e48a12b7580478",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
