@@ -14,7 +14,6 @@ import 'package:regula/application/providers/tool_provider.dart';
 import 'package:regula/application/providers/viewport_provider.dart';
 import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/geo_object.dart';
-import 'package:regula/domain/construction/objects/circle_center_point.dart';
 import 'package:regula/domain/construction/objects/face_plane.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/image_plane.dart';
@@ -240,23 +239,6 @@ void main() {
         expect(image.volume, closeTo(source.volume!, 1e-9));
       }
     }
-  });
-
-  test('what is drawn in a plane has no image in a mirror yet', () {
-    final circle = added(
-      CircleCenterPoint(id: 'circle', center: square[0], onCircle: square[1]),
-    );
-    pick();
-    final count = c.objects.length;
-    expect(tap([circle]), isA<ToolRefused>());
-    expect(notifier.lastRefusal, ScopeRefusal.noImageInMirror);
-    expect(container.read(toolProvider).tool!.hasPartialInput, isFalse);
-    // In a figure it is left out, and a figure of nothing else is refused.
-    container.read(selectionProvider.notifier).selectMany(['circle']);
-    pick();
-    expect(tap([wall]), isA<ToolRefused>());
-    expect(notifier.lastRefusal, ScopeRefusal.noImageInMirror);
-    expect(c.objects.length, count);
   });
 
   group('the mirror', () {

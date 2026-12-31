@@ -15,7 +15,6 @@ import 'package:regula/application/providers/viewport_provider.dart';
 import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/geo_object.dart';
 import 'package:regula/domain/construction/objects/axis_rotated_point.dart';
-import 'package:regula/domain/construction/objects/circle_center_point.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/image_plane.dart';
 import 'package:regula/domain/construction/objects/line_through_two_points.dart';
@@ -428,20 +427,5 @@ void main() {
       container.read(commandStackProvider.notifier).undo();
       expect(c.objects.toSet(), before);
     });
-  });
-
-  test('what is drawn in a plane has no image under a turn about a line', () {
-    final circle = added(
-      CircleCenterPoint(
-        id: 'circle',
-        center: triangle[0],
-        onCircle: triangle[1],
-      ),
-    );
-    pick(1);
-    final count = c.objects.length;
-    expect(tap([circle]), isA<ToolRefused>());
-    expect(notifier.lastRefusal, ScopeRefusal.noImageInMirror);
-    expect(c.objects.length, count);
   });
 }

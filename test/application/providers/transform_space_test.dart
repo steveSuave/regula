@@ -11,7 +11,6 @@ import 'package:regula/application/persistence/construction_codec.dart';
 import 'package:regula/application/providers/command_stack_provider.dart';
 import 'package:regula/application/providers/construction_provider.dart';
 import 'package:regula/application/providers/selection_provider.dart';
-import 'package:regula/application/providers/space_view_provider.dart';
 import 'package:regula/application/providers/tool_provider.dart';
 import 'package:regula/application/providers/viewport_provider.dart';
 import 'package:regula/domain/commands/delete_objects_command.dart';
@@ -566,43 +565,6 @@ void main() {
       );
     });
 
-    test('an angle drawn in a plane is one of them: it is measured '
-        'anticlockwise there and has no sense over points of space', () {
-      // Reflex as drawn: from the second corner round to the fourth.
-      final angle = added(
-        VertexAngle(
-          id: 'angle',
-          arm1: square[3],
-          vertex: square[0],
-          arm2: square[1],
-        ),
-      );
-      expect(angle.measure, closeTo(3 * math.pi / 2, 1e-12));
-      // In its plane: imaged, and still reflex.
-      notifier.activate(tools['reflect in a point']!());
-      tap([angle]);
-      expect(tap([point('p', -2, -2)]), isA<ToolCommitted>());
-      final image = c.objects.whereType<VertexAngle>().last;
-      expect(image, isNot(same(angle)));
-      expect(image.measure, closeTo(3 * math.pi / 2, 1e-12));
-      // Out of it: refused, where it would have been drawn as 90°.
-      notifier.activate(tools['reflect in a point']!());
-      tap([angle]);
-      final count = c.objects.length;
-      expect(tap([apex]), isA<ToolRefused>());
-      expect(notifier.lastRefusal, ScopeRefusal.staysInPlane);
-      expect(c.objects.length, count);
-    });
-
-    test('nor by a centre lifted over its own plane', () {
-      notifier.activate(tools['dilate by 2']!());
-      tap([circle]);
-      final count = c.objects.length;
-      expect(tap([apex]), isA<ToolRefused>());
-      expect(notifier.lastRefusal, ScopeRefusal.staysInPlane);
-      expect(c.objects.length, count);
-    });
-
     test('is transformed in its plane as before', () {
       final inPlane = point('p', -2, -2);
       notifier.activate(tools['dilate by 2']!());
@@ -615,38 +577,7 @@ void main() {
       expect(built, hasLength(3));
     });
 
-    test('is not carried out of it: refused with the reason, in 2D too, '
-        'and the circle is still held', () {
-      for (final space in [true, false]) {
-        container.read(spaceViewProvider.notifier).set(space);
-        notifier.activate(tools['dilate by 2']!());
-        tap([circle]);
-        final count = c.objects.length;
-        // A centre placed in another plane is on another sheet.
-        final onWall = added(
-          FreePoint(id: 'w$space', position: const Vec2(1, 1), plane: wall),
-        );
-        expect(tap([onWall]), isA<ToolRefused>());
-        expect(notifier.lastRefusal, ScopeRefusal.staysInPlane);
-        expect(c.objects.length, count + 1);
-        expect(container.read(toolProvider).tool!.hasPartialInput, isTrue);
-        // A centre in its own plane is still taken.
-        expect(tap([square[space ? 2 : 3]]), isA<ToolCommitted>());
-      }
-    });
-
-    test('in a figure it is left behind, and the rest is built', () {
-      final onWall = added(
-        FreePoint(id: 'w', position: const Vec2(1, 1), plane: wall),
-      );
-      container.read(selectionProvider.notifier).selectMany(['circle', 'ball']);
-      notifier.activate(tools['reflect in a point']!());
-      final before = c.objects.toSet();
-      expect(tap([onWall]), isA<ToolCommitted>());
-      final built = c.objects.where((o) => !before.contains(o)).toList();
-      expect(built.whereType<Sphere>(), hasLength(1));
-      expect(built.whereType<CircleCenterPoint>(), isEmpty);
-    });
+    // Carried out of its plane: transform_round_test.dart.
   });
 
   test('a reflection in a line and a rotation stay tools of the active '
