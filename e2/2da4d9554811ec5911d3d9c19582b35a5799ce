@@ -1,0 +1,31 @@
+benchmark/detour_cost_probe.dart
+  s_88299cf9c17b8e::t_850c91e5a06eac 124
+docs/DECISIONS.md
+  s_88299cf9c17b8e::t_0323e304ed953e 175,179-183
+intent/011-drag-identity/plan.md
+  s_88299cf9c17b8e::t_04669fb651b2cd 3,48,50-58
+intent/README.md
+  s_88299cf9c17b8e::t_211afcf9a9c106 17,63
+lib/domain/construction/construction.dart
+  s_88299cf9c17b8e::t_09c9a217abad9f 392-402,415,477,654,789,1126-1132,1136-1137,1185-1189,1194
+lib/domain/tools/drag_session.dart
+  s_88299cf9c17b8e::t_7a9727cfb7b6b9 581-588,945,949
+test/domain/projective/tracing/recompute_along_path_test.dart
+  s_88299cf9c17b8e::t_c803aac79e0b3f 477-584
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e22da4d9554811ec5911d3d9c19582b35a5799ce",
+  "prompts": {},
+  "sessions": {
+    "s_88299cf9c17b8e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_88299cf9c17b8e",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
