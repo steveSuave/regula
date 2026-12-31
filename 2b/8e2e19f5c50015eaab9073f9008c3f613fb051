@@ -1,0 +1,33 @@
+intent/027-transform-many/intent.md
+  s_cf233fbd3503bd::t_00374ac0df8da7 3
+intent/027-transform-many/plan.md
+  s_cf233fbd3503bd::t_6fe949bfdcc792 3,72,74-96
+intent/027-transform-many/spec.md
+  s_cf233fbd3503bd::t_205677eeb0d0f5 3,13,31
+intent/README.md
+  s_cf233fbd3503bd::t_72226f0d1cb07b 33,53,55
+lib/domain/tools/transform_object_tool.dart
+  s_cf233fbd3503bd::t_dc21d00c844451 368-369,387-392
+lib/presentation/canvas/figure_chip.dart
+  s_cf233fbd3503bd::t_8b2925ad47a323 23-25,35-36,38,40
+test/application/providers/transform_figure_test.dart
+  s_cf233fbd3503bd::t_3da94e44a0d5c2 153-154
+test/presentation/canvas/figure_chip_test.dart
+  s_cf233fbd3503bd::t_6d9e03dd5c1adb 93-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2b8e2e19f5c50015eaab9073f9008c3f613fb051",
+  "prompts": {},
+  "sessions": {
+    "s_cf233fbd3503bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_cf233fbd3503bd",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
