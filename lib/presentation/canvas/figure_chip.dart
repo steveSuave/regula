@@ -83,7 +83,7 @@ class FigureChip extends ConsumerWidget {
         ObjectTransform.reflectAboutLine ||
         ObjectTransform.reflectAboutPoint ||
         ObjectTransform.reflectInPlane => 'Reflecting',
-        ObjectTransform.rotate => 'Rotating',
+        ObjectTransform.rotate || ObjectTransform.rotateAboutLine => 'Rotating',
         ObjectTransform.translate => 'Translating',
         ObjectTransform.dilate => 'Dilating',
       },

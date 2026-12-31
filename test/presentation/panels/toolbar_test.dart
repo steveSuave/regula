@@ -391,6 +391,9 @@ void main() {
       await tester.tap(find.byIcon(Icons.layers_outlined));
       await tester.pump(kDoubleTapTimeout);
       await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.text('Distance between lines and planes'),
+      );
       await tester.tap(find.text('Distance between lines and planes'));
       await tester.pumpAndSettle();
       expect(container.read(toolProvider).tool, isA<LineDistanceTool>());
@@ -459,6 +462,49 @@ void main() {
       await tester.tap(find.text('Reflect in a plane'));
       await tester.pumpAndSettle();
       expect(tool()?.transform, ObjectTransform.reflectInPlane);
+    });
+
+    testWidgets('Rotate about a line: its chord asks for the angle, then '
+        'turns the space view on with the tool, and it is in the Space menu '
+        '(intent 026)', (tester) async {
+      await pumpEditor(tester);
+      TransformObjectTool? tool() =>
+          switch (container.read(toolProvider).tool) {
+            final TransformObjectTool tool => tool,
+            _ => null,
+          };
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyX);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyW);
+      await tester.pumpAndSettle();
+      expect(find.text('Rotation angle'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(tool(), isNull);
+      expect(container.read(spaceViewProvider), isFalse);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyX);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyW);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '120');
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(tool()?.transform, ObjectTransform.rotateAboutLine);
+      expect(tool()?.angle, closeTo(2 * math.pi / 3, 1e-12));
+      expect(container.read(spaceViewProvider), isTrue);
+
+      container.read(toolProvider.notifier).deactivate();
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.layers_outlined));
+      await tester.pump(kDoubleTapTimeout);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Rotate about a line…'));
+      await tester.tap(find.text('Rotate about a line…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '-90');
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(tool()?.transform, ObjectTransform.rotateAboutLine);
+      expect(tool()?.angle, closeTo(-math.pi / 2, 1e-12));
     });
 
     testWidgets('Surface area: its chord turns the space view on with the '

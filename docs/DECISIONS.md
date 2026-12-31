@@ -1222,7 +1222,7 @@ A square from the Square tool is no object, so a whole figure can only be named 
 
 *Rejected: reading the selection where the tool is picked, as Hide does.* Ten call sites, and the dialogs of rotate and dilate sit between the pick and the tool.
 
-### A transform of space images a figure of space (intent 026, stages 1 to 3; 2026-12-31)
+### A transform of space images a figure of space (intent 026, stages 1 to 4; 2026-12-31)
 
 The rule of §"The image of a figure is built from the images of its points" holds off the plane. A translation, a reflection in a point and a dilation are maps of space (`ObjectTransform.inSpace`, `SpaceTransform` in the space kernel); a reflection in a line and a rotation about a point are maps of one plane and stay so.
 
@@ -1235,7 +1235,10 @@ The rule of §"The image of a figure is built from the images of its points" hol
 - **The tool is a tool of space for those three transforms** (`ToolScope.space`), so the active plane's scope has no say and the tool keeps two rules itself. *Ground*: the active plane's own patch, and the face of a solid that is the active plane, are where a tap falls and not what it is on (`isGroundUnder`). *No point behind a solid*: a tap for a point that was on a solid, a sphere or a plane and found nothing to take is refused. For the two planar transforms the scope still sees through a solid, and says what it saw through (`ToolInput.seenThrough`) so that the tool can refuse in place of starting a point of the active plane behind it.
 - **A selection is offered whole to a tool of space**, and by sheet to the others.
 - **Reflect in a plane is a sixth transform and the first that only space has** (stage 3). Its point is a `PlaneReflectedPoint`, which has no sheet: the image of a point of a plane is in no plane the figure names. The mirror is a plane or a face of a solid, the active plane included, because the tool has said a plane is next; a face that has no plane yet gets its `FacePlane` in the same command. A point that lies in the mirror by construction is its own image, so a cube mirrored in a face adds four corners and a pyramid mirrored in its base adds one, and the image solid stands on the source's own base.
-- **A mirror takes nothing that has a value only in a sheet**, and says so at the first tap: no mirror but the sheet itself keeps a circle in its plane.
+- **A mirror takes nothing that has a value only in a sheet**, and says so at the first tap: no mirror but the sheet itself keeps a circle in its plane. The same for a turn about a line.
+- **Rotate about a line is the seventh** (stage 4): an `AxisRotatedPoint` over a point, any line, segment or ray, and an angle. A point on the axis by parent ties is its own image, so a solid turned about one of its edges keeps that edge.
+- **A turn's sense is read once, from the view, and stored about the line.** The angle is asked for as a turn on the screen, anticlockwise when positive, as the planar Rotate asks. When the axis is tapped the tool compares the line's own direction with the direction the viewer looks along (`ToolInput.viewDirection`) and stores the angle with the same sign if the line points at the viewer and the opposite if it points away; side-on, the line's direction decides. Nothing in the construction reads a camera, so turning the view afterwards changes nothing, and the same gesture on a line drawn the other way round gives the same picture.
+- **A planar transform's refusal names its twin in space**: Reflect in a line says Reflect in a plane, Rotate about a point says Rotate about a line.
 - **The reader holds no image point of space to one plane** (`SpaceImage` in the codec's exemptions). Stage 2 shipped without this and the app refused documents it had saved; the rule for the next kind is a round trip of what the tool builds, not of the kind built by hand in its own sheet.
 
 *Rejected: the image plane as a `ThreePointPlane` over three image points.* The base plane has no three points of its own, a circle of fixed radius rests on one, and `liesIn` would have to find the source plane again from the points, which it cannot do without the whole construction.

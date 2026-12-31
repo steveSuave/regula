@@ -82,6 +82,7 @@ enum AppAction {
   cylinderTool,
   // Transforms that exist only in space (intent 026).
   reflectInPlaneTool,
+  rotateAboutLineTool,
   sectionTool,
   lineDistanceTool,
   volumeTool,
@@ -957,6 +958,12 @@ final List<ShortcutBinding> shortcutTable = [
     AppAction.reflectInPlaneTool,
     'Reflect in a plane (object or selection, then the plane or a face)',
     'X F',
+  ),
+  _x(
+    LogicalKeyboardKey.keyW,
+    AppAction.rotateAboutLineTool,
+    'Rotate about a line…',
+    'X W',
   ),
   _x(
     LogicalKeyboardKey.keyB,

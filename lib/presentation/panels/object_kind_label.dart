@@ -3,6 +3,7 @@ import '../../domain/construction/objects/angle_bisector_line.dart';
 import '../../domain/construction/objects/apollonius_circle.dart';
 import '../../domain/construction/objects/arc.dart';
 import '../../domain/construction/objects/area_measurement.dart';
+import '../../domain/construction/objects/axis_rotated_point.dart';
 import '../../domain/construction/objects/bifocal_conic.dart';
 import '../../domain/construction/objects/centroid.dart';
 import '../../domain/construction/objects/circle_center.dart';
@@ -113,6 +114,7 @@ String objectKindLabel(GeoObject object) => switch (object) {
   ProjectionPoint() => 'Projection point',
   HomotheticPoint() => 'Homothetic point',
   PlaneReflectedPoint() => 'Point mirrored in a plane',
+  AxisRotatedPoint() => 'Point turned about a line',
   HarmonicConjugatePoint() => 'Harmonic conjugate',
   Centroid() => 'Centroid',
   Orthocenter() => 'Orthocenter',

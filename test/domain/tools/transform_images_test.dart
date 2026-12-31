@@ -209,7 +209,8 @@ void main() {
         ObjectTransform.translate => (p) => p + (v.position! - centre),
         ObjectTransform.dilate => (p) => centre + (p - centre) * ratio,
         // Maps of space only: transform_space_test.dart.
-        ObjectTransform.reflectInPlane => throw UnsupportedError('$transform'),
+        ObjectTransform.reflectInPlane ||
+        ObjectTransform.rotateAboutLine => throw UnsupportedError('$transform'),
       };
     }
 

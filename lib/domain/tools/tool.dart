@@ -65,6 +65,7 @@ class ToolInput {
     this.hitBehindSolid = false,
     this.frame,
     this.seenThrough,
+    this.viewDirection,
   });
 
   final Vec2 position;
@@ -166,7 +167,14 @@ class ToolInput {
         hitBehindSolid: hitBehindSolid,
         frame: frame,
         seenThrough: seenThrough ?? this.seenThrough,
+        viewDirection: viewDirection,
       );
+
+  /// The direction the viewer looks along, away from them, as a unit
+  /// vector of space (intent 026): straight down in the plan view. A
+  /// turn about a line is asked for as the viewer sees it, and this says
+  /// which way round that is. Null where an input is built by hand.
+  final Vec3? viewDirection;
 
   /// The frame of the construction the tool is working in (intent 025),
   /// or null where there is none to speak of: a test driving a tool over
@@ -267,6 +275,14 @@ enum ScopeRefusal {
   /// Section holds a solid, and the tap found no plane.
   wantsPlane,
 
+  /// Rotate about a line holds what to turn, and the tap found no line.
+  wantsLine,
+
+  /// Rotate about a point was pointed at a solid, a sphere or a plane.
+  /// [transformInPlane], for the transform whose twin in space is a turn
+  /// about a line.
+  rotateInPlane,
+
   /// Section holds a plane, and the tap found no solid.
   wantsSolid,
 
@@ -286,8 +302,9 @@ enum ScopeRefusal {
   /// that has a value only in a plane: a circle, a bisector.
   staysInPlane,
 
-  /// A reflection in a plane was given something that has a value only
-  /// in a plane: its image would be in no plane the figure names.
+  /// A reflection in a plane or a turn about a line was given something
+  /// that has a value only in a plane: its image would be in no plane
+  /// the figure names.
   noImageInMirror,
 
   /// The tap built something that has no value as the figure stands: a

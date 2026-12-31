@@ -131,8 +131,27 @@ The five fixtures as tests through the notifier; the per-kind checks against `Sp
 - An empty tap as the first tap starts a free point to mirror, as the other transforms do.
 - Requirement 11's wording, that a planar transform's refusal names the tool of space to use, waits for stage 4, when both tools exist.
 
+**A second defect of stage 2, fixed on `main` before stage 4** (`ca97ddfa`): a centre that is a point of the same plane with a height has no value in it, and the rule that keeps a circle in its plane compared sheets only, so the circle's image was built undefined. And a planar angle carried out of its plane is read over three points of space, without a sense: a reflex angle's image showed the angle that completes it. Both are left in their plane now. An angle read in a plane is on the list of what stage 5 gives an image in the `ImagePlane` of its sheet.
+
+**Stage 4 is built** (2026-12-31), steps 14 to 16.
+
+- **Step 14**: `AxisRotatedPoint`, in the codec with its angle, the equivalence and the kind label.
+- **Step 15**: `ObjectTransform.rotateAboutLine`; the tool's axis slot; `ToolInput.viewDirection`, filled by the canvas from `CanvasViewport.towardsViewer`; the dialog, the Space menu entry and `X W`. The refusals of the two planar transforms name their twins (requirement 11).
+- **Step 16**: tests in `test/application/providers/transform_turn_test.dart`: fixture 3, the turn's half of fixture 5, the sense from above, from below, side-on and on a line drawn the other way, every kind against `SpaceTransform.rotation` through drags, an edge of the solid as the axis, a selection. Gate: analyzer clean, VM suite 5659, browser suite 52.
+- **The look**, headless Chrome on the wasm build. Desktop with a mouse: `X W`, 90 typed into the dialog and Enter, the pyramid, a tap on empty space, a slanted edge: the image hangs off that edge, the edge shared, three corners named, a hidden `ImagePlane`. Phone size with touch: 120, the sphere, a tap on empty space says "Now tap a line, a segment or an edge" and keeps the sphere, a pyramid edge: a second sphere of the same size.
+
+**Not looked at, stage 4**: under a finger; the same turn seen from the other side of the axis in the browser (the sign is tested with the view given by hand, and the canvas passes `-towardsViewer`, one line); the menu entry by hand (a widget test opens it); the dark theme.
+
+**Departures from the plan, stage 4**
+
+- `ToolInput.viewDirection` is filled in the plan view too, straight down, and is null only where an input is built by hand. The spec had it null outside the 3D view; the tool turns the space view on, and the plan view's answer is the right one.
+- The angle dialog shows the chord of the tool it was opened for (`askRotationAngle(action:)`).
+- `ScopeRefusal.noImageInMirror` serves the turn as well, with wording that names neither.
+
 **Gotchas**
 
+- The turn is stored about `GeoLine.spaceLine`'s direction. Every test line is through two points, whose direction is from the first to the second. A line whose representative changed sign under a drag would turn the image the other way; none is known to, and §"Orientation is the representative's sign" is the rule that says it must not.
+- A menu item added to the Space menu pushes the last ones below an 800-pixel test window: a widget test that taps one needs `ensureVisible` first.
 - Two solids that share a face each get their own `FacePlane` for it: after a pyramid is mirrored in a face, a tap there finds the image on top, and the second mirror was built on the image's base, which is the same plane in another object. Right by geometry, and two entries in the tree.
 - A new kind of point of space must be read back from a document the tool made: the reader's one-plane check (`_needsNoSheet`) is not visible from the kind's own tests.
 - A tapped plane whose image exists already as the hidden plane of an image base is "already there", and stays hidden.
