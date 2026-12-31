@@ -7,6 +7,7 @@ import '../construction/objects/chart_point.dart';
 import '../construction/objects/section_corner.dart';
 import '../construction/objects/segment.dart';
 import '../construction/space_incidence.dart';
+import 'plane_target.dart';
 import 'section_parts.dart';
 import 'tool.dart';
 
@@ -74,18 +75,29 @@ class PlaneScope {
     final created = <GeoObject>[];
     final seen = <GeoObject>[];
     var first = true;
+    // What the tap was on, when that is passed over below and is not
+    // ground: said to the tool, which may have wanted the object.
+    GeoObject? seenThrough;
+    void passOver(GeoObject hit) {
+      if (first && seen.isEmpty && !isGroundUnder(hit, input)) {
+        seenThrough ??= hit;
+      }
+    }
+
     for (final hit in input.hits) {
       // A plane under the tap is where the tap lands, not what it is
       // on: a tool that builds in a plane does not take planes, and a
       // tap inside the active plane's own patch must not be refused for
       // having hit it.
       if (hit is GeoPlane) {
+        passOver(hit);
         continue;
       }
       // So is a face over points of space: a region with no value in
       // any sheet, which no planar tool can build on and which is seen
       // through. The tap lands on the active plane behind it.
       if (hit is GeoPolygon && hit.polygonLoops.isEmpty) {
+        passOver(hit);
         continue;
       }
       // And so is a solid: its faces are regions of space, and a tap
@@ -96,6 +108,7 @@ class PlaneScope {
       // a face). A solid's corners and edges are objects of their own
       // and are still judged as such.
       if (hit is GeoSolid) {
+        passOver(hit);
         continue;
       }
       // A corner of a section is a point where it is, and the Point
@@ -134,7 +147,10 @@ class PlaneScope {
       first = false;
     }
     _pending.addAll(created);
-    return (input: input.withHits(seen), refusal: null);
+    return (
+      input: input.withHits(seen, seenThrough: seenThrough),
+      refusal: null,
+    );
   }
 
   /// [input] with each offered part of a section among its hits made

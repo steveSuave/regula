@@ -92,6 +92,36 @@ PlaneTarget? planeTargetOf(
   return null;
 }
 
+/// Whether [hit], under the tap of [input], is the ground the tap falls
+/// on and not something tapped (intent 026): the active plane's own
+/// patch, or a solid whose face under the pointer is the active plane,
+/// as a face being worked in is, and as a cone's base is while its
+/// circle's sheet is the active one.
+///
+/// Every other plane, solid and region of space under a tap is an
+/// object the user pointed at.
+bool isGroundUnder(GeoObject hit, ToolInput input) {
+  final active = input.plane;
+  switch (hit) {
+    case GeoPlane():
+      return identical(hit, active);
+    case GeoSolid():
+      final face = input.faceUnder?.call(hit);
+      if (face == null) {
+        return false;
+      }
+      final sheet = hit.faceSheet(face);
+      if (sheet != null) {
+        return sheet == (active == null ? Sheet.base : Sheet.of(active));
+      }
+      return active is FacePlane &&
+          identical(active.solid, hit) &&
+          active.face == face;
+    default:
+      return false;
+  }
+}
+
 /// The id a held plane is highlighted by: a face's plane is scaffolding
 /// with no picture, so its solid stands in.
 String planeTargetHighlightId(GeoPlane plane) =>
