@@ -30,6 +30,7 @@ import '../../domain/construction/objects/fixed_angle_line.dart';
 import '../../domain/construction/objects/fixed_radius_circle.dart';
 import '../../domain/construction/objects/focal_conic.dart';
 import '../../domain/construction/objects/free_point.dart';
+import '../../domain/construction/objects/geo_sphere.dart';
 import '../../domain/construction/objects/harmonic_conjugate_point.dart';
 import '../../domain/construction/objects/homothetic_point.dart';
 import '../../domain/construction/objects/image_plane.dart';
@@ -957,7 +958,7 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
     'LineSphereIntersectionPoint' => LineSphereIntersectionPoint(
       id: id,
       line: line(0),
-      sphere: _typedParent<Sphere>(id, parents, 1),
+      sphere: _typedParent<GeoSphere>(id, parents, 1),
       branch: _intParam(id, params, 'branch'),
       attributes: attributes,
     ),
@@ -988,7 +989,7 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
     'SphereSectionCircle' => SphereSectionCircle(
       id: id,
       plane: parents.length > 1 ? plane(0) : null,
-      sphere: _typedParent<Sphere>(id, parents, parents.length > 1 ? 1 : 0),
+      sphere: _typedParent<GeoSphere>(id, parents, parents.length > 1 ? 1 : 0),
       attributes: attributes,
     ),
     'SectionCorner' => SectionCorner(

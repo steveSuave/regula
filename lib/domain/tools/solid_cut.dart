@@ -2,6 +2,7 @@ import '../construction/geo_object.dart';
 import '../construction/object_attributes.dart';
 import '../construction/objects/cone.dart';
 import '../construction/objects/cylinder.dart';
+import '../construction/objects/geo_sphere.dart';
 import '../construction/objects/polyhedron_part.dart';
 import '../construction/objects/prism.dart';
 import '../construction/objects/pyramid.dart';
@@ -9,7 +10,6 @@ import '../construction/objects/round_section.dart';
 import '../construction/objects/section_polygon.dart';
 import '../construction/objects/segment.dart';
 import '../construction/objects/solid_end_circle.dart';
-import '../construction/objects/sphere.dart';
 import '../construction/objects/sphere_section_circle.dart';
 import '../construction/objects/translated_point.dart';
 
@@ -33,7 +33,7 @@ GeoObject? newSolidCut(
   bool holds(bool Function(GeoObject) isIt) => objects.any(isIt);
   const filled = ObjectAttributes(fillAlpha: sectionFillAlpha);
   switch (solid) {
-    case Sphere():
+    case GeoSphere():
       return holds(
             (o) =>
                 o is SphereSectionCircle &&

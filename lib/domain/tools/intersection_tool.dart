@@ -3,13 +3,13 @@ import '../commands/macro_command.dart';
 import '../construction/geo_object.dart';
 import '../construction/incidence.dart';
 import '../construction/objects/chart_line.dart';
+import '../construction/objects/geo_sphere.dart';
 import '../construction/objects/intersection_point.dart';
 import '../construction/objects/line_plane_intersection_point.dart';
 import '../construction/objects/line_solid_intersection_point.dart';
 import '../construction/objects/line_sphere_intersection_point.dart';
 import '../construction/objects/plane_intersection_line.dart';
 import '../construction/objects/round_part.dart';
-import '../construction/objects/sphere.dart';
 import '../construction/space_incidence.dart';
 import '../math/round_shape.dart';
 import '../math/vec2.dart';
@@ -308,7 +308,7 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
         return null;
       }
     }
-    return solid is Sphere
+    return solid is GeoSphere
         ? LineSphereIntersectionPoint(
             id: newId(),
             line: line,
@@ -328,7 +328,7 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
     GeoRoundSolid solid,
     Vec3 origin,
     Vec3 direction,
-  ) => solid is Sphere
+  ) => solid is GeoSphere
       ? solid.sphere3?.meetLine(origin, direction)
       : switch (solid.shape) {
           final DiscSolidShape shape => shape.meetLine(origin, direction),

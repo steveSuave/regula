@@ -14,9 +14,9 @@ import '../../domain/construction/geo_object.dart';
 import '../../domain/construction/object_attributes.dart';
 import '../../domain/construction/object_naming.dart';
 import '../../domain/construction/objects/expression_text.dart';
+import '../../domain/construction/objects/geo_sphere.dart';
 import '../../domain/construction/objects/line_through_two_points.dart';
 import '../../domain/construction/objects/segment.dart';
-import '../../domain/construction/objects/sphere.dart';
 import '../../domain/construction/objects/surface_area_measurement.dart';
 import '../../domain/construction/style_traits.dart';
 import '../../domain/tools/copy_style_tool.dart';
@@ -237,7 +237,7 @@ class AttributesInspector extends ConsumerWidget {
                 // alone (intent 017). A sphere has no base to leave out.
                 if (objects
                         .whereType<SurfaceAreaMeasurement>()
-                        .where((surface) => surface.solid is! Sphere)
+                        .where((surface) => surface.solid is! GeoSphere)
                         .toList()
                     case final surfaces when surfaces.isNotEmpty)
                   _AttributeToggle(

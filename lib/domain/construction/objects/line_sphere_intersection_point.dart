@@ -4,7 +4,7 @@ import '../../projective/absolute.dart';
 import '../../projective/proj_point.dart';
 import '../../projective/space/point3.dart';
 import '../geo_object.dart';
-import 'sphere.dart';
+import 'geo_sphere.dart';
 
 /// One of the two points where a line meets a sphere (intent 004,
 /// milestone 5). A point of space with no sheet.
@@ -41,7 +41,7 @@ class LineSphereIntersectionPoint extends GeoPoint {
   }
 
   final GeoLine line;
-  final Sphere sphere;
+  final GeoSphere sphere;
 
   /// 0 for the first meet along the line, 1 for the second.
   final int branch;
