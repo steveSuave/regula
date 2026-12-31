@@ -1,4 +1,5 @@
 import '../construction/geo_object.dart';
+import '../construction/incidence.dart';
 import '../construction/object_attributes.dart';
 import '../construction/objects/apollonius_circle.dart';
 import '../construction/objects/arc.dart';
@@ -64,6 +65,9 @@ class TransformImagesResult {
 /// parameters) is used and not made again, attributes untouched — so two
 /// sides that share a corner share its image, across gestures as well as
 /// within one (Phase 40).
+///
+/// A point the transform holds in place by construction is its own image
+/// ([holdsInPlace]): a side turned about its own end keeps that end.
 ///
 /// Orientation: a reflection in a line reverses it, so a reflected
 /// `VertexAngle` swaps its arm points and the marker measures the image
@@ -151,7 +155,24 @@ class TransformImages {
     );
   }
 
+  /// Whether the transform holds [point] in place by construction: it is
+  /// the centre of a rotation, a point reflection or a dilation, or it is
+  /// on the mirror ([structurallyIncident], decided from parent ties and
+  /// so true through every drag). Such a point is its own image, and
+  /// nothing is stacked on it. A point that only happens to be there is
+  /// imaged like any other: a drag takes it away.
+  bool holdsInPlace(GeoPoint point) => switch (transform) {
+    ObjectTransform.reflectAboutLine => structurallyIncident(mirror!, point),
+    ObjectTransform.reflectAboutPoint ||
+    ObjectTransform.rotate ||
+    ObjectTransform.dilate => identical(point, params[0]),
+    ObjectTransform.translate => false,
+  };
+
   GeoPoint _pointImage(GeoPoint point) => _pointImages.putIfAbsent(point, () {
+    if (holdsInPlace(point)) {
+      return point;
+    }
     final candidate = _candidate(point);
     if (equivalentExisting(objects, candidate) case final GeoPoint existing) {
       return existing;
