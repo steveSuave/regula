@@ -1,0 +1,29 @@
+docs/DECISIONS.md
+  s_b52b8eb095ad6d::t_0aa3778a1544e2 14,187-193
+intent/011-drag-identity/harness/strand_all.dart.txt
+  s_b52b8eb095ad6d::t_854ce740f9fab7 1-178
+lib/domain/construction/construction.dart
+  s_b52b8eb095ad6d::t_f9e5528e558d73 373-377,670-673,684
+test/application/persistence/locus_fixture_regression_test.dart
+  s_b52b8eb095ad6d::t_36824feaa056fd 293-303,306,438-574
+test/domain/projective/tracing/recompute_along_path_test.dart
+  s_b52b8eb095ad6d::t_973461c779ca6b 632-633,665,685,687,695-699,705-706
+test/domain/tools/drag_session_tracing_test.dart
+  s_b52b8eb095ad6d::t_fee87e6ac9b7cb 9,405,455-459,461-464,479-483,485-486,498
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ddea555b35cd1545e0aee303fa23673d16da6056",
+  "prompts": {},
+  "sessions": {
+    "s_b52b8eb095ad6d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_b52b8eb095ad6d",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
