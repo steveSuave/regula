@@ -31,6 +31,7 @@ import '../../domain/construction/objects/focal_conic.dart';
 import '../../domain/construction/objects/free_point.dart';
 import '../../domain/construction/objects/harmonic_conjugate_point.dart';
 import '../../domain/construction/objects/homothetic_point.dart';
+import '../../domain/construction/objects/image_plane.dart';
 import '../../domain/construction/objects/incenter.dart';
 import '../../domain/construction/objects/inscribed_circle.dart';
 import '../../domain/construction/objects/intersection_point.dart';
@@ -92,6 +93,7 @@ import '../../domain/construction/objects/translated_point.dart';
 import '../../domain/construction/objects/two_line_bisector_line.dart';
 import '../../domain/construction/objects/vertex_angle.dart';
 import '../../domain/construction/objects/volume_measurement.dart';
+import '../../domain/construction/space_image.dart';
 import '../../domain/math/rational.dart';
 import '../../domain/math/vec2.dart';
 import '../../domain/projective/complex.dart';
@@ -616,6 +618,7 @@ const Set<String> _spaceTypes = {
   'RoundSection',
   'LineSolidIntersectionPoint',
   'SectionCorner',
+  'ImagePlane',
 };
 
 /// Whether an encoded [document] holds anything a planar reader would
@@ -700,6 +703,18 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
     LinePointPlane() => ('LinePointPlane', const {}),
     PerpendicularPlane() => ('PerpendicularPlane', const {}),
     ParallelPlane() => ('ParallelPlane', const {}),
+    // The image of a plane (intent 026). Its parents are the plane, when
+    // it is not the base plane, and then what the map is read from; the
+    // kind of map says how many those are, so no key says whether the
+    // first parent is the source. An additive kind: an older reader
+    // refuses the unknown type.
+    ImagePlane(:final transform) => (
+      'ImagePlane',
+      {
+        'transform': transform.kind.name,
+        'number': ?transform.number,
+      },
+    ),
     PerpendicularToPlaneLine() => ('PerpendicularToPlaneLine', const {}),
     LinePlaneIntersectionPoint() => ('LinePlaneIntersectionPoint', const {}),
     PlaneIntersectionLine() => ('PlaneIntersectionLine', const {}),
@@ -1198,6 +1213,7 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
       reference: plane(1),
       attributes: attributes,
     ),
+    'ImagePlane' => _imagePlane(id, parents, params, attributes),
     'PerpendicularToPlaneLine' => PerpendicularToPlaneLine(
       id: id,
       through: point(0),
@@ -1574,6 +1590,42 @@ T _typedParent<T extends GeoObject>(
     );
   }
   return parent;
+}
+
+/// An `ImagePlane` from its parents and params: the source plane first
+/// when there is one more parent than the map takes. A malformed map
+/// (the wrong parents for its kind, a number missing or not finite) is
+/// the constructor's `ArgumentError`, which the decode loop surfaces as
+/// a `FormatException`.
+ImagePlane _imagePlane(
+  String id,
+  List<GeoObject> parents,
+  Map<String, dynamic> params,
+  ObjectAttributes attributes,
+) {
+  final name = _stringParam(id, params, 'transform');
+  final kind = SpaceTransformKind.values.asNameMap()[name];
+  if (kind == null) {
+    throw FormatException('Object "$id": unknown transform "$name"');
+  }
+  final count = TransformSignature.parentCountOf(kind);
+  if (parents.length != count && parents.length != count + 1) {
+    throw FormatException(
+      'Object "$id": this transform takes $count parents, or one more '
+      'for the plane it is the image of',
+    );
+  }
+  final hasSource = parents.length == count + 1;
+  return ImagePlane(
+    id: id,
+    source: hasSource ? _typedParent<GeoPlane>(id, parents, 0) : null,
+    transform: TransformSignature(
+      kind,
+      parents.sublist(hasSource ? 1 : 0),
+      params.containsKey('number') ? _doubleParam(id, params, 'number') : null,
+    ),
+    attributes: attributes,
+  );
 }
 
 double _doubleParam(String id, Map<String, dynamic> params, String key) {

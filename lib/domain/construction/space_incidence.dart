@@ -1,10 +1,13 @@
 import '../projective/space/round_section.dart' show CutChord;
 import 'geo_object.dart';
+import 'objects/central_reflection_point.dart';
 import 'objects/chart_line.dart';
 import 'objects/chart_point.dart';
 import 'objects/cone.dart';
 import 'objects/cylinder.dart';
 import 'objects/face_plane.dart';
+import 'objects/homothetic_point.dart';
+import 'objects/image_plane.dart';
 import 'objects/intersection_point.dart';
 import 'objects/line_plane_intersection_point.dart';
 import 'objects/line_point_plane.dart';
@@ -27,6 +30,7 @@ import 'objects/segment.dart';
 import 'objects/segment_ratio_point.dart';
 import 'objects/three_point_plane.dart';
 import 'objects/translated_point.dart';
+import 'space_image.dart';
 
 /// Whether [object] lies in [plane] **by construction** — the space
 /// sibling of `structurallyIncident` (intent 004, milestone 2).
@@ -55,7 +59,11 @@ import 'objects/translated_point.dart';
 /// - where a line meets the plane;
 /// - the midpoint of two points in it; a point glued to, or an
 ///   intersection on, a line in it;
-/// - an adapter of a point in it.
+/// - an adapter of a point in it;
+/// - a point of it reflected in, dilated from or moved between points of
+///   it;
+/// - in the image of a plane: the image, under the same map, of a point
+///   of that plane, and a point of that plane the map holds in place.
 ///
 /// Lines:
 /// - on the plane's sheet, with a value there;
@@ -116,6 +124,13 @@ bool _liesIn(GeoObject object, GeoPlane plane, Set<GeoObject> visiting) {
                 :final vectorTo,
               ) =>
                 within(source) && within(vectorFrom) && within(vectorTo),
+              // Nor has a point of the plane reflected in, or dilated
+              // from, a point of it (intent 026).
+              CentralReflectionPoint(point: final source, :final center) ||
+              HomotheticPoint(
+                point: final source,
+                :final center,
+              ) => within(source) && within(center),
               _ => false,
             },
       GeoLine() =>
@@ -247,8 +262,28 @@ bool _definesAsPoint(GeoPlane plane, GeoPoint point) => switch (plane) {
   LinePointPlane(point: final through) => identical(through, point),
   PerpendicularPlane(:final through) => identical(through, point),
   ParallelPlane(:final through) => identical(through, point),
+  ImagePlane() => _isImageIn(plane, point),
   _ => false,
 };
+
+/// Whether [point] is in the image plane [plane] by the one theorem an
+/// image plane brings (intent 026): **the image of a point of a plane is
+/// a point of the image of the plane.**
+///
+/// So [point] is the image, under the very map [plane] is the image by,
+/// of a point that lies in the plane's source; or it lies in the source
+/// and the map holds it in place. "The very map" is the signature: the
+/// same kind, the same parent objects, the same number. Nothing is
+/// measured, so nothing can be a hair off.
+bool _isImageIn(ImagePlane plane, GeoPoint point) {
+  final map = plane.transform;
+  if (point is SpaceImage &&
+      point.transformSignature == map &&
+      inPlaneOrSheet(point.imageOf, plane.source)) {
+    return true;
+  }
+  return map.holdsInPlace(point) && inPlaneOrSheet(point, plane.source);
+}
 
 bool _definesAsLine(GeoPlane plane, GeoLine line) => switch (plane) {
   LinePointPlane(line: final host) => identical(host, line),

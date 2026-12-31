@@ -1,5 +1,7 @@
 import '../projective/space/space_transform.dart';
 import 'geo_object.dart';
+import 'incidence.dart';
+import 'space_incidence.dart';
 
 /// A point that is the image of another under a similarity of space
 /// (intent 026): what the five kinds of transform point have in common.
@@ -45,6 +47,85 @@ class TransformSignature {
   /// The angle of a rotation in radians, the ratio of a homothety; null
   /// for the kinds that have no number.
   final double? number;
+
+  /// The map as the figure stands, or null while a parent it is read
+  /// from has no place in space, or the signature is not one a kind
+  /// would give (see [isWellFormed]).
+  SpaceTransform? get spaceTransform {
+    if (!isWellFormed) {
+      return null;
+    }
+    switch (kind) {
+      case SpaceTransformKind.translation:
+        final from = (parents[0] as GeoPoint).spacePosition;
+        final to = (parents[1] as GeoPoint).spacePosition;
+        return from == null || to == null
+            ? null
+            : SpaceTransform.translation(to - from);
+      case SpaceTransformKind.pointReflection:
+        final c = (parents[0] as GeoPoint).spacePosition;
+        return c == null ? null : SpaceTransform.pointReflection(c);
+      case SpaceTransformKind.homothety:
+        final c = (parents[0] as GeoPoint).spacePosition;
+        return c == null ? null : SpaceTransform.homothety(c, number!);
+      case SpaceTransformKind.planeReflection:
+        final frame = (parents[0] as GeoPlane).frame;
+        return frame == null
+            ? null
+            : SpaceTransform.reflection(frame.origin, frame.normal);
+      case SpaceTransformKind.axisRotation:
+        final line = (parents[0] as GeoLine).spaceLine;
+        final on = line?.anchor;
+        final along = line?.direction.normalizedOrNull;
+        return on == null || along == null
+            ? null
+            : SpaceTransform.rotation(on, along, number!);
+    }
+  }
+
+  /// Whether the parents and the number are what [kind] takes: two
+  /// points for a translation; a point for a point reflection; a point
+  /// and a finite ratio for a homothety; a plane for a reflection in
+  /// one; a line and a finite angle for a rotation.
+  bool get isWellFormed => switch (kind) {
+    SpaceTransformKind.translation =>
+      parents.length == 2 &&
+          parents[0] is GeoPoint &&
+          parents[1] is GeoPoint &&
+          number == null,
+    SpaceTransformKind.pointReflection =>
+      parents.length == 1 && parents[0] is GeoPoint && number == null,
+    SpaceTransformKind.homothety =>
+      parents.length == 1 &&
+          parents[0] is GeoPoint &&
+          (number?.isFinite ?? false),
+    SpaceTransformKind.planeReflection =>
+      parents.length == 1 && parents[0] is GeoPlane && number == null,
+    SpaceTransformKind.axisRotation =>
+      parents.length == 1 &&
+          parents[0] is GeoLine &&
+          (number?.isFinite ?? false),
+  };
+
+  /// How many parents [kind] reads its map from.
+  static int parentCountOf(SpaceTransformKind kind) =>
+      kind == SpaceTransformKind.translation ? 2 : 1;
+
+  /// Whether the map holds [point] in place **by construction**: it is
+  /// the centre of a point reflection or a homothety, it lies in the
+  /// mirror plane, or it is on the axis. Parent ties only, so true
+  /// through every drag; a point that only happens to be there is moved
+  /// like any other. A translation holds nothing.
+  bool holdsInPlace(GeoPoint point) => switch (kind) {
+    SpaceTransformKind.translation => false,
+    SpaceTransformKind.pointReflection ||
+    SpaceTransformKind.homothety => identical(point, parents[0]),
+    SpaceTransformKind.planeReflection => liesIn(point, parents[0] as GeoPlane),
+    SpaceTransformKind.axisRotation => structurallyIncident(
+      parents[0] as GeoLine,
+      point,
+    ),
+  };
 
   @override
   bool operator ==(Object other) {
