@@ -92,3 +92,6 @@ One commit a step, or two where a step has a domain and a presentation half.
   - The outline of a sphere past the threshold is not dashed behind a solid, as a circle's is not.
   - The name of a very large sphere hangs on its surface, off the canvas.
   - The Space menu is taller than a small window now: two older tests had to scroll to their entry.
+- **Step 7, done: stage A is closed (2027-01-01).** `test/space_fixtures/more_spheres.rgl` is what `buildMoreSpheres` builds, and is dragged at session level, the two spheres apart and back with the point on their circle where it was.
+  - **Looked at** in a release build in headless Chrome, 1280×800 with a mouse and 400×800 with touch events: a sphere by four taps, the refusal and then the tangent plane, and a tap on two spheres' circle (both layouts); a point lifted through the plane of the other three and back, the spheres pulled apart and back, the orbit (mouse only). Dark and light themes. Not looked at: a finger on a phone, the diameter and typed-radius tools in a browser (widget tests only), Fit with a very large sphere among other things.
+  - A script that reopens a menu on the phone layout must not scroll the app bar a second time: the tap then lands on another button.
