@@ -1,0 +1,41 @@
+lib/domain/tools/cut_tool.dart
+  s_2e85d9e1b890e8::t_8c3950336d0b77 1-168
+lib/domain/tools/section_tool.dart
+  s_2e85d9e1b890e8::t_70475c0c3286a4 3,71-74
+lib/domain/tools/solid_cut.dart
+  s_2e85d9e1b890e8::t_9b3cb2cdc23af1 5-6,9,13,82-124
+lib/domain/tools/tool.dart
+  s_2e85d9e1b890e8::t_dc8b09a03c74f5 64,117-122,173
+lib/main.dart
+  s_2e85d9e1b890e8::t_6ed06764657daf 59,1303-1304
+lib/presentation/canvas/geometry_canvas.dart
+  s_2e85d9e1b890e8::t_4cedf9c9be962e 1511-1517
+lib/presentation/canvas/screen_figure.dart
+  s_2e85d9e1b890e8::t_a0f7350b5618aa 638-674
+lib/presentation/panels/toolbar.dart
+  s_2e85d9e1b890e8::t_f672e7d2ab9d9e 42,317,964-968
+lib/presentation/shortcuts/shortcut_table.dart
+  s_2e85d9e1b890e8::t_8eb51b4273ddcb 87,944-949
+test/domain/construction/objects/polyhedron_part_test.dart
+  s_2e85d9e1b890e8::t_42276d51ac1d33 302
+test/domain/tools/cut_tool_test.dart
+  s_2e85d9e1b890e8::t_8788e52a89f68e 1-324
+test/presentation/cut_flow_test.dart
+  s_2e85d9e1b890e8::t_05da2ec029f140 1-234
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f5d321f4ac6a00cacfcebf5e3f8abd8a72017413",
+  "prompts": {},
+  "sessions": {
+    "s_2e85d9e1b890e8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_2e85d9e1b890e8",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
