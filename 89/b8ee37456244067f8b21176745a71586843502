@@ -1,0 +1,39 @@
+README.md
+  s_4fc55aadf56cc3::t_5b27390fc564a8 114-120
+docs/DECISIONS.md
+  s_4fc55aadf56cc3::t_ffce67dbea1a87 20,1260-1272
+intent/021-cut-solid/plan.md
+  s_4fc55aadf56cc3::t_c5c1c2c6e9f515 79-98
+intent/README.md
+  s_4fc55aadf56cc3::t_25fea27a33682c 27,43
+test/application/persistence/construction_codec_test.dart
+  s_4fc55aadf56cc3::t_0a0919f9a4d3a4 59-60
+test/application/persistence/space_fixture_test.dart
+  s_4fc55aadf56cc3::t_ec00c77362126b 19-21,44,1120-1232
+test/domain/construction/objects/polyhedron_part_test.dart
+  s_4fc55aadf56cc3::t_f4dd716890e6d8 11-12,297-316
+test/kitchen_sink.dart
+  s_4fc55aadf56cc3::t_7dd73fe4934a27 85,95,97,1421-1546
+test/presentation/goldens/object_kinds_golden_test.dart
+  s_4fc55aadf56cc3::t_554f79b762ed57 1261-1279
+test/space_fixtures/cube_corner_cut.rgl
+  s_4fc55aadf56cc3::t_453b5e1571cb5b 1-761
+test/space_fixtures/pyramid_frustum.rgl
+  s_4fc55aadf56cc3::t_e29a935b16572d 1-672
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "89b8ee37456244067f8b21176745a71586843502",
+  "prompts": {},
+  "sessions": {
+    "s_4fc55aadf56cc3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_4fc55aadf56cc3",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
