@@ -90,13 +90,17 @@ class RoundPart extends GeoRoundSolid {
   bool _keeps(int index) => _shape?.keptRim(far: index != 0) != null;
 
   /// The solid's frame for an end it has, the plane's for the cut face;
-  /// null while none of that end is on this side.
+  /// null while none of that face is on this side, which for the cut
+  /// is while the plane misses the solid.
   @override
   PlaneFrame? faceFrame(int index) {
     if (_shape == null) {
       return null;
     }
     if (index == cutFace) {
+      if (_cutCentre == null) {
+        return null;
+      }
       return plane == null ? PlaneFrame.base : plane!.frame;
     }
     return _keeps(index) ? solid.faceFrame(index) : null;

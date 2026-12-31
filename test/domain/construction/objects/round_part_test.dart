@@ -135,6 +135,7 @@ void main() {
       expect(frustum.cutArea, 0);
       expect(frustum.spaceCentre, cone.spaceCentre);
       expect(frustum.faceAnchor(1), isNull);
+      expect(frustum.faceFrame(1), isNull);
       level(c, 'level', -10);
       expect(frustum.isDefined, isFalse);
       expect(tip.volume, closeTo(cone.volume!, 1e-6));
