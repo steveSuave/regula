@@ -1,0 +1,33 @@
+README.md
+  s_39c9fd0e4da47a::t_11c6c1b669d269 120-124
+docs/DECISIONS.md
+  s_39c9fd0e4da47a::t_71cb89a95abf72 1260,1271-1275
+intent/021-cut-solid/plan.md
+  s_39c9fd0e4da47a::t_e3f6fb1dfc429f 98-113
+intent/README.md
+  s_39c9fd0e4da47a::t_d6e6326221ec44 27,43
+test/application/persistence/construction_codec_test.dart
+  s_39c9fd0e4da47a::t_5e36a6494cdb2e 61
+test/application/persistence/space_fixture_test.dart
+  s_39c9fd0e4da47a::t_4e7b3347723b88 1133,1150-1152,1154-1158,1160-1162,1191-1237
+test/presentation/cut_flow_test.dart
+  s_39c9fd0e4da47a::t_fde215b56efe1d 5,13,23,217-269
+test/space_fixtures/cube_cut_twice.rgl
+  s_39c9fd0e4da47a::t_e9c70ab48552bf 1-1066
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7f484ab0c30d270fee65fb95e3b06d109bb564cb",
+  "prompts": {},
+  "sessions": {
+    "s_39c9fd0e4da47a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_39c9fd0e4da47a",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
