@@ -1064,7 +1064,10 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     if (!ref.read(constructionProvider).construction.kernel.isDefault) {
       return;
     }
-    final angle = await askRotationAngle(context);
+    final angle = await askRotationAngle(
+      context,
+      action: AppAction.rotateAboutLineTool,
+    );
     if (angle == null || !mounted) {
       return;
     }

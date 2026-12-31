@@ -345,7 +345,10 @@ class GeometryToolbar extends ConsumerWidget {
     }
 
     Future<Tool?> rotateAboutLinePick() async {
-      final angle = await askRotationAngle(context);
+      final angle = await askRotationAngle(
+        context,
+        action: AppAction.rotateAboutLineTool,
+      );
       return angle == null
           ? null
           : TransformObjectTool.rotateAboutLine(
@@ -1226,8 +1229,13 @@ Future<double?> askDilationRatio(BuildContext context) => showDialog<double>(
 /// clockwise) and returns it in *radians* — the shared path behind the
 /// Transform flyout item and the `G T` shortcut. Null when cancelled or
 /// unparseable, mirroring [askRatioBuilder].
-Future<double?> askRotationAngle(BuildContext context) =>
-    _askDegrees(context, 'Rotation angle', AppAction.rotateAroundPointTool);
+///
+/// [action] is the tool the dialog is for, whose chord it shows: the
+/// planar Rotate by default, Rotate about a line from the Space menu.
+Future<double?> askRotationAngle(
+  BuildContext context, {
+  AppAction action = AppAction.rotateAroundPointTool,
+}) => _askDegrees(context, 'Rotation angle', action);
 
 /// The angle-by-size twin of [askRotationAngle], behind the Angles flyout
 /// item and the `G D` shortcut. Same convention: degrees in, radians out,
