@@ -13,12 +13,14 @@ import 'package:regula/domain/commands/set_point_on_object_parameter_command.dar
 import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/geo_object.dart';
 import 'package:regula/domain/construction/objects/area_measurement.dart';
+import 'package:regula/domain/construction/objects/cone.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/point_line_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
 import 'package:regula/domain/construction/objects/polyhedron_part.dart';
 import 'package:regula/domain/construction/objects/prism.dart';
 import 'package:regula/domain/construction/objects/pyramid.dart';
+import 'package:regula/domain/construction/objects/round_part.dart';
 import 'package:regula/domain/construction/objects/round_section.dart';
 import 'package:regula/domain/construction/objects/section_corner.dart';
 import 'package:regula/domain/construction/objects/section_polygon.dart';
@@ -42,6 +44,7 @@ void main() {
   cubeDistancesFixture();
   sectionPartsFixtures();
   solidPartFixtures();
+  roundPartFixtures();
 
   final file = File('test/space_fixtures/pyramid_skeleton.rgl');
   Map<String, dynamic> read() =>
@@ -1282,5 +1285,114 @@ void solidPartFixtures() {
     c.setFreePointHeight('apex', -40);
     expect(valueOf(c, 'vt') / valueOf(c, 'vf'), closeTo(7, 1e-9));
     expect(valueOf(c, 'vf') + valueOf(c, 'vt'), closeTo(pyramid.volume!, 1e-6));
+  });
+}
+
+/// Intent 021, stage C: a cone's frustum and a sphere's cap, as the Cut
+/// tool makes them.
+void roundPartFixtures() {
+  Map<String, dynamic> read(String name) =>
+      jsonDecode(File('test/space_fixtures/$name.rgl').readAsStringSync())
+          as Map<String, dynamic>;
+  double? valueOf(Construction c, String id) =>
+      (c.byId(id)! as GeoMeasurement).value;
+
+  for (final (name, build) in [
+    ('cone_frustum', buildConeFrustum),
+    ('sphere_cap', buildSphereCap),
+  ]) {
+    test('$name.rgl is a version 4 document, what the builder builds, and '
+        'the encoder says so again; the solid and its base circle are '
+        'hidden and nothing else is', () {
+      final json = read(name);
+      expect(json['version'], 4);
+      final decoded = decodeDocument(json);
+      for (final c in [decoded.construction, build()]) {
+        expect(
+          jsonEncode(encodeDocument(c, viewport: decoded.viewport)),
+          jsonEncode(json),
+        );
+      }
+      final c = decoded.construction;
+      expect(hasSpaceContent(c.objects), isTrue);
+      for (final object in c.objects) {
+        expect(object.isDefined, isTrue, reason: object.id);
+        final cutAway =
+            (object is GeoRoundSolid && object is! RoundPart) ||
+            c.objects.any((o) => o is Cone && identical(o.base, object));
+        expect(object.attributes.visible, !cutAway, reason: object.id);
+      }
+      final parts = c.objects.whereType<RoundPart>().toList();
+      expect(parts, hasLength(2));
+      expect(parts[0].side, -parts[1].side);
+      expect(parts[0].solid, same(parts[1].solid));
+    });
+  }
+
+  test('cone_frustum.rgl: 1 : 7 under three quarters of the side; the two '
+      'fill the cone through a drag of its radius, and with the plane '
+      'at a quarter of the height the tip is 27 of 64', () {
+    final c = decodeDocument(read('cone_frustum')).construction;
+    final cone = c.byId('cone')! as Cone;
+    const whole = math.pi * 60 * 60 * 160 / 3;
+    expect(valueOf(c, 'vf'), closeTo(whole * 7 / 8, 1e-6));
+    expect(valueOf(c, 'vt'), closeTo(whole / 8, 1e-6));
+    final side = math.pi * 60 * math.sqrt(60 * 60 + 160 * 160);
+    expect(valueOf(c, 'lat'), closeTo(side * 3 / 4, 1e-6));
+    expect(valueOf(c, 'all'), closeTo(side * 3 / 4 + math.pi * 4500, 1e-6));
+    final rim = c.byId('kr')! as FreePoint;
+    final session = DragSession.start(c, rim, rim.position!)!;
+    for (final to in const [Vec2(90, 0), Vec2(20, 30), Vec2(-150, 40)]) {
+      session.update(to);
+      // The plane stays at half the height: still 1 : 7.
+      expect(valueOf(c, 'vf')! / valueOf(c, 'vt')!, closeTo(7, 1e-9));
+      expect(
+        valueOf(c, 'vf')! + valueOf(c, 'vt')!,
+        closeTo(cone.volume!, 1e-6 * cone.volume!),
+      );
+    }
+    session.end()!.apply(c);
+    for (var i = 0; i < 3; i++) {
+      c.setFreePointHeight('level$i', 40);
+    }
+    expect(valueOf(c, 'vt')! / cone.volume!, closeTo(27 / 64, 1e-9));
+    // The plane over the apex: no tip, and nothing said of it.
+    for (var i = 0; i < 3; i++) {
+      c.setFreePointHeight('level$i', 170);
+    }
+    expect(valueOf(c, 'vt'), isNull);
+    expect(valueOf(c, 'vf'), closeTo(cone.volume!, 1e-6 * cone.volume!));
+  });
+
+  test('sphere_cap.rgl: a cap 40 high, and the two fill the sphere through '
+      'a drag of its radius, down to a sphere the plane misses', () {
+    final c = decodeDocument(read('sphere_cap')).construction;
+    final sphere = c.byId('sphere')! as GeoRoundSolid;
+    expect(valueOf(c, 'vc'), closeTo(math.pi * 1600 * 260 / 3, 1e-6));
+    expect(valueOf(c, 'ac'), closeTo(math.pi * 8000, 1e-6));
+    expect(
+      valueOf(c, 'vc')! + valueOf(c, 'vr')!,
+      closeTo(sphere.volume!, 1e-6),
+    );
+    final through = c.byId('sr')! as FreePoint;
+    final session = DragSession.start(c, through, through.position!)!;
+    for (final to in const [Vec2(140, 0), Vec2(50, 60), Vec2(61, 0)]) {
+      session.update(to);
+      final r = to.norm;
+      final h = r - 60;
+      expect(
+        valueOf(c, 'vc'),
+        closeTo(math.pi * h * h * (3 * r - h) / 3, 1e-6),
+      );
+      expect(
+        valueOf(c, 'vc')! + valueOf(c, 'vr')!,
+        closeTo(sphere.volume!, 1e-6 * sphere.volume!),
+      );
+    }
+    session.update(const Vec2(50, 0));
+    expect(valueOf(c, 'vc'), isNull);
+    expect(valueOf(c, 'vr'), closeTo(sphere.volume!, 1e-6));
+    session.end()!.apply(c);
+    expect(valueOf(c, 'vc'), isNull);
   });
 }

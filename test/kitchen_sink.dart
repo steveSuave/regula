@@ -1608,3 +1608,161 @@ Construction buildCubeCutTwice() {
     ..add(VolumeMeasurement(id: 'vf', solid: c.byId('far')! as GeoSolid));
   return c;
 }
+
+/// A plane level at [height] over the base plane, on three free points
+/// `<id>0` to `<id>2` round ([x], [y]).
+ThreePointPlane _levelPlane(
+  Construction c,
+  String id,
+  double x,
+  double y,
+  double height,
+) {
+  final points = [
+    for (final (i, (dx, dy)) in const [
+      (-90.0, -70.0),
+      (90.0, -70.0),
+      (0.0, 90.0),
+    ].indexed)
+      FreePoint(id: '$id$i', position: Vec2(x + dx, y + dy), height: height),
+  ];
+  points.forEach(c.add);
+  final plane = ThreePointPlane(
+    id: id,
+    point1: points[0],
+    point2: points[1],
+    point3: points[2],
+  );
+  c.add(plane);
+  return plane;
+}
+
+/// Intent 021, stage C: a cone of radius 60 and height 160 cut level at
+/// half its height, as the Cut tool cuts it. The tip is an eighth of
+/// the cone and the frustum seven; the frustum's side is three quarters
+/// of the cone's.
+///
+/// Ids: `ko`, `kr`, `kc` the base, `ka` the apex, `cone`; `level0` to
+/// `level2` and `level` the plane, `disc` the section, `frustum` and
+/// `tip` the parts; `vf` and `vt` their volumes, `lat` the frustum's
+/// lateral area and `all` its whole surface.
+Construction buildConeFrustum() {
+  final c = Construction();
+  final ko = FreePoint(id: 'ko', position: const Vec2(0, 0));
+  final kr = FreePoint(id: 'kr', position: const Vec2(60, 0));
+  final kc = CircleCenterPoint(id: 'kc', center: ko, onCircle: kr);
+  final ka = RaisedPoint(id: 'ka', foot: ko, height: 160);
+  final cone = Cone(id: 'cone', base: kc, apex: ka);
+  [ko, kr, kc, ka, cone].forEach(c.add);
+  final level = _levelPlane(c, 'level', 0, 0, 80);
+  _cutBothWays(c, cone, level, const Vec3(60, 0, 0), [
+    'disc',
+    'frustum',
+    'tip',
+  ]);
+  final frustum = c.byId('frustum')! as GeoSolid;
+  final tip = c.byId('tip')! as GeoSolid;
+  c.setAttributes(tip.id, tip.attributes.copyWith(colorArgb: 0xFFC0392B));
+  c
+    ..add(VolumeMeasurement(id: 'vf', solid: frustum))
+    ..add(VolumeMeasurement(id: 'vt', solid: tip))
+    ..add(SurfaceAreaMeasurement(id: 'lat', solid: frustum, lateral: true))
+    ..add(SurfaceAreaMeasurement(id: 'all', solid: frustum));
+  return c;
+}
+
+/// Intent 021, stage C: a sphere of radius 100 cut level at 60 over its
+/// centre, as the Cut tool cuts it. The cap is 40 high: `π 40² (300 −
+/// 40) ⁄ 3` under `2π · 100 · 40` of the sphere.
+///
+/// Ids: `so`, `sr`, `sphere`; `level0` to `level2` and `level` the
+/// plane, `circle` the section, `cap` and `rest` the parts; `vc` and
+/// `vr` their volumes and `ac` the cap's curved area.
+Construction buildSphereCap() {
+  final c = Construction();
+  final so = FreePoint(id: 'so', position: const Vec2(0, 0));
+  final sr = FreePoint(id: 'sr', position: const Vec2(100, 0));
+  final sphere = Sphere(id: 'sphere', centre: so, through: sr);
+  [so, sr, sphere].forEach(c.add);
+  final level = _levelPlane(c, 'level', 0, 0, 60);
+  _cutBothWays(c, sphere, level, const Vec3(0, 0, 100), [
+    'circle',
+    'cap',
+    'rest',
+  ]);
+  final cap = c.byId('cap')! as GeoSolid;
+  c.setAttributes(cap.id, cap.attributes.copyWith(colorArgb: 0xFFC0392B));
+  c
+    ..add(VolumeMeasurement(id: 'vc', solid: cap))
+    ..add(VolumeMeasurement(id: 'vr', solid: c.byId('rest')! as GeoSolid))
+    ..add(SurfaceAreaMeasurement(id: 'ac', solid: cap, lateral: true));
+  return c;
+}
+
+/// Intent 021, stage C: the round parts side by side. A cone's frustum
+/// and tip, a sphere's cap and the rest of it, and a leaning cylinder
+/// cut aslant through its far end into a wedge and what is left.
+///
+/// Ids: each solid's as in [buildConeFrustum] and [buildSphereCap],
+/// the cone at the left and the sphere in the middle; `yo`, `yr`, `yc`,
+/// `yt`, `cyl`, `yend`, `yrim` the cylinder, `s0` to `s2` and `slant`
+/// its plane, `ellipse` the section, `wedge` and `stump` its parts,
+/// `vw` and `vs` their volumes.
+Construction buildRoundParts() {
+  final c = Construction();
+  final ko = FreePoint(id: 'ko', position: const Vec2(-260, 0));
+  final kr = FreePoint(id: 'kr', position: const Vec2(-200, 0));
+  final kc = CircleCenterPoint(id: 'kc', center: ko, onCircle: kr);
+  final ka = RaisedPoint(id: 'ka', foot: ko, height: 160);
+  final cone = Cone(id: 'cone', base: kc, apex: ka);
+  [ko, kr, kc, ka, cone].forEach(c.add);
+  final level = _levelPlane(c, 'level', -260, 0, 80);
+  _cutBothWays(c, cone, level, const Vec3(-200, 0, 0), [
+    'disc',
+    'frustum',
+    'tip',
+  ]);
+
+  final so = FreePoint(id: 'so', position: const Vec2(0, 0), height: 80);
+  final sr = FreePoint(id: 'sr', position: const Vec2(80, 0), height: 80);
+  final sphere = Sphere(id: 'sphere', centre: so, through: sr);
+  [so, sr, sphere].forEach(c.add);
+  final over = _levelPlane(c, 'over', 0, 0, 120);
+  _cutBothWays(c, sphere, over, const Vec3(0, 0, 160), [
+    'circle',
+    'cap',
+    'rest',
+  ]);
+
+  final yo = FreePoint(id: 'yo', position: const Vec2(240, 0));
+  final yr = FreePoint(id: 'yr', position: const Vec2(300, 0));
+  final yc = CircleCenterPoint(id: 'yc', center: yo, onCircle: yr);
+  final yt = FreePoint(id: 'yt', position: const Vec2(260, 20), height: 150);
+  final cylinder = Cylinder(id: 'cyl', base: yc, top: yt);
+  final yend = FacePlane(id: 'yend', solid: cylinder, face: Cylinder.farEnd);
+  final yrim = SolidEndCircle(id: 'yrim', plane: yend);
+  final s = [
+    FreePoint(id: 's0', position: const Vec2(190, -60), height: 90),
+    FreePoint(id: 's1', position: const Vec2(190, 60), height: 80),
+    FreePoint(id: 's2', position: const Vec2(330, 0), height: 170),
+  ];
+  final slant = ThreePointPlane(
+    id: 'slant',
+    point1: s[0],
+    point2: s[1],
+    point3: s[2],
+  );
+  [yo, yr, yc, yt, cylinder, yend, yrim, ...s, slant].forEach(c.add);
+  _cutBothWays(c, cylinder, slant, const Vec3(260, 20, 150), [
+    'ellipse',
+    'wedge',
+    'stump',
+  ]);
+  for (final id in const ['tip', 'cap', 'wedge']) {
+    c.setAttributes(id, c.byId(id)!.attributes.copyWith(colorArgb: 0xFFC0392B));
+  }
+  c
+    ..add(VolumeMeasurement(id: 'vw', solid: c.byId('wedge')! as GeoSolid))
+    ..add(VolumeMeasurement(id: 'vs', solid: c.byId('stump')! as GeoSolid));
+  return c;
+}

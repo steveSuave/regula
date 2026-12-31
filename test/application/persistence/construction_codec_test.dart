@@ -59,6 +59,9 @@ void main() {
       ('a cube\'s corner cut off', buildCubeCornerCut),
       ('a pyramid\'s frustum', buildPyramidFrustum),
       ('a cube cut twice', buildCubeCutTwice),
+      ('a cone\'s frustum', buildConeFrustum),
+      ('a sphere\'s cap', buildSphereCap),
+      ('the round parts', buildRoundParts),
       ('a line\'s meets with round solids', buildSolidMeets),
     ]) {
       test('reproduces every object kind in $name: ids, order, parents, '

@@ -9,6 +9,7 @@ import 'package:regula/domain/construction/objects/point_on_object.dart';
 import 'package:regula/domain/construction/objects/polyhedron_part.dart';
 import 'package:regula/domain/construction/objects/prism.dart';
 import 'package:regula/domain/construction/objects/pyramid.dart';
+import 'package:regula/domain/construction/objects/round_part.dart';
 import 'package:regula/domain/construction/objects/section_polygon.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/objects/sphere.dart';
@@ -232,8 +233,8 @@ void main() {
   });
 
   test('what it cannot use it says: nothing under the tap that is a '
-      'plane or a solid, a second plane, a second solid, a sphere, a '
-      'part', () {
+      'plane or a solid, a second plane, a second solid, a part of a '
+      'sphere, a part by its own plane', () {
     expect(tool.onInput(tap([])), isA<ToolIgnored>());
     expect((tool.onInput(tap([])) as ToolIgnored).why, isNull);
     expect(
@@ -257,12 +258,17 @@ void main() {
     tool.reset();
     final sphere = Sphere(id: 'ball', centre: corners[0], through: corners[1]);
     c.add(sphere);
+    // A sphere is cut (stage C); the part of it is not cut again.
+    tool.onInput(tap([plane]));
+    final cap = committed(tool.onInput(tap([sphere])))..apply(c);
+    final round = c.objects.whereType<RoundPart>().single;
     tool.onInput(tap([plane]));
     expect(
-      (tool.onInput(tap([sphere])) as ToolIgnored).why,
+      (tool.onInput(tap([round])) as ToolIgnored).why,
       ScopeRefusal.notUsable,
     );
     expect(tool.hasPartialInput, isFalse);
+    cap.undo(c);
     // A part is not cut by its own plane.
     tool.onInput(tap([plane]));
     committed(tool.onInput(tap([cube], at: farCorner))).apply(c);

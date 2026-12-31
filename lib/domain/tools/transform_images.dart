@@ -36,6 +36,7 @@ import '../construction/objects/pyramid.dart';
 import '../construction/objects/ray.dart';
 import '../construction/objects/reflected_point.dart';
 import '../construction/objects/rotated_point.dart';
+import '../construction/objects/round_part.dart';
 import '../construction/objects/sector.dart';
 import '../construction/objects/segment.dart';
 import '../construction/objects/solid_end_circle.dart';
@@ -246,8 +247,10 @@ class TransformImages {
       // A part is its solid and a side of a plane (intent 021): both
       // come with it, as a pyramid's corners do, whether or not the
       // figure brought them.
-      PolyhedronPart(:final solid) =>
-        transform.inSpace && hasImage(transform, solid, figure: figure),
+      PolyhedronPart(:final GeoSolid solid) ||
+      RoundPart(
+        :final GeoSolid solid,
+      ) => transform.inSpace && hasImage(transform, solid, figure: figure),
       // A round solid stands on a circle, which comes with it as a
       // pyramid's corners do: an image when its base has one.
       Cone(:final base) || Cylinder(:final base) =>
@@ -550,6 +553,35 @@ class TransformImages {
     return PolyhedronPart(
       id: newId(),
       solid: image as GeoPolyhedron,
+      plane: plane,
+      side: _signature.reversesOrientation ? -source.side : source.side,
+    );
+  }
+
+  /// The image of a part of a round solid, as [_rebuildPart] makes a
+  /// flat one's: the image of its solid, hidden with its end circles
+  /// when the source is, and the same rule for the side. A null plane
+  /// is the base plane, whose image is a plane like any other.
+  RoundPart _rebuildRoundPart(RoundPart source) {
+    final solid = source.solid;
+    var image = _curveImages[solid];
+    if (image == null) {
+      final from = _curves.length;
+      image = _build(solid);
+      if (!solid.attributes.visible) {
+        for (final made in _curves.skip(from)) {
+          if (made is GeoSolid || made is GeoCircle) {
+            made.attributes = made.attributes.copyWith(visible: false);
+          }
+        }
+      }
+    }
+    final plane =
+        (_curveImages[source.plane] as GeoPlane?) ??
+        _imagePlane(source.plane, hidden: true);
+    return RoundPart(
+      id: newId(),
+      solid: image as GeoRoundSolid,
       plane: plane,
       side: _signature.reversesOrientation ? -source.side : source.side,
     );
@@ -873,6 +905,7 @@ class TransformImages {
       ),
       final Pyramid p => _rebuildPyramid(p),
       final PolyhedronPart p => _rebuildPart(p),
+      final RoundPart p => _rebuildRoundPart(p),
       final Cone c => Cone(
         id: newId(),
         base: _baseImage(c.base),

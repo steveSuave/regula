@@ -1,5 +1,6 @@
 import '../commands/add_object_command.dart';
 import '../construction/geo_object.dart';
+import '../construction/objects/round_part.dart';
 import '../math/vec2.dart';
 import 'solid_cut.dart';
 import 'tool.dart';
@@ -67,6 +68,10 @@ class SectionTool implements ToolInputPreview, ScopedTool {
       return const ToolIgnored(ScopeRefusal.wantsPlane);
     }
     reset();
+    // A part of a round solid is not sectioned (intent 021).
+    if (solid is RoundPart) {
+      return const ToolIgnored(ScopeRefusal.notUsable);
+    }
     final cut = newSolidCut(newId, input.objects, plane, solid);
     return cut == null
         ? const ToolIgnored(ScopeRefusal.alreadyThere)
