@@ -61,6 +61,8 @@ The four fixtures as tests through the notifier; the per-kind numeric checks; th
 - **Step 4**: polygon, the two bisectors, the two radius circles. The fill is copied for every kind, which replaced the circle segment's own line. The circumcircle tool builds a `ThreePointCircle`, which had an image already.
 - **Step 5**: parallels, perpendiculars, tangents. The branch swap held everywhere it was tried, so tangents stay in.
 
+- **Step 6, the gate**: analyzer clean, VM suite 5489 passed (33 new), browser suite 52 passed. Nothing in stage 1 is drawn differently, so there was no look in a browser; that is step 10.
+
 **Departures from the plan**
 
 - The tangent's test is a seeded sweep of 60 positions round and through the circle, both branches, all five transforms, and not a `glados` property: each case needs a fresh construction, and a fixed seed makes a failure repeatable. Taking the swap out fails three tests.
