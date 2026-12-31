@@ -181,11 +181,16 @@ void main() {
     expect(small.side, -large.side);
     expect(small.volume, closeTo(1 / 6, 1e-12));
     expect(tool.hasPartialInput, isFalse);
+    // With both there, a part is a solid to cut: the tap holds it. Its
+    // own plane is the one that cannot cut it.
     for (final part in [large, small]) {
-      final again = tool.onInput(tap([part]));
-      expect(again, isA<ToolIgnored>());
-      expect((again as ToolIgnored).why, ScopeRefusal.alreadyThere);
+      expect(tool.onInput(tap([part])), isA<ToolAccepted>());
+      expect(tool.previewObjectIds, [part.id]);
+      final own = tool.onInput(tap([plane]));
+      expect((own as ToolIgnored).why, ScopeRefusal.notUsable);
+      expect(tool.hasPartialInput, isFalse);
     }
+    expect(parts(), hasLength(2));
   });
 
   test('the same cut on the same side twice is refused', () {
@@ -258,7 +263,7 @@ void main() {
       ScopeRefusal.notUsable,
     );
     expect(tool.hasPartialInput, isFalse);
-    // A part, with a plane held, is not cut again yet.
+    // A part is not cut by its own plane.
     tool.onInput(tap([plane]));
     committed(tool.onInput(tap([cube], at: farCorner))).apply(c);
     tool.onInput(tap([plane]));

@@ -2,6 +2,7 @@ import '../construction/geo_object.dart';
 import '../construction/object_attributes.dart';
 import '../construction/objects/cone.dart';
 import '../construction/objects/cylinder.dart';
+import '../construction/objects/polyhedron_part.dart';
 import '../construction/objects/prism.dart';
 import '../construction/objects/pyramid.dart';
 import '../construction/objects/round_section.dart';
@@ -61,18 +62,24 @@ GeoObject? newSolidCut(
               attributes: filled,
             );
     case GeoPolyhedron():
+      // A part is cut by its own plane where its solid is: in the cut
+      // face, which is that section (intent 021).
+      var whole = solid;
+      while (whole is PolyhedronPart && identical(whole.plane, plane)) {
+        whole = whole.solid;
+      }
       return plane == null ||
               holds(
                 (o) =>
                     o is SectionPolygon &&
                     identical(o.plane, plane) &&
-                    identical(o.solid, solid),
+                    identical(o.solid, whole),
               )
           ? null
           : SectionPolygon(
               id: newId(),
               plane: plane,
-              solid: solid,
+              solid: whole,
               attributes: filled,
             );
     default:

@@ -1544,3 +1544,67 @@ Construction buildPyramidFrustum() {
     ..add(SurfaceAreaMeasurement(id: 'lat', solid: frustum, lateral: true));
   return c;
 }
+
+/// Intent 021, stage B: a cube of side 120 cut level at a third of its
+/// height, and the slab under that plane cut again by a plane that
+/// leans across it, as the Cut tool cuts them. Three parts that fill
+/// the cube: 1 152 000 over the first plane, and under it 312 000 and
+/// 264 000 either side of the second.
+///
+/// Ids: the cube tool's own, `c0` on; `a0` to `a2` on the level plane
+/// `level`, `b0` to `b2` on the leaning one `lean`; `mid` the cube's
+/// section, `slab` and `upper` its parts; `wall` the slab's section,
+/// `near` and `far` its parts; `vu`, `vn` and `vf` the three volumes.
+Construction buildCubeCutTwice() {
+  final c = Construction();
+  var ids = 0;
+  final tool = CubeTool(newId: () => 'c${ids++}');
+  tool.onInput(ToolInput(const Vec2(-60, -60), objects: c.objects));
+  (tool.onInput(
+    ToolInput(const Vec2(60, -60), objects: c.objects),
+  ) as ToolCommitted).command.apply(c);
+  final cube = c.objects.whereType<Prism>().single;
+  final corners = [for (final p in cube.base) p.position!];
+  final centre = (corners[0] + corners[2]) / 2.0;
+  ThreePointPlane on(String id, String prefix, List<(Vec2, double)> at) {
+    final points = [
+      for (final (i, (offset, height)) in at.indexed)
+        FreePoint(id: '$prefix$i', position: centre + offset, height: height),
+    ];
+    points.forEach(c.add);
+    final plane = ThreePointPlane(
+      id: id,
+      point1: points[0],
+      point2: points[1],
+      point3: points[2],
+    );
+    c.add(plane);
+    return plane;
+  }
+
+  final level = on('level', 'a', const [
+    (Vec2(-90, -90), 40),
+    (Vec2(90, -90), 40),
+    (Vec2(-90, 90), 40),
+  ]);
+  final lean = on('lean', 'b', const [
+    (Vec2(0, -90), 0),
+    (Vec2(0, 90), 0),
+    (Vec2(30, -90), 120),
+  ]);
+  _cutBothWays(c, cube, level, cube.base[0].spacePosition!, [
+    'mid',
+    'slab',
+    'upper',
+  ]);
+  final slab = c.byId('slab')! as GeoSolid;
+  // The slab's corner with the least x: on the near side of the lean.
+  final nearCorner = [for (final p in cube.base) p.spacePosition!]
+      .reduce((a, b) => a.x <= b.x ? a : b);
+  _cutBothWays(c, slab, lean, nearCorner, ['wall', 'near', 'far']);
+  c
+    ..add(VolumeMeasurement(id: 'vu', solid: c.byId('upper')! as GeoSolid))
+    ..add(VolumeMeasurement(id: 'vn', solid: c.byId('near')! as GeoSolid))
+    ..add(VolumeMeasurement(id: 'vf', solid: c.byId('far')! as GeoSolid));
+  return c;
+}

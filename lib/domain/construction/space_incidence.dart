@@ -250,14 +250,13 @@ bool _isCornerOfFace(GeoSolid of, int face, GeoPoint point) {
 bool _cornerInFace(GeoObject section, SectionCornerName name, GeoPlane plane) {
   switch (section) {
     case SectionPolygon(:final solid):
-      if (plane is! FacePlane || !identical(plane.solid, solid)) {
-        return false;
-      }
       return switch (name.place) {
-        SectionCornerPlace.edge =>
-          solid.faces[plane.face].contains(name.a) &&
-              solid.faces[plane.face].contains(name.b),
-        SectionCornerPlace.sideEnd => name.a == plane.face,
+        SectionCornerPlace.edge => _facesAtEdge(
+          solid,
+          name.a,
+          name.b,
+        ).any((face) => _isPlaneOfFace(plane, solid, face)),
+        SectionCornerPlace.sideEnd => _isPlaneOfFace(plane, solid, name.a),
         SectionCornerPlace.rim => false,
       };
     case RoundSection(:final solid):
@@ -288,6 +287,47 @@ bool _cornerInFace(GeoObject section, SectionCornerName name, GeoPlane plane) {
     default:
       return false;
   }
+}
+
+/// The faces of [solid] that hold the edge between the vertices named
+/// [a] and [b]: those with a loop both are corners of. Names, because a
+/// part's vertices come and go (intent 021); none while the edge is not
+/// there.
+Iterable<int> _facesAtEdge(GeoPolyhedron solid, int a, int b) sync* {
+  final loops = solid.faces;
+  final count = solid.spaceVertices?.length ?? 0;
+  for (var l = 0; l < loops.length; l++) {
+    var hasA = false;
+    var hasB = false;
+    for (final i in loops[l]) {
+      if (i >= count) {
+        continue;
+      }
+      final name = solid.vertexName(i);
+      hasA = hasA || name == a;
+      hasB = hasB || name == b;
+    }
+    if (hasA && hasB) {
+      yield solid.faceOfLoop(l);
+    }
+  }
+}
+
+/// Whether [plane] is the plane of face [face] of [solid]: the sheet
+/// the solid says that face lies in, as a part's cut face lies in its
+/// cutting plane, or the `FacePlane` of that face, on this solid or on
+/// the one it was cut from.
+bool _isPlaneOfFace(GeoPlane plane, GeoSolid solid, int face) {
+  if (face < 0 || face >= solid.faceCount) {
+    return false;
+  }
+  final sheet = solid.faceSheet(face);
+  if (sheet != null) {
+    return identical(sheet.plane, plane);
+  }
+  return plane is FacePlane &&
+      plane.face == face &&
+      identical(_faceOwner(plane.solid, face), _faceOwner(solid, face));
 }
 
 bool _definesAsPoint(GeoPlane plane, GeoPoint point) => switch (plane) {
