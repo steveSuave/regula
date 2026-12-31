@@ -1,0 +1,21 @@
+lib/domain/projective/space/space_transform.dart
+  s_520de25c5d9331::t_98bd302cf47910 1-107
+test/domain/projective/space/space_transform_test.dart
+  s_520de25c5d9331::t_85bdc13da9eb86 1-146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9840ca3b0e5586ef4d5d7cc45f5f96911c74a292",
+  "prompts": {},
+  "sessions": {
+    "s_520de25c5d9331": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_520de25c5d9331",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
