@@ -83,6 +83,21 @@ class TransformSignature {
     }
   }
 
+  /// Whether the map turns a right hand into a left one, read off the
+  /// signature and not off the figure: a reflection in a plane or in a
+  /// point, and a homothety of negative ratio (intent 021).
+  ///
+  /// An `ImagePlane`'s frame is the source's with its two axes carried,
+  /// so its normal is the source's normal carried by such a map and
+  /// then turned over: what was on the side a plane's normal points to
+  /// is, in the image, on the other side of the image plane's.
+  bool get reversesOrientation => switch (kind) {
+    SpaceTransformKind.pointReflection ||
+    SpaceTransformKind.planeReflection => true,
+    SpaceTransformKind.homothety => (number ?? 1) < 0,
+    SpaceTransformKind.translation || SpaceTransformKind.axisRotation => false,
+  };
+
   /// Whether the parents and the number are what [kind] takes: two
   /// points for a translation; a point for a point reflection; a point
   /// and a finite ratio for a homothety; a plane for a reflection in

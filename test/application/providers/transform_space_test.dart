@@ -22,6 +22,7 @@ import 'package:regula/domain/construction/objects/face_plane.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/image_plane.dart';
 import 'package:regula/domain/construction/objects/polygon.dart';
+import 'package:regula/domain/construction/objects/polyhedron_part.dart';
 import 'package:regula/domain/construction/objects/prism.dart';
 import 'package:regula/domain/construction/objects/pyramid.dart';
 import 'package:regula/domain/construction/objects/raised_point.dart';
@@ -34,6 +35,7 @@ import 'package:regula/domain/construction/space_image.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/projective/space/space_transform.dart';
+import 'package:regula/domain/tools/cut_tool.dart';
 import 'package:regula/domain/tools/tool.dart';
 import 'package:regula/domain/tools/transform_object_tool.dart';
 
@@ -368,6 +370,67 @@ void main() {
         final end = FacePlane(id: 'end', solid: image, face: 1);
         for (final corner in corners) {
           expect(end.frame!.heightOf(corner.spacePosition!), closeTo(0, 1e-9));
+        }
+        undoAll(count);
+      });
+
+      test('a part of the pyramid (intent 021): the image of the solid '
+          'and of the plane come with it, hidden, and go with it', () {
+        // Cut as the Cut tool cuts: the part, the pyramid and its edges
+        // hidden.
+        final slice = added(
+          ThreePointPlane(
+            id: 'slice',
+            point1: point('s0', 1.3, -1),
+            point2: point('s1', 1.3, 3),
+            point3: point('s2', 1.3, -1, 2),
+          ),
+        );
+        final cutter = CutTool(newId: newId)
+          ..onInput(ToolInput(Vec2.zero, hit: slice, objects: c.objects));
+        (cutter.onInput(
+          ToolInput(
+            Vec2.zero,
+            hit: pyramid,
+            objects: c.objects,
+            surfacePointOn: (_) => square[1].spacePosition,
+          ),
+        ) as ToolCommitted).command.apply(c);
+        final part = c.objects.whereType<PolyhedronPart>().single;
+        expect(pyramid.attributes.visible, isFalse);
+        expect(part.volume, lessThan(pyramid.volume! / 2));
+
+        final count = c.objects.length;
+        final built = transform(name, part);
+        final image = built.whereType<PolyhedronPart>().single;
+        expect(built.last, same(image));
+        final solid = built.whereType<Pyramid>().single;
+        expect(image.solid, same(solid));
+        expect(solid.attributes.visible, isFalse);
+        expect(built.whereType<Segment>(), hasLength(8));
+        expect(
+          built.whereType<Segment>().every((s) => !s.attributes.visible),
+          isTrue,
+        );
+        // The base's plane and the slice's, both scaffolding.
+        expect(built.whereType<ImagePlane>(), hasLength(2));
+        expect(
+          built.whereType<ImagePlane>().every((p) => !p.attributes.visible),
+          isTrue,
+        );
+        expect((image.plane as ImagePlane).source, same(slice));
+        for (final again in [false, true]) {
+          if (again) drag();
+          final map = mapOf(name);
+          expect(image.isDefined, isTrue);
+          expect(
+            image.volume,
+            closeTo(part.volume! * math.pow(map.scale.abs(), 3), 1e-8),
+          );
+          final from = [for (final v in part.spaceVertices!) map.apply(v)];
+          for (final w in image.spaceVertices!) {
+            expect(from.any((at) => at.distanceTo(w) < 1e-9), isTrue);
+          }
         }
         undoAll(count);
       });

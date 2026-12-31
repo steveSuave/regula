@@ -30,6 +30,7 @@ import '../construction/objects/perpendicular_to_plane_line.dart';
 import '../construction/objects/plane_intersection_line.dart';
 import '../construction/objects/plane_reflected_point.dart';
 import '../construction/objects/polygon.dart';
+import '../construction/objects/polyhedron_part.dart';
 import '../construction/objects/prism.dart';
 import '../construction/objects/pyramid.dart';
 import '../construction/objects/ray.dart';
@@ -242,6 +243,11 @@ class TransformImages {
       // Objects of space, under a map of space. A face's plane is
       // scaffolding and is never the object meant.
       Sphere() || Pyramid() || Prism() => transform.inSpace,
+      // A part is its solid and a side of a plane (intent 021): both
+      // come with it, as a pyramid's corners do, whether or not the
+      // figure brought them.
+      PolyhedronPart(:final solid) =>
+        transform.inSpace && hasImage(transform, solid, figure: figure),
       // A round solid stands on a circle, which comes with it as a
       // pyramid's corners do: an image when its base has one.
       Cone(:final base) || Cylinder(:final base) =>
@@ -510,6 +516,43 @@ class TransformImages {
         _beside.add(Segment(id: newId(), point1: ip, point2: iq));
       }
     }
+  }
+
+  /// The image of a part (intent 021): the part of the image of its
+  /// solid on the matching side of the image of its plane.
+  ///
+  /// The solid's image is made with it when the figure did not bring
+  /// it, and is hidden with its edges when the source is, as the cut
+  /// left it: a part strokes its own edges. The plane's image is made
+  /// hidden unless the figure brought the plane.
+  ///
+  /// The side is the source's, turned over under a map that reverses
+  /// orientation, because the image plane's normal is
+  /// (`TransformSignature.reversesOrientation`). So the image of the
+  /// part is the part of the image, under a mirror too.
+  PolyhedronPart _rebuildPart(PolyhedronPart source) {
+    final solid = source.solid;
+    var image = _curveImages[solid];
+    if (image == null) {
+      final from = _curves.length;
+      image = _build(solid);
+      if (!solid.attributes.visible) {
+        for (final made in _curves.skip(from)) {
+          if (made is GeoSolid || made is Segment) {
+            made.attributes = made.attributes.copyWith(visible: false);
+          }
+        }
+      }
+    }
+    final plane =
+        (_curveImages[source.plane] as GeoPlane?) ??
+        _imagePlane(source.plane, hidden: true);
+    return PolyhedronPart(
+      id: newId(),
+      solid: image as GeoPolyhedron,
+      plane: plane,
+      side: _signature.reversesOrientation ? -source.side : source.side,
+    );
   }
 
   /// The image of the circle a round solid stands on: made with the
@@ -829,6 +872,7 @@ class TransformImages {
         through: img(s.through),
       ),
       final Pyramid p => _rebuildPyramid(p),
+      final PolyhedronPart p => _rebuildPart(p),
       final Cone c => Cone(
         id: newId(),
         base: _baseImage(c.base),
