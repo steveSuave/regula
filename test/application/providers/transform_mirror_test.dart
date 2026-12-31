@@ -247,10 +247,15 @@ void main() {
       CircleCenterPoint(id: 'circle', center: square[0], onCircle: square[1]),
     );
     pick();
-    tap([circle]);
     final count = c.objects.length;
+    expect(tap([circle]), isA<ToolRefused>());
+    expect(notifier.lastRefusal, ScopeRefusal.noImageInMirror);
+    expect(container.read(toolProvider).tool!.hasPartialInput, isFalse);
+    // In a figure it is left out, and a figure of nothing else is refused.
+    container.read(selectionProvider.notifier).selectMany(['circle']);
+    pick();
     expect(tap([wall]), isA<ToolRefused>());
-    expect(notifier.lastRefusal, ScopeRefusal.staysInPlane);
+    expect(notifier.lastRefusal, ScopeRefusal.noImageInMirror);
     expect(c.objects.length, count);
   });
 

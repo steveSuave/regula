@@ -114,8 +114,27 @@ The five fixtures as tests through the notifier; the per-kind checks against `Sp
 - A plane's image gets a patch around its own frame's origin, the least size until something is built in it. The source's patch may be much larger.
 - A solid's image is named by the auto-namer like one from the solid tools, with the label shown.
 
+**Stage 3 is built** (2026-12-31), steps 11 to 13.
+
+- **Step 11**: `PlaneReflectedPoint`, in the codec (`_spaceTypes`, so version 4), the equivalence and the kind label. `ImagePlane` and `liesIn` needed nothing: stage 2 had the reflection in its signature.
+- **Step 12**: `ObjectTransform.reflectInPlane`; the tool's mirror slot through `planeTargetOf(takeActive: true)`; the Space menu entry and `X F`.
+- **Step 13**: tests in `test/application/providers/transform_mirror_test.dart`: fixtures 1, 2 and the mirror's half of 5, every kind against `SpaceTransform.reflection` through drags, the face's plane and its undo, a selection, a base with corners held and corners moved. Gate: analyzer clean, VM suite 5640, browser suite 52.
+- **The look**, headless Chrome on the wasm build. Desktop with a mouse: `X F`, a tap in the pyramid's front face and a second in the same place: the image stands on that face, tipped toward the viewer, with two new corners named, a `FacePlane` and a hidden `ImagePlane` in the file. Then the sphere, a tap on empty space (refused), a tap on the solids: a second sphere. Phone size with touch: a point, a tap on empty space says "Now tap a plane" and keeps the point, a tap in the pyramid's face builds the image, which the file puts in face 1's mirror.
+
+**A defect of stage 2, found here and fixed on `main` ahead of this stage** (`beeb92a5`): the reader held `CentralReflectionPoint` and `HomotheticPoint` to one plane, so a document with an image solid under a reflection in a point or a dilation was saved and then refused, on reload as well. Stage 2's round-trip tests built `ImagePlane` by hand and never read back what the tool builds. Each transform's images of a pyramid, a prism and a sphere are now read back in `transform_space_test.dart`.
+
+**Not looked at, stage 3**: under a finger; a cube mirrored in a face and a selection, in the browser (tested through the notifier); the menu entry by hand (a widget test opens it); the dark theme.
+
+**Departures from the plan, stage 3**
+
+- **A circle is refused at its own tap by a mirror** (`ScopeRefusal.noImageInMirror`), unlike stage 2's refusal at the centre's tap: no plane tapped afterwards could give it an image.
+- An empty tap as the first tap starts a free point to mirror, as the other transforms do.
+- Requirement 11's wording, that a planar transform's refusal names the tool of space to use, waits for stage 4, when both tools exist.
+
 **Gotchas**
 
+- Two solids that share a face each get their own `FacePlane` for it: after a pyramid is mirrored in a face, a tap there finds the image on top, and the second mirror was built on the image's base, which is the same plane in another object. Right by geometry, and two entries in the tree.
+- A new kind of point of space must be read back from a document the tool made: the reader's one-plane check (`_needsNoSheet`) is not visible from the kind's own tests.
 - A tapped plane whose image exists already as the hidden plane of an image base is "already there", and stays hidden.
 - `dart format lib test` reformats two files that have nothing to do with the change (`proof_walk_provider.dart`, `derived_listing_test.dart`). Format the files touched, by name.
 - An edge ranked under a solid in the hits is still handed to the tool and taken: `seenThrough` refuses only a tap that found nothing else.

@@ -1222,7 +1222,7 @@ A square from the Square tool is no object, so a whole figure can only be named 
 
 *Rejected: reading the selection where the tool is picked, as Hide does.* Ten call sites, and the dialogs of rotate and dilate sit between the pick and the tool.
 
-### A transform of space images a figure of space (intent 026, stages 1 and 2; 2026-12-31)
+### A transform of space images a figure of space (intent 026, stages 1 to 3; 2026-12-31)
 
 The rule of §"The image of a figure is built from the images of its points" holds off the plane. A translation, a reflection in a point and a dilation are maps of space (`ObjectTransform.inSpace`, `SpaceTransform` in the space kernel); a reflection in a line and a rotation about a point are maps of one plane and stay so.
 
@@ -1234,6 +1234,9 @@ The rule of §"The image of a figure is built from the images of its points" hol
 - **What has a value only in a sheet is not carried out of it.** A circle, an arc, a conic, a bisector, a perpendicular and a tangent are built while the centre or the vector is on their own sheet, decided from where things were built, and otherwise refused by a tap with the reason and left out of a figure. Circles get an image in space with the round solids, in this intent's last stage.
 - **The tool is a tool of space for those three transforms** (`ToolScope.space`), so the active plane's scope has no say and the tool keeps two rules itself. *Ground*: the active plane's own patch, and the face of a solid that is the active plane, are where a tap falls and not what it is on (`isGroundUnder`). *No point behind a solid*: a tap for a point that was on a solid, a sphere or a plane and found nothing to take is refused. For the two planar transforms the scope still sees through a solid, and says what it saw through (`ToolInput.seenThrough`) so that the tool can refuse in place of starting a point of the active plane behind it.
 - **A selection is offered whole to a tool of space**, and by sheet to the others.
+- **Reflect in a plane is a sixth transform and the first that only space has** (stage 3). Its point is a `PlaneReflectedPoint`, which has no sheet: the image of a point of a plane is in no plane the figure names. The mirror is a plane or a face of a solid, the active plane included, because the tool has said a plane is next; a face that has no plane yet gets its `FacePlane` in the same command. A point that lies in the mirror by construction is its own image, so a cube mirrored in a face adds four corners and a pyramid mirrored in its base adds one, and the image solid stands on the source's own base.
+- **A mirror takes nothing that has a value only in a sheet**, and says so at the first tap: no mirror but the sheet itself keeps a circle in its plane.
+- **The reader holds no image point of space to one plane** (`SpaceImage` in the codec's exemptions). Stage 2 shipped without this and the app refused documents it had saved; the rule for the next kind is a round trip of what the tool builds, not of the kind built by hand in its own sheet.
 
 *Rejected: the image plane as a `ThreePointPlane` over three image points.* The base plane has no three points of its own, a circle of fixed radius rests on one, and `liesIn` would have to find the source plane again from the points, which it cannot do without the whole construction.
 

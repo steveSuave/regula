@@ -300,6 +300,12 @@ class TransformObjectTool
       if (object is GeoPoint) {
         continue;
       }
+      // No mirror keeps it in its plane, so it is said at once and not
+      // after a plane has been tapped for nothing.
+      if (transform == ObjectTransform.reflectInPlane &&
+          TransformImages.needsSheet(object)) {
+        return const ToolRefused(ScopeRefusal.noImageInMirror);
+      }
       if (_isSupportedSource(object)) {
         _source = object;
         return const ToolAccepted();
@@ -513,7 +519,11 @@ class TransformObjectTool
     // Nothing could be built because the transform would carry it out
     // of the plane it is drawn in: said, whatever the view.
     if (built.images.isEmpty && built.leftInPlane > 0) {
-      return const ToolRefused(ScopeRefusal.staysInPlane);
+      return ToolRefused(
+        mirrorPlane != null
+            ? ScopeRefusal.noImageInMirror
+            : ScopeRefusal.staysInPlane,
+      );
     }
     if (built.added.isEmpty) {
       // One tapped object: silent, as a duplicate always was (and said in

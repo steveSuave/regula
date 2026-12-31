@@ -301,8 +301,9 @@ class TransformImages {
 
   /// Whether the transform would carry [source] out of the plane it
   /// needs: it has a value only in its sheet, and the centre or the
-  /// vector is not on that sheet, or the map is a reflection in a plane. Decided from where things were built,
-  /// like every incidence here, and not from where they are.
+  /// vector is not on that sheet, or the map is a reflection in a plane.
+  /// Decided from where things were built, like every incidence here,
+  /// and not from where they are.
   bool leavesSheet(GeoObject source) =>
       transform.inSpace &&
       needsSheet(source) &&

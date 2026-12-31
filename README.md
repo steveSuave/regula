@@ -53,7 +53,8 @@ Construction:
 - **Transformations** — reflection about a line or a point, rotation, translation,
   dilation, applied to points, whole curves and polygons, or to everything
   selected at once; translation, point reflection and dilation also take points
-  of space, planes, spheres, pyramids and prisms
+  of space, planes, spheres, pyramids and prisms, and so does reflection in a
+  plane or in a face of a solid
 - **Polygons and shape macros** — triangle, quadrilateral and regular-polygon presets
 - **Loci** — traced by the continuation engine, so they follow their curve through
   crossings instead of stopping at them
