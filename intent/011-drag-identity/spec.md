@@ -1,6 +1,6 @@
 # Spec: A drag carries the same identity with or without a locus
 
-Written 2026-12-24 from [intent](intent.md) · Status: draft, waiting on the plan's approval
+Written 2026-12-24 from [intent](intent.md) · Status: approved with the plan 2026-12-31, built the same day; one line of the acceptance is not met, see the end of the [plan](plan.md)
 
 ## What was measured first
 

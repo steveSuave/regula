@@ -1,6 +1,6 @@
 # Plan: A drag carries the same identity with or without a locus
 
-Written 2026-12-24 from [spec](spec.md) · Status: approved 2026-12-31 with the spec's three answers; stage 1 built · Branch: `intent-011-drag-identity`
+Written 2026-12-24 from [spec](spec.md) · Status: approved 2026-12-31 with the spec's three answers; done 2026-12-31, both stages · Branch: `intent-011-drag-identity`
 
 Two stages. Each is merged to `main` when complete, which deploys it.
 
@@ -56,3 +56,19 @@ Two stages. Each is merged to `main` when complete, which deploys it.
 4. Gate: analyze clean, 5987 VM tests, 52 browser tests, the round-trip simulation 288 of 288, and with pointer noise the parity of the crossings in 288 of 288.
 
 Two small departures. An end where the pair met still reports `closing` 0, not its tiny ratio: 0 is what it reported before, and the ratio of two separations both near 1e-6 is not tiny. And `benchmark/detour_cost_probe.dart` spells out the result's type, so it changed too.
+
+Merged and deployed 2026-12-31 (`6ad7bf61`); CI, benchmarks and deploy green.
+
+**Stage 2.**
+
+5. and 6. Three tests failed with the exclusion in place, as they should: the reversed exclusion test, the reduced figure with a locus, and the hyperbola document per leg, per trip and as one gesture. All pass with it removed. One test was added that the plan did not name, and it is the strongest: each of the six locus documents is dragged twice by the same pointers, with its locus and with it deleted, and after every frame and every command every point is bitwise in the same place and the trace counts are equal. With the exclusion in place it fails on all six.
+7. Stranding, on the real change. `no-locus.rgl`, the 200 sequences: 0 stuck, 0 bails in 116 842 frames. [`harness/strand_all.dart.txt`](harness/strand_all.dart.txt), 60 sequences for each of six documents with the driver dragged and 60 with the free points: 0 stuck, 0 points gone and 0 loci thinned once back home; no two points on one branch; no command that left a point elsewhere than the last frame. Frames that bailed: `locus-miss.json` 79 of 13 140 and 104 of 9504, `locus-hyperbola-chords.rgl` 186 of 10 334 by its free points, 0 in the other nine runs. By the test above they are the frames that bail in the same figure without a locus.
+8. Benchmarks against `1ac67ec5`: no difference beyond noise in `drag_budget_bench` or `locus_docs_bench` on AOT, dart2js and dart2wasm (the VM's JIT was not run).
+9. Gate: analyze clean, 5995 VM tests, 52 browser tests. The look, in headless Chrome with a mouse, on the wasm build: E out and back trades F and G, J goes to the mirrored arm, the hyperbola stays; a second trip trades them back; `no-locus.rgl` slid across A and B and back is as it was. Not under a finger, and not in the light theme.
+
+**One line of the spec's acceptance is not met**: "no frame over its budget that was under it". Neither benchmark has an intersection in a locus chain, so real drags of the documents were timed ([`harness/frame_cost.dart.txt`](harness/frame_cost.dart.txt), AOT, 5000 frames each). The mean stays at 0.01 to 0.04 ms, but 2 frames of `locus-miss.json` (worst 15 ms), 6 of `locus-miss-2.json` (32 ms) and 1 of the hyperbola document (9 ms) are over 8 ms, where none was. They are the engine's own worst case, which a locus used to hide: at `1ac67ec5` the same documents with the locus deleted have 2, 4 and 0 such frames, the worst 30 ms. The rule for the budget is untouched. A small figure gets up to 2048 trials, and a trial on two circles costs more than the rule assumes. Parked in the README.
+
+**Gotchas**
+
+- `benchmark/wasm_driver.mjs` has been broken since the upgrade to Dart 3.14 (intent 005): dart2wasm's module now exports `compile`, which returns an object with `instantiate` and `invokeMain`. The wasm numbers here were taken with a throwaway driver. The file is not repaired.
+- A changed `branchIndex` is not a changed root where the crossing is named by a point the figure knows (Phase 135): on `no-locus.rgl` and for G in `locus-miss.json` the index moves and the point does not.

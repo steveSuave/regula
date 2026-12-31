@@ -1,6 +1,6 @@
 # Intent: A drag carries the same identity with or without a locus
 
-Author: SLevantis, drafted with Claude · Status: taken forward to a spec and a plan on 2026-12-24 at the user's word; its three open questions are answered in the spec by Claude, to confirm or change when the plan is approved
+Author: SLevantis, drafted with Claude · Status: done 2026-12-31, both stages; its three open questions are answered in the spec, confirmed by the user with the plan
 
 ## Problem
 
