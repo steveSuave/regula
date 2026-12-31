@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/construction/construction.dart';
 import '../providers/construction_provider.dart';
 import '../providers/document_settings_provider.dart';
+import '../providers/proof_highlight_provider.dart';
 import '../providers/prover_provider.dart';
 import '../providers/space_view_provider.dart';
 import '../providers/viewport_provider.dart';
@@ -31,4 +32,9 @@ void applyDocument(
   // would extend a run about a construction that no longer exists
   // (Phase 156).
   container.read(proverProvider.notifier).clear();
+  // And the statement drawn on the figure is one of that document's. The
+  // panel clears it when a proof it has open goes away, but a statement
+  // lit from the goal list is no walk's to clear, and its marks stayed
+  // on the next figure.
+  container.read(proofHighlightProvider.notifier).clear();
 }

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:regula/application/persistence/apply_document.dart';
 import 'package:regula/application/persistence/construction_codec.dart';
 import 'package:regula/application/providers/command_stack_provider.dart';
 import 'package:regula/application/providers/construction_provider.dart';
@@ -2120,6 +2121,37 @@ void main() {
       await expandGroup(tester, const ObviousGroup());
       expect(find.text(obviousGroupNote), findsOneWidget);
       expect(find.text(readFact(folded.first)), findsOneWidget);
+    });
+
+    testWidgets('a lit row goes dark with the document it was about', (
+      tester,
+    ) async {
+      final rig = seedVarignon();
+      await pumpEditor(tester);
+      await openPanel(tester);
+      await tester.tap(find.byTooltip('Prove'));
+      await settle(tester);
+      await expandGroup(tester, const KindGroup(PredicateKind.para));
+      await tester.scrollUntilVisible(
+        find.text(readFact(rig.goal)),
+        60,
+        scrollable: inPanel(find.byType(Scrollable)),
+      );
+      await tester.ensureVisible(find.text(readFact(rig.goal)));
+      await settle(tester);
+      await tester.tap(find.text(readFact(rig.goal)));
+      await tester.pump();
+      expect(container.read(proofHighlightProvider), isNotNull);
+
+      // File > New. No walk is open, so nothing of the panel's clears
+      // the statement: the marks stayed on the empty figure.
+      applyDocument(
+        container,
+        construction: Construction(),
+        viewport: container.read(viewportProvider),
+      );
+      await tester.pump();
+      expect(container.read(proofHighlightProvider), isNull);
     });
 
     testWidgets('a tap on a row lights its points; the arrow opens the '

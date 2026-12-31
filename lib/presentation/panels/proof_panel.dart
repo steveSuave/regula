@@ -771,6 +771,12 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
     _walkNow = ref.watch(proofWalkProvider);
     ref.listen(proverProvider, (_, next) => _syncWalk(next));
     ref.listen<ProofWalk?>(proofWalkProvider, _onWalk);
+    // The emphasis can be taken off from outside, by a document being
+    // replaced: the row that asked for it is then lit for nothing, and a
+    // goal still held would keep [_onWalk] from clearing the next proof.
+    ref.listen(proofHighlightProvider, (_, next) {
+      if (next == null && _litGoal != null) setState(() => _litGoal = null);
+    });
     if (widget.strip) return _strip(theme);
     final questions = askableQuestions(
       ref.watch(constructionProvider).construction.objects,
