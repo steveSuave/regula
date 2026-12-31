@@ -1,0 +1,55 @@
+// ignore_for_file: avoid_print
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'package:regula/application/persistence/construction_codec.dart';
+import 'package:regula/domain/construction/geo_object.dart';
+import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/math/vec2.dart';
+import 'package:regula/domain/tools/drag_session.dart';
+
+void main(List<String> args) {
+  for (final f in args.skip(1)) {
+    final src = File('${args[0]}/$f').readAsStringSync();
+    final all = <int>[], bailed = <int>[];
+    for (var pass = 0; pass < 2; pass++) {
+      all.clear();
+      bailed.clear();
+      for (var seq = 0; seq < 25; seq++) {
+        final rng = math.Random(500 + seq);
+        final json = jsonDecode(src) as Map<String, dynamic>;
+        final objects = json['objects'] as List;
+        final locus = objects.singleWhere((o) => (o as Map)['type'] == 'Locus') as Map;
+        if (Platform.environment['STRIP'] == '1') objects.remove(locus);
+        final c = decodeDocument(json).construction;
+        final driver = c.byId((locus['parents'] as List).first as String)! as GeoPoint;
+        final frees = c.objects.whereType<FreePoint>().toList();
+        var size = 100.0;
+        for (final p in frees) {
+          size = math.max(size, p.position!.distanceTo(frees.first.position!));
+        }
+        for (var g = 0; g < 8; g++) {
+          final GeoPoint p = g.isEven ? driver : frees[rng.nextInt(frees.length)];
+          final from = p.position!;
+          final to = from + Vec2(rng.nextDouble() - .5, rng.nextDouble() - .5) * (3 * size);
+          final s = DragSession.start(c, p, from)!;
+          for (var k = 1; k <= 25; k++) {
+            final sw = Stopwatch()..start();
+            s.update(from + (to - from) * (k / 25));
+            all.add(sw.elapsedMicroseconds);
+            if (s.traceStats?.bailed ?? false) bailed.add(all.last);
+          }
+          s.end()?.apply(c);
+        }
+      }
+    }
+    all.sort();
+    bailed.sort();
+    String ms(num v) => (v / 1000).toStringAsFixed(2);
+    all.sort();
+    print('  top five: ${all.reversed.take(5).map(ms).join(' ')}');
+    print('${f.padRight(28)} mean ${ms(all.reduce((a, b) => a + b) / all.length)}  median ${ms(all[all.length ~/ 2])}  '
+        'p99 ${ms(all[all.length * 99 ~/ 100])}  max ${ms(all.last)}  over 8 ms ${all.where((t) => t > 8000).length}/${all.length}  '
+        'bailed ${bailed.length}${bailed.isEmpty ? '' : ' (max ${ms(bailed.last)})'}');
+  }
+}

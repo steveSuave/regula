@@ -629,7 +629,8 @@ void main() {
       expect(ip.position!.closeTo(Vec2.zero), isTrue);
     });
 
-    test('locus-chain intersection points are excluded from tracing', () {
+    test('an intersection point in a locus chain is traced like any other '
+        '(intent 011)', () {
       final construction = Construction();
       final f = fp('f', 0, 0);
       final host = FixedRadiusCircle(id: 'host', center: f, radius: 5);
@@ -661,7 +662,7 @@ void main() {
         center: freeCircleCenter,
         radius: 3,
       );
-      final untracked = IntersectionPoint(
+      final outside = IntersectionPoint(
         id: 'ipf',
         curve1: freeLine,
         curve2: freeCircle,
@@ -681,9 +682,9 @@ void main() {
         ..add(freeLine)
         ..add(freeCircleCenter)
         ..add(freeCircle)
-        ..add(untracked);
+        ..add(outside);
       expect(chained.projPoint, isNotNull);
-      expect(untracked.projPoint, isNotNull);
+      expect(outside.projPoint, isNotNull);
 
       var observed = 0;
       final result = construction.recomputeAlongPath(
@@ -691,17 +692,18 @@ void main() {
         const DragPath(Vec2(0, 10), Vec2(0, 9)),
         onStep: (_) {
           observed++;
-          // Both depend on the dragged point, but the locus-chain member
-          // must stay on static branch selection: the sweep-and-restore
-          // recompute would drag a tracked root along the sweep.
-          expect(chained.tracedBranch.isActive, isFalse);
-          expect(untracked.tracedBranch.isActive, isTrue);
+          // A locus must not change how the figure under it drags. Its
+          // sweep cannot disturb the tracked root: it runs once, after
+          // the walk has ended and the slots are cleared.
+          expect(chained.tracedBranch.isActive, isTrue);
+          expect(outside.tracedBranch.isActive, isTrue);
         },
       );
 
       expect(observed, result.acceptedSteps);
       expect(observed, greaterThan(0));
-      expect(untracked.tracedBranch.isActive, isFalse);
+      expect(chained.tracedBranch.isActive, isFalse);
+      expect(outside.tracedBranch.isActive, isFalse);
     });
   });
 
