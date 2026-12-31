@@ -1,0 +1,31 @@
+lib/domain/construction/objects/section_polygon.dart
+  s_fe33b2d03abe6d::t_e909a422cc9aaa 91,118-120,126-135,142-145,156-157,160-164,171,185-191
+lib/domain/construction/space_incidence.dart
+  s_fe33b2d03abe6d::t_f88c7cae945d5f 254-259,292-332
+lib/domain/tools/cut_tool.dart
+  s_fe33b2d03abe6d::t_5720289fae70df 20-22,61-75,100-101,104-110
+lib/domain/tools/solid_cut.dart
+  s_fe33b2d03abe6d::t_44e7fdf1380fe2 5,65-70,76,82
+test/domain/construction/objects/part_section_test.dart
+  s_fe33b2d03abe6d::t_c09c2c994f0714 1-327
+test/domain/tools/cut_tool_test.dart
+  s_fe33b2d03abe6d::t_8c65f775bb89dd 184-185,187-191,193,266
+test/kitchen_sink.dart
+  s_fe33b2d03abe6d::t_4a9161135507cd 1547-1610
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "417a4010f18aeaa7e6ac63effee011a5bfdee881",
+  "prompts": {},
+  "sessions": {
+    "s_fe33b2d03abe6d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_fe33b2d03abe6d",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
