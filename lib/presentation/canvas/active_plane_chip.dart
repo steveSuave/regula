@@ -196,6 +196,9 @@ class ScopeRefusalHint extends ConsumerWidget {
         ScopeRefusal.staysInPlane =>
           'That is drawn in a plane and cannot be carried out of it: '
               'keep the centre or the vector in its plane',
+        ScopeRefusal.noImageInMirror =>
+          'That is drawn in a plane, and a mirror would carry it out of '
+              'it: it has no image here',
         ScopeRefusal.transformInPlane =>
           'This transform works on what is in the active plane: it '
               'cannot take a solid, a sphere or a plane',

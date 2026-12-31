@@ -22,6 +22,7 @@ import '../construction/objects/perpendicular_bisector_line.dart';
 import '../construction/objects/perpendicular_line.dart';
 import '../construction/objects/perpendicular_to_plane_line.dart';
 import '../construction/objects/plane_intersection_line.dart';
+import '../construction/objects/plane_reflected_point.dart';
 import '../construction/objects/polygon.dart';
 import '../construction/objects/prism.dart';
 import '../construction/objects/pyramid.dart';
@@ -37,6 +38,7 @@ import '../construction/objects/three_point_circle.dart';
 import '../construction/objects/translated_point.dart';
 import '../construction/objects/vertex_angle.dart';
 import '../construction/space_image.dart';
+import '../construction/space_incidence.dart';
 import 'transform_equivalence.dart';
 
 /// Which transform is applied: the four Phase 24 isometries plus dilation
@@ -46,13 +48,16 @@ enum ObjectTransform {
   reflectAboutPoint,
   rotate,
   translate,
-  dilate;
+  dilate,
+
+  /// The mirror image in a plane (intent 026).
+  reflectInPlane;
 
   /// Whether the transform is a map of space (intent 026), and so takes
   /// a point wherever it is, a plane, a sphere and a solid. A reflection
   /// in a line and a rotation about a point are maps of one plane.
   bool get inSpace => switch (this) {
-    reflectAboutPoint || translate || dilate => true,
+    reflectAboutPoint || translate || dilate || reflectInPlane => true,
     reflectAboutLine || rotate => false,
   };
 }
@@ -122,6 +127,7 @@ class TransformImages {
     required this.newId,
     required this.objects,
     this.mirror,
+    this.mirrorPlane,
     this.params = const [],
     this.angle,
     this.ratio,
@@ -137,6 +143,9 @@ class TransformImages {
 
   /// The mirror of [ObjectTransform.reflectAboutLine].
   final GeoLine? mirror;
+
+  /// The mirror of [ObjectTransform.reflectInPlane].
+  final GeoPlane? mirrorPlane;
 
   /// The centre of a point reflection, a rotation or a dilation; the tail
   /// and the tip of a translation's vector.
@@ -292,12 +301,14 @@ class TransformImages {
 
   /// Whether the transform would carry [source] out of the plane it
   /// needs: it has a value only in its sheet, and the centre or the
-  /// vector is not on that sheet. Decided from where things were built,
-  /// like every incidence here, and not from where they are.
+  /// vector is not on that sheet, or the map is a reflection in a plane.
+  /// Decided from where things were built, like every incidence here,
+  /// and not from where they are.
   bool leavesSheet(GeoObject source) =>
       transform.inSpace &&
       needsSheet(source) &&
-      params.any((param) => param.sheet != source.sheet);
+      (mirrorPlane != null ||
+          params.any((param) => param.sheet != source.sheet));
 
   /// Whether what [source] rests on beside its points has an image in
   /// this build: the line of a parallel, the circle of a tangent.
@@ -325,6 +336,10 @@ class TransformImages {
     ObjectTransform.dilate => TransformSignature(SpaceTransformKind.homothety, [
       params[0],
     ], ratio),
+    ObjectTransform.reflectInPlane => TransformSignature(
+      SpaceTransformKind.planeReflection,
+      [mirrorPlane!],
+    ),
     ObjectTransform.reflectAboutLine ||
     ObjectTransform.rotate => throw StateError('$transform is no map of space'),
   };
@@ -462,6 +477,8 @@ class TransformImages {
     ObjectTransform.rotate ||
     ObjectTransform.dilate => identical(point, params[0]),
     ObjectTransform.translate => false,
+    // In the mirror by construction (`liesIn`).
+    ObjectTransform.reflectInPlane => liesIn(point, mirrorPlane!),
   };
 
   GeoPoint _pointImage(GeoPoint point) => _pointImages.putIfAbsent(point, () {
@@ -504,6 +521,11 @@ class TransformImages {
       point: point,
       center: params[0],
       ratio: ratio!,
+    ),
+    ObjectTransform.reflectInPlane => PlaneReflectedPoint(
+      id: newId(),
+      point: point,
+      mirror: mirrorPlane!,
     ),
   };
 

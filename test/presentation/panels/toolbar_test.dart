@@ -430,9 +430,35 @@ void main() {
       await tester.tap(find.byIcon(Icons.layers_outlined));
       await tester.pump(kDoubleTapTimeout);
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Volume'));
       await tester.tap(find.text('Volume'));
       await tester.pumpAndSettle();
       expect(container.read(toolProvider).tool, isA<VolumeTool>());
+    });
+
+    testWidgets('Reflect in a plane: its chord turns the space view on with '
+        'the tool, and it is in the Space menu (intent 026)', (tester) async {
+      await pumpEditor(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyX);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+      await tester.pump();
+      TransformObjectTool? tool() =>
+          switch (container.read(toolProvider).tool) {
+            final TransformObjectTool tool => tool,
+            _ => null,
+          };
+      expect(tool()?.transform, ObjectTransform.reflectInPlane);
+      expect(container.read(spaceViewProvider), isTrue);
+
+      container.read(toolProvider.notifier).deactivate();
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.layers_outlined));
+      await tester.pump(kDoubleTapTimeout);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Reflect in a plane'));
+      await tester.tap(find.text('Reflect in a plane'));
+      await tester.pumpAndSettle();
+      expect(tool()?.transform, ObjectTransform.reflectInPlane);
     });
 
     testWidgets('Surface area: its chord turns the space view on with the '

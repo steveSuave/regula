@@ -70,6 +70,13 @@ class TransformObjectTool
       angle = null,
       ratio = null;
 
+  /// The mirror image in a plane (intent 026): the object, then the
+  /// plane, which may be a face of a solid.
+  TransformObjectTool.reflectInPlane({required this.newId})
+    : transform = ObjectTransform.reflectInPlane,
+      angle = null,
+      ratio = null;
+
   TransformObjectTool.dilate({required this.newId, required double this.ratio})
     : transform = ObjectTransform.dilate,
       angle = null {
@@ -147,7 +154,7 @@ class TransformObjectTool
   }
 
   int get _paramCount => switch (transform) {
-    ObjectTransform.reflectAboutLine => 0,
+    ObjectTransform.reflectAboutLine || ObjectTransform.reflectInPlane => 0,
     ObjectTransform.reflectAboutPoint ||
     ObjectTransform.rotate ||
     ObjectTransform.dilate => 1,
@@ -214,17 +221,21 @@ class TransformObjectTool
       return const ToolRefused(ScopeRefusal.transformInPlane);
     }
     if (_figure.isNotEmpty) {
-      return transform == ObjectTransform.reflectAboutLine
-          ? _collectFigureMirror(input)
-          : _collectParam(input);
+      return switch (transform) {
+        ObjectTransform.reflectAboutLine => _collectFigureMirror(input),
+        // The mirror may be the active plane: the tap as it came.
+        ObjectTransform.reflectInPlane => _collectMirrorPlane(tap),
+        _ => _collectParam(input),
+      };
     }
     if (_point == null && _source == null && _mirror == null) {
       return _collectTransformee(input);
     }
-    if (transform == ObjectTransform.reflectAboutLine) {
-      return _collectMirrorOrPoint(input);
-    }
-    return _collectParam(input);
+    return switch (transform) {
+      ObjectTransform.reflectAboutLine => _collectMirrorOrPoint(input),
+      ObjectTransform.reflectInPlane => _collectMirrorPlane(tap),
+      _ => _collectParam(input),
+    };
   }
 
   /// A figure's reflection needs only its mirror: the best-ranked line
@@ -236,6 +247,41 @@ class TransformObjectTool
       }
     }
     return const ToolIgnored();
+  }
+
+  /// The mirror of a reflection in a plane: a plane's patch or a face
+  /// of a solid under the tap, the active plane included, since the tool
+  /// has said a plane is next. A face that has no plane yet gets one,
+  /// added by the same command. An object mirrored in itself is itself.
+  ToolResult _collectMirrorPlane(ToolInput tap) {
+    final target = planeTargetOf(tap, newId, takeActive: true);
+    if (target == null) {
+      return const ToolRefused(ScopeRefusal.wantsPlane);
+    }
+    final mirror = target.plane;
+    if (identical(mirror, _source)) {
+      return const ToolIgnored();
+    }
+    final objects = tap.objects;
+    final List<GeoObject> sources;
+    if (_figure.isNotEmpty) {
+      final present = Set<GeoObject>.identity()..addAll(objects);
+      sources = [
+        for (final object in _figure)
+          if (present.contains(object)) object,
+      ];
+    } else {
+      sources = [_point ?? _source!];
+    }
+    return _commit(
+      objects,
+      null,
+      sources,
+      newPoint: _pointIsNew,
+      figure: _figure.isNotEmpty,
+      mirrorPlane: mirror,
+      newPlane: target.isNew,
+    );
   }
 
   /// Slot 1. A tapped point wins (matching the ladder's first rung); else
@@ -253,6 +299,12 @@ class TransformObjectTool
     for (final object in input.hits) {
       if (object is GeoPoint) {
         continue;
+      }
+      // No mirror keeps it in its plane, so it is said at once and not
+      // after a plane has been tapped for nothing.
+      if (transform == ObjectTransform.reflectInPlane &&
+          TransformImages.needsSheet(object)) {
+        return const ToolRefused(ScopeRefusal.noImageInMirror);
       }
       if (_isSupportedSource(object)) {
         _source = object;
@@ -403,16 +455,20 @@ class TransformObjectTool
 
   /// The builder of this gesture's images; reads [_params], so it must be
   /// made before [reset].
-  TransformImages _images(Iterable<GeoObject> objects, GeoLine? mirror) =>
-      TransformImages(
-        transform: transform,
-        newId: newId,
-        objects: objects,
-        mirror: mirror,
-        params: [for (final p in _params) p.point],
-        angle: angle,
-        ratio: ratio,
-      );
+  TransformImages _images(
+    Iterable<GeoObject> objects,
+    GeoLine? mirror, [
+    GeoPlane? mirrorPlane,
+  ]) => TransformImages(
+    transform: transform,
+    newId: newId,
+    objects: objects,
+    mirror: mirror,
+    mirrorPlane: mirrorPlane,
+    params: [for (final p in _params) p.point],
+    angle: angle,
+    ratio: ratio,
+  );
 
   /// Point-mode commit: new points in tap order, then the image — a bare
   /// `AddObjectCommand` when every input was an existing object, matching
@@ -456,12 +512,18 @@ class TransformObjectTool
     List<GeoObject> sources, {
     bool newPoint = false,
     bool figure = false,
+    GeoPlane? mirrorPlane,
+    bool newPlane = false,
   }) {
-    final built = _images(objects, mirror).build(sources);
+    final built = _images(objects, mirror, mirrorPlane).build(sources);
     // Nothing could be built because the transform would carry it out
     // of the plane it is drawn in: said, whatever the view.
     if (built.images.isEmpty && built.leftInPlane > 0) {
-      return const ToolRefused(ScopeRefusal.staysInPlane);
+      return ToolRefused(
+        mirrorPlane != null
+            ? ScopeRefusal.noImageInMirror
+            : ScopeRefusal.staysInPlane,
+      );
     }
     if (built.added.isEmpty) {
       // One tapped object: silent, as a duplicate always was (and said in
@@ -477,6 +539,8 @@ class TransformObjectTool
       _figureResult = {for (final image in built.images) image.id};
     }
     final commands = <Command>[
+      // A face's plane made for this mirror, ahead of what reads it.
+      if (newPlane) AddObjectCommand(mirrorPlane!),
       if (newPoint) AddObjectCommand(sources.single),
       for (final p in params)
         if (p.isNew) AddObjectCommand(p.point),

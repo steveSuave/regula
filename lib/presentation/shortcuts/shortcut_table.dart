@@ -80,6 +80,8 @@ enum AppAction {
   sphereTool,
   coneTool,
   cylinderTool,
+  // Transforms that exist only in space (intent 026).
+  reflectInPlaneTool,
   sectionTool,
   lineDistanceTool,
   volumeTool,
@@ -949,6 +951,12 @@ final List<ShortcutBinding> shortcutTable = [
     AppAction.surfaceAreaTool,
     'Surface area (a solid; lateral in the inspector)',
     'X A',
+  ),
+  _x(
+    LogicalKeyboardKey.keyF,
+    AppAction.reflectInPlaneTool,
+    'Reflect in a plane (object or selection, then the plane or a face)',
+    'X F',
   ),
   _x(
     LogicalKeyboardKey.keyB,

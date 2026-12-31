@@ -57,6 +57,7 @@ import '../../domain/construction/objects/perpendicular_plane.dart';
 import '../../domain/construction/objects/perpendicular_to_plane_line.dart';
 import '../../domain/construction/objects/plane_distance_measurement.dart';
 import '../../domain/construction/objects/plane_intersection_line.dart';
+import '../../domain/construction/objects/plane_reflected_point.dart';
 import '../../domain/construction/objects/point_line_distance_measurement.dart';
 import '../../domain/construction/objects/point_on_object.dart';
 import '../../domain/construction/objects/point_plane_distance_measurement.dart';
@@ -622,6 +623,7 @@ const Set<String> _spaceTypes = {
   'LineSolidIntersectionPoint',
   'SectionCorner',
   'ImagePlane',
+  'PlaneReflectedPoint',
 };
 
 /// Whether an encoded [document] holds anything a planar reader would
@@ -690,6 +692,7 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
     HomotheticPoint(:final ratio) => ('HomotheticPoint', {'ratio': ratio}),
     HarmonicConjugatePoint() => ('HarmonicConjugatePoint', const {}),
     CentralReflectionPoint() => ('CentralReflectionPoint', const {}),
+    PlaneReflectedPoint() => ('PlaneReflectedPoint', const {}),
     RotatedPoint(:final angle) => ('RotatedPoint', {'angle': angle}),
     TranslatedPoint() => ('TranslatedPoint', const {}),
     Centroid() => ('Centroid', const {}),
@@ -1103,6 +1106,12 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
       point1: point(0),
       point2: point(1),
       point3: point(2),
+      attributes: attributes,
+    ),
+    'PlaneReflectedPoint' => PlaneReflectedPoint(
+      id: id,
+      point: point(0),
+      mirror: plane(1),
       attributes: attributes,
     ),
     'CentralReflectionPoint' => CentralReflectionPoint(

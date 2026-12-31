@@ -41,6 +41,7 @@ import '../../domain/construction/objects/perpendicular_line.dart';
 import '../../domain/construction/objects/perpendicular_to_plane_line.dart';
 import '../../domain/construction/objects/plane_distance_measurement.dart';
 import '../../domain/construction/objects/plane_intersection_line.dart';
+import '../../domain/construction/objects/plane_reflected_point.dart';
 import '../../domain/construction/objects/point_line_distance_measurement.dart';
 import '../../domain/construction/objects/point_on_object.dart';
 import '../../domain/construction/objects/point_plane_distance_measurement.dart';
@@ -111,6 +112,7 @@ String objectKindLabel(GeoObject object) => switch (object) {
   SegmentRatioPoint() => 'Segment-ratio point',
   ProjectionPoint() => 'Projection point',
   HomotheticPoint() => 'Homothetic point',
+  PlaneReflectedPoint() => 'Point mirrored in a plane',
   HarmonicConjugatePoint() => 'Harmonic conjugate',
   Centroid() => 'Centroid',
   Orthocenter() => 'Orthocenter',

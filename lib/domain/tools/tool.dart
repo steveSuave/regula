@@ -286,6 +286,10 @@ enum ScopeRefusal {
   /// that has a value only in a plane: a circle, a bisector.
   staysInPlane,
 
+  /// A reflection in a plane was given something that has a value only
+  /// in a plane: its image would be in no plane the figure names.
+  noImageInMirror,
+
   /// The tap built something that has no value as the figure stands: a
   /// section by a plane that misses the solid.
   nothingToShow,

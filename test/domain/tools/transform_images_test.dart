@@ -26,6 +26,16 @@ import 'package:regula/domain/math/rational.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/tools/transform_images.dart';
 
+/// The five transforms this file is about: the ones there were before
+/// intent 026 brought the maps that exist only in space.
+const _planeTransforms = [
+  ObjectTransform.reflectAboutLine,
+  ObjectTransform.reflectAboutPoint,
+  ObjectTransform.rotate,
+  ObjectTransform.translate,
+  ObjectTransform.dilate,
+];
+
 void main() {
   late int nextId;
   String newId() => 'n${nextId++}';
@@ -198,6 +208,8 @@ void main() {
         ObjectTransform.rotate => (p) => centre + (p - centre).rotated(angle),
         ObjectTransform.translate => (p) => p + (v.position! - centre),
         ObjectTransform.dilate => (p) => centre + (p - centre) * ratio,
+        // Maps of space only: transform_space_test.dart.
+        ObjectTransform.reflectInPlane => throw UnsupportedError('$transform'),
       };
     }
 
@@ -262,7 +274,7 @@ void main() {
       List<GeoObject> Function() makeFigure, {
       List<String> alsoInFigure = const [],
     }) {
-      for (final transform in ObjectTransform.values) {
+      for (final transform in _planeTransforms) {
         fresh();
         final figure = makeFigure()..forEach(construction.add);
         for (final id in alsoInFigure) {
@@ -360,7 +372,7 @@ void main() {
           5 + (random.nextDouble() - 0.5) * 8,
           1 + (random.nextDouble() - 0.5) * 8,
         );
-        for (final transform in ObjectTransform.values) {
+        for (final transform in _planeTransforms) {
           for (final branch in [0, 1]) {
             fresh();
             final k = FixedRadiusCircle(id: 'k', center: b, radius: 1.5);

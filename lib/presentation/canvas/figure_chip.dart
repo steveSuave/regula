@@ -81,7 +81,8 @@ class FigureChip extends ConsumerWidget {
     final verb = switch (tool) {
       TransformObjectTool(:final transform) => switch (transform) {
         ObjectTransform.reflectAboutLine ||
-        ObjectTransform.reflectAboutPoint => 'Reflecting',
+        ObjectTransform.reflectAboutPoint ||
+        ObjectTransform.reflectInPlane => 'Reflecting',
         ObjectTransform.rotate => 'Rotating',
         ObjectTransform.translate => 'Translating',
         ObjectTransform.dilate => 'Dilating',
