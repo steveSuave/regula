@@ -610,7 +610,9 @@ class GeometryPainter extends CustomPainter {
       if (object is! GeoPlane || !object.isDefined || object.isInternal) {
         continue;
       }
-      final hidden = !object.attributes.visible;
+      // The active plane is drawn even when it is hidden, and as if it
+      // were not: the user is working in it (intent 019).
+      final hidden = !object.attributes.visible && object.id != activePlaneId;
       if (hidden && !showHidden) {
         continue;
       }
@@ -707,7 +709,7 @@ class GeometryPainter extends CustomPainter {
       final alpha =
           (object.attributes.fillAlpha ?? roundSolidAlpha) *
           (hidden ? _hiddenAlpha : 1.0);
-      final region = _roundRegionPath(shape);
+      final region = _roundRegionPath(shape, size);
       patches.add((
         depth: viewport.depthOf(object.spaceCentre!),
         path: region,
@@ -1281,9 +1283,9 @@ class GeometryPainter extends CustomPainter {
         // The halo and the highlight go round the whole picture; the
         // stroke is the outline proper.
         direct.drawPath(
-          pointRadiusExtra > 0
-              ? _roundRegionPath(shape)
-              : _roundOutlinePath(shape),
+          pointRadiusExtra > 0 && shape is! SphereShape
+              ? _roundRegionPath(shape, size)
+              : _roundOutlinePath(shape, size),
           paint..style = PaintingStyle.stroke,
           dashPeriod: dashPeriod,
         );
@@ -1319,12 +1321,29 @@ class GeometryPainter extends CustomPainter {
     }
   }
 
+  /// How far past the canvas a large outline is drawn: past the widest
+  /// stroke and halo.
+  static const double _largeRimMargin = 32;
+
   /// The region of the screen a round solid covers, closed: what its
   /// tint fills and its halo goes round.
-  Path _roundRegionPath(RoundShape shape) {
+  ///
+  /// Of a sphere past [largeRadiusThreshold] it is the part on the
+  /// canvas, as of a circle in the plane (intent 019): four points nearly
+  /// in one plane have a sphere of any size.
+  Path _roundRegionPath(RoundShape shape, Size size) {
     switch (shape) {
       case SphereShape():
         final outline = sphereOutline(viewport, shape);
+        if (outline.radius > largeRadiusThreshold) {
+          final polygon = visibleDiscPolygon(
+            center: outline.centre,
+            radius: outline.radius,
+            frame: Offset.zero & size,
+            margin: 1,
+          );
+          return polygon.isEmpty ? Path() : (Path()..addPolygon(polygon, true));
+        }
         return Path()..addOval(
           Rect.fromCircle(center: outline.centre, radius: outline.radius),
         );
@@ -1339,10 +1358,21 @@ class GeometryPainter extends CustomPainter {
   /// What a round solid strokes of itself: a sphere its outline, a cone
   /// or a cylinder its two grazing generators, when the view has any.
   /// Their ends' circles are objects beside them and stroke themselves.
-  Path _roundOutlinePath(RoundShape shape) {
+  Path _roundOutlinePath(RoundShape shape, Size size) {
     switch (shape) {
       case SphereShape():
-        return _roundRegionPath(shape);
+        final outline = sphereOutline(viewport, shape);
+        if (outline.radius <= largeRadiusThreshold) {
+          return _roundRegionPath(shape, size);
+        }
+        // The arc alone: the region's other sides are the canvas's.
+        final arc = visibleRim(
+          center: outline.centre,
+          radius: outline.radius,
+          size: size,
+          margin: _largeRimMargin,
+        );
+        return arc.isEmpty ? Path() : (Path()..addPolygon(arc, false));
       case DiscSolidShape():
         final path = Path();
         for (final (from, to) in outlineGenerators(

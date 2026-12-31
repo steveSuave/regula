@@ -146,6 +146,32 @@ List<Offset> sampledArc(
   ];
 }
 
+/// The stretch of the rim of a large circle that can be seen on a canvas
+/// of [size], as points: what a sphere's outline is drawn and picked by
+/// past [largeRadiusThreshold] (intent 019). Empty when the rim is out of
+/// sight.
+List<Offset> visibleRim({
+  required Offset center,
+  required double radius,
+  required Size size,
+  required double margin,
+}) {
+  final window = visibleAngularWindow(
+    center: center,
+    radius: radius,
+    size: size,
+    margin: margin,
+  );
+  return window == null
+      ? const []
+      : sampledArc(
+          center,
+          radius,
+          window.center - window.halfWidth,
+          window.center + window.halfWidth,
+        );
+}
+
 /// A convex polygon that covers exactly the disc's pixels within [frame]:
 /// the frame itself when it sits inside the disc, empty when it sits
 /// outside, otherwise the pie slice over the visible window (every point

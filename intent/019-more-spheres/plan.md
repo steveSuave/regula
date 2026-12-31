@@ -86,3 +86,9 @@ One commit a step, or two where a step has a domain and a presentation half.
   - The circle two spheres meet in can be deleted and its hidden plane stay. The tool finds that plane again and puts the circle back on it.
   - **Beyond the plan**: a point tool whose whole product exists already now says so (`alreadyThere`) and no longer "This tool cannot use that". One line in `MultiPointTool`, said in the 3D view only.
   - Three tests of intent 018 used two spheres as the pair Intersection cannot combine. They use a sphere and a cone now.
+- **Step 6, done.** Four entries and their keys, the typed size, the tap that makes two spheres' plane the active one, a hidden plane drawn while it is active, and very large spheres.
+  - **A fourth reader of a large sphere, missed by the spec**: the ink a tap and a halo measure against (`screen_figure.dart`) was a polygon of at most 240 sides, 86 pixels off the outline at a radius of a million. It is the visible arc now, the one that is drawn (`visibleRim`).
+  - **The hidden-ink margin departs from the spec's words.** The depth of the surface over the canvas is still 45 times the canvas where the outline of a sphere of 1e6 crosses it. A sphere past the threshold counts as deep as the canvas is wide.
+  - The outline of a sphere past the threshold is not dashed behind a solid, as a circle's is not.
+  - The name of a very large sphere hangs on its surface, off the canvas.
+  - The Space menu is taller than a small window now: two older tests had to scroll to their entry.

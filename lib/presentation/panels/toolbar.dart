@@ -80,6 +80,7 @@ import '../../domain/tools/sphere_tool.dart';
 import '../../domain/tools/square_macro_tool.dart';
 import '../../domain/tools/stated_radius_circle_tool.dart';
 import '../../domain/tools/surface_area_tool.dart';
+import '../../domain/tools/tangent_plane_tool.dart';
 import '../../domain/tools/tangent_tool.dart';
 import '../../domain/tools/three_point_tool.dart';
 import '../../domain/tools/tool.dart';
@@ -312,6 +313,10 @@ class GeometryToolbar extends ConsumerWidget {
         tool is SolidTool ||
         tool is RegularSolidTool ||
         tool is SphereTool ||
+        tool is FourPointSphereTool ||
+        tool is DiameterSphereTool ||
+        tool is FixedRadiusSphereTool ||
+        tool is TangentPlaneTool ||
         tool is RoundSolidTool ||
         tool is SectionTool ||
         tool is CutTool ||
@@ -385,6 +390,13 @@ class GeometryToolbar extends ConsumerWidget {
       return radius == null
           ? null
           : FixedRadiusCircleTool(newId: newObjectId, radius: radius);
+    }
+
+    Future<Tool?> sphereRadiusPick() async {
+      final radius = await askSphereRadius(context);
+      return radius == null
+          ? null
+          : FixedRadiusSphereTool(newId: newObjectId, radius: radius);
     }
 
     Future<Tool?> segmentLengthPick() async {
@@ -946,6 +958,28 @@ class GeometryToolbar extends ConsumerWidget {
               _pick(() => SphereTool(newId: newObjectId)),
               AppAction.sphereTool,
             ),
+            // The other ways to one, and the plane that touches it
+            // (intent 019).
+            (
+              'Sphere through four points',
+              _pick(() => FourPointSphereTool(newId: newObjectId)),
+              AppAction.fourPointSphereTool,
+            ),
+            (
+              'Sphere on a diameter (two points)',
+              _pick(() => DiameterSphereTool(newId: newObjectId)),
+              AppAction.diameterSphereTool,
+            ),
+            (
+              'Sphere of a given radius…',
+              sphereRadiusPick,
+              AppAction.fixedRadiusSphereTool,
+            ),
+            (
+              'Tangent plane (a sphere and a point on it)',
+              _pick(() => TangentPlaneTool(newId: newObjectId)),
+              AppAction.tangentPlaneTool,
+            ),
             (
               'Cone (a circle, then the apex)',
               _pick(() => ConeTool(newId: newObjectId)),
@@ -1268,6 +1302,10 @@ Future<double?> _askDegrees(
 /// mirroring [askRatioBuilder].
 Future<double?> askCircleRadius(BuildContext context) =>
     _askLength(context, 'Circle radius', AppAction.fixedRadiusCircleTool);
+
+/// The sphere's (intent 019), behind the Space menu item and `X ⇧ G`.
+Future<double?> askSphereRadius(BuildContext context) =>
+    _askLength(context, 'Sphere radius', AppAction.fixedRadiusSphereTool);
 
 /// The segment twin of [askCircleRadius], behind the Lines flyout item
 /// and the `⇧S` shortcut. Same convention: world units, positive only.

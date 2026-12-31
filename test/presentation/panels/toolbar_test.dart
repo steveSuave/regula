@@ -59,6 +59,7 @@ import 'package:regula/domain/tools/sphere_tool.dart';
 import 'package:regula/domain/tools/square_macro_tool.dart';
 import 'package:regula/domain/tools/stated_radius_circle_tool.dart';
 import 'package:regula/domain/tools/surface_area_tool.dart';
+import 'package:regula/domain/tools/tangent_plane_tool.dart';
 import 'package:regula/domain/tools/tangent_tool.dart';
 import 'package:regula/domain/tools/three_point_tool.dart';
 import 'package:regula/domain/tools/tool.dart';
@@ -367,6 +368,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.layers_outlined));
       await tester.pump(kDoubleTapTimeout);
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Section'));
       await tester.tap(find.text('Section'));
       await tester.pumpAndSettle();
       expect(container.read(toolProvider).tool, isA<SectionTool>());
@@ -551,6 +553,67 @@ void main() {
       expect(container.read(toolProvider).tool, isA<SphereTool>());
     });
 
+    testWidgets('the spheres and the tangent plane of intent 019: their '
+        'chords turn the space view on with the tool, and they are in the '
+        'Space menu', (tester) async {
+      await pumpEditor(tester);
+      final kinds = [
+        (
+          LogicalKeyboardKey.keyB,
+          'Sphere through four points',
+          isA<FourPointSphereTool>(),
+        ),
+        (
+          LogicalKeyboardKey.keyD,
+          'Sphere on a diameter',
+          isA<DiameterSphereTool>(),
+        ),
+        (
+          LogicalKeyboardKey.keyG,
+          'Sphere of a given radius…',
+          isA<FixedRadiusSphereTool>().having((t) => t.radius, 'radius', 2.5),
+        ),
+        (LogicalKeyboardKey.keyP, 'Tangent plane', isA<TangentPlaneTool>()),
+      ];
+      Future<void> answer() async {
+        if (find.byType(TextField).evaluate().isEmpty) {
+          return;
+        }
+        expect(find.text('Sphere radius'), findsOneWidget);
+        await tester.enterText(find.byType(TextField), '5/2');
+        await tester.tap(find.text('OK'));
+        await tester.pumpAndSettle();
+      }
+
+      for (final (key, _, isIt) in kinds) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyX);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyEvent(key);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pumpAndSettle();
+        await answer();
+        expect(container.read(toolProvider).tool, isIt);
+        expect(container.read(spaceViewProvider), isTrue);
+      }
+      final theme = Theme.of(tester.element(find.byType(AppBar)));
+      for (final (_, label, isIt) in kinds) {
+        container.read(toolProvider.notifier).deactivate();
+        await tester.pump();
+        await tester.tap(find.byIcon(Icons.layers_outlined));
+        await tester.pump(kDoubleTapTimeout);
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text(label));
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        await answer();
+        expect(container.read(toolProvider).tool, isIt);
+        expect(
+          iconColor(tester, Icons.layers_outlined),
+          theme.colorScheme.primary,
+        );
+      }
+    });
+
     testWidgets('Cone and Cylinder: their chords turn the space view on '
         'with the tool, and they are in the Space menu', (tester) async {
       await pumpEditor(tester);
@@ -573,6 +636,7 @@ void main() {
         await tester.tap(find.byIcon(Icons.layers_outlined));
         await tester.pump(kDoubleTapTimeout);
         await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text(label));
         await tester.tap(find.text(label));
         await tester.pumpAndSettle();
         expect(container.read(toolProvider).tool, isIt);
