@@ -1,0 +1,25 @@
+lib/application/persistence/apply_document.dart
+  s_25cdd3b79d27d1::t_a639a5e2a72f40 6,35-39
+lib/presentation/panels/proof_panel.dart
+  s_25cdd3b79d27d1::t_9bb6cf7ac392ae 774-779
+test/application/persistence/apply_document_test.dart
+  s_25cdd3b79d27d1::t_87e2cce7136faf 7,14-15,44-66
+test/presentation/panels/proof_panel_test.dart
+  s_25cdd3b79d27d1::t_641a9ff31247d9 10,2126-2156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ddcf5183596a39a447d20b9210bfbc1594ddeae0",
+  "prompts": {},
+  "sessions": {
+    "s_25cdd3b79d27d1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_25cdd3b79d27d1",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
