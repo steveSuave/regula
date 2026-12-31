@@ -1,0 +1,25 @@
+README.md
+  s_d2af7ac8446c19::t_41c8e1f27423fd 130-133
+docs/DECISIONS.md
+  s_d2af7ac8446c19::t_8f96bd20900e9f 20,1062-1072
+intent/019-more-spheres/plan.md
+  s_d2af7ac8446c19::t_f1ca8eda83b2a0 3,105-111
+intent/README.md
+  s_d2af7ac8446c19::t_549be622533c3c 25,53,65,76-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "26335ec330fe8688f2994753cfdbd7d16d739e4f",
+  "prompts": {},
+  "sessions": {
+    "s_d2af7ac8446c19": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_d2af7ac8446c19",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
