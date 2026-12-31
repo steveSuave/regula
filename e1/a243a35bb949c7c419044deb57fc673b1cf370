@@ -1,0 +1,53 @@
+lib/domain/tools/cut_tool.dart
+  s_0585ff9e4e6bcb::t_2895209ee66184 6,9,31-37,85-99,118-122,128-129,134,139,154-157,160,162-169,173,178,205-221
+lib/domain/tools/intersection_tool.dart
+  s_0585ff9e4e6bcb::t_44af9e2187ede5 11,89-92
+lib/domain/tools/section_tool.dart
+  s_0585ff9e4e6bcb::t_c4558a5533d1ac 3,71-74
+lib/domain/tools/solid_cut.dart
+  s_0585ff9e4e6bcb::t_1cf0d2521acea4 132-152
+lib/domain/tools/transform_images.dart
+  s_0585ff9e4e6bcb::t_2a13e12afc7d42 39,250-253,561-589,908
+test/application/persistence/construction_codec_test.dart
+  s_0585ff9e4e6bcb::t_e5fec022062eb8 62-64
+test/application/persistence/round_part_codec_test.dart
+  s_0585ff9e4e6bcb::t_ec30cfc1f709af 1-90
+test/application/persistence/space_fixture_test.dart
+  s_0585ff9e4e6bcb::t_764ed2df0b1403 16,23,47,1290-1398
+test/domain/construction/objects/round_part_test.dart
+  s_0585ff9e4e6bcb::t_b90de1f9a9102c 1-332
+test/domain/tools/cut_round_test.dart
+  s_0585ff9e4e6bcb::t_de041befcdbb19 1-265
+test/domain/tools/cut_tool_test.dart
+  s_0585ff9e4e6bcb::t_61c1d525e0aed7 12,236-237,261-264,267,271
+test/domain/tools/round_part_images_test.dart
+  s_0585ff9e4e6bcb::t_490e143f088478 1-254
+test/kitchen_sink.dart
+  s_0585ff9e4e6bcb::t_9fbe1f33da2b4c 1611-1768
+test/presentation/canvas/round_part_view_test.dart
+  s_0585ff9e4e6bcb::t_fd353059ed0f6e 1-410
+test/presentation/cut_round_flow_test.dart
+  s_0585ff9e4e6bcb::t_4295c1588fe955 1-283
+test/presentation/goldens/object_kinds_golden_test.dart
+  s_0585ff9e4e6bcb::t_005ecdc2c1541d 1280-1302
+test/space_fixtures/cone_frustum.rgl
+  s_0585ff9e4e6bcb::t_d0446ff1b88abe 1-457
+test/space_fixtures/sphere_cap.rgl
+  s_0585ff9e4e6bcb::t_09733115670276 1-374
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e1a243a35bb949c7c419044deb57fc673b1cf370",
+  "prompts": {},
+  "sessions": {
+    "s_0585ff9e4e6bcb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_0585ff9e4e6bcb",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
