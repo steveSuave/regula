@@ -1283,6 +1283,10 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         _activateSpaceTool(() => LineDistanceTool(newId: newObjectId));
       case AppAction.sphereTool:
         _activateSpaceTool(() => SphereTool(newId: newObjectId));
+      case AppAction.reflectInPlaneTool:
+        _activateSpaceTool(
+          () => TransformObjectTool.reflectInPlane(newId: newObjectId),
+        );
       case AppAction.coneTool:
         _activateSpaceTool(() => ConeTool(newId: newObjectId));
       case AppAction.cylinderTool:

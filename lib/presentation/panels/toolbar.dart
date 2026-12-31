@@ -946,6 +946,17 @@ class GeometryToolbar extends ConsumerWidget {
               _pick(() => SectionTool(newId: newObjectId)),
               AppAction.sectionTool,
             ),
+            // Transforms that only space has (intent 026). The other
+            // five are in the Transform menu and take objects of space
+            // where they are maps of space.
+            (
+              'Reflect in a plane (object or selection, then the plane or a '
+                  'face)',
+              _pick(
+                () => TransformObjectTool.reflectInPlane(newId: newObjectId),
+              ),
+              AppAction.reflectInPlaneTool,
+            ),
             // Measurements that only space has (milestone 4).
             (
               'Distance between lines and planes (two of: point, line, plane)',

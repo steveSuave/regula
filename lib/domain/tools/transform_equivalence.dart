@@ -19,6 +19,7 @@ import '../construction/objects/perpendicular_bisector_line.dart';
 import '../construction/objects/perpendicular_line.dart';
 import '../construction/objects/perpendicular_to_plane_line.dart';
 import '../construction/objects/plane_intersection_line.dart';
+import '../construction/objects/plane_reflected_point.dart';
 import '../construction/objects/polygon.dart';
 import '../construction/objects/prism.dart';
 import '../construction/objects/pyramid.dart';
@@ -67,6 +68,7 @@ bool _covered(GeoObject object) => switch (object) {
   RotatedPoint() ||
   TranslatedPoint() ||
   HomotheticPoint() ||
+  PlaneReflectedPoint() ||
   Segment() ||
   Ray() ||
   LineThroughTwoPoints() ||
