@@ -1,0 +1,29 @@
+README.md
+  s_814da74724c441::t_6724893609a5e5 54-55
+docs/DECISIONS.md
+  s_814da74724c441::t_3aeebe18791122 1213-1224
+lib/main.dart
+  s_814da74724c441::t_e6625a6dbd5f6f 114,1128,1170,2002
+lib/presentation/canvas/figure_chip.dart
+  s_814da74724c441::t_9b4783c5ebbff1 1-93
+lib/presentation/panels/toolbar.dart
+  s_814da74724c441::t_e1003c6b7809c2 690-692,696,703,710,715,720
+test/presentation/canvas/figure_chip_test.dart
+  s_814da74724c441::t_6987757ab4dc88 1-141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c359a99d983798a3a730116e2e8637afed45a61e",
+  "prompts": {},
+  "sessions": {
+    "s_814da74724c441": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_814da74724c441",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
