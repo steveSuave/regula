@@ -194,14 +194,25 @@ class ScreenInk {
   final List<({List<Offset> loop, double Function(Offset pointer) depth})>
   faces = [];
 
-  /// The face of a solid under [p] that is nearest the viewer, as an
-  /// index into [faces], or null when [p] is over none.
+  /// The solid's face each of [faces] belongs to, for a part of a solid,
+  /// whose faces can be in several loops (intent 021). Empty for every
+  /// other solid, where a loop is its face.
+  final List<int> faceIds = [];
+
+  /// The face of a solid under [p] that is nearest the viewer, as the
+  /// solid numbers its faces, or null when [p] is over none.
   ///
   /// A round solid has a curved side as well as its flat ends, and the
   /// side may be what is under [p]: a cone seen from above shows no
   /// base. Its [fillDepth] is the depth of its surface there, and a
   /// face deeper than that is behind the side and is not the one.
   int? faceAt(Offset p) {
+    final loop = loopAt(p);
+    return loop == null || faceIds.isEmpty ? loop : faceIds[loop];
+  }
+
+  /// [faceAt] as an index into [faces].
+  int? loopAt(Offset p) {
     int? best;
     var bestDepth = double.negativeInfinity;
     for (var i = 0; i < faces.length; i++) {
@@ -234,7 +245,7 @@ class ScreenInk {
         (_inside(region, p) || moreFills.any((piece) => _inside(piece, p)))) {
       return (distance: 0, depth: fillDepth?.call(p) ?? sheetDepth);
     }
-    final face = faceAt(p);
+    final face = loopAt(p);
     if (face != null) {
       return (distance: 0, depth: faces[face].depth(p));
     }
@@ -559,6 +570,9 @@ void _spaceInk(
           loop: [for (final corner in corners) viewport.spaceToScreen(corner)],
           depth: _depthOver(viewport, corners),
         ));
+        if (object.strokesOwnEdges) {
+          ink.faceIds.add(object.faceOfLoop(f));
+        }
       }
     case GeoRoundSolid(:final shape?):
       // A region with a depth under the pointer, like a face, and its
