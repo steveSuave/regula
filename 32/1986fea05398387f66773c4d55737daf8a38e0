@@ -1,0 +1,29 @@
+README.md
+  s_0c6d383f909e0c::t_db25da19d822e1 129-133
+docs/DECISIONS.md
+  s_0c6d383f909e0c::t_a4f2fcd3b43aa0 20,1036,1039,1043-1052
+intent/019-more-spheres/plan.md
+  s_0c6d383f909e0c::t_a3b8652cc8cfea 95-97
+intent/README.md
+  s_0c6d383f909e0c::t_0f1306c48a8719 25,53
+test/application/persistence/space_fixture_test.dart
+  s_0c6d383f909e0c::t_00f19096dbee99 41,490-645
+test/space_fixtures/more_spheres.rgl
+  s_0c6d383f909e0c::t_4d2d5b987c1f3b 1-427
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "321986fea05398387f66773c4d55737daf8a38e0",
+  "prompts": {},
+  "sessions": {
+    "s_0c6d383f909e0c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_0c6d383f909e0c",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
