@@ -171,6 +171,11 @@ bool _isFaceCorner(FacePlane plane, GeoPoint point) {
   if (solid is! GeoPolyhedron) {
     return false;
   }
+  // Only a solid built over points has corners that are objects: a
+  // part's are found at each recompute, and its loops are not its faces.
+  if (solid is! Pyramid && solid is! Prism) {
+    return false;
+  }
   final corners = solid.faces[plane.face];
   switch (solid) {
     case Pyramid(:final base, :final apex):

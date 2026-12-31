@@ -64,6 +64,7 @@ import '../../domain/construction/objects/point_on_object.dart';
 import '../../domain/construction/objects/point_plane_distance_measurement.dart';
 import '../../domain/construction/objects/polar_line.dart';
 import '../../domain/construction/objects/polygon.dart';
+import '../../domain/construction/objects/polyhedron_part.dart';
 import '../../domain/construction/objects/prism.dart';
 import '../../domain/construction/objects/projection_point.dart';
 import '../../domain/construction/objects/proportional_raised_point.dart';
@@ -626,6 +627,7 @@ const Set<String> _spaceTypes = {
   'ImagePlane',
   'PlaneReflectedPoint',
   'AxisRotatedPoint',
+  'PolyhedronPart',
 };
 
 /// Whether an encoded [document] holds anything a planar reader would
@@ -822,6 +824,9 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
     ),
     SectionPolygon() => ('SectionPolygon', const {}),
     FacePlane(:final face) => ('FacePlane', {'face': face}),
+    // A part of a solid stores which side of its plane it is (intent
+    // 021). An additive kind: an older reader refuses the unknown type.
+    PolyhedronPart(:final side) => ('PolyhedronPart', {'side': side}),
     Prism() => ('Prism', const {}),
     DistanceMeasurement() => ('DistanceMeasurement', const {}),
     PointPlaneDistanceMeasurement() => (
@@ -1006,6 +1011,13 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
       id: id,
       plane: plane(0),
       solid: _typedParent<GeoPolyhedron>(id, parents, 1),
+      attributes: attributes,
+    ),
+    'PolyhedronPart' => PolyhedronPart(
+      id: id,
+      plane: plane(0),
+      solid: _typedParent<GeoPolyhedron>(id, parents, 1),
+      side: _sideParam(id, params),
       attributes: attributes,
     ),
     'Pyramid' => switch (solidParents()) {
@@ -1712,6 +1724,15 @@ SectionCornerName _sectionCornerName(String id, Map<String, dynamic> params) {
       'Object "$id": unknown corner place "$other"',
     ),
   };
+}
+
+/// The side of its plane a part of a solid is on: +1 or −1.
+int _sideParam(String id, Map<String, dynamic> params) {
+  final side = _intParam(id, params, 'side');
+  if (side != 1 && side != -1) {
+    throw FormatException('Object $id: "side" must be 1 or -1');
+  }
+  return side;
 }
 
 int _intParam(String id, Map<String, dynamic> params, String key) {

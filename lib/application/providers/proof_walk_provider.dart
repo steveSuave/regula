@@ -43,9 +43,8 @@ class ProofWalk {
       other is ProofWalk &&
       other.current == current &&
       other.steps.length == steps.length &&
-      Iterable<int>.generate(
-        steps.length,
-      ).every((i) => other.steps[i] == steps[i]);
+      Iterable<int>.generate(steps.length)
+          .every((i) => other.steps[i] == steps[i]);
 
   @override
   int get hashCode => Object.hash(Object.hashAll(steps), current);

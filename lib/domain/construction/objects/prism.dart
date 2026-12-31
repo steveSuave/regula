@@ -75,6 +75,9 @@ class Prism extends GeoPolyhedron {
   List<Vec3>? get spaceVertices => _vertices;
 
   @override
+  int get rootVertexCount => 2 * base.length;
+
+  @override
   List<int> get endFaces => const [0, 1];
 
   /// The base's area times the height of the far end over it:

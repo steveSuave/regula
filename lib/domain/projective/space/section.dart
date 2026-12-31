@@ -503,7 +503,11 @@ PolyhedronCut? cutPolyhedron(
       at = onward;
     }
     if (at == start && loop.length >= 3) {
-      loops.add(loop);
+      // Counter-clockwise seen from the side the normal points to, as
+      // the section's loops are: the cut face's own sense, whatever
+      // order the links came in.
+      final turn = _newell([for (final i in loop) points[i]]).dot(normal);
+      loops.add(turn < 0 ? loop.reversed.toList() : loop);
       loopFaces.add(faceCount);
     }
   }

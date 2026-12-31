@@ -830,16 +830,25 @@ abstract class GeoSolid extends GeoObject {
 
 /// A solid of flat faces over points of space (intent 004, milestone 3).
 ///
-/// It is its [faces] over [spaceVertices]. Its edges and corners are
-/// ordinary segments and points beside it in the construction, so they
-/// take glued points, labels and styles like any other; the solid
-/// strokes nothing of its own. This is the split the shape macros and
-/// `Polygon` already make.
+/// It is its [faces] over [spaceVertices]. For a prism and a pyramid
+/// the edges and corners are ordinary segments and points beside it in
+/// the construction, so they take glued points, labels and styles like
+/// any other, and the solid strokes nothing of its own. This is the
+/// split the shape macros and `Polygon` already make.
 ///
-/// The combinatorics ([faces], [edges]) are fixed for the object's
-/// lifetime and say nothing about which way a face looks: no reader asks
-/// for an outward side, and a rule for one has no answer for a solid
-/// squashed flat.
+/// **Loops and faces** (intent 021). [faces] is the surface as loops.
+/// A prism and a pyramid have one loop to a face, fixed for the
+/// object's lifetime, and for them a loop's index is its face's. A part
+/// of a solid cut by a plane has loops that come and go with the plane,
+/// and a face of it can be in several: there [faceOfLoop] says which
+/// face a loop belongs to, [faceCount] stays fixed, and [vertexName]
+/// gives each vertex a number that does not move when the list does.
+/// A reader that draws or cuts wants loops; one that names a place to
+/// work, or measures a face, wants faces.
+///
+/// The combinatorics say nothing about which way a face looks: no
+/// reader asks for an outward side, and a rule for one has no answer
+/// for a solid squashed flat.
 ///
 /// Defined when it has real finite vertices and its kind's own
 /// conditions hold.
@@ -849,18 +858,49 @@ abstract class GeoPolyhedron extends GeoSolid {
   /// The vertices in space; null while undefined.
   List<Vec3>? get spaceVertices;
 
-  /// Each face as a loop of indices into [spaceVertices].
+  /// The surface: each loop as indices into [spaceVertices].
   List<List<int>> get faces;
 
   /// Each edge once, as a pair of indices into [spaceVertices].
   List<(int, int)> get edges;
 
-  /// The faces a lateral area leaves out, as indices into [faces]: a
-  /// pyramid's base, a prism's two ends. Fixed for the object's
-  /// lifetime.
+  /// The faces a lateral area leaves out, as face numbers: a pyramid's
+  /// base, a prism's two ends. Fixed for the object's lifetime.
   List<int> get endFaces;
 
-  /// Every face's area, summed. A face is flat by construction, so the
+  /// The face loop [loop] of [faces] belongs to: itself, but for a part
+  /// of a solid.
+  int faceOfLoop(int loop) => loop;
+
+  /// A number for vertex [index] that is the same at every recompute:
+  /// the index itself, but for a part of a solid, whose vertices come
+  /// and go.
+  int vertexName(int index) => index;
+
+  /// How many vertices the solid this one is cut from has: above every
+  /// [vertexName] of a vertex that no plane made. Fixed for the
+  /// object's lifetime.
+  int get rootVertexCount;
+
+  /// Whether the solid strokes its edges itself, having no segments
+  /// beside it to do so: a part of a solid, whose edges come and go.
+  bool get strokesOwnEdges => false;
+
+  /// The loops of face [face] in space: one for a prism and a pyramid;
+  /// none while undefined, or for a face a plane has cut away.
+  List<List<Vec3>> faceLoops(int face) {
+    final vertices = spaceVertices;
+    if (vertices == null) {
+      return const [];
+    }
+    return [
+      for (var loop = 0; loop < faces.length; loop++)
+        if (faceOfLoop(loop) == face)
+          [for (final i in faces[loop]) vertices[i]],
+    ];
+  }
+
+  /// Every loop's area, summed. A loop is flat by construction, so the
   /// magnitude of its vector area is its area.
   @override
   double? get surfaceArea => _areaOf((face) => true);
@@ -874,16 +914,16 @@ abstract class GeoPolyhedron extends GeoSolid {
       return null;
     }
     var sum = 0.0;
-    for (var face = 0; face < faces.length; face++) {
-      if (counts(face)) {
-        sum += vectorArea([for (final i in faces[face]) vertices[i]]).norm;
+    for (var loop = 0; loop < faces.length; loop++) {
+      if (counts(faceOfLoop(loop))) {
+        sum += vectorArea([for (final i in faces[loop]) vertices[i]]).norm;
       }
     }
     return sum;
   }
 
-  /// The corners of face [index] in space, in loop order; null while
-  /// undefined.
+  /// The corners of loop [index] of [faces] in space, in order; null
+  /// while undefined. For a prism and a pyramid that is the face.
   List<Vec3>? faceVertices(int index) {
     final vertices = spaceVertices;
     if (vertices == null) {

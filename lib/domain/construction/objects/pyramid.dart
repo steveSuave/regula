@@ -64,6 +64,9 @@ class Pyramid extends GeoPolyhedron {
   List<Vec3>? get spaceVertices => _vertices;
 
   @override
+  int get rootVertexCount => base.length + 1;
+
+  @override
   List<int> get endFaces => const [0];
 
   /// A third of the base's area times the apex's height over it:
