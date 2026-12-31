@@ -1,0 +1,43 @@
+lib/application/persistence/construction_codec.dart
+  s_ada4409933e3bc::t_b395186b882d31 78,632,832,1026-1035,1743-1750
+lib/domain/construction/objects/round_part.dart
+  s_ada4409933e3bc::t_14ea325ebebc63 1-186
+lib/domain/construction/space_incidence.dart
+  s_ada4409933e3bc::t_6133cbb4b81c9e 27,180-182
+lib/domain/math/round_shape.dart
+  s_ada4409933e3bc::t_6f68cdf8059d7b 25-30,32,90,398-514
+lib/domain/projective/space/round_part_measure.dart
+  s_ada4409933e3bc::t_d72feb5ff037f9 1-364
+lib/presentation/canvas/curve_ink.dart
+  s_ada4409933e3bc::t_9516fe06f4ea60 12,141-167,355-364,370-424
+lib/presentation/canvas/fit_viewport.dart
+  s_ada4409933e3bc::t_6da6dc8d070293 305-307,323-325
+lib/presentation/canvas/geometry_painter.dart
+  s_ada4409933e3bc::t_c33fe592fb5764 1333-1335,1359-1368
+lib/presentation/canvas/hiders.dart
+  s_ada4409933e3bc::t_464d39d73e80ac 99-110
+lib/presentation/canvas/round_outline.dart
+  s_ada4409933e3bc::t_f0e9570a91f686 7-8,301-547
+lib/presentation/canvas/screen_figure.dart
+  s_ada4409933e3bc::t_b79d678f330410 198-199,614-636,667-668,676-685
+lib/presentation/panels/object_kind_label.dart
+  s_ada4409933e3bc::t_60495da280cbf7 59,102-107
+test/domain/projective/space/round_part_measure_test.dart
+  s_ada4409933e3bc::t_7a902d0c9efcd5 1-596
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6ccc7c9cf7696f61110a63caec866a00ee846275",
+  "prompts": {},
+  "sessions": {
+    "s_ada4409933e3bc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_ada4409933e3bc",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
