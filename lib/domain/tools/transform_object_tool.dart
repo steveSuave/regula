@@ -38,7 +38,7 @@ export 'transform_images.dart' show ObjectTransform;
 /// figure side by side images each shared vertex once. A commit that
 /// would add nothing refuses the tap instead ([ToolIgnored]), keeping the
 /// collected state.
-class TransformObjectTool implements ToolInputPreview {
+class TransformObjectTool implements ToolInputPreview, TakesSelection {
   TransformObjectTool.reflectAboutLine({required this.newId})
     : transform = ObjectTransform.reflectAboutLine,
       angle = null,
@@ -99,6 +99,38 @@ class TransformObjectTool implements ToolInputPreview {
   /// rotate's center, translate's vector tail and tip.
   final List<({GeoPoint point, bool isNew})> _params = [];
 
+  /// The figure to transform as a whole (intent 027): what the selection
+  /// held that has an image, when the tool was picked. Empty when the
+  /// tool works by taps. With a figure, every tap is a parameter: the
+  /// mirror, the centre, the vector.
+  List<GeoObject> _figure = const [];
+  int _leftOut = 0;
+  Set<String>? _figureResult;
+
+  @override
+  void offerSelection(List<GeoObject> selected, {int elsewhere = 0}) {
+    final all = Set<GeoObject>.identity()..addAll(selected);
+    final figure = [
+      for (final object in selected)
+        if (TransformImages.hasImage(transform, object, figure: all)) object,
+    ];
+    _figure = figure;
+    _leftOut = figure.isEmpty ? 0 : selected.length - figure.length + elsewhere;
+  }
+
+  @override
+  int get figureSize => _figure.length;
+
+  @override
+  int get leftOut => _leftOut;
+
+  @override
+  Set<String>? takeFigureResult() {
+    final result = _figureResult;
+    _figureResult = null;
+    return result;
+  }
+
   int get _paramCount => switch (transform) {
     ObjectTransform.reflectAboutLine => 0,
     ObjectTransform.reflectAboutPoint ||
@@ -125,6 +157,7 @@ class TransformObjectTool implements ToolInputPreview {
   /// consumed existing object is haloed via [previewObjectIds].
   @override
   bool get hasPartialInput =>
+      _figure.isNotEmpty ||
       _point != null ||
       _source != null ||
       _mirror != null ||
@@ -139,6 +172,7 @@ class TransformObjectTool implements ToolInputPreview {
 
   @override
   List<String> get previewObjectIds => [
+    for (final object in _figure) object.id,
     if (!_pointIsNew) ?_point?.id,
     ?_source?.id,
     ?_mirror?.id,
@@ -148,6 +182,12 @@ class TransformObjectTool implements ToolInputPreview {
 
   @override
   ToolResult onInput(ToolInput input) {
+    _figureResult = null;
+    if (_figure.isNotEmpty) {
+      return transform == ObjectTransform.reflectAboutLine
+          ? _collectFigureMirror(input)
+          : _collectParam(input);
+    }
     if (_point == null && _source == null && _mirror == null) {
       return _collectTransformee(input);
     }
@@ -155,6 +195,17 @@ class TransformObjectTool implements ToolInputPreview {
       return _collectMirrorOrPoint(input);
     }
     return _collectParam(input);
+  }
+
+  /// A figure's reflection needs only its mirror: the best-ranked line
+  /// under the tap, a point of it tapped or not.
+  ToolResult _collectFigureMirror(ToolInput input) {
+    for (final object in input.hits) {
+      if (object is GeoLine) {
+        return _commitFigure(input.objects, mirror: object);
+      }
+    }
+    return const ToolIgnored();
   }
 
   /// Slot 1. A tapped point wins (matching the ladder's first rung); else
@@ -263,7 +314,9 @@ class TransformObjectTool implements ToolInputPreview {
     if (_params.length < _paramCount) {
       return const ToolAccepted();
     }
-    final result = _point != null
+    final result = _figure.isNotEmpty
+        ? _commitFigure(input.objects)
+        : _point != null
         ? _commitPoint(input.objects)
         : _commitSource(input.objects);
     if (result is! ToolCommitted) {
@@ -296,7 +349,7 @@ class TransformObjectTool implements ToolInputPreview {
   /// unwinds its tentative slot and the collected state stays (Phase 40).
   ToolResult _commitPoint(Iterable<GeoObject> objects, {GeoLine? mirror}) {
     final point = _point!;
-    return _commit(objects, mirror, point, newPoint: _pointIsNew);
+    return _commit(objects, mirror, [point], newPoint: _pointIsNew);
   }
 
   /// Curve-mode commit: new parameter points, then one image per distinct
@@ -307,22 +360,39 @@ class TransformObjectTool implements ToolInputPreview {
   /// reused too (its parents are those images), the commit would add
   /// nothing, and the tap is refused like [_commitPoint]'s duplicate.
   ToolResult _commitSource(Iterable<GeoObject> objects, {GeoLine? mirror}) =>
-      _commit(objects, mirror, _source!);
+      _commit(objects, mirror, [_source!]);
+
+  /// Figure commit: the image of everything in the figure that is still
+  /// in the construction, in one command. The image is what the tool
+  /// leaves for the selection ([takeFigureResult]). A figure whose whole
+  /// image is there already adds nothing: the tap is refused and the
+  /// figure kept, like a duplicate in the other modes.
+  ToolResult _commitFigure(Iterable<GeoObject> objects, {GeoLine? mirror}) {
+    final present = Set<GeoObject>.identity()..addAll(objects);
+    return _commit(objects, mirror, [
+      for (final object in _figure)
+        if (present.contains(object)) object,
+    ], figure: true);
+  }
 
   ToolResult _commit(
     Iterable<GeoObject> objects,
     GeoLine? mirror,
-    GeoObject source, {
+    List<GeoObject> sources, {
     bool newPoint = false,
+    bool figure = false,
   }) {
-    final built = _images(objects, mirror).build([source]);
+    final built = _images(objects, mirror).build(sources);
     if (built.added.isEmpty) {
-      return const ToolIgnored();
+      return const ToolIgnored(ScopeRefusal.alreadyThere);
     }
     final params = List.of(_params);
     reset();
+    if (figure) {
+      _figureResult = {for (final image in built.images) image.id};
+    }
     final commands = <Command>[
-      if (newPoint) AddObjectCommand(source),
+      if (newPoint) AddObjectCommand(sources.single),
       for (final p in params)
         if (p.isNew) AddObjectCommand(p.point),
       for (final object in built.added) AddObjectCommand(object),
@@ -334,6 +404,8 @@ class TransformObjectTool implements ToolInputPreview {
 
   @override
   void reset() {
+    _figure = const [];
+    _leftOut = 0;
     _point = null;
     _pointIsNew = false;
     _source = null;

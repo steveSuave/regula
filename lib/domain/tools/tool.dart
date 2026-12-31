@@ -358,6 +358,36 @@ abstract interface class HandsOverSelection implements Tool {
   String? takeSelection();
 }
 
+/// Optional capability: a tool that acts on the selection as a whole when
+/// there is one, and on what is tapped when there is none (intent 027).
+///
+/// The notifier offers the selection once, as the tool becomes the active
+/// one. The tool keeps of it what it can use, as its **figure**, and its
+/// first tap is then already what comes after the object. What it is
+/// about to act on is the tool's to say ([figureSize], [leftOut]), so
+/// that a selection made long ago does not act unannounced. [Tool.reset]
+/// drops the figure.
+abstract interface class TakesSelection implements Tool {
+  /// Offers [selected], the selected objects on the sheet the tool works
+  /// in, in any order. [elsewhere] is how many more are selected that the
+  /// tool cannot be given at all: on another sheet, or of space.
+  void offerSelection(List<GeoObject> selected, {int elsewhere = 0});
+
+  /// How many of the selected objects the tool will act on; 0 when it
+  /// holds no figure and works by taps.
+  int get figureSize;
+
+  /// How many of the selected objects it has no use for. 0 with no
+  /// figure.
+  int get leftOut;
+
+  /// The ids to select after the commit just made, once: what the tool
+  /// made of its figure. Null when that commit was not of a figure. A
+  /// tool that answers steps aside for the selection, like
+  /// [HandsOverSelection].
+  Set<String>? takeFigureResult();
+}
+
 /// Optional capability: a tool that says which [ToolScope] it is. A tool
 /// that does not is [ToolScope.plane].
 abstract interface class ScopedTool implements Tool {

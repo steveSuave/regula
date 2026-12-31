@@ -15,6 +15,7 @@ import '../../domain/tools/plane_scope.dart';
 import '../../domain/tools/space_slide_session.dart';
 import '../../domain/tools/tool.dart';
 import '../object_ids.dart';
+import 'active_plane_provider.dart';
 import 'command_stack_provider.dart';
 import 'construction_provider.dart';
 import 'selection_provider.dart';
@@ -123,7 +124,54 @@ class ToolNotifier extends _$ToolNotifier {
     _scope.reset();
     _lastRefusal = null;
     _tookHidden = null;
+    if (tool is TakesSelection) {
+      _offerSelection(tool);
+    }
     state = ActiveToolState(tool, 0);
+  }
+
+  /// Hands [tool] the selection as it becomes the active tool (intent
+  /// 027): the selected objects on the sheet the tool works in, the
+  /// active plane's. One on another sheet, or of space, is only counted:
+  /// the tool builds with one plane's kernel, and the active plane's
+  /// scope, which adapts a tapped object, is not asked about a figure.
+  void _offerSelection(TakesSelection tool) {
+    final construction = ref.read(constructionProvider).construction;
+    final plane = ref.read(spaceViewProvider)
+        ? activePlaneOf(
+            ref.read(activePlaneProvider),
+            construction.objects,
+            pending: ref.read(activePlaneProvider.notifier).pending,
+          )
+        : null;
+    final sheet = plane == null ? Sheet.base : Sheet.of(plane);
+    final selected = <GeoObject>[];
+    var elsewhere = 0;
+    for (final id in ref.read(selectionProvider)) {
+      final object = construction.byId(id);
+      if (object == null || object.isInternal) {
+        continue;
+      }
+      if (object.sheet == sheet) {
+        selected.add(object);
+      } else {
+        elsewhere++;
+      }
+    }
+    tool.offerSelection(selected, elsewhere: elsewhere);
+  }
+
+  /// Drops what the active tool has collected and keeps the tool: the
+  /// first stage of Esc and of undo (Phase 59), and the figure chip's ✕.
+  /// A figure taken from the selection goes with the selection it came
+  /// from (intent 027): its halo would otherwise still say that something
+  /// is about to be transformed.
+  void cancelPartialInput() {
+    final tool = state.tool;
+    if (tool is TakesSelection && tool.figureSize > 0) {
+      ref.read(selectionProvider.notifier).clear();
+    }
+    resetInProgress();
   }
 
   /// Esc: back to move/select.
@@ -294,9 +342,18 @@ class ToolNotifier extends _$ToolNotifier {
         final handOver = tool is HandsOverSelection
             ? tool.takeSelection()
             : null;
+        // So does a tool that has transformed a figure: the image is the
+        // selection, to be styled, hidden or transformed again, and no
+        // tap after it means the same transform (intent 027).
+        final figureResult = tool is TakesSelection
+            ? tool.takeFigureResult()
+            : null;
         if (handOver != null) {
           activate(null);
           ref.read(selectionProvider.notifier).select(handOver);
+        } else if (figureResult != null) {
+          activate(null);
+          ref.read(selectionProvider.notifier).selectMany(figureResult);
         } else {
           _lastRefusal = _unseen(whole);
           if (hidden != null && _buildsOn(whole, hidden)) {
