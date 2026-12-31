@@ -1,0 +1,27 @@
+intent/011-drag-identity/harness/frame_cost.dart.txt
+  s_d0b1b8378317dc::t_4156b98339f581 1-55
+intent/011-drag-identity/intent.md
+  s_d0b1b8378317dc::t_d91eb078e32baa 3
+intent/011-drag-identity/plan.md
+  s_d0b1b8378317dc::t_cfbed8cc6aae89 3,59-74
+intent/011-drag-identity/spec.md
+  s_d0b1b8378317dc::t_fa617289ad5a81 3
+intent/README.md
+  s_d0b1b8378317dc::t_875b6197b6fde7 17,63,85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8312ddfd8930cba259f41985eeb868bd9621342c",
+  "prompts": {},
+  "sessions": {
+    "s_d0b1b8378317dc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_d0b1b8378317dc",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
