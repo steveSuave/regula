@@ -78,4 +78,21 @@ The five fixtures as tests through the notifier; the per-kind checks against `Sp
 
 ## Progress and gotchas
 
-Approved 2026-12-31. Nothing built yet.
+**Stage 1 is built** (2026-12-31), steps 1 to 3.
+
+- **Baseline** (step 1): analyzer clean, VM suite 5512 passed, browser suite 52 passed.
+- **Step 2**: `ToolInput.seenThrough`, set by `PlaneScope` from the ground rule `isGroundUnder` (in `plane_target.dart`); the transform tool answers `ToolRefused(ScopeRefusal.transformInPlane)` when the tap found nothing it is handed and was on a solid, a sphere, another plane's patch or a region over points of space. Tests in `test/domain/tools/transform_seen_through_test.dart`, 31 of them, the last two through the notifier.
+- **Step 3, the gate**: analyzer clean, VM suite 5543 passed, browser suite 52 passed.
+- **Step 3, the look**, in headless Chrome on the wasm build, a square pyramid and a sphere on the base plane with the camera tilted. Desktop with a mouse: Translate (`G V`), a tap inside the pyramid's front face and one inside the sphere are each refused with the message and add nothing; a tap on empty canvas starts a point as before. Phone size with touch events: the same on the sphere and on empty canvas.
+
+**Not looked at**: under a finger on a phone; a plane's patch and a face being worked in (tested in the domain); the other four transforms in the browser (one code path, tested for all five); the dark theme.
+
+**Departures from the plan**
+
+- The refusal is made at the top of the tool's `onInput`, so it covers the parameter taps and a figure's mirror tap as well as the first slot: no tap makes a point behind a solid.
+- The refusal is said in 2D as well as in 3D (`ToolRefused`, not `ToolIgnored`): in the plan view a solid's footprint is tapped the same way.
+- `planeTargetOf` keeps its own copy of the ground rule for now. It differs in one case (a face lying in the base plane is ground there whatever plane is active), and stage 2's step 7 is where the two are made one or the difference is written down.
+
+**Gotchas**
+
+- An edge ranked under a solid in the hits is still handed to the tool and taken: `seenThrough` refuses only a tap that found nothing else.
