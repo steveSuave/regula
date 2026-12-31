@@ -190,6 +190,7 @@ class ScopeRefusalHint extends ConsumerWidget {
           'Area takes a polygon, a circle or a flat face',
         ScopeRefusal.wantsPlaneAndSolid => 'Section takes a plane and a solid',
         ScopeRefusal.wantsPlane => 'Now tap a plane',
+        ScopeRefusal.wantsLine => 'Now tap a line, a segment or an edge',
         ScopeRefusal.wantsSolid => 'Now tap a solid',
         ScopeRefusal.notUsable => 'This tool cannot use that',
         ScopeRefusal.wantsPoint => 'Now tap a point, or empty space',
@@ -197,11 +198,16 @@ class ScopeRefusalHint extends ConsumerWidget {
           'That is drawn in a plane and cannot be carried out of it: '
               'keep the centre or the vector in its plane',
         ScopeRefusal.noImageInMirror =>
-          'That is drawn in a plane, and a mirror would carry it out of '
-              'it: it has no image here',
+          'That is drawn in a plane, and this transform would carry it '
+              'out of it: it has no image here',
         ScopeRefusal.transformInPlane =>
-          'This transform works on what is in the active plane: it '
-              'cannot take a solid, a sphere or a plane',
+          'Reflect in a line works on what is in the active plane. For '
+              'a solid, a sphere or a plane use Reflect in a plane, in '
+              'the Space menu',
+        ScopeRefusal.rotateInPlane =>
+          'Rotate about a point works on what is in the active plane. '
+              'For a solid, a sphere or a plane use Rotate about a line, '
+              'in the Space menu',
         ScopeRefusal.nothingToShow =>
           'Built, but there is nothing to show in this position',
       };

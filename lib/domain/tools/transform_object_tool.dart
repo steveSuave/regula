@@ -77,6 +77,15 @@ class TransformObjectTool
       angle = null,
       ratio = null;
 
+  /// A turn about a line (intent 026): the object, then the line. A
+  /// positive [angle] turns anticlockwise as the viewer sees it when the
+  /// line is tapped.
+  TransformObjectTool.rotateAboutLine({
+    required this.newId,
+    required double this.angle,
+  }) : transform = ObjectTransform.rotateAboutLine,
+       ratio = null;
+
   TransformObjectTool.dilate({required this.newId, required double this.ratio})
     : transform = ObjectTransform.dilate,
       angle = null {
@@ -154,7 +163,9 @@ class TransformObjectTool
   }
 
   int get _paramCount => switch (transform) {
-    ObjectTransform.reflectAboutLine || ObjectTransform.reflectInPlane => 0,
+    ObjectTransform.reflectAboutLine ||
+    ObjectTransform.reflectInPlane ||
+    ObjectTransform.rotateAboutLine => 0,
     ObjectTransform.reflectAboutPoint ||
     ObjectTransform.rotate ||
     ObjectTransform.dilate => 1,
@@ -218,13 +229,18 @@ class TransformObjectTool
     // active plane behind it, which looks as if the object was taken
     // (intent 026). Refused, with the reason.
     if (input.hits.isEmpty && input.seenThrough != null) {
-      return const ToolRefused(ScopeRefusal.transformInPlane);
+      return ToolRefused(
+        transform == ObjectTransform.rotate
+            ? ScopeRefusal.rotateInPlane
+            : ScopeRefusal.transformInPlane,
+      );
     }
     if (_figure.isNotEmpty) {
       return switch (transform) {
         ObjectTransform.reflectAboutLine => _collectFigureMirror(input),
         // The mirror may be the active plane: the tap as it came.
         ObjectTransform.reflectInPlane => _collectMirrorPlane(tap),
+        ObjectTransform.rotateAboutLine => _collectAxis(tap),
         _ => _collectParam(input),
       };
     }
@@ -234,6 +250,7 @@ class TransformObjectTool
     return switch (transform) {
       ObjectTransform.reflectAboutLine => _collectMirrorOrPoint(input),
       ObjectTransform.reflectInPlane => _collectMirrorPlane(tap),
+      ObjectTransform.rotateAboutLine => _collectAxis(tap),
       _ => _collectParam(input),
     };
   }
@@ -262,25 +279,59 @@ class TransformObjectTool
     if (identical(mirror, _source)) {
       return const ToolIgnored();
     }
-    final objects = tap.objects;
-    final List<GeoObject> sources;
-    if (_figure.isNotEmpty) {
-      final present = Set<GeoObject>.identity()..addAll(objects);
-      sources = [
-        for (final object in _figure)
-          if (present.contains(object)) object,
-      ];
-    } else {
-      sources = [_point ?? _source!];
-    }
     return _commit(
-      objects,
+      tap.objects,
       null,
-      sources,
+      _held(tap.objects),
       newPoint: _pointIsNew,
       figure: _figure.isNotEmpty,
       mirrorPlane: mirror,
       newPlane: target.isNew,
+    );
+  }
+
+  /// What the tool holds to transform: the figure, as far as it is still
+  /// in the construction, or the one object tapped.
+  List<GeoObject> _held(Iterable<GeoObject> objects) {
+    if (_figure.isEmpty) {
+      return [_point ?? _source!];
+    }
+    final present = Set<GeoObject>.identity()..addAll(objects);
+    return [
+      for (final object in _figure)
+        if (present.contains(object)) object,
+    ];
+  }
+
+  /// The axis of a turn about a line: the nearest line, segment or ray
+  /// under the tap, an edge of a solid among them. A line turned about
+  /// itself is itself.
+  ///
+  /// **The turn's sense is read here, once.** The angle was asked for as
+  /// a turn on the screen, anticlockwise when positive, and is stored
+  /// about the line's own direction: with the same sign when that
+  /// direction points at the viewer, the opposite when it points away.
+  /// Turning the camera afterwards changes nothing. A line seen exactly
+  /// side-on has no sense on the screen, and its own direction decides.
+  ToolResult _collectAxis(ToolInput tap) {
+    final axis = tap.hits.whereType<GeoLine>().firstOrNull;
+    if (axis == null) {
+      return const ToolRefused(ScopeRefusal.wantsLine);
+    }
+    if (identical(axis, _source)) {
+      return const ToolIgnored();
+    }
+    final along = axis.spaceLine?.direction;
+    final view = tap.viewDirection;
+    final away = along == null || view == null ? 0.0 : along.dot(view);
+    return _commit(
+      tap.objects,
+      null,
+      _held(tap.objects),
+      newPoint: _pointIsNew,
+      figure: _figure.isNotEmpty,
+      axis: axis,
+      angle: away > 0 ? -angle! : angle!,
     );
   }
 
@@ -302,7 +353,8 @@ class TransformObjectTool
       }
       // No mirror keeps it in its plane, so it is said at once and not
       // after a plane has been tapped for nothing.
-      if (transform == ObjectTransform.reflectInPlane &&
+      if ((transform == ObjectTransform.reflectInPlane ||
+              transform == ObjectTransform.rotateAboutLine) &&
           TransformImages.needsSheet(object)) {
         return const ToolRefused(ScopeRefusal.noImageInMirror);
       }
@@ -457,16 +509,19 @@ class TransformObjectTool
   /// made before [reset].
   TransformImages _images(
     Iterable<GeoObject> objects,
-    GeoLine? mirror, [
+    GeoLine? mirror, {
     GeoPlane? mirrorPlane,
-  ]) => TransformImages(
+    GeoLine? axis,
+    double? angle,
+  }) => TransformImages(
     transform: transform,
     newId: newId,
     objects: objects,
     mirror: mirror,
     mirrorPlane: mirrorPlane,
+    axis: axis,
     params: [for (final p in _params) p.point],
-    angle: angle,
+    angle: angle ?? this.angle,
     ratio: ratio,
   );
 
@@ -514,13 +569,21 @@ class TransformObjectTool
     bool figure = false,
     GeoPlane? mirrorPlane,
     bool newPlane = false,
+    GeoLine? axis,
+    double? angle,
   }) {
-    final built = _images(objects, mirror, mirrorPlane).build(sources);
+    final built = _images(
+      objects,
+      mirror,
+      mirrorPlane: mirrorPlane,
+      axis: axis,
+      angle: angle,
+    ).build(sources);
     // Nothing could be built because the transform would carry it out
     // of the plane it is drawn in: said, whatever the view.
     if (built.images.isEmpty && built.leftInPlane > 0) {
       return ToolRefused(
-        mirrorPlane != null
+        mirrorPlane != null || axis != null
             ? ScopeRefusal.noImageInMirror
             : ScopeRefusal.staysInPlane,
       );

@@ -4,6 +4,7 @@ import '../construction/object_attributes.dart';
 import '../construction/objects/angle_bisector_line.dart';
 import '../construction/objects/apollonius_circle.dart';
 import '../construction/objects/arc.dart';
+import '../construction/objects/axis_rotated_point.dart';
 import '../construction/objects/bifocal_conic.dart';
 import '../construction/objects/central_reflection_point.dart';
 import '../construction/objects/circle_center_point.dart';
@@ -51,13 +52,20 @@ enum ObjectTransform {
   dilate,
 
   /// The mirror image in a plane (intent 026).
-  reflectInPlane;
+  reflectInPlane,
+
+  /// A turn about a line (intent 026).
+  rotateAboutLine;
 
   /// Whether the transform is a map of space (intent 026), and so takes
   /// a point wherever it is, a plane, a sphere and a solid. A reflection
   /// in a line and a rotation about a point are maps of one plane.
   bool get inSpace => switch (this) {
-    reflectAboutPoint || translate || dilate || reflectInPlane => true,
+    reflectAboutPoint ||
+    translate ||
+    dilate ||
+    reflectInPlane ||
+    rotateAboutLine => true,
     reflectAboutLine || rotate => false,
   };
 }
@@ -128,6 +136,7 @@ class TransformImages {
     required this.objects,
     this.mirror,
     this.mirrorPlane,
+    this.axis,
     this.params = const [],
     this.angle,
     this.ratio,
@@ -146,6 +155,10 @@ class TransformImages {
 
   /// The mirror of [ObjectTransform.reflectInPlane].
   final GeoPlane? mirrorPlane;
+
+  /// The axis of [ObjectTransform.rotateAboutLine], which turns by
+  /// [angle] about the line's own direction.
+  final GeoLine? axis;
 
   /// The centre of a point reflection, a rotation or a dilation; the tail
   /// and the tip of a translation's vector.
@@ -307,7 +320,8 @@ class TransformImages {
 
   /// Whether the transform would carry [source] out of the plane it
   /// needs: it has a value only in its sheet, and the centre or the
-  /// vector is not on that sheet, or the map is a reflection in a plane.
+  /// vector is not on that sheet, or the map is a reflection in a plane
+  /// or a turn about a line.
   /// Decided from where things were built, like every incidence here,
   /// and from the one stored number that takes a point of a plane off
   /// it: a centre lifted over the sheet has no value in it.
@@ -315,6 +329,7 @@ class TransformImages {
       transform.inSpace &&
       needsSheet(source) &&
       (mirrorPlane != null ||
+          axis != null ||
           params.any(
             (param) => param.sheet != source.sheet || param.projPoint == null,
           ));
@@ -348,6 +363,11 @@ class TransformImages {
     ObjectTransform.reflectInPlane => TransformSignature(
       SpaceTransformKind.planeReflection,
       [mirrorPlane!],
+    ),
+    ObjectTransform.rotateAboutLine => TransformSignature(
+      SpaceTransformKind.axisRotation,
+      [axis!],
+      angle,
     ),
     ObjectTransform.reflectAboutLine ||
     ObjectTransform.rotate => throw StateError('$transform is no map of space'),
@@ -488,6 +508,7 @@ class TransformImages {
     ObjectTransform.translate => false,
     // In the mirror by construction (`liesIn`).
     ObjectTransform.reflectInPlane => liesIn(point, mirrorPlane!),
+    ObjectTransform.rotateAboutLine => structurallyIncident(axis!, point),
   };
 
   GeoPoint _pointImage(GeoPoint point) => _pointImages.putIfAbsent(point, () {
@@ -535,6 +556,12 @@ class TransformImages {
       id: newId(),
       point: point,
       mirror: mirrorPlane!,
+    ),
+    ObjectTransform.rotateAboutLine => AxisRotatedPoint(
+      id: newId(),
+      point: point,
+      axis: axis!,
+      angle: angle!,
     ),
   };
 

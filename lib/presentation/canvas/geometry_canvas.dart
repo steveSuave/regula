@@ -1498,6 +1498,7 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
         spaceParameterOn: (line) =>
             spaceLineParameterAt(viewport, line, screen),
         viewerSide: _viewerSide(viewport, active),
+        viewDirection: -viewport.towardsViewer,
         placed: picked != null,
         hitBehindSolid:
             hit is GeoPoint && _isBehindSolid(construction, viewport, hit),

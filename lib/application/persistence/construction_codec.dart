@@ -6,6 +6,7 @@ import '../../domain/construction/objects/angle_bisector_line.dart';
 import '../../domain/construction/objects/apollonius_circle.dart';
 import '../../domain/construction/objects/arc.dart';
 import '../../domain/construction/objects/area_measurement.dart';
+import '../../domain/construction/objects/axis_rotated_point.dart';
 import '../../domain/construction/objects/bifocal_conic.dart';
 import '../../domain/construction/objects/central_reflection_point.dart';
 import '../../domain/construction/objects/centroid.dart';
@@ -624,6 +625,7 @@ const Set<String> _spaceTypes = {
   'SectionCorner',
   'ImagePlane',
   'PlaneReflectedPoint',
+  'AxisRotatedPoint',
 };
 
 /// Whether an encoded [document] holds anything a planar reader would
@@ -693,6 +695,7 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
     HarmonicConjugatePoint() => ('HarmonicConjugatePoint', const {}),
     CentralReflectionPoint() => ('CentralReflectionPoint', const {}),
     PlaneReflectedPoint() => ('PlaneReflectedPoint', const {}),
+    AxisRotatedPoint(:final angle) => ('AxisRotatedPoint', {'angle': angle}),
     RotatedPoint(:final angle) => ('RotatedPoint', {'angle': angle}),
     TranslatedPoint() => ('TranslatedPoint', const {}),
     Centroid() => ('Centroid', const {}),
@@ -1106,6 +1109,13 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
       point1: point(0),
       point2: point(1),
       point3: point(2),
+      attributes: attributes,
+    ),
+    'AxisRotatedPoint' => AxisRotatedPoint(
+      id: id,
+      point: point(0),
+      axis: line(1),
+      angle: _doubleParam(id, params, 'angle'),
       attributes: attributes,
     ),
     'PlaneReflectedPoint' => PlaneReflectedPoint(

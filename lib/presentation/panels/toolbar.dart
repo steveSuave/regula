@@ -344,6 +344,16 @@ class GeometryToolbar extends ConsumerWidget {
           : TransformObjectTool.rotate(newId: newObjectId, angle: angle);
     }
 
+    Future<Tool?> rotateAboutLinePick() async {
+      final angle = await askRotationAngle(context);
+      return angle == null
+          ? null
+          : TransformObjectTool.rotateAboutLine(
+              newId: newObjectId,
+              angle: angle,
+            );
+    }
+
     Future<Tool?> angleSizePick() async {
       final angle = await askAngleSize(context);
       return angle == null
@@ -956,6 +966,11 @@ class GeometryToolbar extends ConsumerWidget {
                 () => TransformObjectTool.reflectInPlane(newId: newObjectId),
               ),
               AppAction.reflectInPlaneTool,
+            ),
+            (
+              'Rotate about a line (object or selection, then the line)…',
+              rotateAboutLinePick,
+              AppAction.rotateAboutLineTool,
             ),
             // Measurements that only space has (milestone 4).
             (

@@ -170,7 +170,13 @@ void main() {
         ]) {
           final result = through(tool, input);
           expect(result, isA<ToolRefused>());
-          expect((result as ToolRefused).reason, ScopeRefusal.transformInPlane);
+          // Each names its twin in space (requirement 11).
+          expect(
+            (result as ToolRefused).reason,
+            tool.transform == ObjectTransform.rotate
+                ? ScopeRefusal.rotateInPlane
+                : ScopeRefusal.transformInPlane,
+          );
           expect(tool.hasPartialInput, isFalse);
         }
       });
@@ -223,7 +229,7 @@ void main() {
         final before = c.objects.length;
         final result = notifier().handleInput(tap([pyramid], face: 1));
         expect(result, isA<ToolRefused>());
-        expect(notifier().lastRefusal, ScopeRefusal.transformInPlane);
+        expect(notifier().lastRefusal, ScopeRefusal.rotateInPlane);
         expect(c.objects.length, before);
         expect(container.read(toolProvider).tool!.hasPartialInput, isFalse);
         notifier().handleInput(tap([a]));

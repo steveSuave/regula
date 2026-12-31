@@ -2,6 +2,7 @@ import '../construction/geo_object.dart';
 import '../construction/objects/angle_bisector_line.dart';
 import '../construction/objects/apollonius_circle.dart';
 import '../construction/objects/arc.dart';
+import '../construction/objects/axis_rotated_point.dart';
 import '../construction/objects/bifocal_conic.dart';
 import '../construction/objects/central_reflection_point.dart';
 import '../construction/objects/circle_center_point.dart';
@@ -69,6 +70,7 @@ bool _covered(GeoObject object) => switch (object) {
   TranslatedPoint() ||
   HomotheticPoint() ||
   PlaneReflectedPoint() ||
+  AxisRotatedPoint() ||
   Segment() ||
   Ray() ||
   LineThroughTwoPoints() ||
@@ -117,6 +119,7 @@ bool _equivalent(GeoObject existing, GeoObject candidate) {
   }
   return switch ((existing, candidate)) {
     (final RotatedPoint a, final RotatedPoint b) => a.angle == b.angle,
+    (final AxisRotatedPoint a, final AxisRotatedPoint b) => a.angle == b.angle,
     (final HomotheticPoint a, final HomotheticPoint b) => a.ratio == b.ratio,
     (final FixedRadiusCircle a, final FixedRadiusCircle b) =>
       a.radius == b.radius,

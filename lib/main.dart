@@ -1057,6 +1057,23 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         .activate(TransformObjectTool.rotate(newId: newObjectId, angle: angle));
   }
 
+  /// The Space menu's turn: the angle Rotate asks for, then the tool, in
+  /// the space view. Nothing in a non-Euclidean document, like the rest
+  /// of that menu.
+  Future<void> _activateRotateAboutLineTool() async {
+    if (!ref.read(constructionProvider).construction.kernel.isDefault) {
+      return;
+    }
+    final angle = await askRotationAngle(context);
+    if (angle == null || !mounted) {
+      return;
+    }
+    _activateSpaceTool(
+      () =>
+          TransformObjectTool.rotateAboutLine(newId: newObjectId, angle: angle),
+    );
+  }
+
   Future<void> _activateAngleBySizeTool() async {
     final angle = await askAngleSize(context);
     if (angle == null) {
@@ -1283,6 +1300,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         _activateSpaceTool(() => LineDistanceTool(newId: newObjectId));
       case AppAction.sphereTool:
         _activateSpaceTool(() => SphereTool(newId: newObjectId));
+      case AppAction.rotateAboutLineTool:
+        unawaited(_activateRotateAboutLineTool());
       case AppAction.reflectInPlaneTool:
         _activateSpaceTool(
           () => TransformObjectTool.reflectInPlane(newId: newObjectId),
