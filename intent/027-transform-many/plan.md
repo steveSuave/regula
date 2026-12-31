@@ -74,7 +74,7 @@ The four fixtures as tests through the notifier; the per-kind numeric checks; th
 - **Step 7**: the tool holds a figure (`offerSelection`, `figureSize`, `leftOut`, `takeFigureResult`). With a figure, a reflection's tap takes the best-ranked line under it, and the other transforms go straight to the parameter ladder.
 - **Step 8**: `ToolNotifier.activate` offers the selection on the active plane's sheet; `cancelPartialInput` is what Esc, undo's first stage and the chip call. Tests in `test/application/providers/transform_figure_test.dart`: the intent's fixtures 2, 3 and 4, and what is taken and left out.
 - **Step 9**: `FigureChip` in `lib/presentation/canvas/figure_chip.dart`, and the menu texts.
-- **Step 10, the gate**: analyzer clean, VM suite 5510 passed, browser suite 52 passed (before the two fixes the look found; run again after them, see below).
+- **Step 10, the gate**: analyzer clean, VM suite 5510 passed, browser suite 52 passed before the two fixes the look found, and the same counts again after them.
 - **Step 10, the look**, in headless Chrome on the wasm build. Desktop, with a mouse: a five-corner polygon reflected by two taps, with its fill; a square from the Square tool taken by a box, the chip "Reflecting 8 objects", one tap on the mirror, the image selected and the tool put away. Phone size, with touch events: a polygon and a side taken by long presses, the Transform menu's new texts, the chip, a tap on a mirror building the image, a second transform picked on the image, and the chip's ✕ dropping the figure and its halo with the tool left active.
 
 **The look found two things, both fixed**
