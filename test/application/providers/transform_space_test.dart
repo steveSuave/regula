@@ -2,15 +2,18 @@
 // objects of space. Through the notifier and the command stack, which is
 // where the scope, one undo and the selection are decided.
 
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:regula/application/persistence/construction_codec.dart';
 import 'package:regula/application/providers/command_stack_provider.dart';
 import 'package:regula/application/providers/construction_provider.dart';
 import 'package:regula/application/providers/selection_provider.dart';
 import 'package:regula/application/providers/space_view_provider.dart';
 import 'package:regula/application/providers/tool_provider.dart';
+import 'package:regula/application/providers/viewport_provider.dart';
 import 'package:regula/domain/commands/delete_objects_command.dart';
 import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/geo_object.dart';
@@ -380,6 +383,36 @@ void main() {
         expect(result, isA<ToolIgnored>());
         expect(c.objects.length, count);
       });
+    });
+  }
+
+  // Stage 2 shipped without this, and the reader refused what the app
+  // had saved: an image point of space has parents in no one plane.
+  for (final name in tools.keys) {
+    test('$name: the images of a pyramid, a prism and a sphere are read '
+        'back from a saved document where they were', () {
+      final built = [
+        ...transform(name, pyramid),
+        ...transform(name, prism),
+        ...transform(name, ball),
+      ];
+      final decoded = decodeDocument(
+        jsonDecode(
+          jsonEncode(encodeDocument(c, viewport: const ViewportState())),
+        ) as Map<String, dynamic>,
+      ).construction;
+      expect(decoded.objects.length, c.objects.length);
+      for (final object in built) {
+        final again = decoded.byId(object.id)!;
+        expect(again.runtimeType, object.runtimeType);
+        expect(again.isDefined, object.isDefined, reason: object.id);
+        if (object is GeoPoint) {
+          close((again as GeoPoint).spacePosition, object.spacePosition!);
+        }
+        if (object is GeoSolid) {
+          expect((again as GeoSolid).volume, closeTo(object.volume!, 1e-9));
+        }
+      }
     });
   }
 

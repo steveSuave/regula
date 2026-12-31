@@ -558,6 +558,9 @@ bool _needsNoSheet(GeoObject object) =>
     // point lives on its host line wherever that is.
     object is Polygon ||
     object is TranslatedPoint ||
+    // Intent 026: the image of a point under a map of space is read
+    // from its parents' places in space when they share no sheet.
+    object is SpaceImage ||
     (object is PointOnObject && object.curve is GeoLine) ||
     // Milestone 4: an angle at a vertex is read from three points
     // wherever they are, and the angles of space have no sheet.
