@@ -1,0 +1,29 @@
+intent/021-cut-solid/intent.md
+  s_e94aa309ee7f7c::t_e8d8b86b5e81a7 3
+intent/021-cut-solid/plan.md
+  s_e94aa309ee7f7c::t_704c6616b5d916 3
+intent/021-cut-solid/spec.md
+  s_e94aa309ee7f7c::t_76a45f81d62981 3
+intent/README.md
+  s_e94aa309ee7f7c::t_76463a960189dc 27
+lib/domain/projective/space/section.dart
+  s_e94aa309ee7f7c::t_b964ee9df5a153 245-581
+test/domain/projective/space/cut_polyhedron_test.dart
+  s_e94aa309ee7f7c::t_7121e3a2e195f5 1-429
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8f9c11840ab8c2e854255f428e4bca306a3a6b5c",
+  "prompts": {},
+  "sessions": {
+    "s_e94aa309ee7f7c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_e94aa309ee7f7c",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
