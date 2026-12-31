@@ -710,10 +710,7 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
     // refuses the unknown type.
     ImagePlane(:final transform) => (
       'ImagePlane',
-      {
-        'transform': transform.kind.name,
-        'number': ?transform.number,
-      },
+      {'transform': transform.kind.name, 'number': ?transform.number},
     ),
     PerpendicularToPlaneLine() => ('PerpendicularToPlaneLine', const {}),
     LinePlaneIntersectionPoint() => ('LinePlaneIntersectionPoint', const {}),

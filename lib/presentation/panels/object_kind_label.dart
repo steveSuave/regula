@@ -20,6 +20,7 @@ import '../../domain/construction/objects/fixed_angle_line.dart';
 import '../../domain/construction/objects/focal_conic.dart';
 import '../../domain/construction/objects/harmonic_conjugate_point.dart';
 import '../../domain/construction/objects/homothetic_point.dart';
+import '../../domain/construction/objects/image_plane.dart';
 import '../../domain/construction/objects/incenter.dart';
 import '../../domain/construction/objects/inscribed_circle.dart';
 import '../../domain/construction/objects/intersection_point.dart';
@@ -191,6 +192,7 @@ String objectKindLabel(GeoObject object) => switch (object) {
   Sphere() => 'Sphere',
   Cone() => 'Cone',
   Cylinder() => 'Cylinder',
+  ImagePlane() => 'Image of a plane',
   GeoPlane() => 'Plane',
   GeoSolid() => 'Solid',
   GeoLocus() => 'Locus',
