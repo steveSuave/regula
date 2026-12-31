@@ -14,6 +14,7 @@ import 'package:regula/domain/construction/objects/face_plane.dart';
 import 'package:regula/domain/construction/objects/fixed_radius_circle.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/polygon.dart';
+import 'package:regula/domain/construction/objects/polyhedron_part.dart';
 import 'package:regula/domain/construction/objects/pyramid.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/objects/sphere.dart';
@@ -162,8 +163,16 @@ void main() {
       test('$name: a tap on a solid, a sphere or a plane is refused, and '
           'nothing is collected', () {
         final tool = make();
+        // A part of a solid is a solid (intent 021).
+        final part = PolyhedronPart(
+          id: 'part',
+          solid: pyramid,
+          plane: wall,
+          side: 1,
+        );
         for (final input in [
           tap([pyramid], face: 1),
+          tap([part], face: 1),
           tap([ball]),
           tap([wall]),
           tap([tilted]),

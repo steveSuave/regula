@@ -88,7 +88,7 @@ class SectionPolygon extends GeoPolygon implements SectionParts {
         final edge = (name.a, name.b);
         for (final loop in _cut) {
           for (final corner in loop.corners) {
-            if (corner.edges.contains(edge)) {
+            if (corner.edges.any((e) => _edgeName(e) == edge)) {
               return frame.pull(corner.point);
             }
           }
@@ -115,13 +115,22 @@ class SectionPolygon extends GeoPolygon implements SectionParts {
       for (final loop in _cut)
         for (final corner in loop.corners)
           (
-            SectionCornerName.edge(
-              corner.edges.first.$1,
-              corner.edges.first.$2,
-            ),
+            switch (_edgeName(corner.edges.first)) {
+              (final a, final b) => SectionCornerName.edge(a, b),
+            },
             frame.pull(corner.point),
           ),
     ];
+  }
+
+  /// The name of an edge of the solid: its two ends' names
+  /// (`GeoPolyhedron.vertexName`), the lower first. For a prism and a
+  /// pyramid those are the two indices as the cut gives them; a part's
+  /// vertices come and go, and their names do not (intent 021).
+  (int, int) _edgeName((int, int) edge) {
+    final a = solid.vertexName(edge.$1);
+    final b = solid.vertexName(edge.$2);
+    return a <= b ? (a, b) : (b, a);
   }
 
   @override
@@ -130,7 +139,10 @@ class SectionPolygon extends GeoPolygon implements SectionParts {
     if (frame == null) {
       return const [];
     }
-    final faces = <int>{for (final loop in _cut) ...loop.faces};
+    final faces = <int>{
+      for (final loop in _cut)
+        for (final l in loop.faces) solid.faceOfLoop(l),
+    };
     return [
       for (final face in faces)
         if (_sideIn(face) case (final from, final to))
@@ -141,20 +153,22 @@ class SectionPolygon extends GeoPolygon implements SectionParts {
   /// The two ends in space of the side that runs in the solid's face
   /// [face], in order along `plane normal × face normal`; null when the
   /// face holds no side, or holds two, as a face that is not convex
-  /// can: the face then does not say which.
+  /// can: the face then does not say which. A face is counted whole,
+  /// over every loop a part has left of it.
   (Vec3, Vec3)? _sideIn(int face) {
     final frame = plane.frame;
-    final corners = face < 0 || face >= solid.faces.length
-        ? null
-        : solid.faceVertices(face);
-    if (frame == null || corners == null) {
+    if (frame == null || face < 0 || face >= solid.faceCount) {
+      return null;
+    }
+    final pieces = solid.faceLoops(face);
+    if (pieces.isEmpty) {
       return null;
     }
     (Vec3, Vec3)? found;
     for (final loop in _cut) {
       final count = loop.corners.length;
       for (var k = 0; k < count; k++) {
-        if (loop.faces[k] != face) {
+        if (solid.faceOfLoop(loop.faces[k]) != face) {
           continue;
         }
         if (found != null) {
@@ -168,7 +182,13 @@ class SectionPolygon extends GeoPolygon implements SectionParts {
     }
     // The face's loop order fixes its normal's sense for the solid's
     // lifetime, so the order of the two ends does not flip under a drag.
-    final along = frame.normal.cross(vectorArea(corners));
+    // A part's loops run as the face they were cut from does, so their
+    // vector areas add up to that sense too.
+    var area = vectorArea(pieces.first);
+    for (final piece in pieces.skip(1)) {
+      area += vectorArea(piece);
+    }
+    final along = frame.normal.cross(area);
     final (from, to) = found;
     return (to - from).dot(along) >= 0 ? found : (to, from);
   }

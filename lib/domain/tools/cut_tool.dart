@@ -17,7 +17,9 @@ import 'tool.dart';
 /// the side the viewer is on.
 ///
 /// **A tap on a part, with nothing held, gives its other part.** Making
-/// a part hides the solid, so the solid is no longer there to tap.
+/// a part hides the solid, so the solid is no longer there to tap. Once
+/// both parts are there, a part is a solid to cut again like any other,
+/// and with a plane held it always is.
 ///
 /// The commit is one command: the section of that plane and solid when
 /// it is not there yet, the part, and the solid and its edges hidden
@@ -56,8 +58,21 @@ class CutTool implements ToolInputPreview, ScopedTool {
     if (!hasPartialInput) {
       // Nothing held: what is on top decides.
       switch (hits.where((o) => o is GeoPlane || o is GeoSolid).firstOrNull) {
-        case final PolyhedronPart part:
-          return _otherPartOf(part, input);
+        // A part whose other part is not there yet: this tap makes it.
+        // Once both are there a part is a solid to cut like any other.
+        case final PolyhedronPart part
+            when _partOf(input.objects, part.solid, part.plane, -part.side) ==
+                null:
+          return ToolCommitted(
+            AddObjectCommand(
+              PolyhedronPart(
+                id: newId(),
+                solid: part.solid,
+                plane: part.plane,
+                side: -part.side,
+              ),
+            ),
+          );
         case final GeoPlane first:
           _plane = first;
         case final GeoSolid first:
@@ -82,10 +97,16 @@ class CutTool implements ToolInputPreview, ScopedTool {
     final tapped = _solid == null ? input.surfacePointOn?.call(solid) : _tapped;
     final view = _solid == null ? input.viewDirection : _view;
     reset();
-    // A part is not cut again yet, and a round solid not at all: later
-    // stages of intent 021.
-    if (solid is! GeoPolyhedron || solid is PolyhedronPart) {
+    // A round solid is not cut yet: stage C of intent 021.
+    if (solid is! GeoPolyhedron) {
       return const ToolIgnored(ScopeRefusal.notUsable);
+    }
+    // A part's own plane, or the plane of the part it was cut from,
+    // leaves it whole or leaves nothing.
+    for (GeoSolid s = solid; s is PolyhedronPart; s = s.solid) {
+      if (identical(s.plane, plane)) {
+        return const ToolIgnored(ScopeRefusal.notUsable);
+      }
     }
     final frame = plane.frame;
     if (frame == null) {
@@ -122,22 +143,6 @@ class CutTool implements ToolInputPreview, ScopedTool {
               object.id: object.attributes.copyWith(visible: false),
           }),
       ]),
-    );
-  }
-
-  ToolResult _otherPartOf(PolyhedronPart part, ToolInput input) {
-    if (_partOf(input.objects, part.solid, part.plane, -part.side) != null) {
-      return const ToolIgnored(ScopeRefusal.alreadyThere);
-    }
-    return ToolCommitted(
-      AddObjectCommand(
-        PolyhedronPart(
-          id: newId(),
-          solid: part.solid,
-          plane: part.plane,
-          side: -part.side,
-        ),
-      ),
     );
   }
 

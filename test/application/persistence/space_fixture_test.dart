@@ -1130,6 +1130,7 @@ void solidPartFixtures() {
   for (final (name, build, solid) in [
     ('cube_corner_cut', buildCubeCornerCut, 'c'),
     ('pyramid_frustum', buildPyramidFrustum, 'pyr'),
+    ('cube_cut_twice', buildCubeCutTwice, 'c'),
   ]) {
     test('$name.rgl is a version 4 document, what the builder builds, and '
         'the encoder says so again; the solid and its edges are hidden '
@@ -1146,13 +1147,19 @@ void solidPartFixtures() {
       final c = decoded.construction;
       for (final object in c.objects) {
         expect(object.isDefined, isTrue, reason: object.id);
-        final whole =
+        // What a cut hid: the solid, its edges, and a part that was
+        // cut again.
+        final cutAway =
             object is Segment ||
-            (object is GeoPolyhedron && object is! PolyhedronPart);
-        expect(object.attributes.visible, !whole, reason: object.id);
+            (object is GeoPolyhedron && object is! PolyhedronPart) ||
+            c.objects.any(
+              (o) => o is PolyhedronPart && identical(o.solid, object),
+            );
+        expect(object.attributes.visible, !cutAway, reason: object.id);
       }
-      expect(c.objects.whereType<PolyhedronPart>(), hasLength(2));
-      expect(c.objects.whereType<SectionPolygon>(), hasLength(1));
+      final cuts = c.objects.whereType<SectionPolygon>().length;
+      expect(cuts, name == 'cube_cut_twice' ? 2 : 1);
+      expect(c.objects.whereType<PolyhedronPart>(), hasLength(2 * cuts));
       expect(solid, isNotEmpty);
     });
   }
@@ -1179,6 +1186,53 @@ void solidPartFixtures() {
       closeTo(c.objects.whereType<Prism>().single.volume!, 1e-6),
     );
     expect(valueOf(c, 'vc'), greaterThan(whole / 6 * 1.2));
+  });
+
+  test('cube_cut_twice.rgl: three parts that fill the cube, through a '
+      'drag of each plane and of the cube', () {
+    final c = decodeDocument(read('cube_cut_twice')).construction;
+    final cube = c.objects.whereType<Prism>().single;
+    double sum() => valueOf(c, 'vu') + valueOf(c, 'vn') + valueOf(c, 'vf');
+    expect(valueOf(c, 'vu'), closeTo(1152000, 1e-6));
+    expect(valueOf(c, 'vn'), closeTo(312000, 1e-6));
+    expect(valueOf(c, 'vf'), closeTo(264000, 1e-6));
+    expect((c.byId('wall')! as SectionPolygon).sideCount, 4);
+    // The leaning plane's foot dragged across the cube: from all of the
+    // slab on one side to all of it on the other.
+    final foot = c.byId('b0')! as FreePoint;
+    final other = c.byId('b1')! as FreePoint;
+    final session = DragSession.start(c, foot, foot.position!)!;
+    final from = foot.position!;
+    for (var k = -8; k <= 8; k++) {
+      session.update(from + Vec2(10.0 * k, 0));
+      expect(sum(), closeTo(cube.volume!, 1e-6), reason: 'foot at $k');
+    }
+    session.end()!.apply(c);
+    c.moveFreePoint('b1', other.position! + const Vec2(-35, 0));
+    expect(sum(), closeTo(cube.volume!, 1e-6));
+    // The level plane from under the cube to over it.
+    for (final height in const [-10.0, 0.0, 15.0, 119.0, 120.0, 130.0, 70.0]) {
+      for (final id in const ['a0', 'a1', 'a2']) {
+        c.setFreePointHeight(id, height);
+      }
+      final parts = [
+        for (final id in const ['vu', 'vn', 'vf'])
+          (c.byId(id)! as GeoMeasurement).value ?? 0,
+      ];
+      expect(
+        parts.reduce((a, b) => a + b),
+        closeTo(cube.volume!, 1e-6),
+        reason: 'level at $height',
+      );
+    }
+    // And the cube itself made larger.
+    final free = c.objects.whereType<FreePoint>().toList();
+    c.moveFreePoint(
+      free[1].id,
+      free[0].position! + (free[1].position! - free[0].position!) * 1.4,
+    );
+    expect(cube.volume, closeTo(1728000 * 1.4 * 1.4 * 1.4, 1e-3));
+    expect(sum(), closeTo(cube.volume!, 1e-6));
   });
 
   test('pyramid_frustum.rgl: 1 : 7 and the frustum\'s sides, and 1 : 7 '
