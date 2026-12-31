@@ -129,3 +129,24 @@ List<Segment> solidEdgeSegments(Iterable<GeoObject> objects, GeoSolid solid) {
         ),
   ];
 }
+
+/// The circles among [objects] that are ends of the round [solid]: the
+/// circle a cone or a cylinder stands on, and the one drawn at a
+/// cylinder's far end (intent 021). A cut hides them with the solid,
+/// since the part strokes what it keeps of each. A sphere has none, and
+/// so has every other solid.
+List<GeoCircle> roundSolidCircles(Iterable<GeoObject> objects, GeoSolid solid) {
+  if (solid is! Cone && solid is! Cylinder) {
+    return const [];
+  }
+  final base = switch (solid) {
+    Cone(:final base) || Cylinder(:final base) => base,
+    _ => null,
+  };
+  return [
+    ?base,
+    ...objects.whereType<SolidEndCircle>().where(
+      (o) => identical(o.plane.solid, solid),
+    ),
+  ];
+}

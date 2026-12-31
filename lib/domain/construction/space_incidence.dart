@@ -24,6 +24,7 @@ import 'objects/polyhedron_part.dart';
 import 'objects/prism.dart';
 import 'objects/pyramid.dart';
 import 'objects/ray.dart';
+import 'objects/round_part.dart';
 import 'objects/round_section.dart';
 import 'objects/section_corner.dart';
 import 'objects/section_polygon.dart';
@@ -174,6 +175,9 @@ bool _isFaceCorner(FacePlane plane, GeoPoint point) =>
 GeoSolid _faceOwner(GeoSolid solid, int face) {
   var owner = solid;
   while (owner is PolyhedronPart && face < owner.solid.faceCount) {
+    owner = owner.solid;
+  }
+  if (owner is RoundPart && face < owner.solid.faceCount) {
     owner = owner.solid;
   }
   return owner;

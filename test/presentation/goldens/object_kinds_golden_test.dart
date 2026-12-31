@@ -1277,6 +1277,29 @@ void main() {
     );
   });
 
+  // Intent 021, stage C: a cone's frustum and tip, a sphere's cap and
+  // the rest of it, a leaning cylinder's wedge and stump. Each part is
+  // tinted and strokes what it keeps of its rims, its sides up to the
+  // cut and the cut's edge, dashed behind; the solids and their end
+  // circles are hidden.
+  testWidgets('round solids in two parts, oblique camera — light', (
+    tester,
+  ) async {
+    final construction = buildRoundParts();
+    await expectSceneGolden(
+      tester,
+      construction: construction,
+      theme: AppTheme.light(),
+      golden: 'round_part_light',
+      viewport: fittedViewport(
+        construction.objects,
+        canvasSize,
+        rotation: 0.4,
+        tilt: math.pi / 3,
+      ),
+    );
+  });
+
   // Stage B: what is behind is dashed, curves too. A sphere's equator
   // on its far side; a cube's edges behind the sphere, and inside
   // itself; the sphere's outline where the cube is in front of it; a

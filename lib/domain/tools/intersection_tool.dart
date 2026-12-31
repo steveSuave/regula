@@ -8,6 +8,7 @@ import '../construction/objects/line_plane_intersection_point.dart';
 import '../construction/objects/line_solid_intersection_point.dart';
 import '../construction/objects/line_sphere_intersection_point.dart';
 import '../construction/objects/plane_intersection_line.dart';
+import '../construction/objects/round_part.dart';
 import '../construction/objects/sphere.dart';
 import '../construction/space_incidence.dart';
 import '../math/round_shape.dart';
@@ -84,6 +85,10 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
             hit is! GeoPlane &&
             hit is! GeoRoundSolid)) {
       return const ToolIgnored();
+    }
+    // A part of a round solid is met by nothing yet (intent 021).
+    if (hit is RoundPart) {
+      return const ToolIgnored(ScopeRefusal.notUsable);
     }
     final first = _first;
     if (first == null) {

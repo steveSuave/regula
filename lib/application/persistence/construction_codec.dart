@@ -75,6 +75,7 @@ import '../../domain/construction/objects/ratio_apollonius_circle.dart';
 import '../../domain/construction/objects/ray.dart';
 import '../../domain/construction/objects/reflected_point.dart';
 import '../../domain/construction/objects/rotated_point.dart';
+import '../../domain/construction/objects/round_part.dart';
 import '../../domain/construction/objects/round_section.dart';
 import '../../domain/construction/objects/scaled_compass_circle.dart';
 import '../../domain/construction/objects/section_corner.dart';
@@ -628,6 +629,7 @@ const Set<String> _spaceTypes = {
   'PlaneReflectedPoint',
   'AxisRotatedPoint',
   'PolyhedronPart',
+  'RoundPart',
 };
 
 /// Whether an encoded [document] holds anything a planar reader would
@@ -827,6 +829,7 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
     // A part of a solid stores which side of its plane it is (intent
     // 021). An additive kind: an older reader refuses the unknown type.
     PolyhedronPart(:final side) => ('PolyhedronPart', {'side': side}),
+    RoundPart(:final side) => ('RoundPart', {'side': side}),
     Prism() => ('Prism', const {}),
     DistanceMeasurement() => ('DistanceMeasurement', const {}),
     PointPlaneDistanceMeasurement() => (
@@ -1017,6 +1020,16 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
       id: id,
       plane: plane(0),
       solid: _typedParent<GeoPolyhedron>(id, parents, 1),
+      side: _sideParam(id, params),
+      attributes: attributes,
+    ),
+    'RoundPart' => RoundPart(
+      id: id,
+      plane: parents.length > 1 ? plane(0) : null,
+      solid: _roundPartSolid(
+        id,
+        _typedParent<GeoRoundSolid>(id, parents, parents.length > 1 ? 1 : 0),
+      ),
       side: _sideParam(id, params),
       attributes: attributes,
     ),
@@ -1727,6 +1740,14 @@ SectionCornerName _sectionCornerName(String id, Map<String, dynamic> params) {
 }
 
 /// The side of its plane a part of a solid is on: +1 or −1.
+/// A round part's solid: whole, for a part is not cut again.
+GeoRoundSolid _roundPartSolid(String id, GeoRoundSolid solid) {
+  if (solid is RoundPart) {
+    throw FormatException('Object "$id": a round part cannot be cut again');
+  }
+  return solid;
+}
+
 int _sideParam(String id, Map<String, dynamic> params) {
   final side = _intParam(id, params, 'side');
   if (side != 1 && side != -1) {

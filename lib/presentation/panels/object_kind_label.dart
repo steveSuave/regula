@@ -56,6 +56,7 @@ import '../../domain/construction/objects/radical_axis_line.dart';
 import '../../domain/construction/objects/raised_point.dart';
 import '../../domain/construction/objects/ratio_apollonius_circle.dart';
 import '../../domain/construction/objects/ray.dart';
+import '../../domain/construction/objects/round_part.dart';
 import '../../domain/construction/objects/round_section.dart';
 import '../../domain/construction/objects/scaled_compass_circle.dart';
 import '../../domain/construction/objects/section_corner.dart';
@@ -98,6 +99,12 @@ String objectKindLabel(GeoObject object) => switch (object) {
   },
   // A part says what it is a part of, down to the solid no plane cut.
   PolyhedronPart() => 'Part of a ${_rootKind(object)}',
+  RoundPart(:final solid) => switch (solid) {
+    Sphere() => 'Part of a sphere',
+    Cone() => 'Part of a cone',
+    Cylinder() => 'Part of a cylinder',
+    _ => 'Part of a solid',
+  },
   LinePlaneIntersectionPoint() => 'Line meets plane',
   LineSphereIntersectionPoint() => 'Line meets sphere',
   LineSolidIntersectionPoint(:final solid) =>

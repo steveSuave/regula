@@ -96,6 +96,18 @@ Hiders hidersOf(
           } else {
             span(viewport.depthOf(shape.far));
           }
+        case final CutRoundShape shape:
+          // A part of a convex solid is convex, and hides as one.
+          final picture = roundPartPicture(viewport, shape);
+          if (picture.region.length < 3) {
+            break;
+          }
+          // It is not its own (`own`): a whole solid strokes only its
+          // outline, which nothing of itself is in front of, but a part
+          // strokes its rims and its cut too, and hides the far side
+          // of each as a cone hides the far side of its base circle.
+          hiders.add(RoundHider(viewport, shape, picture.region));
+          roundPartExtents(shape).map(viewport.depthOf).forEach(span);
       }
     }
   }

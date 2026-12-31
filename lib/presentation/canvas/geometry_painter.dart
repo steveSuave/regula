@@ -1330,6 +1330,9 @@ class GeometryPainter extends CustomPainter {
         );
       case DiscSolidShape():
         return Path()..addPolygon(discSolidRegion(viewport, shape), true);
+      case CutRoundShape():
+        return Path()
+          ..addPolygon(roundPartPicture(viewport, shape).region, true);
     }
   }
 
@@ -1351,6 +1354,16 @@ class GeometryPainter extends CustomPainter {
           path
             ..moveTo(a.dx, a.dy)
             ..lineTo(b.dx, b.dy);
+        }
+        return path;
+      case CutRoundShape():
+        // A part has no circles beside it: it strokes its rims and the
+        // edge of its cut as well (intent 021).
+        final path = Path();
+        for (final chain in roundPartPicture(viewport, shape).strokes) {
+          path.addPolygon([
+            for (final p in chain) viewport.spaceToScreen(p),
+          ], false);
         }
         return path;
     }
