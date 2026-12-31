@@ -1,5 +1,5 @@
 // Intent 026, requirement 1: a tap on a solid, a sphere or a plane with a
-// transform never starts a point behind it. The active plane's scope
+// transform of the active plane never starts a point behind it. The active plane's scope
 // says what it passed over, and the tool refuses.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -147,14 +147,12 @@ void main() {
   });
 
   group('the transform tools', () {
+    // The two that are maps of one plane. The other three take a solid
+    // since stage 2: see transform_space_test.dart.
     final tools = <String, TransformObjectTool Function()>{
       'reflect in a line': () =>
           TransformObjectTool.reflectAboutLine(newId: newId),
-      'reflect in a point': () =>
-          TransformObjectTool.reflectAboutPoint(newId: newId),
       'rotate': () => TransformObjectTool.rotate(newId: newId, angle: 1),
-      'translate': () => TransformObjectTool.translate(newId: newId),
-      'dilate': () => TransformObjectTool.dilate(newId: newId, ratio: 2),
     };
 
     ToolResult through(TransformObjectTool tool, ToolInput input) =>
@@ -221,7 +219,7 @@ void main() {
       test('the refusal is said, ${space ? 'in 3D' : 'in 2D'}, and nothing '
           'is added', () {
         container.read(spaceViewProvider.notifier).set(space);
-        notifier().activate(TransformObjectTool.translate(newId: newId));
+        notifier().activate(TransformObjectTool.rotate(newId: newId, angle: 1));
         final before = c.objects.length;
         final result = notifier().handleInput(tap([pyramid], face: 1));
         expect(result, isA<ToolRefused>());

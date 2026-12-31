@@ -135,6 +135,9 @@ class ToolNotifier extends _$ToolNotifier {
   /// active plane's. One on another sheet, or of space, is only counted:
   /// the tool builds with one plane's kernel, and the active plane's
   /// scope, which adapts a tapped object, is not asked about a figure.
+  ///
+  /// A tool of space is offered the whole selection (intent 026): it
+  /// builds from places in space, and no sheet is its own.
   void _offerSelection(TakesSelection tool) {
     final construction = ref.read(constructionProvider).construction;
     final plane = ref.read(spaceViewProvider)
@@ -145,6 +148,8 @@ class ToolNotifier extends _$ToolNotifier {
           )
         : null;
     final sheet = plane == null ? Sheet.base : Sheet.of(plane);
+    final Tool asTool = tool;
+    final inSpace = asTool is ScopedTool && asTool.scope == ToolScope.space;
     final selected = <GeoObject>[];
     var elsewhere = 0;
     for (final id in ref.read(selectionProvider)) {
@@ -152,7 +157,7 @@ class ToolNotifier extends _$ToolNotifier {
       if (object == null || object.isInternal) {
         continue;
       }
-      if (object.sheet == sheet) {
+      if (inSpace || object.sheet == sheet) {
         selected.add(object);
       } else {
         elsewhere++;

@@ -1222,6 +1222,23 @@ A square from the Square tool is no object, so a whole figure can only be named 
 
 *Rejected: reading the selection where the tool is picked, as Hide does.* Ten call sites, and the dialogs of rotate and dilate sit between the pick and the tool.
 
+### A transform of space images a figure of space (intent 026, stages 1 and 2; 2026-12-31)
+
+The rule of §"The image of a figure is built from the images of its points" holds off the plane. A translation, a reflection in a point and a dilation are maps of space (`ObjectTransform.inSpace`, `SpaceTransform` in the space kernel); a reflection in a line and a rotation about a point are maps of one plane and stay so.
+
+- **The transform points take a value in space by `TranslatedPoint`'s gate.** `CentralReflectionPoint` and `HomotheticPoint`: while a parent has no value in the common sheet, the image is read from the parents' places in space. Nothing planar moved, and the save format did not: an older build that reads version 4 shows such a point as undefined, missing and not misplaced, as milestone 3 of intent 004 left `Polygon` and `TranslatedPoint`.
+- **An object of space is built again as the same kind over the images of its points**: a line, a polygon and an angle over points of space, a sphere, and a pyramid or a prism as the solid tools build one, its corners, the edges the source has as segments, then the solid. A prism's far corners are made again as translations of the image base, because that is how `liesIn` knows a far corner.
+- **A plane's image is an `ImagePlane`**: the source plane (or none, for the base plane) and the map, named as a transform point names it, the kind, the parents it is read from and its number (`TransformSignature`). Its frame is the source's frame carried by the map, so a figure has the same coordinates in the image as in the source, times the scale, under a reflection too.
+- **The image of a flat base is flat because the figure says so.** `liesIn` has one theorem for it: a point is in `ImagePlane(Q, T)` when it is the image under `T` of a point that lies in `Q`, or lies in `Q` and `T` holds it in place. "The same `T`" is the signature compared by identity of parents and equality of the number; nothing is measured. An image solid with a base of four or more names that plane, made hidden, and is undefined exactly when its source is.
+- **An image that did not leave its plane is still in it**: a point of a plane reflected in, or dilated from, a point of that plane.
+- **What has a value only in a sheet is not carried out of it.** A circle, an arc, a conic, a bisector, a perpendicular and a tangent are built while the centre or the vector is on their own sheet, decided from where things were built, and otherwise refused by a tap with the reason and left out of a figure. Circles get an image in space with the round solids, in this intent's last stage.
+- **The tool is a tool of space for those three transforms** (`ToolScope.space`), so the active plane's scope has no say and the tool keeps two rules itself. *Ground*: the active plane's own patch, and the face of a solid that is the active plane, are where a tap falls and not what it is on (`isGroundUnder`). *No point behind a solid*: a tap for a point that was on a solid, a sphere or a plane and found nothing to take is refused. For the two planar transforms the scope still sees through a solid, and says what it saw through (`ToolInput.seenThrough`) so that the tool can refuse in place of starting a point of the active plane behind it.
+- **A selection is offered whole to a tool of space**, and by sheet to the others.
+
+*Rejected: the image plane as a `ThreePointPlane` over three image points.* The base plane has no three points of its own, a circle of fixed radius rests on one, and `liesIn` would have to find the source plane again from the points, which it cannot do without the whole construction.
+
+*Rejected: adapters into the active plane where an object lies in it, and the object itself otherwise.* Two paths for one gesture, and a centre that is an adapter of a corner is not recognised as that corner.
+
 ## Risks & de-risking
 
 Three spikes are scheduled first in their tracks, each killing the biggest unknown before architecture hardens on it:

@@ -1,8 +1,12 @@
 import '../../math/vec2.dart';
+import '../../math/vec3.dart';
 import '../../projective/absolute.dart';
 import '../../projective/proj_point.dart';
 import '../../projective/proj_transform.dart';
+import '../../projective/space/point3.dart';
+import '../../projective/space/space_transform.dart';
 import '../geo_object.dart';
+import '../space_image.dart';
 
 /// [point] scaled about [center] by a fixed [ratio] — the homothety
 /// (dilation) image `center + ratio · (point − center)`.
@@ -17,7 +21,10 @@ import '../geo_object.dart';
 /// projective views. Homotheties fix every point at infinity, so a parent
 /// at infinity is its own image, marked as such: [projPoint] real,
 /// [position] null.
-class HomotheticPoint extends GeoPoint {
+///
+/// In space since intent 026: a point or a centre with no value in the
+/// common sheet sends the kind to its parents' places in space.
+class HomotheticPoint extends GeoPoint implements SpaceImage {
   HomotheticPoint({
     required super.id,
     required this.point,
@@ -45,6 +52,47 @@ class HomotheticPoint extends GeoPoint {
   @override
   Vec2? get position => worldPoint(_point);
 
+  /// Whether the two points have no common value in one sheet, so the
+  /// image is taken in space (intent 026), by `TranslatedPoint`'s gate.
+  /// A planar degeneracy is not this: it stays undefined, as it was.
+  bool get _offSheet =>
+      !sheet.exists || point.projPoint == null || center.projPoint == null;
+
+  @override
+  GeoPoint get imageOf => point;
+
+  @override
+  SpaceTransform? get spaceTransform => switch (center.spacePosition) {
+    null => null,
+    final c => SpaceTransform.homothety(c, ratio),
+  };
+
+  @override
+  TransformSignature get transformSignature =>
+      TransformSignature(SpaceTransformKind.homothety, [center], ratio);
+
+  /// Needs no plane: while the two points share no value in a sheet,
+  /// the image is taken in space. Euclidean, as a document with space
+  /// content is.
+  @override
+  Vec3? get spacePosition {
+    if (!_offSheet) {
+      return super.spacePosition;
+    }
+    final p = point.spacePosition;
+    final map = spaceTransform;
+    return p == null || map == null ? null : map.apply(p);
+  }
+
+  @override
+  Point3? get spacePoint {
+    if (!_offSheet) {
+      return super.spacePoint;
+    }
+    final at = spacePosition;
+    return at == null ? null : Point3.lift(at);
+  }
+
   @override
   List<GeoObject> get parents => [point, center];
 
@@ -60,7 +108,7 @@ class HomotheticPoint extends GeoPoint {
     }
     final p = point.projPoint;
     final c = center.projPoint;
-    if (p == null || c == null) {
+    if (p == null || c == null || !sheet.exists) {
       _point = null;
       return;
     }

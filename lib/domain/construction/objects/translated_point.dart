@@ -4,7 +4,9 @@ import '../../projective/absolute.dart';
 import '../../projective/proj_point.dart';
 import '../../projective/proj_transform.dart';
 import '../../projective/space/point3.dart';
+import '../../projective/space/space_transform.dart';
 import '../geo_object.dart';
+import '../space_image.dart';
 
 /// [point] translated by the vector from [vectorFrom] to [vectorTo].
 ///
@@ -18,7 +20,7 @@ import '../geo_object.dart';
 /// infinity makes the map singular and sends finite points to the
 /// direction's point at infinity — in each case marked as such:
 /// [projPoint] real, [position] null.
-class TranslatedPoint extends GeoPoint {
+class TranslatedPoint extends GeoPoint implements SpaceImage {
   TranslatedPoint({
     required super.id,
     required this.point,
@@ -73,6 +75,24 @@ class TranslatedPoint extends GeoPoint {
     final at = spacePosition;
     return at == null ? null : Point3.lift(at);
   }
+
+  @override
+  GeoPoint get imageOf => point;
+
+  @override
+  SpaceTransform? get spaceTransform {
+    final from = vectorFrom.spacePosition;
+    final to = vectorTo.spacePosition;
+    return from == null || to == null
+        ? null
+        : SpaceTransform.translation(to - from);
+  }
+
+  @override
+  TransformSignature get transformSignature => TransformSignature(
+    SpaceTransformKind.translation,
+    [vectorFrom, vectorTo],
+  );
 
   @override
   List<GeoObject> get parents => [point, vectorFrom, vectorTo];
