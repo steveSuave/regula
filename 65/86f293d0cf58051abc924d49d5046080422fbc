@@ -1,0 +1,25 @@
+intent/021-cut-solid/intent.md
+  s_77f45bd28fbe1f::t_cde36dcdf31485 3,49,51-57
+intent/021-cut-solid/plan.md
+  s_77f45bd28fbe1f::t_7f4fcc86882793 1-79
+intent/021-cut-solid/spec.md
+  s_77f45bd28fbe1f::t_1aae0accd2a0e3 1-153
+intent/README.md
+  s_77f45bd28fbe1f::t_0287b60cc9720a 27,43-45,53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6586f293d0cf58051abc924d49d5046080422fbc",
+  "prompts": {},
+  "sessions": {
+    "s_77f45bd28fbe1f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_77f45bd28fbe1f",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
