@@ -1,0 +1,25 @@
+README.md
+  s_8bdb19e8fb2a27::t_6de8ac92b2efec 55-56
+docs/DECISIONS.md
+  s_8bdb19e8fb2a27::t_d17e835fc24997 1225-1241
+lib/application/persistence/construction_codec.dart
+  s_8bdb19e8fb2a27::t_cc32be18dd5b60 713
+lib/presentation/panels/object_kind_label.dart
+  s_8bdb19e8fb2a27::t_b33a0044988174 23,195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9d2ba99655a013b9cd9df61c810b10ca61534515",
+  "prompts": {},
+  "sessions": {
+    "s_8bdb19e8fb2a27": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_8bdb19e8fb2a27",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
