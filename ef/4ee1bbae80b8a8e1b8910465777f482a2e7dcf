@@ -1,0 +1,29 @@
+README.md
+  s_52372018eecd0f::t_527d274d996b08 56-57
+docs/DECISIONS.md
+  s_52372018eecd0f::t_7607801c78f03c 1225,1238-1241
+intent/026-space-transforms/plan.md
+  s_52372018eecd0f::t_b7d04fcbc01036 134-150,153-154
+intent/README.md
+  s_52372018eecd0f::t_e53e4598b1c5e5 32,55
+lib/main.dart
+  s_52372018eecd0f::t_87028de4894a3a 1067-1070
+lib/presentation/panels/toolbar.dart
+  s_52372018eecd0f::t_9f5de2d20dddb9 348-351,1232-1238
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ef4ee1bbae80b8a8e1b8910465777f482a2e7dcf",
+  "prompts": {},
+  "sessions": {
+    "s_52372018eecd0f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_52372018eecd0f",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
