@@ -10,10 +10,14 @@ import 'package:regula/application/providers/tool_provider.dart';
 import 'package:regula/application/providers/viewport_provider.dart';
 import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/objects/circle_center_point.dart';
+import 'package:regula/domain/construction/objects/circumscribed_sphere.dart';
 import 'package:regula/domain/construction/objects/diameter_sphere.dart';
 import 'package:regula/domain/construction/objects/fixed_radius_sphere.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/construction/objects/inscribed_sphere.dart';
 import 'package:regula/domain/construction/objects/intersection_point.dart';
+import 'package:regula/domain/construction/objects/prism.dart';
+import 'package:regula/domain/construction/objects/raised_point.dart';
 import 'package:regula/domain/construction/objects/sphere_center.dart';
 import 'package:regula/domain/construction/objects/sphere_meet_circle.dart';
 import 'package:regula/domain/construction/objects/sphere_section_circle.dart';
@@ -24,6 +28,7 @@ import 'package:regula/domain/tools/intersection_tool.dart';
 import 'package:regula/domain/tools/midpoint_tool.dart';
 import 'package:regula/domain/tools/point_tool.dart';
 import 'package:regula/domain/tools/section_tool.dart';
+import 'package:regula/domain/tools/solid_sphere_tool.dart';
 import 'package:regula/domain/tools/tangent_plane_tool.dart';
 import 'package:regula/domain/tools/tool.dart';
 import 'package:regula/main.dart';
@@ -247,6 +252,60 @@ void main() {
             .distanceTo(const Vec3(100, -450, 0)),
         lessThan(1e-9),
       );
+    });
+
+    testWidgets('both spheres of a cube, one after the other through the '
+        'first, and a box that has none inside ($name)', (tester) async {
+      await open(tester);
+      Prism box(String id, double x, double height) {
+        final base = [
+          point('$id 0', x, -480),
+          point('$id 1', x + 40, -480),
+          point('$id 2', x + 40, -440),
+          point('$id 3', x, -440),
+        ];
+        final top = RaisedPoint(
+          id: '$id top',
+          foot: base.first,
+          height: height,
+        );
+        final solid = Prism(id: id, base: base, top: top);
+        figure()
+          ..add(top)
+          ..add(solid);
+        return solid;
+      }
+
+      final cube = box('cube', 60, 40);
+      final long = box('long', 160, 60);
+      await inSpace(tester);
+      await use(
+        tester,
+        SolidSphereTool(newId: newObjectId, kind: SolidSphereKind.around),
+      );
+      await tap(tester, const Vec3(75, -480, 15));
+      final around = figure().objects.whereType<CircumscribedSphere>().single;
+      expect(identical(around.solid, cube), isTrue);
+      await use(
+        tester,
+        SolidSphereTool(newId: newObjectId, kind: SolidSphereKind.inside),
+      );
+      await tap(tester, const Vec3(75, -480, 15));
+      final inside = figure().objects.whereType<InscribedSphere>().single;
+      expect(identical(inside.solid, cube), isTrue);
+      expect(inside.sphere3!.radius, closeTo(20, 1e-9));
+
+      final count = figure().length;
+      await tap(tester, const Vec3(175, -480, 15));
+      expect(long.isDefined, isTrue);
+      expect(find.textContaining('No sphere touches every face'), findsOne);
+      expect(figure().length, count);
+      expect(tester.takeException(), isNull);
+
+      container.read(commandStackProvider.notifier).undo();
+      await tester.pumpAndSettle();
+      expect(figure().objects.whereType<InscribedSphere>(), isEmpty);
+      expect(figure().objects.whereType<CircumscribedSphere>(), hasLength(1));
     });
   }
 }

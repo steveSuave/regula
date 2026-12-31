@@ -165,50 +165,56 @@ class ScopeRefusalHint extends ConsumerWidget {
     );
   }
 
-  static String _reason(ScopeRefusal refusal, {required bool base}) =>
-      switch (refusal) {
-        ScopeRefusal.notInPlane =>
-          base
-              ? 'That is not in the base plane, where this tool is '
-                    'working'
-              : 'That is not in the active plane by construction',
-        ScopeRefusal.planeEdgeOn =>
-          base
-              ? 'The base plane is seen edge-on from here: turn the '
-                    'view to place something in it'
-              : 'The active plane is seen edge-on from here: turn '
-                    'the view to place something in it',
-        ScopeRefusal.notAWholeCircle =>
-          'A cone or a cylinder stands on a whole circle: not an '
-              'arc, a sector or another conic',
-        ScopeRefusal.cannotCombine => 'Intersection cannot combine those two',
-        ScopeRefusal.noCommonPlane =>
-          'Those two are not in one plane by construction, so they '
-              'have no intersection',
-        ScopeRefusal.alreadyThere => 'That is already in the figure',
-        ScopeRefusal.notAnArea =>
-          'Area takes a polygon, a circle or a flat face',
-        ScopeRefusal.wantsPlaneAndSolid => 'Section takes a plane and a solid',
-        ScopeRefusal.wantsPlane => 'Now tap a plane',
-        ScopeRefusal.wantsLine => 'Now tap a line, a segment or an edge',
-        ScopeRefusal.wantsSolid => 'Now tap a solid',
-        ScopeRefusal.notUsable => 'This tool cannot use that',
-        ScopeRefusal.wantsPoint => 'Now tap a point, or empty space',
-        ScopeRefusal.staysInPlane =>
-          'That is drawn in a plane and is in none as the figure stands: '
-              'it has no image',
-        ScopeRefusal.transformInPlane =>
-          'Reflect in a line works on what is in the active plane. For '
-              'a solid, a sphere or a plane use Reflect in a plane, in '
-              'the Space menu',
-        ScopeRefusal.rotateInPlane =>
-          'Rotate about a point works on what is in the active plane. '
-              'For a solid, a sphere or a plane use Rotate about a line, '
-              'in the Space menu',
-        ScopeRefusal.notOnSphere =>
-          'Tap a point that is on the sphere by construction: one it is '
-              'drawn through, or one on a line or a circle that meets it',
-        ScopeRefusal.nothingToShow =>
-          'Built, but there is nothing to show in this position',
-      };
+  static String _reason(
+    ScopeRefusal refusal, {
+    required bool base,
+  }) => switch (refusal) {
+    ScopeRefusal.notInPlane =>
+      base
+          ? 'That is not in the base plane, where this tool is '
+                'working'
+          : 'That is not in the active plane by construction',
+    ScopeRefusal.planeEdgeOn =>
+      base
+          ? 'The base plane is seen edge-on from here: turn the '
+                'view to place something in it'
+          : 'The active plane is seen edge-on from here: turn '
+                'the view to place something in it',
+    ScopeRefusal.notAWholeCircle =>
+      'A cone or a cylinder stands on a whole circle: not an '
+          'arc, a sector or another conic',
+    ScopeRefusal.cannotCombine => 'Intersection cannot combine those two',
+    ScopeRefusal.noCommonPlane =>
+      'Those two are not in one plane by construction, so they '
+          'have no intersection',
+    ScopeRefusal.alreadyThere => 'That is already in the figure',
+    ScopeRefusal.notAnArea => 'Area takes a polygon, a circle or a flat face',
+    ScopeRefusal.wantsPlaneAndSolid => 'Section takes a plane and a solid',
+    ScopeRefusal.wantsPlane => 'Now tap a plane',
+    ScopeRefusal.wantsLine => 'Now tap a line, a segment or an edge',
+    ScopeRefusal.wantsSolid => 'Now tap a solid',
+    ScopeRefusal.notUsable => 'This tool cannot use that',
+    ScopeRefusal.wantsPoint => 'Now tap a point, or empty space',
+    ScopeRefusal.staysInPlane =>
+      'That is drawn in a plane and is in none as the figure stands: '
+          'it has no image',
+    ScopeRefusal.transformInPlane =>
+      'Reflect in a line works on what is in the active plane. For '
+          'a solid, a sphere or a plane use Reflect in a plane, in '
+          'the Space menu',
+    ScopeRefusal.rotateInPlane =>
+      'Rotate about a point works on what is in the active plane. '
+          'For a solid, a sphere or a plane use Rotate about a line, '
+          'in the Space menu',
+    ScopeRefusal.notOnSphere =>
+      'Tap a point that is on the sphere by construction: one it is '
+          'drawn through, or one on a line or a circle that meets it',
+    ScopeRefusal.wantsFlatSolid => 'Tap a pyramid, a prism or a part of one',
+    ScopeRefusal.noSphereAround =>
+      'No sphere goes through every corner of that solid',
+    ScopeRefusal.noSphereInside =>
+      'No sphere touches every face of that solid from inside',
+    ScopeRefusal.nothingToShow =>
+      'Built, but there is nothing to show in this position',
+  };
 }

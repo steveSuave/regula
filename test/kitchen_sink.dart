@@ -13,6 +13,7 @@ import 'package:regula/domain/construction/objects/centroid.dart';
 import 'package:regula/domain/construction/objects/circle_center.dart';
 import 'package:regula/domain/construction/objects/circle_center_point.dart';
 import 'package:regula/domain/construction/objects/circumcenter.dart';
+import 'package:regula/domain/construction/objects/circumscribed_sphere.dart';
 import 'package:regula/domain/construction/objects/compass_circle.dart';
 import 'package:regula/domain/construction/objects/cone.dart';
 import 'package:regula/domain/construction/objects/cylinder.dart';
@@ -34,6 +35,7 @@ import 'package:regula/domain/construction/objects/harmonic_conjugate_point.dart
 import 'package:regula/domain/construction/objects/homothetic_point.dart';
 import 'package:regula/domain/construction/objects/incenter.dart';
 import 'package:regula/domain/construction/objects/inscribed_circle.dart';
+import 'package:regula/domain/construction/objects/inscribed_sphere.dart';
 import 'package:regula/domain/construction/objects/intersection_point.dart';
 import 'package:regula/domain/construction/objects/length_measurement.dart';
 import 'package:regula/domain/construction/objects/line_angle.dart';
@@ -893,6 +895,80 @@ Construction buildMoreSpheres() {
     construction.add(object);
   }
   return construction;
+}
+
+/// Intent 019, stage C: a cube of side 120 with the sphere around it and
+/// the sphere inside it.
+///
+/// Ids: the cube tool's own, `c0` on; `around` and `inside`.
+Construction buildCubeSpheres() {
+  final c = Construction();
+  var ids = 0;
+  final tool = CubeTool(newId: () => 'c${ids++}');
+  tool.onInput(ToolInput(const Vec2(-60, -60), objects: c.objects));
+  (tool.onInput(
+    ToolInput(const Vec2(60, -60), objects: c.objects),
+  ) as ToolCommitted).command.apply(c);
+  final cube = c.objects.whereType<Prism>().single;
+  return c
+    ..add(
+      CircumscribedSphere(
+        id: 'around',
+        solid: cube,
+        attributes: const ObjectAttributes(name: 's'),
+      ),
+    )
+    ..add(
+      InscribedSphere(
+        id: 'inside',
+        solid: cube,
+        attributes: const ObjectAttributes(name: 't', colorArgb: 0xFFC0392B),
+      ),
+    );
+}
+
+/// Intent 019, stage C: a regular tetrahedron of edge 120 on free points,
+/// with both its spheres and the centre of each.
+///
+/// Ids: `a`, `b`, `c` the base and `d` the apex, `solid`, `e0` on its
+/// edges; `around` and `inside`, `o` and `i` their centres.
+Construction buildTetrahedronSpheres() {
+  FreePoint point(String id, double x, double y, [double height = 0]) =>
+      FreePoint(
+        id: id,
+        position: Vec2(x, y),
+        height: height,
+        attributes: ObjectAttributes(name: id.toUpperCase()),
+      );
+  final base = [
+    point('a', -60, -20 * math.sqrt(3)),
+    point('b', 60, -20 * math.sqrt(3)),
+    point('c', 0, 40 * math.sqrt(3)),
+  ];
+  final apex = point('d', 0, 0, 40 * math.sqrt(6));
+  final built = PyramidTool(newId: () => 'solid').build(base, apex, null);
+  final solid = built.solid;
+  final around = CircumscribedSphere(id: 'around', solid: solid);
+  final inside = InscribedSphere(
+    id: 'inside',
+    solid: solid,
+    attributes: const ObjectAttributes(colorArgb: 0xFFC0392B),
+  );
+  final c = Construction();
+  for (final object in <GeoObject>[
+    ...base,
+    apex,
+    ...built.created,
+    for (final (k, (i, j)) in solid.edges.indexed)
+      Segment(id: 'e$k', point1: built.corners[i], point2: built.corners[j]),
+    around,
+    inside,
+    SphereCenter(id: 'o', sphere: around),
+    SphereCenter(id: 'i', sphere: inside),
+  ]) {
+    c.add(object);
+  }
+  return c;
 }
 
 /// Intent 019, stage B: what a circle meets.

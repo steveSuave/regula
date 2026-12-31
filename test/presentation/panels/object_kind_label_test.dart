@@ -57,6 +57,9 @@ void main() {
       },
     );
     expect(objectKindLabel(c.byId('around')!), startsWith('Sphere (radius '));
+    final cube = buildCubeSpheres();
+    expect(objectKindLabel(cube.byId('around')!), 'Sphere (radius 103.92)');
+    expect(objectKindLabel(cube.byId('inside')!), 'Sphere (radius 60)');
   });
 
   final a = FreePoint(id: 'a', position: Vec2.zero);

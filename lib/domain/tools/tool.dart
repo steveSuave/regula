@@ -315,6 +315,16 @@ enum ScopeRefusal {
   /// construction (intent 019).
   notOnSphere,
 
+  /// Sphere around or inside a solid was pointed at something that is no
+  /// pyramid, no prism and no part of one (intent 019).
+  wantsFlatSolid,
+
+  /// The solid tapped has corners that are not on one sphere.
+  noSphereAround,
+
+  /// The solid tapped has faces that do not touch one sphere.
+  noSphereInside,
+
   /// The tap built something that has no value as the figure stands: a
   /// section by a plane that misses the solid.
   nothingToShow,

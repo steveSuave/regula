@@ -84,6 +84,8 @@ enum AppAction {
   diameterSphereTool,
   fixedRadiusSphereTool,
   tangentPlaneTool,
+  sphereAroundTool,
+  sphereInsideTool,
   coneTool,
   cylinderTool,
   // Transforms that exist only in space (intent 026).
@@ -1003,6 +1005,20 @@ final List<ShortcutBinding> shortcutTable = [
     AppAction.fixedRadiusSphereTool,
     'Sphere of a given radius…',
     'X ⇧ G',
+    shift: true,
+  ),
+  _x(
+    LogicalKeyboardKey.keyO,
+    AppAction.sphereAroundTool,
+    'Sphere around a solid (its corners on it)',
+    'X ⇧ O',
+    shift: true,
+  ),
+  _x(
+    LogicalKeyboardKey.keyN,
+    AppAction.sphereInsideTool,
+    'Sphere inside a solid (touching its faces)',
+    'X ⇧ N',
     shift: true,
   ),
   _x(
