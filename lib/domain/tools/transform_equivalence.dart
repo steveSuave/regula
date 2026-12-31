@@ -13,7 +13,9 @@ import '../construction/objects/homothetic_point.dart';
 import '../construction/objects/inscribed_circle.dart';
 import '../construction/objects/line_through_two_points.dart';
 import '../construction/objects/nine_point_circle.dart';
+import '../construction/objects/parallel_line.dart';
 import '../construction/objects/perpendicular_bisector_line.dart';
+import '../construction/objects/perpendicular_line.dart';
 import '../construction/objects/polygon.dart';
 import '../construction/objects/ray.dart';
 import '../construction/objects/reflected_point.dart';
@@ -21,6 +23,7 @@ import '../construction/objects/rotated_point.dart';
 import '../construction/objects/sector.dart';
 import '../construction/objects/segment.dart';
 import '../construction/objects/stated_radius_circle.dart';
+import '../construction/objects/tangent_line.dart';
 import '../construction/objects/three_point_circle.dart';
 import '../construction/objects/translated_point.dart';
 import '../construction/objects/vertex_angle.dart';
@@ -76,7 +79,10 @@ bool _covered(GeoObject object) => switch (object) {
   PerpendicularBisectorLine() ||
   AngleBisectorLine() ||
   FixedRadiusCircle() ||
-  StatedRadiusCircle() => true,
+  StatedRadiusCircle() ||
+  ParallelLine() ||
+  PerpendicularLine() ||
+  TangentLine() => true,
   _ => false,
 };
 
@@ -101,6 +107,7 @@ bool _equivalent(GeoObject existing, GeoObject candidate) {
       a.radius == b.radius,
     (final StatedRadiusCircle a, final StatedRadiusCircle b) =>
       a.radius == b.radius,
+    (final TangentLine a, final TangentLine b) => a.branch == b.branch,
     _ => true,
   };
 }

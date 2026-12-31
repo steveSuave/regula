@@ -51,7 +51,7 @@ Construction:
   circles that go with them
 - **Angles** at a vertex or between two lines, including angles of a given size
 - **Transformations** — reflection about a line or a point, rotation, translation,
-  dilation, applied to points and to whole curves
+  dilation, applied to points, whole curves and polygons
 - **Polygons and shape macros** — triangle, quadrilateral and regular-polygon presets
 - **Loci** — traced by the continuation engine, so they follow their curve through
   crossings instead of stopping at them

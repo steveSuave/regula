@@ -5,16 +5,22 @@ import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/geo_object.dart';
 import 'package:regula/domain/construction/object_attributes.dart';
 import 'package:regula/domain/construction/objects/angle_bisector_line.dart';
+import 'package:regula/domain/construction/objects/circle_center_point.dart';
+import 'package:regula/domain/construction/objects/distance_measurement.dart';
 import 'package:regula/domain/construction/objects/fixed_radius_circle.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/line_through_two_points.dart';
+import 'package:regula/domain/construction/objects/parallel_line.dart';
 import 'package:regula/domain/construction/objects/perpendicular_bisector_line.dart';
+import 'package:regula/domain/construction/objects/perpendicular_line.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
 import 'package:regula/domain/construction/objects/polygon.dart';
 import 'package:regula/domain/construction/objects/reflected_point.dart';
 import 'package:regula/domain/construction/objects/rotated_point.dart';
+import 'package:regula/domain/construction/objects/sector.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/objects/stated_radius_circle.dart';
+import 'package:regula/domain/construction/objects/tangent_line.dart';
 import 'package:regula/domain/math/line_eq.dart';
 import 'package:regula/domain/math/rational.dart';
 import 'package:regula/domain/math/vec2.dart';
@@ -239,22 +245,34 @@ void main() {
       }
     }
 
+    TransformImages imagesFor(ObjectTransform transform) => TransformImages(
+      transform: transform,
+      newId: newId,
+      objects: construction.objects,
+      mirror: mirror,
+      params: transform == ObjectTransform.translate ? [o, v] : [o],
+      angle: angle,
+      ratio: ratio,
+    );
+
     /// Builds the images of [figure] (already in the construction), adds
     /// them, and checks the image of [figure]'s last object at rest and
     /// after a drag.
-    void checkAll(List<GeoObject> Function() makeFigure) {
+    void checkAll(
+      List<GeoObject> Function() makeFigure, {
+      List<String> alsoInFigure = const [],
+    }) {
       for (final transform in ObjectTransform.values) {
         fresh();
         final figure = makeFigure()..forEach(construction.add);
-        final built = TransformImages(
-          transform: transform,
-          newId: newId,
-          objects: construction.objects,
-          mirror: mirror,
-          params: transform == ObjectTransform.translate ? [o, v] : [o],
-          angle: angle,
-          ratio: ratio,
-        ).build(figure);
+        for (final id in alsoInFigure) {
+          figure.add(construction.byId(id)!);
+        }
+        final last = figure[figure.length - 1 - alsoInFigure.length];
+        figure
+          ..remove(last)
+          ..add(last);
+        final built = imagesFor(transform).build(figure);
         built.added.forEach(construction.add);
         expect(built.images, hasLength(figure.length));
         expectImage(figure.last, built.images.last, transform, 'at rest');
@@ -283,6 +301,87 @@ void main() {
 
     test('circle of a fixed radius', () {
       checkAll(() => [FixedRadiusCircle(id: 'k', center: a, radius: 2.5)]);
+    });
+
+    test('parallel to a line of the figure', () {
+      checkAll(() {
+        final ab = Segment(id: 'ab', point1: a, point2: b);
+        return [ab, ParallelLine(id: 'l', through: c, reference: ab)];
+      });
+    });
+
+    test('perpendicular to a line of the figure', () {
+      checkAll(() {
+        final ab = LineThroughTwoPoints(id: 'ab', point1: a, point2: b);
+        return [ab, PerpendicularLine(id: 'l', through: c, reference: ab)];
+      });
+    });
+
+    test('a parallel to a parallel, given out of order', () {
+      checkAll(() {
+        final ab = Segment(id: 'ab', point1: a, point2: b);
+        final first = ParallelLine(id: 'l1', through: c, reference: ab);
+        final second = PerpendicularLine(
+          id: 'l2',
+          through: a,
+          reference: first,
+        );
+        construction
+          ..add(ab)
+          ..add(first);
+        return [second];
+      }, alsoInFigure: ['l1', 'ab']);
+    });
+
+    for (final branch in [0, 1]) {
+      test('tangent from a point outside, branch $branch', () {
+        checkAll(() {
+          final k = FixedRadiusCircle(id: 'k', center: b, radius: 1.5);
+          return [k, TangentLine(id: 't', point: a, circle: k, branch: branch)];
+        });
+      });
+    }
+
+    test('tangent at a point the circle is drawn through', () {
+      checkAll(() {
+        final k = CircleCenterPoint(id: 'k', center: a, onCircle: c);
+        return [k, TangentLine(id: 't', point: c, circle: k, branch: 0)];
+      });
+    });
+
+    test('tangents from many points, round and through the circle', () {
+      // The branch rule is the one that is not a plain rebuild: wherever
+      // the source tangent is real its image must be the image of that
+      // line, and where it is not, neither is the image.
+      final random = math.Random(27);
+      var real = 0;
+      for (var i = 0; i < 60; i++) {
+        final at = Vec2(
+          5 + (random.nextDouble() - 0.5) * 8,
+          1 + (random.nextDouble() - 0.5) * 8,
+        );
+        for (final transform in ObjectTransform.values) {
+          for (final branch in [0, 1]) {
+            fresh();
+            final k = FixedRadiusCircle(id: 'k', center: b, radius: 1.5);
+            final t = TangentLine(id: 't', point: a, circle: k, branch: branch);
+            construction
+              ..add(k)
+              ..add(t);
+            final built = imagesFor(transform).build([k, t]);
+            built.added.forEach(construction.add);
+            construction.moveFreePoint('a', at);
+            final image = built.images.last as TangentLine;
+            if (t.line == null) {
+              expect(image.line, isNull, reason: '$at ${transform.name}');
+            } else {
+              real++;
+              expectImage(t, image, transform, 'point at $at');
+            }
+          }
+        }
+      }
+      expect(real, greaterThan(300));
     });
 
     test('circle of a stated radius', () {
@@ -376,6 +475,91 @@ void main() {
         ratio: -2,
       ).build([stated]).images.single;
       expect((dilated as FixedRadiusCircle).radius, 3);
+    });
+  });
+
+  group('what has an image', () {
+    final a = FreePoint(id: 'a', position: const Vec2(0, 0));
+    final b = FreePoint(id: 'b', position: const Vec2(4, 0));
+    final c = FreePoint(id: 'c', position: const Vec2(1, 3));
+    final ab = Segment(id: 'ab', point1: a, point2: b);
+    final parallel = ParallelLine(id: 'l', through: c, reference: ab);
+    final onParallel = PerpendicularLine(
+      id: 'l2',
+      through: a,
+      reference: parallel,
+    );
+    final k = CircleCenterPoint(id: 'k', center: a, onCircle: b);
+    const rotate = ObjectTransform.rotate;
+
+    test('a parallel alone has none; with its line in the figure, one', () {
+      expect(TransformImages.hasImage(rotate, parallel), isFalse);
+      expect(
+        TransformImages.hasImage(rotate, parallel, figure: {parallel}),
+        isFalse,
+      );
+      expect(
+        TransformImages.hasImage(rotate, parallel, figure: {ab, parallel}),
+        isTrue,
+      );
+    });
+
+    test('a chain needs every link in the figure', () {
+      expect(
+        TransformImages.hasImage(
+          rotate,
+          onParallel,
+          figure: {parallel, onParallel},
+        ),
+        isFalse,
+      );
+      expect(
+        TransformImages.hasImage(
+          rotate,
+          onParallel,
+          figure: {ab, parallel, onParallel},
+        ),
+        isTrue,
+      );
+    });
+
+    test('a tangent needs its circle in the figure', () {
+      final tangent = TangentLine(id: 't', point: c, circle: k, branch: 0);
+      expect(TransformImages.hasImage(rotate, tangent), isFalse);
+      expect(
+        TransformImages.hasImage(rotate, tangent, figure: {k, tangent}),
+        isTrue,
+      );
+    });
+
+    test('a tangent at a point glued to the circle has none', () {
+      final glued = PointOnObject(id: 'g', curve: k, parameter: 1);
+      final atGlued = TangentLine(id: 't', point: glued, circle: k, branch: 0);
+      final atDefining = TangentLine(id: 't2', point: b, circle: k, branch: 0);
+      expect(
+        TransformImages.hasImage(rotate, atGlued, figure: {k, atGlued}),
+        isFalse,
+      );
+      expect(
+        TransformImages.hasImage(rotate, atDefining, figure: {k, atDefining}),
+        isTrue,
+      );
+    });
+
+    test('measurements and sectors under a line reflection have none', () {
+      final sector = Sector(id: 's', center: a, start: b, end: c);
+      expect(TransformImages.hasImage(rotate, sector), isTrue);
+      expect(
+        TransformImages.hasImage(ObjectTransform.reflectAboutLine, sector),
+        isFalse,
+      );
+      expect(
+        TransformImages.hasImage(
+          rotate,
+          DistanceMeasurement(id: 'd', point1: a, point2: b),
+        ),
+        isFalse,
+      );
     });
   });
 }

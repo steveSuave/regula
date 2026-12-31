@@ -53,4 +53,21 @@ The four fixtures as tests through the notifier; the per-kind numeric checks; th
 
 ## Progress and gotchas
 
-Nothing built yet. Branch created 2026-12-31 with the spec and this plan.
+**Stage 1 is built** (2026-12-31), steps 1 to 5.
+
+- **Baseline** (step 1): analyzer clean, VM suite 5456 passed. The browser suite's count was not captured by the baseline run; the stage's gate records it. The baseline's VM run overlapped step 2's edit, which changed no behaviour.
+- **Step 2**: `TransformImages` in `lib/domain/tools/transform_images.dart`; `ObjectTransform` moved there and is still exported by the tool's file. The 40 tool tests passed untouched.
+- **Step 3**: `holdsInPlace`. It holds for a tapped point too: a tap on a point of the mirror, then the mirror, is ignored, since there is nothing to add.
+- **Step 4**: polygon, the two bisectors, the two radius circles. The fill is copied for every kind, which replaced the circle segment's own line. The circumcircle tool builds a `ThreePointCircle`, which had an image already.
+- **Step 5**: parallels, perpendiculars, tangents. The branch swap held everywhere it was tried, so tangents stay in.
+
+**Departures from the plan**
+
+- The tangent's test is a seeded sweep of 60 positions round and through the circle, both branches, all five transforms, and not a `glados` property: each case needs a fresh construction, and a fixed seed makes a failure repeatable. Taking the swap out fails three tests.
+- One case the spec did not foresee: a tangent at a point *glued* to its circle has no image (it would be read through a double root), while one at a point the circle is drawn through has. It is counted with what is left out.
+- `TransformImages.build` sorts the figure by the construction's order itself; the caller need not.
+
+**For stage 2**
+
+- `hasImage(transform, object, figure: …)` is what the tool counts with; a figure's closure (a selected curve's points) needs nothing, since `build` images defining points on demand.
+- `build` returns `images` in the order of its sources: that is the set to hand to the selection.

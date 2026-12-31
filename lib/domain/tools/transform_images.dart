@@ -15,7 +15,9 @@ import '../construction/objects/homothetic_point.dart';
 import '../construction/objects/inscribed_circle.dart';
 import '../construction/objects/line_through_two_points.dart';
 import '../construction/objects/nine_point_circle.dart';
+import '../construction/objects/parallel_line.dart';
 import '../construction/objects/perpendicular_bisector_line.dart';
+import '../construction/objects/perpendicular_line.dart';
 import '../construction/objects/polygon.dart';
 import '../construction/objects/ray.dart';
 import '../construction/objects/reflected_point.dart';
@@ -23,6 +25,7 @@ import '../construction/objects/rotated_point.dart';
 import '../construction/objects/sector.dart';
 import '../construction/objects/segment.dart';
 import '../construction/objects/stated_radius_circle.dart';
+import '../construction/objects/tangent_line.dart';
 import '../construction/objects/three_point_circle.dart';
 import '../construction/objects/translated_point.dart';
 import '../construction/objects/vertex_angle.dart';
@@ -112,43 +115,85 @@ class TransformImages {
 
   final Map<GeoPoint, GeoPoint> _pointImages = Map.identity();
   final List<GeoObject> _newPoints = [];
+  final Map<GeoObject, GeoObject> _curveImages = Map.identity();
 
-  /// Whether [object] has an image under [transform]: a point, or a curve
-  /// that can be built again over the images of what it rests on.
-  static bool hasImage(ObjectTransform transform, GeoObject object) =>
-      switch (object) {
-        GeoPoint() ||
-        Segment() ||
-        Ray() ||
-        LineThroughTwoPoints() ||
-        CircleCenterPoint() ||
-        DiameterCircle() ||
-        CompassCircle() ||
-        ThreePointCircle() ||
-        NinePointCircle() ||
-        InscribedCircle() ||
-        ApolloniusCircle() ||
-        FivePointConic() ||
-        BifocalConic() ||
-        Arc() ||
-        VertexAngle() ||
-        Polygon() ||
-        PerpendicularBisectorLine() ||
-        AngleBisectorLine() ||
-        FixedRadiusCircle() ||
-        StatedRadiusCircle() => true,
-        // Rebuilding would give the complementary wedge.
-        Sector() => transform != ObjectTransform.reflectAboutLine,
-        _ => false,
-      };
+  /// Whether [object] has an image under [transform], as part of
+  /// [figure]: a point, or a curve that can be built again over the
+  /// images of what it rests on.
+  ///
+  /// A curve that rests on another curve (a parallel on its line, a
+  /// tangent on its circle) has an image only when that curve is in
+  /// [figure] and has one itself: its image is built over the other's,
+  /// and nothing outside the figure is imaged for it. Alone, it has none.
+  ///
+  /// A tangent at a point of its circle is built again only when the
+  /// point is one the circle is drawn through, so that the image point
+  /// is on the image circle by construction too. From a point that is
+  /// merely imaged onto the circle, the tangent would be read through a
+  /// double root, which a rounding error can turn complex (DECISIONS
+  /// §"Root collisions"): that one is left out.
+  static bool hasImage(
+    ObjectTransform transform,
+    GeoObject object, {
+    Set<GeoObject> figure = const {},
+  }) {
+    bool inFigure(GeoObject other) =>
+        figure.contains(other) && hasImage(transform, other, figure: figure);
+    return switch (object) {
+      GeoPoint() ||
+      Segment() ||
+      Ray() ||
+      LineThroughTwoPoints() ||
+      CircleCenterPoint() ||
+      DiameterCircle() ||
+      CompassCircle() ||
+      ThreePointCircle() ||
+      NinePointCircle() ||
+      InscribedCircle() ||
+      ApolloniusCircle() ||
+      FivePointConic() ||
+      BifocalConic() ||
+      Arc() ||
+      VertexAngle() ||
+      Polygon() ||
+      PerpendicularBisectorLine() ||
+      AngleBisectorLine() ||
+      FixedRadiusCircle() ||
+      StatedRadiusCircle() => true,
+      // Rebuilding would give the complementary wedge.
+      Sector() => transform != ObjectTransform.reflectAboutLine,
+      ParallelLine(:final reference) ||
+      PerpendicularLine(:final reference) => inFigure(reference),
+      TangentLine(:final point, :final circle) =>
+        inFigure(circle) &&
+            (!structurallyIncident(circle, point) ||
+                onCarrierDefiningPoints(circle)
+                    .any((p) => identical(p, point))),
+      _ => false,
+    };
+  }
 
-  /// The images of [sources], which must each have one ([hasImage]).
+  /// The images of [sources], which must each have one as part of the
+  /// figure they make ([hasImage]).
+  ///
+  /// The curves are built in the construction's order, whatever order
+  /// they come in, so that a parallel finds the image of its line made.
   TransformImagesResult build(Iterable<GeoObject> sources) {
+    final order = <GeoObject, int>{};
+    for (final (index, object) in objects.indexed) {
+      order[object] = index;
+    }
+    // A source that is not in the construction yet (a point the tap has
+    // just made) rests on nothing in the figure: first.
+    final ordered = sources.toList()
+      ..sort((a, b) => (order[a] ?? -1).compareTo(order[b] ?? -1));
     final curves = <GeoObject>[];
-    final images = <GeoObject>[];
-    for (final source in sources) {
+    for (final source in ordered) {
       if (source is GeoPoint) {
-        images.add(_pointImage(source));
+        _pointImage(source);
+        continue;
+      }
+      if (_curveImages.containsKey(source)) {
         continue;
       }
       final rebuilt = _rebuild(source);
@@ -161,11 +206,14 @@ class TransformImages {
       if (existing == null) {
         curves.add(rebuilt);
       }
-      images.add(existing ?? rebuilt);
+      _curveImages[source] = existing ?? rebuilt;
     }
     return TransformImagesResult(
       added: [..._newPoints, ...curves],
-      images: images,
+      images: [
+        for (final source in sources)
+          source is GeoPoint ? _pointImage(source) : _curveImages[source]!,
+      ],
     );
   }
 
@@ -362,6 +410,27 @@ class TransformImages {
                 center: img(c.center),
                 radius: c.radius,
               ),
+      final ParallelLine l => ParallelLine(
+        id: newId(),
+        through: img(l.through),
+        reference: _curveImages[l.reference]! as GeoLine,
+      ),
+      final PerpendicularLine l => PerpendicularLine(
+        id: newId(),
+        through: img(l.through),
+        reference: _curveImages[l.reference]! as GeoLine,
+      ),
+      // The branch says on which side of the line from the centre to the
+      // point the tangent touches. A reflection in a line swaps the
+      // sides; every other transform here keeps them.
+      final TangentLine t => TangentLine(
+        id: newId(),
+        point: img(t.point),
+        circle: _curveImages[t.circle]! as GeoCircle,
+        branch: transform == ObjectTransform.reflectAboutLine
+            ? 1 - t.branch
+            : t.branch,
+      ),
       _ => throw StateError(
         'unsupported transform source: ${source.runtimeType}',
       ),
