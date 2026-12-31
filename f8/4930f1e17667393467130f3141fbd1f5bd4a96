@@ -1,0 +1,45 @@
+lib/application/persistence/construction_codec.dart
+  s_8892faa5a43fb4::t_90e4b52aa02130 60,562-564,626,695,1111-1116
+lib/domain/construction/objects/plane_reflected_point.dart
+  s_8892faa5a43fb4::t_a19939d388a120 1-80
+lib/domain/tools/transform_equivalence.dart
+  s_8892faa5a43fb4::t_dabbde5a10215a 22,71
+lib/domain/tools/transform_images.dart
+  s_8892faa5a43fb4::t_d3602d503a1792 25,41,51-54,60,130,147-149,304,309-310,338-341,479-480,524-528
+lib/domain/tools/transform_object_tool.dart
+  s_8892faa5a43fb4::t_188a385180a2ec 73-79,157,224-229,234-238,252-286,452-465,509-510,512,532-533
+lib/main.dart
+  s_8892faa5a43fb4::t_d87b02c8f6d2ca 1286-1289
+lib/presentation/canvas/figure_chip.dart
+  s_8892faa5a43fb4::t_bfde660fa1d9d8 84-85
+lib/presentation/panels/object_kind_label.dart
+  s_8892faa5a43fb4::t_693944a421ff85 44,115
+lib/presentation/panels/toolbar.dart
+  s_8892faa5a43fb4::t_2e7139652a22fe 949-959
+lib/presentation/shortcuts/shortcut_table.dart
+  s_8892faa5a43fb4::t_0d8d1aebe1c726 83-84,955-960
+test/application/providers/transform_mirror_test.dart
+  s_8892faa5a43fb4::t_7de16237f8aba1 1-454
+test/application/providers/transform_space_test.dart
+  s_8892faa5a43fb4::t_aa2271b2f910e0 5,10,16,389-418
+test/domain/tools/transform_images_test.dart
+  s_8892faa5a43fb4::t_fdb8f494d61c8d 29-38,211-212,277,375
+test/presentation/panels/toolbar_test.dart
+  s_8892faa5a43fb4::t_38cf624e1944ce 433,439-463
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f84930f1e17667393467130f3141fbd1f5bd4a96",
+  "prompts": {},
+  "sessions": {
+    "s_8892faa5a43fb4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_8892faa5a43fb4",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
