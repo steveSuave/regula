@@ -1,0 +1,25 @@
+lib/application/providers/tool_provider.dart
+  s_4a13c3601bc89c::t_3f598c6426f79e 18,127-129,133-176,345-350,354-356
+lib/domain/tools/tool.dart
+  s_4a13c3601bc89c::t_29e05a511f48f3 361-390
+lib/domain/tools/transform_object_tool.dart
+  s_4a13c3601bc89c::t_a9bad0aa81a8e1 41,102-133,160,175,185-190,200-210,317-319,352,363-376,381,383,385,387,391-393,395,407-408
+test/application/providers/transform_figure_test.dart
+  s_4a13c3601bc89c::t_2f3c5efd608b0c 1-405
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "80fac6abd6f15150a0e10d8e5f183c2c84911a3c",
+  "prompts": {},
+  "sessions": {
+    "s_4a13c3601bc89c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_4a13c3601bc89c",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
