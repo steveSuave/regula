@@ -195,11 +195,8 @@ class ScopeRefusalHint extends ConsumerWidget {
         ScopeRefusal.notUsable => 'This tool cannot use that',
         ScopeRefusal.wantsPoint => 'Now tap a point, or empty space',
         ScopeRefusal.staysInPlane =>
-          'That is drawn in a plane and cannot be carried out of it: '
-              'keep the centre or the vector in its plane',
-        ScopeRefusal.noImageInMirror =>
-          'That is drawn in a plane, and this transform would carry it '
-              'out of it: it has no image here',
+          'That is drawn in a plane and is in none as the figure stands: '
+              'it has no image',
         ScopeRefusal.transformInPlane =>
           'Reflect in a line works on what is in the active plane. For '
               'a solid, a sphere or a plane use Reflect in a plane, in '

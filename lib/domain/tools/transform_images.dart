@@ -7,10 +7,15 @@ import '../construction/objects/arc.dart';
 import '../construction/objects/axis_rotated_point.dart';
 import '../construction/objects/bifocal_conic.dart';
 import '../construction/objects/central_reflection_point.dart';
+import '../construction/objects/chart_line.dart';
+import '../construction/objects/chart_point.dart';
 import '../construction/objects/circle_center_point.dart';
 import '../construction/objects/circle_segment.dart';
 import '../construction/objects/compass_circle.dart';
+import '../construction/objects/cone.dart';
+import '../construction/objects/cylinder.dart';
 import '../construction/objects/diameter_circle.dart';
+import '../construction/objects/face_plane.dart';
 import '../construction/objects/five_point_conic.dart';
 import '../construction/objects/fixed_radius_circle.dart';
 import '../construction/objects/homothetic_point.dart';
@@ -32,6 +37,7 @@ import '../construction/objects/reflected_point.dart';
 import '../construction/objects/rotated_point.dart';
 import '../construction/objects/sector.dart';
 import '../construction/objects/segment.dart';
+import '../construction/objects/solid_end_circle.dart';
 import '../construction/objects/sphere.dart';
 import '../construction/objects/stated_radius_circle.dart';
 import '../construction/objects/tangent_line.dart';
@@ -40,6 +46,7 @@ import '../construction/objects/translated_point.dart';
 import '../construction/objects/vertex_angle.dart';
 import '../construction/space_image.dart';
 import '../construction/space_incidence.dart';
+import 'plane_scope.dart';
 import 'transform_equivalence.dart';
 
 /// Which transform is applied: the four Phase 24 isometries plus dilation
@@ -181,6 +188,10 @@ class TransformImages {
   /// Everything but points that this build adds, in order.
   final List<GeoObject> _curves = [];
 
+  /// What hangs from the object a rebuild is making, added after it: the
+  /// far end of an image cylinder.
+  final List<GeoObject> _after = [];
+
   /// Whether [object] has an image under [transform], as part of
   /// [figure]: a point, or a curve that can be built again over the
   /// images of what it rests on.
@@ -231,6 +242,10 @@ class TransformImages {
       // Objects of space, under a map of space. A face's plane is
       // scaffolding and is never the object meant.
       Sphere() || Pyramid() || Prism() => transform.inSpace,
+      // A round solid stands on a circle, which comes with it as a
+      // pyramid's corners do: an image when its base has one.
+      Cone(:final base) || Cylinder(:final base) =>
+        transform.inSpace && hasImage(transform, base, figure: figure),
       GeoPlane() => transform.inSpace && !object.isInternal,
       PerpendicularToPlaneLine(:final plane) =>
         transform.inSpace && inFigure(plane),
@@ -272,23 +287,11 @@ class TransformImages {
       if (_curveImages.containsKey(source)) {
         continue;
       }
-      if (leavesSheet(source) || !_restsOnImages(source)) {
+      if (_hasNoSheetToLeave(source) || !_restsOnImages(source)) {
         leftInPlane++;
         continue;
       }
-      final rebuilt = _rebuild(source);
-      curves.addAll(_beside);
-      _beside.clear();
-      // The fill comes along: a polygon or a circle segment without one
-      // looks like something else.
-      if (source.attributes.fillAlpha case final fill?) {
-        rebuilt.attributes = rebuilt.attributes.copyWith(fillAlpha: fill);
-      }
-      final existing = equivalentExisting(objects, rebuilt);
-      if (existing == null) {
-        curves.add(rebuilt);
-      }
-      _curveImages[source] = existing ?? rebuilt;
+      _build(source);
     }
     return TransformImagesResult(
       added: [..._newPoints, ...curves],
@@ -301,6 +304,68 @@ class TransformImages {
       ],
       leftInPlane: leftInPlane,
     );
+  }
+
+  /// The image of the curve [source], built and kept: the object itself,
+  /// after what it needs beside it and before what hangs from it.
+  GeoObject _build(GeoObject source) {
+    final rebuilt = _rebuild(source);
+    _curves.addAll(_beside);
+    _beside.clear();
+    final after = [..._after];
+    _after.clear();
+    // The fill comes along: a polygon or a circle segment without one
+    // looks like something else.
+    if (source.attributes.fillAlpha case final fill?) {
+      rebuilt.attributes = rebuilt.attributes.copyWith(fillAlpha: fill);
+    }
+    final existing = equivalentExisting(objects, rebuilt);
+    if (existing == null) {
+      _curves
+        ..add(rebuilt)
+        ..addAll(after);
+    }
+    return _curveImages[source] = existing ?? rebuilt;
+  }
+
+  /// Whether [source] would be carried out of its sheet and has none as
+  /// the figure stands: a circle through points of two planes. It is
+  /// undefined, and there is no plane whose image it could be drawn in.
+  bool _hasNoSheetToLeave(GeoObject source) =>
+      leavesSheet(source) && !source.sheet.exists;
+
+  /// [image], read in [plane]: itself when it is on that sheet, else the
+  /// adapter that reads it there (`ChartPoint`, `ChartLine`), the one
+  /// there is or a new one beside this build.
+  ///
+  /// **This is how a circle leaves its plane** (stage 5). A circle has a
+  /// value only in a sheet, and the image of a point of its sheet is on
+  /// no sheet. But it lies in the image of the sheet by construction
+  /// (`liesIn`'s theorem for an `ImagePlane`), so it can be read there,
+  /// and the image plane's frame is the source's carried by the map: the
+  /// image has the coordinates the source has, times the scale, under a
+  /// mirror too. So the same kind built over the adapters is the image,
+  /// and an arc's sense, a tangent's branch and a reflex angle read as
+  /// they did.
+  T _readIn<T extends GeoObject>(GeoPlane plane, T image) {
+    if (image.sheet.exists && identical(image.sheet.plane, plane)) {
+      return image;
+    }
+    final existing = adapterOf(image, plane, [
+      ...objects,
+      ..._curves,
+      ..._beside,
+    ]);
+    if (existing is T) {
+      return existing;
+    }
+    final adapter = switch (image) {
+      GeoPoint() => ChartPoint(id: newId(), source: image, plane: plane),
+      GeoLine() => ChartLine(id: newId(), source: image, plane: plane),
+      _ => throw StateError('no adapter for ${image.runtimeType}'),
+    };
+    _beside.add(adapter);
+    return adapter as T;
   }
 
   /// Whether [source] has a value only in a sheet: a circle, an arc, a
@@ -447,6 +512,32 @@ class TransformImages {
     }
   }
 
+  /// The image of the circle a round solid stands on: made with the
+  /// solid when the figure did not bring it, as a pyramid's corners are.
+  GeoCircle _baseImage(GeoCircle base) =>
+      (_curveImages[base] ?? _build(base)) as GeoCircle;
+
+  /// A cylinder comes with its far end, a plane and the circle drawn in
+  /// it (`CylinderTool`), and the image gets its own where the source
+  /// still has one.
+  Cylinder _rebuildCylinder(Cylinder source) {
+    final image = Cylinder(
+      id: newId(),
+      base: _baseImage(source.base),
+      top: _pointImage(source.top),
+    );
+    final hasEnd = objects.any(
+      (o) => o is SolidEndCircle && identical(o.plane.solid, source),
+    );
+    if (hasEnd) {
+      final end = FacePlane(id: newId(), solid: image, face: Cylinder.farEnd);
+      _after
+        ..add(end)
+        ..add(SolidEndCircle(id: newId(), plane: end));
+    }
+    return image;
+  }
+
   Pyramid _rebuildPyramid(Pyramid source) {
     final base = [for (final corner in source.base) _pointImage(corner)];
     final apex = _pointImage(source.apex);
@@ -571,7 +662,17 @@ class TransformImages {
   /// The same kind built again over the images of [source]'s defining
   /// points.
   GeoObject _rebuild(GeoObject source) {
-    final img = _pointImage;
+    // Carried out of its sheet, it is built in the image of the sheet.
+    final into = leavesSheet(source)
+        ? _imagePlane(source.sheet.plane, hidden: true)
+        : null;
+    GeoPoint img(GeoPoint point) =>
+        into == null ? _pointImage(point) : _readIn(into, _pointImage(point));
+    GeoLine lineImage(GeoLine line) {
+      final image = _curveImages[line]! as GeoLine;
+      return into == null ? image : _readIn(into, image);
+    }
+
     final swapArms = transform == ObjectTransform.reflectAboutLine;
     return switch (source) {
       final Segment s => Segment(
@@ -709,7 +810,7 @@ class TransformImages {
       final PerpendicularLine l => PerpendicularLine(
         id: newId(),
         through: img(l.through),
-        reference: _curveImages[l.reference]! as GeoLine,
+        reference: lineImage(l.reference),
       ),
       // The branch says on which side of the line from the centre to the
       // point the tangent touches. A reflection in a line swaps the
@@ -728,6 +829,12 @@ class TransformImages {
         through: img(s.through),
       ),
       final Pyramid p => _rebuildPyramid(p),
+      final Cone c => Cone(
+        id: newId(),
+        base: _baseImage(c.base),
+        apex: _pointImage(c.apex),
+      ),
+      final Cylinder c => _rebuildCylinder(c),
       final Prism p => _rebuildPrism(p),
       final PerpendicularToPlaneLine l => PerpendicularToPlaneLine(
         id: newId(),

@@ -1,6 +1,6 @@
 # Plan: objects of space can be moved, mirrored and turned
 
-Written 2026-12-31 from [spec](spec.md) · Status: approved 2026-12-31, with shortcuts for the two new tools · Branch: `intent-026-space-transforms`
+Written 2026-12-31 from [spec](spec.md) · Status: done 2026-12-31, all five stages; approved the same day, with shortcuts for the two new tools · Branch: `intent-026-space-transforms`
 
 Five stages, in the order accepted with the intent. Each is merged to `main` when complete, which deploys it, and each is useful by itself.
 
@@ -148,8 +148,32 @@ The five fixtures as tests through the notifier; the per-kind checks against `Sp
 - The angle dialog shows the chord of the tool it was opened for (`askRotationAngle(action:)`).
 - `ScopeRefusal.noImageInMirror` serves the turn as well, with wording that names neither.
 
+**Stage 5 is built** (2026-12-31), steps 17 to 19, and the intent is done.
+
+- **Step 17**: in `TransformImages._rebuild`, a source the map carries off its sheet is built in the hidden `ImagePlane` of the sheet over adapters (`_readIn`). Every sheet-bound kind goes the same way, the planar angle with them, so the refusals of stages 2 to 4 for a circle are gone and `ScopeRefusal.noImageInMirror` with them.
+- **Step 18**: `Cone` and `Cylinder` in `hasImage`, the rebuild and the equivalence. A cylinder's far end (`FacePlane`, `SolidEndCircle`) is added after the solid (`_after`).
+- **Tests** in `test/application/providers/transform_round_test.dart`, 100 of them: thirteen planar kinds under each of the six maps of space, against `SpaceTransform` at rest and after a drag (centre and radius, an arc's extent, five points of a conic, two points of a line, a reflex angle's measure); a repeat and an undo; a cone and a cylinder with volume times |k|³ and the centroid carried; the section of an image cone by the image of the cutting plane against the source's; a circle in a tilted plane; a lifted point; a figure sharing one image plane and one adapter per point; a read-back of a saved document.
+- **Gate**: analyzer clean, VM suite 5753, browser suite 52.
+- **The look**, headless Chrome on the wasm build. Desktop with a mouse: a cone mirrored in a pyramid's face (`X F`) is drawn with its base ellipse in the tilted image plane, filled; a circle translated by a vector that rises (`G V`) is drawn as an ellipse over its source. Phone size with touch: a cylinder turned 90° about a pyramid edge (`X W`, 90) lies on its side with both ends drawn and the far arc dashed; a touch on the cylinder's far rim says "This tool cannot use that".
+
+**Not looked at, stage 5**: under a finger; an arc, a conic and an angle in the browser (tested through the notifier against the map); the tree's rows for the hidden image planes; the dark theme.
+
+**Departures from the plan, stage 5**
+
+- **A planar angle goes with the circles.** The plan's risk table had it read in space, where a mirror "cannot get it wrong". A reflex angle shows that it can: read in the image plane it keeps its measure.
+- **The cone brings its circle.** 027's rule gives a curve that rests on another curve an image only in a figure that holds both. A round solid is a solid, and is built as its tool builds it, on a circle that is there to be seen.
+- The spec's open question on showing the image plane stands as answered: hidden. Nothing in the look called for scaffolding instead.
+
+**What the intent leaves**
+
+- A cylinder's far circle, a section and a sphere's section have no image on their own.
+- A transform's figure chip counts before the centre is known; it is right now that nothing is left in its plane.
+- A plane's image gets a patch of the least size, whatever the source's.
+- Under a finger, none of the five stages was looked at.
+
 **Gotchas**
 
+- A touch on a cylinder near its far rim takes the rim, which has no image, and the tool says it cannot use that: the top-ranked curve decides, as it always has in this tool.
 - The turn is stored about `GeoLine.spaceLine`'s direction. Every test line is through two points, whose direction is from the first to the second. A line whose representative changed sign under a drag would turn the image the other way; none is known to, and §"Orientation is the representative's sign" is the rule that says it must not.
 - A menu item added to the Space menu pushes the last ones below an 800-pixel test window: a widget test that taps one needs `ensureVisible` first.
 - Two solids that share a face each get their own `FacePlane` for it: after a pyramid is mirrored in a face, a tap there finds the image on top, and the second mirror was built on the image's base, which is the same plane in another object. Right by geometry, and two entries in the tree.

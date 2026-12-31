@@ -298,14 +298,10 @@ enum ScopeRefusal {
   /// plane: it makes no point behind one.
   wantsPoint,
 
-  /// A transform of space was asked to carry out of its plane something
-  /// that has a value only in a plane: a circle, a bisector.
+  /// A transform of space was given something that has a value only in
+  /// a plane and has none as the figure stands, a circle through points
+  /// of two planes: there is no plane whose image it could be drawn in.
   staysInPlane,
-
-  /// A reflection in a plane or a turn about a line was given something
-  /// that has a value only in a plane: its image would be in no plane
-  /// the figure names.
-  noImageInMirror,
 
   /// The tap built something that has no value as the figure stands: a
   /// section by a plane that misses the solid.

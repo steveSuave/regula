@@ -7,6 +7,8 @@ import '../construction/objects/bifocal_conic.dart';
 import '../construction/objects/central_reflection_point.dart';
 import '../construction/objects/circle_center_point.dart';
 import '../construction/objects/compass_circle.dart';
+import '../construction/objects/cone.dart';
+import '../construction/objects/cylinder.dart';
 import '../construction/objects/diameter_circle.dart';
 import '../construction/objects/five_point_conic.dart';
 import '../construction/objects/fixed_radius_circle.dart';
@@ -95,6 +97,8 @@ bool _covered(GeoObject object) => switch (object) {
   PerpendicularLine() ||
   TangentLine() ||
   Sphere() ||
+  Cone() ||
+  Cylinder() ||
   Pyramid() ||
   Prism() ||
   ImagePlane() ||
