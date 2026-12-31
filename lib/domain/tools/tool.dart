@@ -263,7 +263,7 @@ enum ScopeRefusal {
   // view only: see [ToolIgnored.why].
 
   /// Intersection was given two things it has no answer for: two round
-  /// solids, a circle and a plane.
+  /// solids that are not both spheres, a circle and a plane.
   cannotCombine,
 
   /// Intersection was given two lines that no plane holds by
@@ -310,6 +310,10 @@ enum ScopeRefusal {
   /// a plane and has none as the figure stands, a circle through points
   /// of two planes: there is no plane whose image it could be drawn in.
   staysInPlane,
+
+  /// Tangent plane was given a sphere and no point that is on it by
+  /// construction (intent 019).
+  notOnSphere,
 
   /// The tap built something that has no value as the figure stands: a
   /// section by a plane that misses the solid.

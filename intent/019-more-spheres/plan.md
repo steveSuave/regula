@@ -81,3 +81,8 @@ One commit a step, or two where a step has a domain and a presentation half.
 - **Steps 3 and 4, done**, in one commit: the tangent plane and the centre both lean on `space_incidence.dart`. Seven kinds, `onSphere`, the codec, the labels, and `buildMoreSpheres` in the round-trip sweep.
   - `SphereCenter` had to be named in `_needsNoSheet`: the reader refused the document the app had written. Its own tests could not show that; the sweep did.
   - The circle's axes come from its plane's normal alone. When one centre passes 1 unit from the vertical over the other, a tenth of a unit of the hand moves a point glued to a circle of radius 43 by about 4. A plane perpendicular to a line turns the same way.
+- **Step 5, done.** Three sphere tools beside `SphereTool`, `TangentPlaneTool`, the Midpoint tool on a sphere, Intersection on two spheres, and images of the three new kinds.
+  - One new refusal, `notOnSphere`, serves a point that is not on the sphere and a tap on its bare surface: both need the same sentence.
+  - The circle two spheres meet in can be deleted and its hidden plane stay. The tool finds that plane again and puts the circle back on it.
+  - **Beyond the plan**: a point tool whose whole product exists already now says so (`alreadyThere`) and no longer "This tool cannot use that". One line in `MultiPointTool`, said in the 3D view only.
+  - Three tests of intent 018 used two spheres as the pair Intersection cannot combine. They use a sphere and a cone now.

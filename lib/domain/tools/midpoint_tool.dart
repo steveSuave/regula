@@ -1,7 +1,12 @@
 import '../commands/add_object_command.dart';
 import '../construction/geo_object.dart';
 import '../construction/objects/circle_center.dart';
+import '../construction/objects/diameter_sphere.dart';
+import '../construction/objects/fixed_radius_sphere.dart';
+import '../construction/objects/geo_sphere.dart';
 import '../construction/objects/midpoint.dart';
+import '../construction/objects/sphere.dart';
+import '../construction/objects/sphere_center.dart';
 import 'point_coincidence.dart';
 import 'tool.dart';
 import 'two_point_tool.dart';
@@ -9,6 +14,8 @@ import 'two_point_tool.dart';
 /// GeoGebra's "Midpoint or Center": two point taps build a [Midpoint];
 /// a tap whose topmost hit is a circle-valued object (circle, arc,
 /// sector) instead emits its [CircleCenter] in one step.
+///
+/// A sphere gives its [SphereCenter] the same way (intent 019).
 ///
 /// The circle shortcut only fires while nothing is collected — after a
 /// first point, a circle tap resolves through the normal point ladder
@@ -44,7 +51,44 @@ class MidpointTool extends TwoPointTool {
       }
       return ToolCommitted(AddObjectCommand(center));
     }
+    if (collectedVertices.isEmpty && hit is GeoSphere) {
+      if (_hasCentre(hit, input.objects)) {
+        return const ToolIgnored(ScopeRefusal.alreadyThere);
+      }
+      return ToolCommitted(
+        AddObjectCommand(SphereCenter(id: newId(), sphere: hit)),
+      );
+    }
     return super.onInput(input);
+  }
+
+  /// Whether a point that can be seen is the centre of [sphere] by
+  /// construction: the one it is drawn about, the midpoint of its
+  /// diameter, or its centre taken before. Parent ties and no probe:
+  /// `coincidentExistingPoint` compares coordinates in a sheet, and this
+  /// centre has none.
+  static bool _hasCentre(GeoSphere sphere, Iterable<GeoObject> objects) {
+    final about = switch (sphere) {
+      Sphere(:final centre) || FixedRadiusSphere(:final centre) => centre,
+      _ => null,
+    };
+    if (about != null && about.attributes.visible) {
+      return true;
+    }
+    return objects.any(
+      (o) =>
+          o.attributes.visible &&
+          switch (o) {
+            SphereCenter(sphere: final of) => identical(of, sphere),
+            Midpoint(:final point1, :final point2) =>
+              sphere is DiameterSphere &&
+                  (identical(point1, sphere.point1) &&
+                          identical(point2, sphere.point2) ||
+                      identical(point1, sphere.point2) &&
+                          identical(point2, sphere.point1)),
+            _ => false,
+          },
+    );
   }
 
   @override

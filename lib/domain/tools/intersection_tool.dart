@@ -2,6 +2,7 @@ import '../commands/add_object_command.dart';
 import '../commands/macro_command.dart';
 import '../construction/geo_object.dart';
 import '../construction/incidence.dart';
+import '../construction/object_attributes.dart';
 import '../construction/objects/chart_line.dart';
 import '../construction/objects/geo_sphere.dart';
 import '../construction/objects/intersection_point.dart';
@@ -10,6 +11,8 @@ import '../construction/objects/line_solid_intersection_point.dart';
 import '../construction/objects/line_sphere_intersection_point.dart';
 import '../construction/objects/plane_intersection_line.dart';
 import '../construction/objects/round_part.dart';
+import '../construction/objects/sphere_meet_circle.dart';
+import '../construction/objects/sphere_meet_plane.dart';
 import '../construction/space_incidence.dart';
 import '../math/round_shape.dart';
 import '../math/vec2.dart';
@@ -98,6 +101,9 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
     if (identical(first, hit)) {
       return const ToolIgnored();
     }
+    if (first is GeoSphere && hit is GeoSphere) {
+      return _spheresMeet(input, first, hit);
+    }
     // A round solid meets a line in two points and a plane in what the
     // Section tool builds (intent 004, milestone 5, and intent 015).
     if (first is GeoRoundSolid || hit is GeoRoundSolid) {
@@ -109,8 +115,8 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
           final GeoRoundSolid s,
           final GeoPlane p,
         ) => newSolidCut(newId, input.objects, p, s),
-        // Two spheres meet in a circle, and a circle with a sphere in
-        // two points of the circle's plane. Neither is offered.
+        // A circle and a sphere meet in two points of the circle's
+        // plane. Not offered yet.
         _ => null,
       };
       if (meet == null) {
@@ -259,6 +265,47 @@ class IntersectionTool implements ToolInputPreview, ScopedTool {
               for (final adapter in adapters) AddObjectCommand(adapter),
               AddObjectCommand(candidate),
             ]),
+    );
+  }
+
+  /// The circle two spheres meet in (intent 019), with the plane they
+  /// share made beside it, hidden: the circle is its picture. The two
+  /// are one pair in either order, and a plane left behind by a deleted
+  /// circle is used again.
+  ToolResult _spheresMeet(ToolInput input, GeoSphere a, GeoSphere b) {
+    final shared = input.objects
+        .whereType<SphereMeetPlane>()
+        .where(
+          (p) =>
+              identical(p.sphere1, a) && identical(p.sphere2, b) ||
+              identical(p.sphere1, b) && identical(p.sphere2, a),
+        )
+        .firstOrNull;
+    if (shared != null &&
+        input.objects.any(
+          (o) => o is SphereMeetCircle && identical(o.plane, shared),
+        )) {
+      return const ToolIgnored(ScopeRefusal.alreadyThere);
+    }
+    _first = null;
+    if (shared != null) {
+      return ToolCommitted(
+        AddObjectCommand(SphereMeetCircle(id: newId(), plane: shared)),
+      );
+    }
+    final plane = SphereMeetPlane(
+      id: newId(),
+      sphere1: a,
+      sphere2: b,
+      attributes: const ObjectAttributes(visible: false),
+    );
+    // The circle last: it is what the use was for, and what is said to
+    // show nothing when the spheres are apart.
+    return ToolCommitted(
+      MacroCommand([
+        AddObjectCommand(plane),
+        AddObjectCommand(SphereMeetCircle(id: newId(), plane: plane)),
+      ]),
     );
   }
 

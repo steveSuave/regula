@@ -202,7 +202,7 @@ abstract class MultiPointTool implements ToolInputPreview {
     ];
     if (commands.isEmpty) {
       _collected.removeLast();
-      return const ToolIgnored();
+      return const ToolIgnored(ScopeRefusal.alreadyThere);
     }
     _collected.clear();
     return ToolCommitted(

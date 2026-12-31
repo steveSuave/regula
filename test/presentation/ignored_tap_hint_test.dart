@@ -7,8 +7,11 @@ import 'package:regula/application/providers/construction_provider.dart';
 import 'package:regula/application/providers/tool_provider.dart';
 import 'package:regula/application/providers/viewport_provider.dart';
 import 'package:regula/domain/construction/construction.dart';
+import 'package:regula/domain/construction/objects/circle_center_point.dart';
+import 'package:regula/domain/construction/objects/cone.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/line_sphere_intersection_point.dart';
+import 'package:regula/domain/construction/objects/raised_point.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/objects/sphere.dart';
 import 'package:regula/domain/math/vec2.dart';
@@ -28,7 +31,7 @@ void main() {
     ('wide', Size(1280, 800), PointerDeviceKind.mouse),
     ('phone', Size(400, 800), PointerDeviceKind.touch),
   ]) {
-    testWidgets('two spheres and Intersection ($name)', (tester) async {
+    testWidgets('a sphere, a cone and Intersection ($name)', (tester) async {
       tester.view.physicalSize = screen;
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -50,9 +53,17 @@ void main() {
 
       final p = point('p', 100, -450);
       final q = point('q', 280, -450);
+      final base = CircleCenterPoint(
+        id: 'rim',
+        center: q,
+        onCircle: point('s', 240, -450),
+      );
+      final apex = RaisedPoint(id: 'apex', foot: q, height: 60);
       figure()
         ..add(Sphere(id: 'one', centre: p, through: point('r', 140, -450)))
-        ..add(Sphere(id: 'two', centre: q, through: point('s', 240, -450)))
+        ..add(base)
+        ..add(apex)
+        ..add(Cone(id: 'two', base: base, apex: apex))
         ..add(Segment(id: 'pq', point1: p, point2: q));
       await tester.pump();
       await tester.tap(find.text('3D'));
