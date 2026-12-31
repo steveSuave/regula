@@ -1,0 +1,29 @@
+README.md
+  s_6138f8a55bcd43::t_c4ef40bdf585fa 114-120
+docs/DECISIONS.md
+  s_6138f8a55bcd43::t_98473c34165600 1260,1276-1284
+intent/021-cut-solid/plan.md
+  s_6138f8a55bcd43::t_42592ac0241084 113-132
+intent/README.md
+  s_6138f8a55bcd43::t_6529b59f480979 27,43,53,73
+lib/domain/construction/objects/round_part.dart
+  s_6138f8a55bcd43::t_296b33047e005e 93-94,101-103
+test/domain/construction/objects/round_part_test.dart
+  s_6138f8a55bcd43::t_be1156c29db2ea 138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0336c635eaef757cc1c980c9c022301a259eb662",
+  "prompts": {},
+  "sessions": {
+    "s_6138f8a55bcd43": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_6138f8a55bcd43",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
