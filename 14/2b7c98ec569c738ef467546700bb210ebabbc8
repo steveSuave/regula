@@ -1,0 +1,25 @@
+lib/domain/projective/space/pivoted_solve.dart
+  s_185f0a05303a1f::t_9f0fcfce024c18 1-97
+lib/domain/projective/space/sphere3.dart
+  s_185f0a05303a1f::t_0bd00f867a3c59 7,9-12,28-79,151-188
+test/domain/projective/space/pivoted_solve_test.dart
+  s_185f0a05303a1f::t_bcb5c540bfd952 1-102
+test/domain/projective/space/sphere3_test.dart
+  s_185f0a05303a1f::t_559773e888b547 186-359
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "142b7c98ec569c738ef467546700bb210ebabbc8",
+  "prompts": {},
+  "sessions": {
+    "s_185f0a05303a1f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_185f0a05303a1f",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
