@@ -1,0 +1,25 @@
+intent/027-transform-many/intent.md
+  s_725682a838ec37::t_b76eb34676b6c3 3
+intent/027-transform-many/plan.md
+  s_725682a838ec37::t_3f51c66d8b683b 1-56
+intent/027-transform-many/spec.md
+  s_725682a838ec37::t_cf4063392af8ec 1-88
+intent/README.md
+  s_725682a838ec37::t_62fac7fd1d8eec 33,53-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0c3d20c77c4cf260465d5e08da35b8dc143ed91d",
+  "prompts": {},
+  "sessions": {
+    "s_725682a838ec37": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_725682a838ec37",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
