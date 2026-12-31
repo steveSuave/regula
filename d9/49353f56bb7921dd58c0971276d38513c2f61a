@@ -1,0 +1,39 @@
+lib/application/persistence/construction_codec.dart
+  s_bf607bb396e58d::t_c93975d3387763 67,630,827-829,1016-1022,1729-1737
+lib/application/providers/proof_walk_provider.dart
+  s_bf607bb396e58d::t_9f8e165001c59a 46-47
+lib/domain/construction/geo_object.dart
+  s_bf607bb396e58d::t_f762951da23ac6 833-837,839-851,861,867-868,871-903,917-919,925-926
+lib/domain/construction/objects/face_area_measurement.dart
+  s_bf607bb396e58d::t_bd729431ac5485 21,55-56,59-72
+lib/domain/construction/objects/polyhedron_part.dart
+  s_bf607bb396e58d::t_acb013e4d882b0 1-146
+lib/domain/construction/objects/prism.dart
+  s_bf607bb396e58d::t_c7ad8900896298 77-79
+lib/domain/construction/objects/pyramid.dart
+  s_bf607bb396e58d::t_c664c5e261afbd 66-68
+lib/domain/construction/space_incidence.dart
+  s_bf607bb396e58d::t_312e82b52e402e 174-178
+lib/domain/projective/space/section.dart
+  s_bf607bb396e58d::t_99b4aebeba4866 506-510
+lib/presentation/panels/object_kind_label.dart
+  s_bf607bb396e58d::t_156915c776a3c8 50,99-100,241-254
+test/domain/construction/objects/polyhedron_part_test.dart
+  s_bf607bb396e58d::t_ed63d3fd4a48a1 1-315
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d949353f56bb7921dd58c0971276d38513c2f61a",
+  "prompts": {},
+  "sessions": {
+    "s_bf607bb396e58d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_bf607bb396e58d",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
