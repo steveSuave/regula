@@ -635,6 +635,43 @@ void _spaceInk(
   }
 }
 
+/// The point of [solid]'s surface under [pointer] that is nearest the
+/// viewer, in space, or null when the pointer is over none of it, or
+/// the face there is seen too nearly edge-on to pick (intent 021).
+///
+/// Read off the same ink a tap is tested against: the loop [ScreenInk]
+/// finds, and the plane of its corners. A round solid has no answer
+/// yet.
+Vec3? surfacePointUnder(
+  Iterable<GeoObject> objects,
+  CanvasViewport viewport,
+  Size canvasSize,
+  GeoSolid solid,
+  Offset pointer,
+) {
+  if (solid is! GeoPolyhedron || !solid.isDefined) {
+    return null;
+  }
+  final loop = screenInkOf(
+    objects,
+    viewport,
+    canvasSize,
+    solid,
+  ).loopAt(pointer);
+  if (loop == null) {
+    return null;
+  }
+  final corners = solid.faceVertices(loop)!;
+  for (var k = 2; k < corners.length; k++) {
+    final frame = PlaneFrame.throughPoints(corners[0], corners[1], corners[k]);
+    if (frame != null) {
+      final at = viewport.pickPlane(pointer, frame);
+      return at == null ? null : frame.lift(at);
+    }
+  }
+  return null;
+}
+
 /// The camera depth, under a pointer, of the plane of a flat loop of
 /// [corners]: read off the plane through the first three that are not
 /// in line, and off the loop's centre when there are none or the plane

@@ -1,5 +1,6 @@
 import '../commands/add_object_command.dart';
 import '../construction/geo_object.dart';
+import '../construction/objects/polyhedron_part.dart';
 import '../math/vec2.dart';
 import 'solid_cut.dart';
 import 'tool.dart';
@@ -67,6 +68,10 @@ class SectionTool implements ToolInputPreview, ScopedTool {
       return const ToolIgnored(ScopeRefusal.wantsPlane);
     }
     reset();
+    // A part of a solid is not cut again yet: stage B of intent 021.
+    if (solid is PolyhedronPart) {
+      return const ToolIgnored(ScopeRefusal.notUsable);
+    }
     final cut = newSolidCut(newId, input.objects, plane, solid);
     return cut == null
         ? const ToolIgnored(ScopeRefusal.alreadyThere)

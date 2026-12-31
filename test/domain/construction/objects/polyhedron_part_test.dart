@@ -299,7 +299,7 @@ void main() {
       base: pyramid.base.sublist(0, 3),
       top: pyramid.apex,
     );
-    for (final GeoPolyhedron solid in [pyramid, prism]) {
+    for (final solid in <GeoPolyhedron>[pyramid, prism]) {
       expect(solid.faceCount, solid.faces.length);
       expect(solid.strokesOwnEdges, isFalse);
       expect(solid.rootVertexCount, solid.spaceVertices!.length);

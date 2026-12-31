@@ -56,6 +56,7 @@ import 'domain/tools/angle_tool.dart';
 import 'domain/tools/area_tool.dart';
 import 'domain/tools/bifocal_conic_tool.dart';
 import 'domain/tools/conic_tool.dart';
+import 'domain/tools/cut_tool.dart';
 import 'domain/tools/delete_tool.dart';
 import 'domain/tools/distance_tool.dart';
 import 'domain/tools/equilateral_triangle_macro_tool.dart';
@@ -1299,6 +1300,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         _activateSpaceTool(() => PlaneTool(newId: newObjectId));
       case AppAction.sectionTool:
         _activateSpaceTool(() => SectionTool(newId: newObjectId));
+      case AppAction.cutTool:
+        _activateSpaceTool(() => CutTool(newId: newObjectId));
       case AppAction.lineDistanceTool:
         _activateSpaceTool(() => LineDistanceTool(newId: newObjectId));
       case AppAction.sphereTool:

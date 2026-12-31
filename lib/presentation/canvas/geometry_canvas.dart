@@ -1508,6 +1508,13 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
           context.size ?? Size.zero,
           solid,
         ).faceAt(screen),
+        surfacePointOn: (solid) => surfacePointUnder(
+          construction.objects,
+          viewport,
+          context.size ?? Size.zero,
+          solid,
+          screen,
+        ),
         spacePointOn: (plane) {
           final frame = plane.frame;
           final on = frame == null ? null : viewport.pickPlane(screen, frame);
