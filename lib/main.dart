@@ -93,6 +93,7 @@ import 'domain/tools/round_solid_tool.dart';
 import 'domain/tools/scaled_compass_circle_tool.dart';
 import 'domain/tools/section_tool.dart';
 import 'domain/tools/slope_tool.dart';
+import 'domain/tools/solid_sphere_tool.dart';
 import 'domain/tools/solid_tool.dart';
 import 'domain/tools/sphere_tool.dart';
 import 'domain/tools/square_macro_tool.dart';
@@ -1326,6 +1327,16 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         _activateSpaceTool(() => DiameterSphereTool(newId: newObjectId));
       case AppAction.fixedRadiusSphereTool:
         unawaited(_activateFixedRadiusSphereTool());
+      case AppAction.sphereAroundTool:
+        _activateSpaceTool(
+          () =>
+              SolidSphereTool(newId: newObjectId, kind: SolidSphereKind.around),
+        );
+      case AppAction.sphereInsideTool:
+        _activateSpaceTool(
+          () =>
+              SolidSphereTool(newId: newObjectId, kind: SolidSphereKind.inside),
+        );
       case AppAction.tangentPlaneTool:
         _activateSpaceTool(() => TangentPlaneTool(newId: newObjectId));
       case AppAction.rotateAboutLineTool:

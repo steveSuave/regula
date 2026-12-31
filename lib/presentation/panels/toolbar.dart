@@ -75,6 +75,7 @@ import '../../domain/tools/round_solid_tool.dart';
 import '../../domain/tools/scaled_compass_circle_tool.dart';
 import '../../domain/tools/section_tool.dart';
 import '../../domain/tools/slope_tool.dart';
+import '../../domain/tools/solid_sphere_tool.dart';
 import '../../domain/tools/solid_tool.dart';
 import '../../domain/tools/sphere_tool.dart';
 import '../../domain/tools/square_macro_tool.dart';
@@ -317,6 +318,7 @@ class GeometryToolbar extends ConsumerWidget {
         tool is DiameterSphereTool ||
         tool is FixedRadiusSphereTool ||
         tool is TangentPlaneTool ||
+        tool is SolidSphereTool ||
         tool is RoundSolidTool ||
         tool is SectionTool ||
         tool is CutTool ||
@@ -974,6 +976,26 @@ class GeometryToolbar extends ConsumerWidget {
               'Sphere of a given radius…',
               sphereRadiusPick,
               AppAction.fixedRadiusSphereTool,
+            ),
+            (
+              'Sphere around a solid (its corners on it)',
+              _pick(
+                () => SolidSphereTool(
+                  newId: newObjectId,
+                  kind: SolidSphereKind.around,
+                ),
+              ),
+              AppAction.sphereAroundTool,
+            ),
+            (
+              'Sphere inside a solid (touching its faces)',
+              _pick(
+                () => SolidSphereTool(
+                  newId: newObjectId,
+                  kind: SolidSphereKind.inside,
+                ),
+              ),
+              AppAction.sphereInsideTool,
             ),
             (
               'Tangent plane (a sphere and a point on it)',

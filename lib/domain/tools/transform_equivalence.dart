@@ -6,6 +6,7 @@ import '../construction/objects/axis_rotated_point.dart';
 import '../construction/objects/bifocal_conic.dart';
 import '../construction/objects/central_reflection_point.dart';
 import '../construction/objects/circle_center_point.dart';
+import '../construction/objects/circumscribed_sphere.dart';
 import '../construction/objects/compass_circle.dart';
 import '../construction/objects/cone.dart';
 import '../construction/objects/cylinder.dart';
@@ -18,6 +19,7 @@ import '../construction/objects/four_point_sphere.dart';
 import '../construction/objects/homothetic_point.dart';
 import '../construction/objects/image_plane.dart';
 import '../construction/objects/inscribed_circle.dart';
+import '../construction/objects/inscribed_sphere.dart';
 import '../construction/objects/line_through_two_points.dart';
 import '../construction/objects/nine_point_circle.dart';
 import '../construction/objects/parallel_line.dart';
@@ -103,6 +105,8 @@ bool _covered(GeoObject object) => switch (object) {
   FourPointSphere() ||
   DiameterSphere() ||
   FixedRadiusSphere() ||
+  CircumscribedSphere() ||
+  InscribedSphere() ||
   Cone() ||
   Cylinder() ||
   Pyramid() ||

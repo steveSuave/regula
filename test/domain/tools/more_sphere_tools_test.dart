@@ -26,6 +26,7 @@ import 'package:regula/domain/construction/objects/three_point_plane.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/tools/intersection_tool.dart';
 import 'package:regula/domain/tools/midpoint_tool.dart';
+import 'package:regula/domain/tools/solid_sphere_tool.dart';
 import 'package:regula/domain/tools/sphere_tool.dart';
 import 'package:regula/domain/tools/tangent_plane_tool.dart';
 import 'package:regula/domain/tools/tool.dart';
@@ -95,6 +96,8 @@ void main() {
         DiameterSphereTool(newId: newId),
         FixedRadiusSphereTool(newId: newId, radius: 2),
         TangentPlaneTool(newId: newId),
+        SolidSphereTool(newId: newId, kind: SolidSphereKind.around),
+        SolidSphereTool(newId: newId, kind: SolidSphereKind.inside),
       ]) {
         expect(tool.scope, ToolScope.space);
       }

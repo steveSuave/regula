@@ -127,7 +127,10 @@ Document and workspace:
   transforms of space (translate, reflect in a point or a plane, dilate,
   rotate about a line) image it, part for part
 - **Spheres** — a centre and a point on it, four points, a diameter, or a typed
-  radius. The Midpoint tool, tapped on a sphere, gives its centre; the Tangent
+  radius; or a tap on a pyramid, a prism or a part of one for the sphere through
+  its corners or the sphere touching its faces, where it has one (a tetrahedron
+  always does, a box has the inner one while it is a cube), and that follows
+  the solid. The Midpoint tool, tapped on a sphere, gives its centre; the Tangent
   plane tool takes a sphere and a point drawn on it. The Intersection tool meets
   two spheres in a circle, and a tap on that circle with no tool makes its plane
   the one the 2D tools work in. It meets a circle with a sphere, and with a

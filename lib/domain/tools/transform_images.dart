@@ -11,6 +11,7 @@ import '../construction/objects/chart_line.dart';
 import '../construction/objects/chart_point.dart';
 import '../construction/objects/circle_center_point.dart';
 import '../construction/objects/circle_segment.dart';
+import '../construction/objects/circumscribed_sphere.dart';
 import '../construction/objects/compass_circle.dart';
 import '../construction/objects/cone.dart';
 import '../construction/objects/cylinder.dart';
@@ -24,6 +25,7 @@ import '../construction/objects/four_point_sphere.dart';
 import '../construction/objects/homothetic_point.dart';
 import '../construction/objects/image_plane.dart';
 import '../construction/objects/inscribed_circle.dart';
+import '../construction/objects/inscribed_sphere.dart';
 import '../construction/objects/line_through_two_points.dart';
 import '../construction/objects/nine_point_circle.dart';
 import '../construction/objects/parallel_line.dart';
@@ -255,8 +257,11 @@ class TransformImages {
       // A part is its solid and a side of a plane (intent 021): both
       // come with it, as a pyramid's corners do, whether or not the
       // figure brought them.
+      // So does the solid a sphere is around or inside (intent 019).
       PolyhedronPart(:final GeoSolid solid) ||
-      RoundPart(
+      RoundPart(:final GeoSolid solid) ||
+      CircumscribedSphere(:final GeoSolid solid) ||
+      InscribedSphere(
         :final GeoSolid solid,
       ) => transform.inSpace && hasImage(transform, solid, figure: figure),
       // A round solid stands on a circle, which comes with it as a
@@ -542,7 +547,22 @@ class TransformImages {
   /// (`TransformSignature.reversesOrientation`). So the image of the
   /// part is the part of the image, under a mirror too.
   PolyhedronPart _rebuildPart(PolyhedronPart source) {
-    final solid = source.solid;
+    final image = _polyhedronImage(source.solid);
+    final plane =
+        (_curveImages[source.plane] as GeoPlane?) ??
+        _imagePlane(source.plane, hidden: true);
+    return PolyhedronPart(
+      id: newId(),
+      solid: image,
+      plane: plane,
+      side: _signature.reversesOrientation ? -source.side : source.side,
+    );
+  }
+
+  /// The image of [solid] for something that rests on it, a part of it or
+  /// a sphere around or inside it: the one the figure brought, or one made
+  /// here, hidden with its edges when the source is hidden.
+  GeoPolyhedron _polyhedronImage(GeoPolyhedron solid) {
     var image = _curveImages[solid];
     if (image == null) {
       final from = _curves.length;
@@ -555,15 +575,7 @@ class TransformImages {
         }
       }
     }
-    final plane =
-        (_curveImages[source.plane] as GeoPlane?) ??
-        _imagePlane(source.plane, hidden: true);
-    return PolyhedronPart(
-      id: newId(),
-      solid: image as GeoPolyhedron,
-      plane: plane,
-      side: _signature.reversesOrientation ? -source.side : source.side,
-    );
+    return image as GeoPolyhedron;
   }
 
   /// The image of a part of a round solid, as [_rebuildPart] makes a
@@ -929,6 +941,14 @@ class TransformImages {
         radius: s.radius * _scale,
       ),
       final Pyramid p => _rebuildPyramid(p),
+      final CircumscribedSphere s => CircumscribedSphere(
+        id: newId(),
+        solid: _polyhedronImage(s.solid),
+      ),
+      final InscribedSphere s => InscribedSphere(
+        id: newId(),
+        solid: _polyhedronImage(s.solid),
+      ),
       final PolyhedronPart p => _rebuildPart(p),
       final RoundPart p => _rebuildRoundPart(p),
       final Cone c => Cone(

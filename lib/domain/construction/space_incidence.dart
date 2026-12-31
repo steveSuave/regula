@@ -3,6 +3,7 @@ import 'geo_object.dart';
 import 'objects/central_reflection_point.dart';
 import 'objects/chart_line.dart';
 import 'objects/chart_point.dart';
+import 'objects/circumscribed_sphere.dart';
 import 'objects/cone.dart';
 import 'objects/cylinder.dart';
 import 'objects/diameter_sphere.dart';
@@ -267,6 +268,14 @@ bool _isCornerOfFace(GeoSolid of, int face, GeoPoint point) {
   }
 }
 
+/// Whether [point] is a corner of the whole solid [solid] by how that was
+/// built. Not asked of a part: it may have lost the corner, and then its
+/// sphere need not go there.
+bool _isCornerOf(GeoPolyhedron solid, GeoPoint point) =>
+    solid is! PolyhedronPart &&
+    [for (var face = 0; face < solid.faceCount; face++) face]
+        .any((face) => _isCornerOfFace(solid, face, point));
+
 /// Whether the corner [name] of [section] is in [plane] by where it is
 /// on the solid (intent 020): a face of the solid that holds the edge
 /// the corner is on, or the side it ends; an end of a cone or a cylinder
@@ -398,13 +407,15 @@ bool _definesAsLine(GeoPlane plane, GeoLine line) => switch (plane) {
 /// a tangent plane asks of the point it touches at. Parent ties only and
 /// never positions, as [liesIn] is, and sound and incomplete as it is.
 ///
-/// - a point the sphere is drawn through;
+/// - a point the sphere is drawn through; a corner of the pyramid or the
+///   prism it is around;
 /// - where a line meets the sphere;
 /// - on a circle of the sphere, a plane's cut of it or its meet with
 ///   another sphere: glued to it, or an intersection on it;
 /// - an adapter of a point that is.
 bool onSphere(GeoPoint point, GeoSphere sphere) =>
     _pointsOf(sphere).any((p) => identical(p, point)) ||
+    sphere is CircumscribedSphere && _isCornerOf(sphere.solid, point) ||
     switch (point) {
       LineSphereIntersectionPoint(sphere: final met) => identical(met, sphere),
       PointOnObject(:final curve) => isCircleOf(curve, sphere),

@@ -7,6 +7,7 @@ import '../conic_matrix.dart';
 import 'pivoted_solve.dart';
 import 'plane_frame.dart';
 import 'section.dart' show sectionMergeEpsilon;
+import 'space_metric.dart' show vectorArea;
 
 /// What two spheres share: see [Sphere3.meetSphere].
 typedef SphereMeet = ({PlaneFrame frame, double radiusSquared});
@@ -69,6 +70,74 @@ class Sphere3 {
       }
     }
     return Sphere3(from + offset, offset.normSquared);
+  }
+
+  /// The sphere that touches every face of the solid with these
+  /// [vertices] and [loops] from inside, or null when there is none
+  /// (intent 019).
+  ///
+  /// Each face says one linear thing of the centre and the radius: the
+  /// centre's height over the face, on the side of the solid, is the
+  /// radius. Four faces are solved, chosen as [throughPoints] chooses
+  /// corners, and the rest are asked, at the same scale: how far each is
+  /// from touching.
+  ///
+  /// **Inside is where the other corners are**, so no face needs an
+  /// outward side. A face with corners on both sides of it belongs to a
+  /// solid with a dent, and that has no such sphere: two of its faces
+  /// would touch it past the edge they share. A solid with all its corners
+  /// in one plane has none either. In a convex solid the sphere, being on
+  /// the inner side of every face, touches each within the face itself.
+  static Sphere3? insideFaces(List<Vec3> vertices, List<List<int>> loops) {
+    if (vertices.length < 4 || loops.length < 4) {
+      return null;
+    }
+    final slack = sectionMergeEpsilon * _extent(vertices);
+    final from = vertices.first;
+    final rows = <List<double>>[];
+    final values = <double>[];
+    for (final loop in loops) {
+      final corners = [for (final i in loop) vertices[i] - from];
+      final across = vectorArea(corners).normalizedOrNull;
+      if (across == null) {
+        return null;
+      }
+      final middle =
+          corners.reduce((sum, corner) => sum + corner) /
+          corners.length.toDouble();
+      var low = 0.0;
+      var high = 0.0;
+      for (final vertex in vertices) {
+        final height = (vertex - from - middle).dot(across);
+        low = math.min(low, height);
+        high = math.max(high, height);
+      }
+      final inward = high >= -low ? across : -across;
+      if (math.min(high, -low) > slack || math.max(high, -low) <= slack) {
+        return null;
+      }
+      // inward · (o − middle) = r, with o the centre from the first corner.
+      rows.add([inward.x, inward.y, inward.z, -1]);
+      values.add(inward.dot(middle));
+    }
+    final solution = pivotedSolve(rows, values, flat: sectionMergeEpsilon);
+    if (solution == null) {
+      return null;
+    }
+    final offset = Vec3(solution[0], solution[1], solution[2]);
+    final radius = solution[3];
+    if (!(radius > slack)) {
+      return null;
+    }
+    for (var i = 0; i < rows.length; i++) {
+      final row = rows[i];
+      final height =
+          row[0] * offset.x + row[1] * offset.y + row[2] * offset.z - values[i];
+      if ((height - radius).abs() > slack) {
+        return null;
+      }
+    }
+    return Sphere3(from + offset, radius * radius);
   }
 
   static double _extent(Iterable<Vec3> points) => points.fold(

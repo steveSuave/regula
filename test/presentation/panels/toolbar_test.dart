@@ -54,6 +54,7 @@ import 'package:regula/domain/tools/round_solid_tool.dart';
 import 'package:regula/domain/tools/scaled_compass_circle_tool.dart';
 import 'package:regula/domain/tools/section_tool.dart';
 import 'package:regula/domain/tools/slope_tool.dart';
+import 'package:regula/domain/tools/solid_sphere_tool.dart';
 import 'package:regula/domain/tools/solid_tool.dart';
 import 'package:regula/domain/tools/sphere_tool.dart';
 import 'package:regula/domain/tools/square_macro_tool.dart';
@@ -572,6 +573,24 @@ void main() {
           LogicalKeyboardKey.keyG,
           'Sphere of a given radius…',
           isA<FixedRadiusSphereTool>().having((t) => t.radius, 'radius', 2.5),
+        ),
+        (
+          LogicalKeyboardKey.keyO,
+          'Sphere around a solid',
+          isA<SolidSphereTool>().having(
+            (t) => t.kind,
+            'kind',
+            SolidSphereKind.around,
+          ),
+        ),
+        (
+          LogicalKeyboardKey.keyN,
+          'Sphere inside a solid',
+          isA<SolidSphereTool>().having(
+            (t) => t.kind,
+            'kind',
+            SolidSphereKind.inside,
+          ),
         ),
         (LogicalKeyboardKey.keyP, 'Tangent plane', isA<TangentPlaneTool>()),
       ];

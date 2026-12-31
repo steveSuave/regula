@@ -15,6 +15,7 @@ import 'package:regula/domain/construction/geo_object.dart';
 import 'package:regula/domain/construction/objects/area_measurement.dart';
 import 'package:regula/domain/construction/objects/cone.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/construction/objects/geo_sphere.dart';
 import 'package:regula/domain/construction/objects/intersection_point.dart';
 import 'package:regula/domain/construction/objects/parallel_plane.dart';
 import 'package:regula/domain/construction/objects/plane_trace_line.dart';
@@ -34,6 +35,7 @@ import 'package:regula/domain/math/round_shape.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/projective/space/round_section.dart';
+import 'package:regula/domain/projective/space/sphere3.dart';
 import 'package:regula/domain/tools/drag_session.dart';
 
 import '../../kitchen_sink.dart';
@@ -44,6 +46,7 @@ void main() {
   sphereMeetsFixture();
   moreSpheresFixture();
   circleMeetsFixture();
+  solidSpheresFixtures();
   roundSolidsFixture();
   roundSectionsFixture();
   solidMeetsFixture();
@@ -787,6 +790,96 @@ void circleMeetsFixture() {
       }
       expect(fewest, lessThan(4));
     });
+  });
+}
+
+/// Intent 019, stage C: a cube and a regular tetrahedron, each with the
+/// sphere around it and the one inside it.
+void solidSpheresFixtures() {
+  Sphere3? of(Construction c, String id) => (c.byId(id)! as GeoSphere).sphere3;
+
+  for (final (name, build) in [
+    ('cube_spheres', buildCubeSpheres),
+    ('tetrahedron_spheres', buildTetrahedronSpheres),
+  ]) {
+    test('$name.rgl is a version 4 document, is what the builder builds, '
+        'and the encoder says so again', () {
+      final json = jsonDecode(
+        File('test/space_fixtures/$name.rgl').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      expect(json['version'], 4);
+      final decoded = decodeDocument(json);
+      final again = encodeDocument(
+        decoded.construction,
+        viewport: decoded.viewport,
+        settings: decoded.settings,
+      );
+      expect(jsonEncode(again), jsonEncode(json));
+      final built = encodeDocument(build(), viewport: decoded.viewport);
+      expect(jsonEncode(built), jsonEncode(json));
+      for (final object in decoded.construction.objects) {
+        expect(object.isDefined, isTrue, reason: object.id);
+      }
+      expect([
+        for (final object in json['objects'] as List)
+          (object as Map<String, dynamic>)['type'],
+      ], containsAll(['CircumscribedSphere', 'InscribedSphere']));
+    });
+  }
+
+  Construction read(String name) => decodeDocument(
+    jsonDecode(File('test/space_fixtures/$name.rgl').readAsStringSync())
+        as Map<String, dynamic>,
+  ).construction;
+
+  test('the cube keeps both spheres through session-level drags', () {
+    final c = read('cube_spheres');
+    void expectTheFigure() {
+      final cube = c.objects.whereType<Prism>().single;
+      final a = cube.spaceVertices![0].distanceTo(cube.spaceVertices![1]);
+      expect(of(c, 'around')!.radius, closeTo(a * math.sqrt(3) / 2, 1e-9));
+      expect(of(c, 'inside')!.radius, closeTo(a / 2, 1e-9));
+    }
+
+    expectTheFigure();
+    expect(of(c, 'inside')!.radius, closeTo(60, 1e-12));
+    final corner = c.objects.whereType<FreePoint>().last;
+    final session = DragSession.start(c, corner, corner.chartPosition)!;
+    for (var i = 1; i <= 40; i++) {
+      session.update(Vec2(60 + 13.7 * i, -60 + 7.1 * i));
+      expectTheFigure();
+    }
+    session.end()!.apply(c);
+    expectTheFigure();
+  });
+
+  test('the tetrahedron has the radii of the closed forms, one centre, and '
+      'both spheres wherever a corner is dragged', () {
+    final c = read('tetrahedron_spheres');
+    expect(of(c, 'around')!.radius, closeTo(30 * math.sqrt(6), 1e-11));
+    expect(of(c, 'inside')!.radius, closeTo(10 * math.sqrt(6), 1e-11));
+    Vec3 at(String id) => (c.byId(id)! as GeoPoint).spacePosition!;
+    expect(at('o').distanceTo(at('i')), lessThan(1e-11));
+    final corner = c.byId('b')! as FreePoint;
+    final session = DragSession.start(c, corner, corner.chartPosition)!;
+    for (var i = 1; i <= 60; i++) {
+      session.update(Vec2(60 - 9.3 * i, -30 + 4.7 * i));
+      for (final id in ['a', 'b', 'c', 'd']) {
+        final sphere = of(c, 'around')!;
+        expect(
+          at(id).distanceTo(sphere.centre),
+          closeTo(sphere.radius, 1e-9 * sphere.radius),
+          reason: '$id at $i',
+        );
+      }
+      final volume = c.objects.whereType<GeoPolyhedron>().single;
+      // V = r S ⁄ 3.
+      expect(
+        of(c, 'inside')!.radius,
+        closeTo(3 * volume.volume! / volume.surfaceArea!, 1e-9),
+      );
+    }
+    session.end()!.apply(c);
   });
 }
 

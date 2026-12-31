@@ -16,6 +16,7 @@ import '../../domain/construction/objects/circle_center.dart';
 import '../../domain/construction/objects/circle_center_point.dart';
 import '../../domain/construction/objects/circle_segment.dart';
 import '../../domain/construction/objects/circumcenter.dart';
+import '../../domain/construction/objects/circumscribed_sphere.dart';
 import '../../domain/construction/objects/compass_circle.dart';
 import '../../domain/construction/objects/cone.dart';
 import '../../domain/construction/objects/cylinder.dart';
@@ -39,6 +40,7 @@ import '../../domain/construction/objects/homothetic_point.dart';
 import '../../domain/construction/objects/image_plane.dart';
 import '../../domain/construction/objects/incenter.dart';
 import '../../domain/construction/objects/inscribed_circle.dart';
+import '../../domain/construction/objects/inscribed_sphere.dart';
 import '../../domain/construction/objects/intersection_point.dart';
 import '../../domain/construction/objects/length_measurement.dart';
 import '../../domain/construction/objects/line_angle.dart';
@@ -631,6 +633,8 @@ const Set<String> _spaceTypes = {
   'FourPointSphere',
   'DiameterSphere',
   'FixedRadiusSphere',
+  'CircumscribedSphere',
+  'InscribedSphere',
   'SphereCenter',
   'SphereTangentPlane',
   'SphereMeetPlane',
@@ -821,6 +825,8 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
     // The other ways to a sphere (intent 019), told apart by type: their
     // parents are what each was given, and only a radius is stored.
     FourPointSphere() => ('FourPointSphere', const {}),
+    CircumscribedSphere() => ('CircumscribedSphere', const {}),
+    InscribedSphere() => ('InscribedSphere', const {}),
     DiameterSphere() => ('DiameterSphere', const {}),
     FixedRadiusSphere(:final radius) => (
       'FixedRadiusSphere',
@@ -992,6 +998,16 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
       point2: point(1),
       point3: point(2),
       point4: point(3),
+      attributes: attributes,
+    ),
+    'CircumscribedSphere' => CircumscribedSphere(
+      id: id,
+      solid: _typedParent<GeoPolyhedron>(id, parents, 0),
+      attributes: attributes,
+    ),
+    'InscribedSphere' => InscribedSphere(
+      id: id,
+      solid: _typedParent<GeoPolyhedron>(id, parents, 0),
       attributes: attributes,
     ),
     'DiameterSphere' => DiameterSphere(
