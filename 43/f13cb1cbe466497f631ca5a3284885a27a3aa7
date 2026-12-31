@@ -1,0 +1,21 @@
+lib/domain/tools/transform_images.dart
+  s_eb807dd5fd0658::t_e82edb07f2343b 2,69-71,158-171,173-175
+test/domain/tools/transform_images_test.dart
+  s_eb807dd5fd0658::t_006cafb0bfc075 1-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "43f13cb1cbe466497f631ca5a3284885a27a3aa7",
+  "prompts": {},
+  "sessions": {
+    "s_eb807dd5fd0658": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_eb807dd5fd0658",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
