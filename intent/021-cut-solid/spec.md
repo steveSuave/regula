@@ -1,6 +1,6 @@
 # Spec: a plane cuts a solid in two
 
-Written 2026-12-31 from [intent](intent.md) · Status: drafted, waiting for approval with the [plan](plan.md)
+Written 2026-12-31 from [intent](intent.md) · Status: approved 2026-12-31 with the [plan](plan.md), its seven decisions as recommended
 
 ## The rule
 

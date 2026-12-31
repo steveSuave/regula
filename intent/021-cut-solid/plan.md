@@ -1,6 +1,6 @@
 # Plan: a plane cuts a solid in two
 
-Written 2026-12-31 from [spec](spec.md) · Status: drafted, waiting for approval with the spec's seven decisions · Branch: `intent-021-cut-solid`
+Written 2026-12-31 from [spec](spec.md) · Status: approved 2026-12-31, with the spec's seven decisions as recommended; in progress · Branch: `intent-021-cut-solid`
 
 Three stages. Each ends green on the full gate, with a look, and merges to `main`, which deploys it.
 

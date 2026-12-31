@@ -1,6 +1,6 @@
 # Intent: a plane cuts a solid in two
 
-Author: SLevantis, drafted with Claude · Status: accepted 2026-12-31 with the answers below; [spec](spec.md) and [plan](plan.md) written, plan waiting for approval
+Author: SLevantis, drafted with Claude · Status: accepted 2026-12-31 with the answers below; [spec](spec.md) and [plan](plan.md) written, plan approved 2026-12-31
 
 ## Problem
 

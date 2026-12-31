@@ -24,7 +24,7 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 018 | [The rough edges of working in 3D](018-space-rough-edges/intent.md) | done 2026-12-26, outcomes 1 to 6 in two stages; [spec](018-space-rough-edges/spec.md), [plan](018-space-rough-edges/plan.md) | 004, 010 |
 | 019 | [More ways to a sphere, and more that meets one](019-more-spheres/intent.md) | draft 2026-12-25, **waiting for acceptance** | 004 |
 | 020 | [A section is something to build on](020-section-edges/intent.md) | done 2026-12-30, three stages (corners and sides by a tap, perimeter, sections in several pieces); [spec](020-section-edges/spec.md), [plan](020-section-edges/plan.md) | 015 |
-| 021 | [A plane cuts a solid in two](021-cut-solid/intent.md) | accepted 2026-12-31; [spec](021-cut-solid/spec.md) and [plan](021-cut-solid/plan.md) written, **plan waiting for approval, no code** | 015, 020 |
+| 021 | [A plane cuts a solid in two](021-cut-solid/intent.md) | accepted and plan approved 2026-12-31, **in progress**; [spec](021-cut-solid/spec.md), [plan](021-cut-solid/plan.md) | 015, 020 |
 | 022 | [A point that slides on a sphere](022-point-on-sphere/intent.md) | draft 2026-12-25, **waiting for acceptance**, and for a decision on an invariant | 004 |
 | 023 | [A picture behind the construction](023-background-picture/intent.md) | accepted 2026-12-26; [spec](023-background-picture/spec.md) and [plan](023-background-picture/plan.md) written, **plan waiting for approval, no code** | 012 |
 | 024 | [A point can be frozen](024-freeze-point/intent.md) | accepted 2026-12-26; [spec](024-freeze-point/spec.md) and [plan](024-freeze-point/plan.md) written, **plan waiting for approval, no code** | — |

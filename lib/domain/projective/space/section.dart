@@ -242,3 +242,340 @@ Vec3 _newell(List<Vec3> loop) {
 /// Two cut points closer than this, relative to the solid's size, are
 /// one corner of the section.
 const double sectionMergeEpsilon = 1e-12;
+
+/// One side of a polyhedron cut by a plane (intent 021): a closed mesh
+/// again, so it is a solid to draw, to measure and to cut.
+///
+/// [loops] index into [vertices]. Each loop was clipped from a loop of
+/// the solid, in that loop's own direction, or is part of the cut face;
+/// [loopFaces] says which face it belongs to. A face that is not convex
+/// can be left in several loops, and so can the cut face of a solid that
+/// is not convex.
+///
+/// [names] has a number for each vertex that does not change while the
+/// plane moves: see [cutVertexName].
+class PolyhedronCut {
+  PolyhedronCut(this.vertices, this.names, this.loops, this.loopFaces);
+
+  final List<Vec3> vertices;
+  final List<int> names;
+  final List<List<int>> loops;
+  final List<int> loopFaces;
+
+  /// Each edge of the mesh once, as a pair of indices in order.
+  late final List<(int, int)> edges = () {
+    final seen = <(int, int)>{};
+    for (final loop in loops) {
+      for (var k = 0; k < loop.length; k++) {
+        final i = loop[k];
+        final j = loop[(k + 1) % loop.length];
+        seen.add(i < j ? (i, j) : (j, i));
+      }
+    }
+    return List<(int, int)>.unmodifiable(seen);
+  }();
+}
+
+/// The name of the vertex where the edge between faces [g] and [h] meets
+/// the cut face [k], counted from zero: a number of the three alone.
+///
+/// A cut face is numbered after every face its solid has, so `g ≤ h < k`
+/// once the two are put in order, and the triples are counted in the
+/// combinatorial order: all those of a smaller `k` first. Three planes
+/// meet in one point, so two vertices of one solid never share a name,
+/// and a part of a part, whose cut face has the next number, never
+/// repeats one of its solid's.
+int cutVertexName(int g, int h, int k) {
+  final low = math.min(g, h);
+  final high = math.max(g, h);
+  return (k - 1) * k * (k + 1) ~/ 6 + high * (high + 1) ~/ 2 + low;
+}
+
+/// The part of a polyhedron on one side of a plane, or null when nothing
+/// of it is there: [side] is +1 for the side [normal] points to and −1
+/// for the other.
+///
+/// The classing of the vertices and the cut points are [sectionCut]'s,
+/// to the bit, so the part's cut face is the section and never beside
+/// it: zero counts as above when that finds a section, as below when
+/// only that does. A plane that misses the solid, or only touches it,
+/// leaves the solid whole on the side it reaches farthest into and
+/// nothing on the other. A side is nothing when no vertex is strictly
+/// on it, so a plane that holds a face leaves no flat part behind.
+///
+/// [faceOfLoop] gives the face each loop of [faces] belongs to and
+/// [names] the name of each vertex, both the identity when left out;
+/// [faceCount] is how many faces the solid has, which is the number the
+/// cut face gets, and [nameBase] is above every name of a vertex that
+/// was never cut ([cutVertexName] is added to it).
+PolyhedronCut? cutPolyhedron(
+  List<Vec3> vertices,
+  List<List<int>> faces,
+  Vec3 origin,
+  Vec3 normal, {
+  required int side,
+  required int faceCount,
+  required int nameBase,
+  List<int>? faceOfLoop,
+  List<int>? names,
+}) {
+  final heights = [for (final v in vertices) (v - origin).dot(normal)];
+  if (!heights.any((h) => side > 0 ? h > 0 : h < 0)) {
+    return null;
+  }
+  int faceOf(int loop) => faceOfLoop == null ? loop : faceOfLoop[loop];
+  int nameOf(int vertex) => names == null ? vertex : names[vertex];
+
+  bool zeroIsAbove;
+  if (_loops(vertices, faces, heights, normal, zeroIsAbove: true).isNotEmpty) {
+    zeroIsAbove = true;
+  } else if (_loops(
+    vertices,
+    faces,
+    heights,
+    normal,
+    zeroIsAbove: false,
+  ).isNotEmpty) {
+    zeroIsAbove = false;
+  } else {
+    // No section: the solid is whole, on the side it reaches farthest
+    // into. A corner that pokes through by less than rounding can tell
+    // is not a part.
+    var farthest = 0.0;
+    for (final h in heights) {
+      if (h.abs() > farthest.abs()) {
+        farthest = h;
+      }
+    }
+    if ((farthest > 0) != (side > 0)) {
+      return null;
+    }
+    return PolyhedronCut(
+      vertices,
+      [for (var i = 0; i < vertices.length; i++) nameOf(i)],
+      faces,
+      [for (var f = 0; f < faces.length; f++) faceOf(f)],
+    );
+  }
+  bool isAbove(int i) => zeroIsAbove ? heights[i] >= 0 : heights[i] > 0;
+  bool isKept(int i) => isAbove(i) == (side > 0);
+
+  // As in [_loops], word for word: the same point to the bit.
+  Vec3 cutPoint((int, int) edge) {
+    final (i, j) = edge;
+    final hi = heights[i];
+    final hj = heights[j];
+    if (hi == 0) {
+      return vertices[i];
+    }
+    if (hj == 0) {
+      return vertices[j];
+    }
+    return vertices[i] + (vertices[j] - vertices[i]) * (hi / (hi - hj));
+  }
+
+  final points = <Vec3>[];
+  final outNames = <int>[];
+  final keptIndex = <int, int>{};
+  for (var i = 0; i < vertices.length; i++) {
+    if (isKept(i)) {
+      keptIndex[i] = points.length;
+      points.add(vertices[i]);
+      outNames.add(nameOf(i));
+    }
+  }
+  // The faces at each cut edge name its cut vertex.
+  final facesAt = <(int, int), List<int>>{};
+  for (var f = 0; f < faces.length; f++) {
+    final face = faces[f];
+    for (var k = 0; k < face.length; k++) {
+      final i = face[k];
+      final j = face[(k + 1) % face.length];
+      if (isAbove(i) != isAbove(j)) {
+        facesAt.putIfAbsent(i < j ? (i, j) : (j, i), () => []).add(faceOf(f));
+      }
+    }
+  }
+  final cutIndex = <(int, int), int>{};
+  int cutVertex((int, int) edge) => cutIndex.putIfAbsent(edge, () {
+    final at = facesAt[edge]!;
+    points.add(cutPoint(edge));
+    outNames.add(nameBase + cutVertexName(at.first, at.last, faceCount));
+    return points.length - 1;
+  });
+
+  final loops = <List<int>>[];
+  final loopFaces = <int>[];
+  // The stretches of the plane inside the faces: the edges of the cut
+  // face, each from one cut vertex to another.
+  final links = <int, List<int>>{};
+
+  for (var f = 0; f < faces.length; f++) {
+    final face = faces[f];
+    // Round the loop: each kept vertex, and a cut where the loop
+    // crosses the plane, leaving the side or coming back to it.
+    final nodes = <int>[];
+    final leaves = <int>{};
+    final crossed = <(int, int)>[];
+    for (var k = 0; k < face.length; k++) {
+      final i = face[k];
+      final j = face[(k + 1) % face.length];
+      if (isKept(i)) {
+        nodes.add(keptIndex[i]!);
+      }
+      if (isAbove(i) != isAbove(j)) {
+        final edge = i < j ? (i, j) : (j, i);
+        final at = cutVertex(edge);
+        nodes.add(at);
+        crossed.add(edge);
+        if (isKept(i)) {
+          leaves.add(at);
+        }
+      }
+    }
+    if (nodes.isEmpty) {
+      continue;
+    }
+    if (crossed.length < 2) {
+      loops.add(nodes);
+      loopFaces.add(faceOf(f));
+      continue;
+    }
+    if (crossed.length > 2) {
+      final faceNormal = _newell([for (final i in face) vertices[i]]);
+      final along = normal.cross(faceNormal);
+      crossed.sort(
+        (a, b) => cutPoint(a).dot(along).compareTo(cutPoint(b).dot(along)),
+      );
+    }
+    final partner = <int, int>{};
+    for (var k = 0; k + 1 < crossed.length; k += 2) {
+      final a = cutIndex[crossed[k]]!;
+      final b = cutIndex[crossed[k + 1]]!;
+      partner[a] = b;
+      partner[b] = a;
+      links.putIfAbsent(a, () => []).add(b);
+      links.putIfAbsent(b, () => []).add(a);
+    }
+    // Where the loop leaves the side it comes back at the other end of
+    // that stretch of the plane.
+    final next = <int, int>{};
+    for (var k = 0; k < nodes.length; k++) {
+      final a = nodes[k];
+      next[a] = leaves.contains(a)
+          ? (partner[a] ?? nodes[(k + 1) % nodes.length])
+          : nodes[(k + 1) % nodes.length];
+    }
+    final visited = <int>{};
+    for (final start in nodes) {
+      if (visited.contains(start)) {
+        continue;
+      }
+      final loop = <int>[];
+      int? at = start;
+      while (at != null && visited.add(at)) {
+        loop.add(at);
+        at = next[at];
+      }
+      if (at == start && loop.length >= 3) {
+        loops.add(loop);
+        loopFaces.add(faceOf(f));
+      }
+    }
+  }
+
+  // The cut face: the links chained into loops.
+  final visited = <int>{};
+  for (final start in links.keys) {
+    if (visited.contains(start)) {
+      continue;
+    }
+    final loop = <int>[];
+    int? previous;
+    int? at = start;
+    while (at != null && visited.add(at)) {
+      loop.add(at);
+      final around = links[at]!;
+      final onward = around.length < 2
+          ? null
+          : (around[0] == previous ? around[1] : around[0]);
+      previous = at;
+      at = onward;
+    }
+    if (at == start && loop.length >= 3) {
+      loops.add(loop);
+      loopFaces.add(faceCount);
+    }
+  }
+  return PolyhedronCut(points, outNames, loops, loopFaces);
+}
+
+/// The volume a closed mesh holds, with no face asked which way it
+/// looks (intent 021).
+///
+/// The loops are given a common sense by walking from one to the next
+/// across each edge two of them share, and the divergence theorem does
+/// the rest: `Σ vector area · corner ⁄ 3`, whose sign is the sense the
+/// walk happened to start with. Each connected piece is summed apart
+/// and counted by its size, so a mesh in several pieces, as a part of a
+/// solid that is not convex can be, is the sum of them. An edge that
+/// more than two loops meet at, where two pieces touch, carries no
+/// sense across.
+double meshVolume(List<Vec3> vertices, List<List<int>> loops) {
+  if (loops.isEmpty) {
+    return 0;
+  }
+  // For each edge, the loops on it and whether each runs it low to high.
+  final at = <(int, int), List<(int, bool)>>{};
+  for (var l = 0; l < loops.length; l++) {
+    final loop = loops[l];
+    for (var k = 0; k < loop.length; k++) {
+      final i = loop[k];
+      final j = loop[(k + 1) % loop.length];
+      at.putIfAbsent(i < j ? (i, j) : (j, i), () => []).add((l, i < j));
+    }
+  }
+  final across = List.generate(loops.length, (_) => <(int, bool)>[]);
+  for (final pair in at.values) {
+    if (pair.length == 2 && pair[0].$1 != pair[1].$1) {
+      // Two loops agree when they run their common edge opposite ways.
+      final agree = pair[0].$2 != pair[1].$2;
+      across[pair[0].$1].add((pair[1].$1, agree));
+      across[pair[1].$1].add((pair[0].$1, agree));
+    }
+  }
+  final reference = vertices[loops.first.first];
+  double flux(List<int> loop) {
+    var area = Vec3.zero;
+    final first = vertices[loop.first] - reference;
+    for (var k = 1; k + 1 < loop.length; k++) {
+      area += (vertices[loop[k]] - reference - first).cross(
+        vertices[loop[k + 1]] - reference - first,
+      );
+    }
+    return area.dot(first) / 6;
+  }
+
+  final sense = List<int>.filled(loops.length, 0);
+  var total = 0.0;
+  for (var start = 0; start < loops.length; start++) {
+    if (sense[start] != 0) {
+      continue;
+    }
+    sense[start] = 1;
+    final queue = [start];
+    var sum = 0.0;
+    while (queue.isNotEmpty) {
+      final l = queue.removeLast();
+      sum += sense[l] * flux(loops[l]);
+      for (final (other, agree) in across[l]) {
+        if (sense[other] == 0) {
+          sense[other] = agree ? sense[l] : -sense[l];
+          queue.add(other);
+        }
+      }
+    }
+    total += sum.abs();
+  }
+  return total;
+}
