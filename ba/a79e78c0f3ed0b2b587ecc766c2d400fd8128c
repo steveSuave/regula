@@ -1,0 +1,23 @@
+lib/presentation/canvas/geometry_painter.dart
+  s_4bc233944fb4c4::t_4e7a3c24d831cb 682,1267-1271,1506
+lib/presentation/canvas/screen_figure.dart
+  s_4bc233944fb4c4::t_4d25cbbc09879f 197-203,210-215,248,573-575
+test/presentation/canvas/solid_part_view_test.dart
+  s_4bc233944fb4c4::t_883aaeb4719702 1-231
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "baa79e78c0f3ed0b2b587ecc766c2d400fd8128c",
+  "prompts": {},
+  "sessions": {
+    "s_4bc233944fb4c4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_4bc233944fb4c4",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
