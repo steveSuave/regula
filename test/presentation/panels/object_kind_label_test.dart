@@ -74,6 +74,8 @@ void main() {
     expect(objectKindLabel(c.byId('p')!), 'Point on a cone');
     expect(objectKindLabel(c.byId('apex')!), 'Point on a cone');
     expect(objectKindLabel(c.byId('q')!), 'Point on a cylinder');
+    expect(objectKindLabel(c.byId('pf')!), 'Foot of a generator');
+    expect(objectKindLabel(c.byId('qt')!), 'Far end of a generator');
   });
 
   final a = FreePoint(id: 'a', position: Vec2.zero);

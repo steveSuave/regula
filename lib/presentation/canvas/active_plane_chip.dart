@@ -209,6 +209,9 @@ class ScopeRefusalHint extends ConsumerWidget {
     ScopeRefusal.notOnSphere =>
       'Tap a point that is on the sphere by construction: one it is '
           'drawn through, or one on a line or a circle that meets it',
+    ScopeRefusal.notOnSide =>
+      'Tap the curved side of a cone or a cylinder, or a point placed on '
+          'one',
     ScopeRefusal.wantsFlatSolid => 'Tap a pyramid, a prism or a part of one',
     ScopeRefusal.noSphereAround =>
       'No sphere goes through every corner of that solid',

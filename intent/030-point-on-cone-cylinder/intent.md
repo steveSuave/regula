@@ -1,6 +1,6 @@
 # Intent: a point that slides on a cone or a cylinder
 
-Author: SLevantis, drafted with Claude · Status: accepted 2027-01-01, the five questions as proposed
+Author: SLevantis, drafted with Claude · Status: done, merged 2027-01-01 in two stages; accepted 2027-01-01, the five questions as proposed
 
 ## Problem
 

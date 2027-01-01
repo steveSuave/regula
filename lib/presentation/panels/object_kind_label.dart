@@ -67,6 +67,7 @@ import '../../domain/construction/objects/section_polygon.dart';
 import '../../domain/construction/objects/sector.dart';
 import '../../domain/construction/objects/segment.dart';
 import '../../domain/construction/objects/segment_ratio_point.dart';
+import '../../domain/construction/objects/side_line_end.dart';
 import '../../domain/construction/objects/slope_measurement.dart';
 import '../../domain/construction/objects/solid_end_circle.dart';
 import '../../domain/construction/objects/space_line_angle.dart';
@@ -129,6 +130,8 @@ String objectKindLabel(GeoObject object) => switch (object) {
   IntersectionPoint() => 'Intersection point',
   PointOnObject() => 'Point on object',
   PointOnSphere() => 'Point on a sphere',
+  SideLineEnd(:final far) =>
+    far ? 'Far end of a generator' : 'Foot of a generator',
   PointOnSide(:final solid) =>
     solid is Cone ? 'Point on a cone' : 'Point on a cylinder',
   SegmentRatioPoint() => 'Segment-ratio point',

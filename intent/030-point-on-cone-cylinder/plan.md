@@ -112,3 +112,18 @@ One commit a step, or one for several steps whose tests lean on each other, as i
   - **At phone size with the whole fixture on screen, a finger on P took the name of O**, 20 pixels away: a name within reach is grabbed before a point, as it always was. The look was redone with the cone filling the screen.
   - **At phone size a tap low on the facing line of the cone was refused**: the centre of the base, behind the side, is within a finger's reach there. The gotcha above, seen.
   - **A free point made by a tap on a cylinder's far end is drawn on the end** and is in the base plane behind the solid. A point behind a solid has always been drawn as if in front.
+- **Steps 9 to 11, done: stage B is closed (2027-01-01).**
+  - **Step 9 was two lines.** `resolveSpacePoint` asked for a sphere in two places and now asks `hostsSurfacePoints`. `_isSolidGround` was left as it is on purpose: a cone or a cylinder stays solid ground, so a tap through a flat end, or on a solid behind the ground, is still refused as wanting a point. Segment, Line, Ray, Midpoint and Distance already placed their points on a side after stage A, through `MultiPointTool.pointsOnSurfaces`.
+  - **Tests are by class of tool, not one per menu item**: Segment (`TwoPointTool` of space), Plane, Perpendicular to a plane (`PointAndPlaneTool`), a planar `TwoPointTool`, and the flat end. Line, Ray, Midpoint and Distance have no test of their own on a side; the look placed a Segment in stage A.
+  - **The shortcut is `X J`.** `X G` is taken; J was free with and without shift.
+  - **The fixture gained the two lines** (`pf`, `pg`, `qf`, `qt`, `qg`), so `point_on_side.rgl` and the golden `point_on_side_light.png` were written again. The golden shows the cone's line whole and the cylinder's dashed, behind the solid.
+  - **A far end on a cone is an `ArgumentError` in the constructor**, which the decoder reports as a format error, as it does for the other kinds.
+  - **Looked at** in a release build in headless Chrome at 1280×800 with a mouse, dark theme: `X J`, a tap on P (the foot and the segment to the apex), a tap on the bare side of the cylinder (the point, two ends and the segment), a tap on the cylinder's far end (refused, with the message "Tap the curved side of a cone or a cylinder, or a point placed on one"), P again (nothing added), then P dragged round and up the cone with its line following.
+  - **Not looked at**: the Generator tool by touch or from the Space menu; undo in the browser; Plane and Perpendicular to a plane on a side in the browser (tool-level tests).
+
+## What this left
+
+- **An end of a line of the side is never drawn faint**, also on the part that faces away. `isOnFarSideOfItsSurface` knows `PointOnSide` and not `SideLineEnd`.
+- **`onSide` is asked by the Generator tool only.** It does not know a point of the base circle or a meet of a line with the solid, and no tool yet needs it to: a plane touching a cone along a line of its side would.
+- **A tap at a finger's reach of a stroke behind a side is taken by the stroke** (the far half of the base circle, the base centre), and a name within reach is grabbed before a point. Both are older than this intent and are seen most at phone size.
+- **A free point made through a cylinder's flat end is in the base plane**, and is drawn as if in front of the solid.

@@ -84,6 +84,7 @@ import 'package:regula/domain/construction/objects/section_polygon.dart';
 import 'package:regula/domain/construction/objects/sector.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/objects/segment_ratio_point.dart';
+import 'package:regula/domain/construction/objects/side_line_end.dart';
 import 'package:regula/domain/construction/objects/slope_measurement.dart';
 import 'package:regula/domain/construction/objects/solid_end_circle.dart';
 import 'package:regula/domain/construction/objects/space_line_angle.dart';
@@ -979,8 +980,10 @@ Construction buildPointOnSphere() {
 /// cone: `p` a quarter of the way up, `apex` at the apex with an angle
 /// of its own, and `foot` on the base circle at `p`'s angle. On the
 /// cylinder: `q` three quarters of the way up, and `w`, stored past the
-/// far rim and more than a turn round, as a file may. And the segment from `p` to
-/// `q`.
+/// far rim and more than a turn round, as a file may. The segment from
+/// `p` to `q`. And the lines of the sides through `p` and through `q`
+/// (stage B): `pg` from `pf` on the base rim to the apex, `qg` from `qf`
+/// to `qt` on the far rim.
 Construction buildPointOnSide() {
   final ko = FreePoint(
     id: 'ko',
@@ -1029,6 +1032,9 @@ Construction buildPointOnSide() {
     parameter: SideParameter(2.5, 0.75),
     attributes: const ObjectAttributes(name: 'Q'),
   );
+  final pf = SideLineEnd(id: 'pf', point: p, far: false);
+  final qf = SideLineEnd(id: 'qf', point: q, far: false);
+  final qt = SideLineEnd(id: 'qt', point: q, far: true);
   final construction = Construction();
   for (final object in <GeoObject>[
     ko,
@@ -1064,6 +1070,11 @@ Construction buildPointOnSide() {
       attributes: const ObjectAttributes(name: 'W'),
     ),
     Segment(id: 'pq', point1: p, point2: q),
+    pf,
+    Segment(id: 'pg', point1: pf, point2: ka),
+    qf,
+    qt,
+    Segment(id: 'qg', point1: qf, point2: qt),
   ]) {
     construction.add(object);
   }

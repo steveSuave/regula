@@ -288,15 +288,17 @@ typedef SpacePoint = ({ResolvedPoint? resolved, ScopeRefusal? refusal});
 /// An existing point is taken wherever it is. Otherwise the tap keeps
 /// only what a point can be glued to from where it fell in the active
 /// plane: a curve of that plane's sheet, a line of space, a line of
-/// another sheet read off the screen, and a sphere, which takes the
-/// point when its surface is nearer the viewer than the ground
-/// ([pointOnSurfaceUnder]). What is left goes to [tryResolvePoint].
+/// another sheet read off the screen, and a sphere or the side of a cone
+/// or a cylinder, which takes the point when its surface is nearer the
+/// viewer than the ground ([pointOnSurfaceUnder]). What is left goes to
+/// [tryResolvePoint].
 ///
 /// A tap on a solid, a plane's patch or a face over points of space that
 /// found none of those is refused as [ScopeRefusal.wantsPoint]: a point
-/// behind it is not what was meant. A sphere is not refused for standing
-/// behind the ground. It is seen through there, as by every tool that
-/// collects points.
+/// behind it is not what was meant. So is a tap on a flat end of a cone
+/// or a cylinder, or on one that stands behind the ground. A sphere is
+/// not refused for standing behind the ground. It is seen through there,
+/// as by every tool that collects points.
 SpacePoint resolveSpacePoint(ToolInput tap, String Function() newId) {
   if (tap.hit is GeoPoint) {
     return (resolved: tryResolvePoint(tap, newId), refusal: null);
@@ -313,10 +315,10 @@ SpacePoint resolveSpacePoint(ToolInput tap, String Function() newId) {
   };
   final usable = [
     for (final hit in tap.hits)
-      if (hit is GeoPoint || hit is GeoSphere || gluable(hit)) hit,
+      if (hit is GeoPoint || hostsSurfacePoints(hit) || gluable(hit)) hit,
   ];
   final input = tap.withHits(usable);
-  if (usable.every((hit) => hit is GeoSphere) &&
+  if (usable.every(hostsSurfacePoints) &&
       tap.hits.any(_isSolidGround) &&
       pointOnSurfaceUnder(input, () => 'sphere-probe') == null) {
     return (resolved: null, refusal: ScopeRefusal.wantsPoint);
