@@ -130,7 +130,11 @@ Document and workspace:
   radius; or a tap on a pyramid, a prism or a part of one for the sphere through
   its corners or the sphere touching its faces, where it has one (a tetrahedron
   always does, a box has the inner one while it is a cube), and that follows
-  the solid. The Midpoint tool, tapped on a sphere, gives its centre; the Tangent
+  the solid. The Point tool, tapped on a sphere, puts a point on it under the
+  finger; a drag moves that point over the surface, on the side it is on, and
+  onto the outline when the finger leaves the sphere. Turn the view to reach
+  the rest; a point on the far side is drawn faint. The Midpoint tool, tapped
+  on a sphere, gives its centre; the Tangent
   plane tool takes a sphere and a point drawn on it. The Intersection tool meets
   two spheres in a circle, and a tap on that circle with no tool makes its plane
   the one the 2D tools work in. It meets a circle with a sphere, and with a

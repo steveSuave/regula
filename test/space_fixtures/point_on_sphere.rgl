@@ -102,8 +102,8 @@
         "ball"
       ],
       "params": {
-        "re": 0.25,
-        "im": 0.5,
+        "re": -0.25,
+        "im": 0.25,
         "pole": 1
       },
       "attributes": {
@@ -132,8 +132,8 @@
         "ball"
       ],
       "params": {
-        "re": -0.75,
-        "im": 0.125,
+        "re": -0.25,
+        "im": -0.125,
         "pole": 0
       },
       "attributes": {

@@ -924,13 +924,13 @@ Construction buildPointOnSphere() {
   final p = PointOnSphere(
     id: 'p',
     sphere: ball,
-    parameter: SphereParameter(const Complex(0.25, 0.5), 1),
+    parameter: SphereParameter(const Complex(-0.25, 0.25), 1),
     attributes: const ObjectAttributes(name: 'P'),
   );
   final q = PointOnSphere(
     id: 'q',
     sphere: ball,
-    parameter: SphereParameter(const Complex(-0.75, 0.125), 0),
+    parameter: SphereParameter(const Complex(-0.25, -0.125), 0),
     attributes: const ObjectAttributes(name: 'Q'),
   );
   final great = ThreePointPlane(

@@ -1,6 +1,6 @@
 # Plan: a point that slides on a sphere
 
-Written 2027-01-01 from [spec](spec.md) · Status: approved 2027-01-01, with the spec's six decisions as recommended; stage A in progress · Branch: `intent-022-point-on-sphere`
+Written 2027-01-01 from [spec](spec.md) · Status: approved 2027-01-01, with the spec's six decisions as recommended; stage A done 2027-01-01, stage B to do · Branch: `intent-022-point-on-sphere`
 
 Two stages. Each ends green on the full gate, with a look, and merges to `main`, which deploys it.
 
@@ -94,3 +94,10 @@ One commit a step, or two where a step has a domain and a presentation half.
   - Two tests of intent 026 used the Point tool as "any tool of the plane" to ask what the scope passes over. They use a tool that does nothing now, and one canvas test that tapped through a sphere with the Point tool uses the Circle tool.
   - **In a widget test the first move of a drag only makes it a drag**; the preview starts at the next. A mouse needs about 18 pixels too. The new tests begin each drag with a move of 30.
   - The fixture `test/space_fixtures/point_on_sphere.rgl` came with the codec, ahead of step 8.
+- **Step 7, done.** A point on the far side of its sphere is painted at `farSideAlpha`, 0.4, dot and name, by `isOnFarSideOfItsSphere`: asked of the point's own direction, and not while its sphere is hidden. The kind label is "Point on a sphere". The image under each transform of space needed no arm and is tested: it lies on the image of the sphere wherever the point is dragged. Golden `point_on_sphere_light`; the other 50 did not move.
+  - The figure's first two points faced the viewer so squarely that every great circle through the near one was seen edge-on. They were moved for the picture.
+- **Step 8, done: stage A is closed (2027-01-01).** `test/space_fixtures/point_on_sphere.rgl` is what `buildPointOnSphere` builds, and is dragged at session level, the sphere and the points on it.
+  - **Looked at** in a release build in headless Chrome. At 1280×800 with a mouse: the fixture loaded; P dragged over the sphere, off it onto the outline (its tangent plane seen edge-on there) and back in; Q dragged on the far side, faint throughout; the Point tool by its key, a tap on each sphere and one beside, giving two points on spheres and a free point. At 400×800 with touch events: P and Q dragged the same way, and the Point tool from the menu, a tap on the large sphere and one on bare ground. Light theme.
+  - **Not looked at**: a finger on a phone; the dark theme; undo in the browser (the shifted and the modified keys do not reach the app from the script; widget tests cover it); the view turned by hand to bring a far point to the front; a tangent plane made by the tool at a new point (domain tests).
+  - At phone size a tap on the small sphere 11 pixels from its centre took the centre, which is a point of space and was refused. A finger's reach finds a point before a surface, as everywhere.
+

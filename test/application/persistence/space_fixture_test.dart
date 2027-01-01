@@ -725,7 +725,7 @@ void pointOnSphereFixture() {
       final p = entry(read(), 'p');
       expect(p['type'], 'PointOnSphere');
       expect(p['parents'], ['ball']);
-      expect(p['params'], {'re': 0.25, 'im': 0.5, 'pole': 1});
+      expect(p['params'], {'re': -0.25, 'im': 0.25, 'pole': 1});
     });
 
     test('a number outside the unit disc is kept as it was written', () {
@@ -762,7 +762,7 @@ void pointOnSphereFixture() {
 
     test('a number JSON spells past the range of a double is one too', () {
       final text = file.readAsStringSync().replaceFirst(
-        '"re": 0.25',
+        '"re": -0.25',
         '"re": 1e999',
       );
       expect(text, contains('1e999'));
