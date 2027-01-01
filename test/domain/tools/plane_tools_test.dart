@@ -105,12 +105,17 @@ void main() {
       expect(c.objects, hasLength(6));
     });
 
-    test('ignores a repeated point, a second line, a line after two points, '
-        'and anything that is neither', () {
+    test('ignores a repeated point, a second line and a line after two '
+        'points; makes no point behind a plane; a circle takes a point '
+        '(intent 032)', () {
       final tool = PlaneTool(newId: newId);
       final circle = FixedRadiusCircle(id: 'k', center: a, radius: 1);
-      expect(tool.onInput(tap(circle)), isA<ToolIgnored>());
-      expect(tool.onInput(tap(base)), isA<ToolIgnored>());
+      expect(
+        (tool.onInput(tap(base)) as ToolRefused).reason,
+        ScopeRefusal.wantsPoint,
+      );
+      expect(tool.onInput(tap(circle, const Vec2(1, 0))), isA<ToolAccepted>());
+      tool.reset();
       tool.onInput(tap(a));
       expect(tool.onInput(tap(a)), isA<ToolIgnored>());
       tool.onInput(tap(b));

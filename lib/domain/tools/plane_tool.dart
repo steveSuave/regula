@@ -1,7 +1,6 @@
 import '../commands/add_object_command.dart';
 import '../commands/macro_command.dart';
 import '../construction/geo_object.dart';
-import '../construction/objects/geo_sphere.dart';
 import '../construction/objects/line_point_plane.dart';
 import '../construction/objects/three_point_plane.dart';
 import '../math/vec2.dart';
@@ -11,13 +10,14 @@ import 'tool.dart';
 /// The Plane tool (intent 004, milestone 2): a plane through three
 /// points, or through a line and a point, whichever the taps name.
 ///
-/// Taps collect points (existing ones, or new ones resolved by the shared
-/// ladder) and at most one line. Three points commit a
+/// Taps collect points and at most one line. Three points commit a
 /// [ThreePointPlane]; a line and a point, in either order, commit a
 /// [LinePointPlane]. A line tapped after two points is ignored — the
 /// two points already name a line, and the third tap is for the third
-/// point. A tap on a sphere makes a point of the sphere. A tap on a
-/// plane, a circle or anything else is ignored.
+/// point. Every tap that is not on a line is a tap for a point and goes
+/// to [resolveSpacePoint], as for every tool of space (intent 032): an
+/// existing point, a point of the circle or the sphere under the tap,
+/// or a free point on bare ground.
 class PlaneTool implements ToolInputPreview, ScopedTool {
   PlaneTool({required this.newId});
 
@@ -50,33 +50,26 @@ class PlaneTool implements ToolInputPreview, ScopedTool {
     final hit = input.hit;
     if (hit is GeoLine && hit is! GeoPoint) {
       // A line tapped where two of its points would do: only before a
-      // second point, and only once.
+      // second point, and only once. It is never a tap for a point of
+      // the line: after two points of it that would be a third, and no
+      // plane.
       if (_line != null || _points.length > 1) {
-        return const ToolIgnored();
+        return const ToolIgnored(ScopeRefusal.notUsable);
       }
       _line = hit;
-    } else if (hit == null && !input.placed) {
-      // Nowhere in the active plane to put a new point: see
-      // `ToolInput.placed`.
-      return const ToolIgnored();
-    } else if (hit == null || hit is GeoPoint) {
-      final resolved = hit is GeoPoint
-          ? (point: hit, isNew: false)
-          : (point: input.freePoint(id: newId()), isNew: true);
-      if (_points.any((p) => identical(p.point, resolved.point))) {
+    } else {
+      // Every other tap is a tap for a point, by the rule every tool of
+      // space shares (intent 032).
+      final made = resolveSpacePoint(input, newId);
+      if (made.refusal case final refusal?) {
+        return ToolRefused(refusal);
+      }
+      final resolved = made.resolved;
+      if (resolved == null ||
+          _points.any((p) => identical(p.point, resolved.point))) {
         return const ToolIgnored();
       }
       _points.add(resolved);
-    } else if (hit is GeoSphere) {
-      // A tap on a sphere is a point of the sphere (intent 022, stage
-      // B), as it is for every tool of space that makes its own points.
-      final onSphere = pointOnSphereUnder(input, newId);
-      if (onSphere == null) {
-        return const ToolIgnored();
-      }
-      _points.add((point: onSphere, isNew: true));
-    } else {
-      return const ToolIgnored();
     }
 
     final line = _line;

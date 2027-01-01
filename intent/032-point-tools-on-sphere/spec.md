@@ -27,7 +27,7 @@ Every caller of `ToolInput.freePoint` in `lib/`, and what this intent does with 
    - a tap on a crossing of two such curves makes the intersection point;
    - a tap on bare ground snaps to the grid when the grid is on, as the Point tool's does;
    - a corner or a straight side of a section takes the point, as for Segment.
-5. **The Plane tool's hand-made point goes the same way**, so that one function makes a point for every tool of space. What it does on a sphere does not change.
+5. **The Plane tool's hand-made point goes the same way**, so that one function makes a point for every tool of space. A sphere in front of the ground takes the point as before. One behind the ground is seen through to the plane, where the tool ignored the tap: that is the one rule, and what Segment does (corrected in step 4). A line is still the tool's line or nothing, never a place for a point: after two points of it a third would name no plane.
 6. **One undo step per use**: the new point and what is built on it in one `MacroCommand`, as today.
 7. **A tap the tool cannot use says so.** With its point already held, a tap on a sphere, or on anything else that is not the missing operand, is ignored with `ScopeRefusal.notUsable` ("This tool cannot use that"); a tap for a point that finds only a solid, a plane's patch or a face to stand behind is `wantsPoint`, as the transforms say it today. No tap is silent.
 8. **Nothing changes for a tool of the plane**, and a planar document's taps with these tools build what they built.
