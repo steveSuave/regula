@@ -4,6 +4,7 @@ import '../construction/geo_object.dart';
 import '../construction/objects/line_point_plane.dart';
 import '../construction/objects/three_point_plane.dart';
 import '../math/vec2.dart';
+import '../math/vec3.dart';
 import 'point_resolution.dart';
 import 'tool.dart';
 
@@ -18,7 +19,7 @@ import 'tool.dart';
 /// to [resolveSpacePoint], as for every tool of space (intent 032): an
 /// existing point, a point of the circle or the sphere under the tap,
 /// or a free point on bare ground.
-class PlaneTool implements ToolInputPreview, ScopedTool {
+class PlaneTool implements SpacePointPreview, ScopedTool {
   PlaneTool({required this.newId});
 
   final String Function() newId;
@@ -37,6 +38,9 @@ class PlaneTool implements ToolInputPreview, ScopedTool {
     for (final point in _points)
       if (point.isNew) ?point.point.position,
   ];
+
+  @override
+  List<Vec3> get previewSpacePositions => spaceOnlyPositions(_points);
 
   @override
   List<String> get previewObjectIds => [

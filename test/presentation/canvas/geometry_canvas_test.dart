@@ -5114,6 +5114,14 @@ void main() {
           await tester.tapAt(origin + inTheDisc(), kind: kind);
           await tester.pump();
           expect(construction().objects, hasLength(before));
+          // The held point is not in the figure yet, and is marked.
+          final held = container.read(toolProvider).tool! as SpacePointPreview;
+          expect(
+            (camera().spaceToScreen(held.previewSpacePositions.single) -
+                    inTheDisc())
+                .distance,
+            lessThan(1e-6),
+          );
           await tester.tapAt(
             origin + camera().spaceToScreen(Vec3(middle.x - 200, middle.y, 0)),
             kind: kind,

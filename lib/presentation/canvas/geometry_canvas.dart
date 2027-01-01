@@ -404,6 +404,9 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
             previewMarkers: tool is ToolInputPreview
                 ? tool.previewPositions
                 : const [],
+            previewSpaceMarkers: tool is SpacePointPreview
+                ? tool.previewSpacePositions
+                : const [],
             // An adapter the tool was handed stands for its source, which
             // is the object the user tapped and the one to halo.
             // And the point the last tap took from behind a solid, also

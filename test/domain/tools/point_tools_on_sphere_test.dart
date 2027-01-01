@@ -22,6 +22,7 @@ import 'package:regula/domain/construction/objects/three_point_plane.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/tools/plane_scope.dart';
+import 'package:regula/domain/tools/plane_tool.dart';
 import 'package:regula/domain/tools/point_and_line_tool.dart';
 import 'package:regula/domain/tools/point_and_plane_tool.dart';
 import 'package:regula/domain/tools/point_resolution.dart';
@@ -481,6 +482,50 @@ void main() {
       expect(results.last, isA<ToolCommitted>());
       expect(onTheBall(), isEmpty);
       expect(c.objects.last.parents.first, isA<FreePoint>());
+    });
+  });
+
+  group('a new point of space held by a tool is marked where it is', () {
+    test('on a sphere and on bare ground: one or the other list', () {
+      for (final tool in <SpacePointPreview>[
+        PointAndPlaneTool(newId: newId, build: buildParallelPlane),
+        PointAndLineTool(
+          newId: newId,
+          build: ParallelLine.new,
+          scope: ToolScope.space,
+        ),
+        PlaneTool(newId: newId),
+        TwoPointTool(
+          newId: newId,
+          scope: ToolScope.space,
+          build: (id, a, b) => Segment(id: id, point1: a, point2: b),
+        ),
+      ]) {
+        give(tool, [
+          tap(3, 0, [ball]),
+        ]);
+        expect(tool.previewPositions, isEmpty, reason: '$tool');
+        expect(tool.previewSpacePositions, hasLength(1));
+        expect(
+          tool.previewSpacePositions.single.distanceTo(const Vec3(3, 0, 14)),
+          lessThan(1e-12),
+        );
+        tool.reset();
+        expect(tool.previewSpacePositions, isEmpty);
+        give(tool, [tap(12, 7, [])]);
+        expect(tool.previewPositions, [const Vec2(12, 7)]);
+        expect(tool.previewSpacePositions, isEmpty);
+        tool.reset();
+      }
+    });
+
+    test('Translate: the start of its vector, held on the sphere', () {
+      final tool = TransformObjectTool.translate(newId: newId);
+      give(tool, [
+        tap(30, 0, [p]),
+        tap(3, 0, [ball]),
+      ]);
+      expect(tool.previewSpacePositions, hasLength(1));
     });
   });
 

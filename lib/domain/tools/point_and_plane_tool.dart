@@ -5,6 +5,7 @@ import '../construction/objects/parallel_plane.dart';
 import '../construction/objects/perpendicular_plane.dart';
 import '../construction/objects/perpendicular_to_plane_line.dart';
 import '../math/vec2.dart';
+import '../math/vec3.dart';
 import 'point_resolution.dart';
 import 'tool.dart';
 
@@ -25,7 +26,7 @@ typedef PointAndPlaneBuilder = GeoObject Function({
 /// tap for the point and goes to [resolveSpacePoint] (intent 032): a
 /// point glued to the line, the circle or the sphere under it, the
 /// meet of two curves, or a free point on bare ground.
-class PointAndPlaneTool implements ToolInputPreview, ScopedTool {
+class PointAndPlaneTool implements SpacePointPreview, ScopedTool {
   PointAndPlaneTool({required this.newId, required this.build});
 
   final String Function() newId;
@@ -43,6 +44,11 @@ class PointAndPlaneTool implements ToolInputPreview, ScopedTool {
 
   @override
   List<Vec2> get previewPositions => [if (_pointIsNew) ?_point?.position];
+
+  @override
+  List<Vec3> get previewSpacePositions => spaceOnlyPositions([
+    if (_point case final point?) (point: point, isNew: _pointIsNew),
+  ]);
 
   @override
   List<String> get previewObjectIds => [

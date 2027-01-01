@@ -20,6 +20,7 @@ import '../../domain/construction/style_traits.dart';
 import '../../domain/math/circle_eq.dart';
 import '../../domain/math/round_shape.dart';
 import '../../domain/math/vec2.dart';
+import '../../domain/math/vec3.dart';
 import '../../domain/projective/conic_matrix.dart';
 import '../../domain/projective/conic_shape.dart';
 import '../../domain/projective/space/plane_frame.dart';
@@ -129,6 +130,7 @@ class GeometryPainter extends CustomPainter {
     this.proofMarkStyle,
     this.proofCitedColor = const Color(0xFF757575),
     this.previewMarkers = const [],
+    this.previewSpaceMarkers = const [],
     this.previewObjectIds = const {},
     this.labelDragPreview,
     this.showHidden = false,
@@ -242,6 +244,12 @@ class GeometryPainter extends CustomPainter {
   /// World positions of the active tool's in-progress inputs (see
   /// `ToolInputPreview`), drawn as markers on top of the construction.
   final List<Vec2> previewMarkers;
+
+  /// Where the active tool holds a new point that has no place in a
+  /// sheet (`SpacePointPreview`, intent 032): a point of a sphere, a
+  /// point on a line of space. Marked like [previewMarkers], at its
+  /// image on the screen.
+  final List<Vec3> previewSpaceMarkers;
 
   /// Ids of existing objects the active tool has consumed as inputs
   /// (see `ToolInputPreview.previewObjectIds`), haloed exactly like a
@@ -423,6 +431,18 @@ class GeometryPainter extends CustomPainter {
     _drawMarkerHandle(screen);
     if (active is! GeoPlane) {
       _drawPreviewMarkers(canvas);
+    }
+    if (previewSpaceMarkers.isNotEmpty) {
+      final dot = Paint()..color = defaultColor;
+      final ring = Paint()
+        ..color = defaultColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5;
+      for (final marker in previewSpaceMarkers) {
+        final center = viewport.spaceToScreen(marker);
+        screen.drawCircle(center, _markerDotRadius, dot);
+        screen.drawCircle(center, _markerRingRadius, ring);
+      }
     }
   }
 
@@ -2376,6 +2396,7 @@ class GeometryPainter extends CustomPainter {
       oldDelegate.proofMarkStyle?.backing != proofMarkStyle?.backing ||
       oldDelegate.proofCitedColor != proofCitedColor ||
       !listEquals(oldDelegate.previewMarkers, previewMarkers) ||
+      !listEquals(oldDelegate.previewSpaceMarkers, previewSpaceMarkers) ||
       !setEquals(oldDelegate.previewObjectIds, previewObjectIds) ||
       oldDelegate.labelDragPreview != labelDragPreview ||
       oldDelegate.showHidden != showHidden ||

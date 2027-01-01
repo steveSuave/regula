@@ -2,6 +2,7 @@ import '../commands/add_object_command.dart';
 import '../commands/macro_command.dart';
 import '../construction/geo_object.dart';
 import '../math/vec2.dart';
+import '../math/vec3.dart';
 import 'point_resolution.dart';
 import 'tool.dart';
 
@@ -29,7 +30,7 @@ typedef PointAndLineBuilder = GeoObject Function({
 ///
 /// As a tool of space its point is made by the rule all of them share:
 /// see [_takeInSpace].
-class PointAndLineTool implements ToolInputPreview, ScopedTool {
+class PointAndLineTool implements SpacePointPreview, ScopedTool {
   PointAndLineTool({
     required this.newId,
     required this.build,
@@ -57,6 +58,11 @@ class PointAndLineTool implements ToolInputPreview, ScopedTool {
 
   @override
   List<Vec2> get previewPositions => [if (_pointIsNew) ?_point?.position];
+
+  @override
+  List<Vec3> get previewSpacePositions => spaceOnlyPositions([
+    if (_point case final point?) (point: point, isNew: _pointIsNew),
+  ]);
 
   @override
   List<String> get previewObjectIds => [

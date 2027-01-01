@@ -1,6 +1,6 @@
 # Plan: every tool of space that makes a point makes it on a sphere
 
-Written 2027-01-01 from [spec](spec.md) · Status: approved 2027-01-01, in progress · Branch: `intent-032-point-tools-on-sphere`
+Written 2027-01-01 from [spec](spec.md) · Status: done 2027-01-01 (express) · Branch: `intent-032-point-tools-on-sphere`
 
 ## Files that change
 
@@ -52,3 +52,14 @@ One commit a step.
 - **Step 4, done, with two departures from the plan.**
   - **Two suites were edited, where the plan said unedited.** Intent 022's test that the Plane tool ignores a sphere behind the ground now says it is seen through to the plane: keeping the old answer would have meant a second rule beside the shared one. And intent 004's test of what the tool ignores: a circle takes a glued point, and a plane's patch is refused as `wantsPoint` where it was ignored in silence.
   - **A line never takes a point for the Plane tool.** On the ladder a line tapped after two points would hold a third point glued to it, and when the two points are the line's own that is three points in a row and no plane. A second line, and a line after two points, are ignored as before, now with `notUsable`.
+- **Step 5, done: the intent is closed (2027-01-01).** A widget test of the Parallel tool on a sphere, mouse and touch; DECISIONS; the README.
+  - **A held point of space is marked now, which the plan had left as it was.** The look at phone size showed why it could not stay: the tap for the plane fell on the first perpendicular, which crosses the plane's patch, and by the ladder that is a point of the line. The tool held it with nothing on screen, and the next taps said "This tool cannot use that". `SpacePointPreview` gives the painter the place of such a point, for these tools and for Segment's family and the transforms, which had the same blank.
+  - **The gate**: analyze clean, 6,309 VM tests, 64 browser tests; no golden moved; `test/fixtures` and `test/v1_oracle` untouched.
+  - **Looked at** in a release build in headless Chrome, light theme, a sphere, a tilted plane and a line, Perpendicular to a plane by its keys (`G J`). At 1280×800 with a mouse: a tap on the sphere, the marker on it, a tap on the plane, the perpendicular through a point of the sphere and dashed inside it; the plane first and then the sphere; with a point held, a tap on the sphere saying "This tool cannot use that". At 400×800 with touch events: the sphere then the plane, and the same refusal.
+  - **Not looked at**: a finger on a phone; the dark theme; Parallel plane, the parallel line, the perpendicular plane and the transforms in a browser (domain tests, and the Parallel tool's widget test); undo in the browser.
+
+## What this left
+
+- **A line that crosses a plane's patch takes the tap meant for the plane**, once the plane tools glue. It is the ladder's order, a curve before ground, and the marker now shows what was taken; Esc drops it. A tool that is waiting for a plane could prefer the plane under the tap to a curve.
+- The first slot of a transform of space still makes its free point by hand, with no ladder.
+- A point in a plane's patch still takes making that plane active.

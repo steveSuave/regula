@@ -3,6 +3,7 @@ import '../commands/command.dart';
 import '../commands/macro_command.dart';
 import '../construction/geo_object.dart';
 import '../math/vec2.dart';
+import '../math/vec3.dart';
 import 'plane_target.dart';
 import 'point_resolution.dart';
 import 'tool.dart';
@@ -50,7 +51,7 @@ export 'transform_images.dart' show ObjectTransform;
 /// reflection in a line and a rotation about a point stay tools of the
 /// active plane.
 class TransformObjectTool
-    implements ToolInputPreview, TakesSelection, ScopedTool {
+    implements SpacePointPreview, TakesSelection, ScopedTool {
   TransformObjectTool.reflectAboutLine({required this.newId})
     : transform = ObjectTransform.reflectAboutLine,
       angle = null,
@@ -202,6 +203,9 @@ class TransformObjectTool
     for (final p in _params)
       if (p.isNew) ?p.point.position,
   ];
+
+  @override
+  List<Vec3> get previewSpacePositions => spaceOnlyPositions(_params);
 
   @override
   List<String> get previewObjectIds => [
