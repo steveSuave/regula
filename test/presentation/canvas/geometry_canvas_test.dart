@@ -5033,6 +5033,43 @@ void main() {
         await tester.pump();
       });
 
+      for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+        testWidgets('the Segment tool, two taps on the sphere: a chord '
+            'between two points of it, in one undo step ($kind)', (
+          tester,
+        ) async {
+          final origin = await pumpWithSphere(
+            tester,
+            TwoPointTool(
+              newId: newObjectId,
+              scope: ToolScope.space,
+              build: (id, a, b) => Segment(id: id, point1: a, point2: b),
+            ),
+            kind: kind,
+          );
+          final first = inTheDisc();
+          final second = inTheDisc() + const Offset(50, -10);
+          await tester.tapAt(origin + first, kind: kind);
+          await tester.pump();
+          await tester.tapAt(origin + second, kind: kind);
+          await tester.pump();
+          final ends = construction().objects
+              .whereType<PointOnSphere>()
+              .toList();
+          expect(ends, hasLength(2));
+          expect((imageOf(ends[0]) - first).distance, lessThan(1e-6));
+          expect((imageOf(ends[1]) - second).distance, lessThan(1e-6));
+          final chord = construction().objects.whereType<Segment>().single;
+          expect(chord.parents, ends);
+          expect(construction().objects.whereType<FreePoint>(), hasLength(2));
+          expect(tester.takeException(), isNull);
+          container.read(commandStackProvider.notifier).undo();
+          await tester.pump();
+          expect(construction().objects.whereType<PointOnSphere>(), isEmpty);
+          expect(construction().objects.whereType<Segment>(), isEmpty);
+        });
+      }
+
       testWidgets('a tool of the plane still sees through it: a circle '
           'starts on the base plane behind it', (tester) async {
         final origin = await pumpWithSphere(

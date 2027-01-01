@@ -1,6 +1,6 @@
 # Plan: a point that slides on a sphere
 
-Written 2027-01-01 from [spec](spec.md) · Status: approved 2027-01-01, with the spec's six decisions as recommended; stage A done 2027-01-01, stage B to do · Branch: `intent-022-point-on-sphere`
+Written 2027-01-01 from [spec](spec.md) · Status: approved 2027-01-01, with the spec's six decisions as recommended; done 2027-01-01, both stages · Branch: `intent-022-point-on-sphere`
 
 Two stages. Each ends green on the full gate, with a look, and merges to `main`, which deploys it.
 
@@ -100,4 +100,21 @@ One commit a step, or two where a step has a domain and a presentation half.
   - **Looked at** in a release build in headless Chrome. At 1280×800 with a mouse: the fixture loaded; P dragged over the sphere, off it onto the outline (its tangent plane seen edge-on there) and back in; Q dragged on the far side, faint throughout; the Point tool by its key, a tap on each sphere and one beside, giving two points on spheres and a free point. At 400×800 with touch events: P and Q dragged the same way, and the Point tool from the menu, a tap on the large sphere and one on bare ground. Light theme.
   - **Not looked at**: a finger on a phone; the dark theme; undo in the browser (the shifted and the modified keys do not reach the app from the script; widget tests cover it); the view turned by hand to bring a far point to the front; a tangent plane made by the tool at a new point (domain tests).
   - At phone size a tap on the small sphere 11 pixels from its centre took the centre, which is a point of space and was refused. A finger's reach finds a point before a surface, as everywhere.
+- **After the merge of stage A**, CI, the benchmarks and the deploy were green (runs 53121477361, 53121477372, 53121477412).
+- **Step 9, done.** `MultiPointTool.pointsOnSpheres` is true of a tool of space, and `collectVertex` passes it to the ladder; `pointOnSphereUnder` is public for the Plane tool, which is not a `MultiPointTool` and makes its own points.
+  - **The Plane tool used to ignore a tap on a sphere**, not to put a point behind it as the spec said of every such tool. It makes a point of the sphere now, and still ignores a sphere that stands behind the ground.
+  - **Midpoint and Distance are tools of space too, so they got the rung** without being named in the spec. A first tap on a sphere with Midpoint is still its centre; with a point held, a tap on a sphere is a point of it.
+  - Perpendicular to a plane, Parallel plane and the other tools that take "a point and a plane" or "a point and a line" make their own free point by hand and ignore a solid under the tap. They were left as they are.
+  - The stage A test that held Segment to the plane behind the sphere is the stage B test of the opposite.
+- **Step 10, done: stage B is closed, and the intent (2027-01-01).**
+  - **Looked at** in a release build in headless Chrome. At 1280×800 with a mouse: Segment by its key, two taps on the large sphere (a chord, dashed inside it), then a tap on the small sphere and one on bare ground. At 400×800 with touch events: Segment from the menu, two taps on the large sphere. Light theme.
+  - **Not looked at**: a finger on a phone; the dark theme; Line, Ray, Plane and the Sphere tools on a sphere in a browser (domain tests, and Segment's widget test with mouse and touch).
+  - A second script run against a page left at phone size finds it drawn at scale 1 and its taps land elsewhere, as the memory note says. The phone look was redone as one run from a fresh load.
+
+## What this left
+
+- Points on the side of a cone or a cylinder, arcs of great circles and spherical triangles, and a locus driven by such a point: the intent left them out.
+- The tools that take "a point and a plane" or "a point and a line" (Perpendicular to a plane, Parallel plane, and the like) still ignore a tap on a sphere.
+- The image of a point on a sphere is a point's image. It lies on the image of the sphere and is not known to by construction, so a tangent plane cannot be asked for at it.
+- A point behind any other solid is still drawn as if in front. Only a point on the far side of its own sphere is faint.
 

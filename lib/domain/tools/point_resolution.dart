@@ -85,7 +85,7 @@ ResolvedPoint? tryResolvePoint(
     }
   }
   if (onSpheres) {
-    final onSphere = _onSphereUnder(input, newId);
+    final onSphere = pointOnSphereUnder(input, newId);
     if (onSphere != null) {
       return (point: onSphere, isNew: true);
     }
@@ -197,7 +197,7 @@ ResolvedPoint resolvePoint(
     );
   }
   if (onSpheres) {
-    final onSphere = _onSphereUnder(input, newId);
+    final onSphere = pointOnSphereUnder(input, newId);
     if (onSphere != null) {
       return (point: onSphere, isNew: true);
     }
@@ -219,7 +219,7 @@ ResolvedPoint resolvePoint(
 /// plane in front of it, a face of a cube with a sphere inside, and the
 /// tap is the plane's. Where the tap names no point of the plane, or the
 /// input does not say which way the viewer looks, the sphere has it.
-PointOnSphere? _onSphereUnder(ToolInput input, String Function() newId) {
+PointOnSphere? pointOnSphereUnder(ToolInput input, String Function() newId) {
   for (final object in input.hits) {
     if (object is! GeoSphere) {
       continue;

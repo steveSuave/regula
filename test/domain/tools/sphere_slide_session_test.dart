@@ -6,15 +6,22 @@ import 'package:regula/domain/commands/add_object_command.dart';
 import 'package:regula/domain/commands/set_point_on_sphere_command.dart';
 import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/geo_object.dart';
+import 'package:regula/domain/construction/objects/circle_center_point.dart';
+import 'package:regula/domain/construction/objects/four_point_sphere.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/construction/objects/line_through_two_points.dart';
 import 'package:regula/domain/construction/objects/point_on_sphere.dart';
+import 'package:regula/domain/construction/objects/ray.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/objects/sphere.dart';
+import 'package:regula/domain/construction/objects/three_point_plane.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/tools/plane_scope.dart';
+import 'package:regula/domain/tools/plane_tool.dart';
 import 'package:regula/domain/tools/point_tool.dart';
 import 'package:regula/domain/tools/sphere_slide_session.dart';
+import 'package:regula/domain/tools/sphere_tool.dart';
 import 'package:regula/domain/tools/tool.dart';
 import 'package:regula/domain/tools/two_point_tool.dart';
 
@@ -142,22 +149,168 @@ void main() {
         const Vec3(0, 0, 15),
       );
     });
+  });
 
-    test('no other tool of this stage makes a point there: a segment '
-        'tapped on a sphere starts in the plane behind it', () {
+  group('a tool of space makes its points on a sphere (stage B)', () {
+    /// Gives [tool] each of [taps] through the scope, as the notifier
+    /// does, applies what it commits and returns the last result.
+    ToolResult give(Tool tool, List<ToolInput> taps) {
+      final scope = PlaneScope();
+      late ToolResult result;
+      for (final input in taps) {
+        result = tool.onInput(scope.adapt(input, tool, newId).input!);
+      }
+      if (result case ToolCommitted(:final command)) {
+        command.apply(c);
+      }
+      return result;
+    }
+
+    List<PointOnSphere> onTheBall() =>
+        c.objects.whereType<PointOnSphere>().toList();
+
+    for (final (name, build) in <(String, TwoPointBuilder)>[
+      ('Segment', (id, a, b) => Segment(id: id, point1: a, point2: b)),
+      (
+        'Line',
+        (id, a, b) => LineThroughTwoPoints(id: id, point1: a, point2: b),
+      ),
+      ('Ray', (id, a, b) => Ray(id: id, origin: a, through: b)),
+    ]) {
+      test('$name: two taps on the sphere join two points of it, in one '
+          'command', () {
+        final tool = TwoPointTool(
+          newId: newId,
+          scope: ToolScope.space,
+          build: build,
+        );
+        final result = give(tool, [
+          tap(3, 0, [ball]),
+          tap(0, -4, [ball]),
+        ]);
+        expect(onTheBall(), hasLength(2));
+        expect(
+          onTheBall()[0].spacePosition!.distanceTo(const Vec3(3, 0, 14)),
+          lessThan(1e-12),
+        );
+        expect(
+          onTheBall()[1].spacePosition!.distanceTo(const Vec3(0, -4, 13)),
+          lessThan(1e-12),
+        );
+        expect(c.objects.last.parents, onTheBall());
+        expect(c.objects.last.isDefined, isTrue);
+        expect(c.objects.whereType<FreePoint>(), hasLength(2));
+        (result as ToolCommitted).command.undo(c);
+        expect(c.objects, hasLength(3));
+      });
+    }
+
+    test('a chord from the sphere to bare ground: one end on it, one in '
+        'the plane', () {
       final tool = TwoPointTool(
         newId: newId,
         scope: ToolScope.space,
         build: (id, a, b) => Segment(id: id, point1: a, point2: b),
       );
-      final scoped = PlaneScope().adapt(tap(3, 0, [ball]), tool, newId);
-      tool.onInput(scoped.input!);
-      final result = tool.onInput(
-        PlaneScope().adapt(tap(30, 0, []), tool, newId).input!,
+      give(tool, [
+        tap(3, 0, [ball]),
+        tap(30, 0, []),
+      ]);
+      expect(onTheBall(), hasLength(1));
+      expect(c.objects.whereType<FreePoint>(), hasLength(3));
+    });
+
+    test('the Plane tool: three taps on the sphere, a plane through three '
+        'points of it, in one command', () {
+      final result = give(PlaneTool(newId: newId), [
+        tap(3, 0, [ball]),
+        tap(0, -4, [ball]),
+        tap(-2, 2, [ball]),
+      ]);
+      expect(onTheBall(), hasLength(3));
+      final plane = c.objects.whereType<ThreePointPlane>().single;
+      for (final point in onTheBall()) {
+        expect(
+          plane.frame!.heightOf(point.spacePosition!).abs(),
+          lessThan(1e-12),
+        );
+      }
+      (result as ToolCommitted).command.undo(c);
+      expect(c.objects, hasLength(3));
+    });
+
+    test('the Plane tool leaves a sphere behind the ground alone, as it '
+        'did', () {
+      final tool = PlaneTool(newId: newId);
+      expect(
+        tool.onInput(tap(3, 0, [ball], view: Vec3.unitZ)),
+        isA<ToolIgnored>(),
       );
-      (result as ToolCommitted).command.apply(c);
-      expect(c.objects.whereType<PointOnSphere>(), isEmpty);
+      expect(tool.hasPartialInput, isFalse);
+    });
+
+    test('Sphere through four points, tapped on a sphere, is that sphere '
+        'again', () {
+      give(FourPointSphereTool(newId: newId), [
+        tap(3, 0, [ball]),
+        tap(0, -4, [ball]),
+        tap(-2, 2, [ball]),
+        tap(0, 0, [ball]),
+      ]);
+      expect(onTheBall(), hasLength(4));
+      final through = c.objects.whereType<FourPointSphere>().single.sphere3!;
+      expect(through.centre.distanceTo(ball.sphere3!.centre), lessThan(1e-9));
+      expect(through.radius, closeTo(5, 1e-9));
+    });
+
+    test('the Sphere tool: a centre in the plane and a tap on another '
+        'sphere, which it then passes through at a point of that sphere', () {
+      give(SphereTool(newId: newId), [
+        tap(30, 0, []),
+        tap(3, 0, [ball]),
+      ]);
+      final made = c.objects.whereType<Sphere>().last;
+      final on = onTheBall().single;
+      expect(made.through, same(on));
+      expect(
+        made.sphere3!.radius,
+        closeTo(const Vec3(30, 0, 0).distanceTo(const Vec3(3, 0, 14)), 1e-12),
+      );
+    });
+
+    test('a tool of the plane still sees through it: a circle\'s centre '
+        'tapped on the sphere is a point of the plane', () {
+      final tool = TwoPointTool(
+        newId: newId,
+        build: (id, a, b) => CircleCenterPoint(id: id, center: a, onCircle: b),
+      );
+      give(tool, [
+        tap(3, 0, [ball]),
+        tap(30, 0, []),
+      ]);
+      expect(onTheBall(), isEmpty);
       expect(c.objects.whereType<FreePoint>(), hasLength(4));
+      expect(tool.pointsOnSpheres, isFalse);
+    });
+
+    test('an existing point of the sphere is taken, and not doubled', () {
+      final p = PointOnSphere.near(
+        id: 'p',
+        sphere: ball,
+        position: const Vec3(3, 0, 14),
+      );
+      c.add(p);
+      final tool = TwoPointTool(
+        newId: newId,
+        scope: ToolScope.space,
+        build: (id, a, b) => Segment(id: id, point1: a, point2: b),
+      );
+      give(tool, [
+        tap(3, 0, [p, ball]),
+        tap(0, -4, [ball]),
+      ]);
+      expect(onTheBall(), hasLength(2));
+      expect(c.objects.whereType<Segment>().single.point1, same(p));
     });
   });
 

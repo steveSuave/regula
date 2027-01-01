@@ -133,7 +133,9 @@ Document and workspace:
   the solid. The Point tool, tapped on a sphere, puts a point on it under the
   finger; a drag moves that point over the surface, on the side it is on, and
   onto the outline when the finger leaves the sphere. Turn the view to reach
-  the rest; a point on the far side is drawn faint. The Midpoint tool, tapped
+  the rest; a point on the far side is drawn faint. Segment, Line, Ray, Plane
+  and the Sphere tools, tapped on a sphere, make their points on it the same
+  way, so a chord is two taps. The Midpoint tool, tapped
   on a sphere, gives its centre; the Tangent
   plane tool takes a sphere and a point drawn on it. The Intersection tool meets
   two spheres in a circle, and a tap on that circle with no tool makes its plane
