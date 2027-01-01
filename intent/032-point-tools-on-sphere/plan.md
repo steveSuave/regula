@@ -48,3 +48,4 @@ One commit a step.
 - **Step 2, done.** `PointAndPlaneTool` takes a point, then a plane while it has none, and gives every other tap to `resolveSpacePoint`.
   - **Two expectations of its old suite changed**, both announced in the spec: a tap on a line was ignored and now holds a point glued to the line; a second tap on a plane with the plane held was ignored in silence and is now refused as `wantsPoint`.
   - **A new point of a sphere held by the tool has no marker before the second tap**: `previewPositions` reads `position`, which it does not have. Segment is the same today. Left as it is, and looked at in step 5.
+- **Step 3, done.** `PointAndLineTool` with `ToolScope.space` takes its taps in `_takeInSpace`; with `ToolScope.plane` the old switch runs untouched. Its existing suite passed unedited.

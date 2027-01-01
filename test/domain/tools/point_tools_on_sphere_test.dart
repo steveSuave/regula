@@ -8,7 +8,10 @@ import 'package:regula/domain/construction/objects/circle_center_point.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/intersection_point.dart';
 import 'package:regula/domain/construction/objects/line_through_two_points.dart';
+import 'package:regula/domain/construction/objects/parallel_line.dart';
 import 'package:regula/domain/construction/objects/parallel_plane.dart';
+import 'package:regula/domain/construction/objects/perpendicular_line.dart';
+import 'package:regula/domain/construction/objects/perpendicular_plane.dart';
 import 'package:regula/domain/construction/objects/perpendicular_to_plane_line.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
 import 'package:regula/domain/construction/objects/point_on_sphere.dart';
@@ -19,6 +22,7 @@ import 'package:regula/domain/construction/objects/three_point_plane.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/tools/plane_scope.dart';
+import 'package:regula/domain/tools/point_and_line_tool.dart';
 import 'package:regula/domain/tools/point_and_plane_tool.dart';
 import 'package:regula/domain/tools/point_resolution.dart';
 import 'package:regula/domain/tools/tool.dart';
@@ -374,6 +378,110 @@ void main() {
         expect(onTheBall(), isEmpty);
       });
     }
+  });
+
+  group('a point and a line', () {
+    for (final (name, build, kind) in <(String, PointAndLineBuilder, Type)>[
+      ('Parallel line', ParallelLine.new, ParallelLine),
+      ('Perpendicular plane', buildPerpendicularPlane, PerpendicularPlane),
+    ]) {
+      PointAndLineTool tool() =>
+          PointAndLineTool(newId: newId, build: build, scope: ToolScope.space);
+
+      for (final lineFirst in [true, false]) {
+        test('$name: a tap on the sphere and a tap on the line, '
+            '${lineFirst ? 'the line' : 'the sphere'} first, in one '
+            'command', () {
+          final before = c.objects.length;
+          final taps = [
+            tap(3, 0, [ball]),
+            tap(30, 7, [pq]),
+          ];
+          final results = give(
+            tool(),
+            lineFirst ? taps.reversed.toList() : taps,
+          );
+          expect(results.first, isA<ToolAccepted>());
+          final on = onTheBall().single;
+          final built = c.objects.last;
+          expect(built.runtimeType, kind);
+          expect(built.parents, [on, pq]);
+          expect(built.isDefined, isTrue);
+          expect(c.objects, hasLength(before + 2));
+          (results.last as ToolCommitted).command.undo(c);
+          expect(c.objects, hasLength(before));
+        });
+      }
+
+      test('$name: with the line held a second line takes a glued point, '
+          'and a circle of the plane does too', () {
+        final across = added(
+          LineThroughTwoPoints(
+            id: 'across',
+            point1: added(FreePoint(id: 'x1', position: const Vec2(20, 4))),
+            point2: added(FreePoint(id: 'x2', position: const Vec2(40, 4))),
+          ),
+        );
+        final results = give(tool(), [
+          tap(30, 7, [pq]),
+          tap(25, 4, [across], snapThreshold: 1),
+        ]);
+        expect(results.last, isA<ToolCommitted>());
+        final glued = c.objects.whereType<PointOnObject>().single;
+        expect(glued.curve, same(across));
+        expect(c.objects.last.parents, [glued, pq]);
+
+        final round = added(
+          CircleCenterPoint(id: 'round', center: p, onCircle: q),
+        );
+        give(tool(), [
+          tap(40, 0, [round], snapThreshold: 1),
+          tap(30, 7, [pq]),
+        ]);
+        expect(
+          (c.objects.last.parents.first as PointOnObject).curve,
+          same(round),
+        );
+      });
+
+      test('$name: with its point held, a sphere and a second point are '
+          'said to be no use', () {
+        final held = tool();
+        final results = give(held, [
+          tap(30, 0, [p]),
+          tap(3, 0, [ball]),
+          tap(30, 10, [q]),
+        ]);
+        for (final result in results.skip(1)) {
+          expect((result as ToolIgnored).why, ScopeRefusal.notUsable);
+        }
+        expect(onTheBall(), isEmpty);
+      });
+
+      test('$name: no point behind a solid, and a sphere behind the ground '
+          'is seen through', () {
+        final results = give(tool(), [
+          tap(30, 7, [pq]),
+          tap(-29, 1, [pyramid]),
+          tap(3, 0, [ball], view: Vec3.unitZ),
+        ]);
+        expect((results[1] as ToolRefused).reason, ScopeRefusal.wantsPoint);
+        expect(results[2], isA<ToolCommitted>());
+        expect(onTheBall(), isEmpty);
+      });
+    }
+
+    test('as a tool of the plane it sees through a sphere, as it did: the '
+        'perpendicular is through a point of the plane', () {
+      final tool = PointAndLineTool(newId: newId, build: PerpendicularLine.new);
+      final results = give(tool, [
+        tap(30, 7, [pq]),
+        tap(3, 0, [ball]),
+      ]);
+      expect(results.last, isA<ToolCommitted>());
+      expect(onTheBall(), isEmpty);
+      expect(c.objects.last.parents.first, isA<FreePoint>());
+    });
   });
 
   group('the ladder itself, for the tools that hand it a tap unfiltered', () {
