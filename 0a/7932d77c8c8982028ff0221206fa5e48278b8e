@@ -1,0 +1,23 @@
+docs/DECISIONS.md
+  s_5f48c429e8f9b8::t_3e0ee24bc0349a 1082-1083
+intent/README.md
+  s_5f48c429e8f9b8::t_a7e16825aada8e 38,61-63
+test/presentation/canvas/geometry_canvas_test.dart
+  s_5f48c429e8f9b8::t_23c1793c8e5df5 47,76,5075-5136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0a7932d77c8c8982028ff0221206fa5e48278b8e",
+  "prompts": {},
+  "sessions": {
+    "s_5f48c429e8f9b8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_5f48c429e8f9b8",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
