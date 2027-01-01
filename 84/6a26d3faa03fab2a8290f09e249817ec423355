@@ -1,0 +1,23 @@
+intent/032-point-tools-on-sphere/plan.md
+  s_8582d3db521a83::t_7332e4deb0982c 3,43-47
+lib/domain/tools/point_resolution.dart
+  s_8582d3db521a83::t_f9af89b445edcf 304-308,311-316
+test/domain/tools/point_tools_on_sphere_test.dart
+  s_8582d3db521a83::t_d1e6e72289c1d2 13,22,266-282
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "846a26d3faa03fab2a8290f09e249817ec423355",
+  "prompts": {},
+  "sessions": {
+    "s_8582d3db521a83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_8582d3db521a83",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
