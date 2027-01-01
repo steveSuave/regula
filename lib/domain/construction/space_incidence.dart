@@ -13,6 +13,7 @@ import 'objects/four_point_sphere.dart';
 import 'objects/geo_sphere.dart';
 import 'objects/homothetic_point.dart';
 import 'objects/image_plane.dart';
+import 'objects/inscribed_sphere.dart';
 import 'objects/intersection_point.dart';
 import 'objects/line_plane_intersection_point.dart';
 import 'objects/line_point_plane.dart';
@@ -413,8 +414,14 @@ bool _definesAsLine(GeoPlane plane, GeoLine line) => switch (plane) {
 /// - where a line meets the sphere; a point glued to it;
 /// - on a circle of the sphere, a plane's cut of it or its meet with
 ///   another sphere: glued to it, or an intersection on it;
-/// - an adapter of a point that is.
+/// - an adapter of a point that is;
+/// - on the image of a sphere: the image, under the same map, of a point
+///   that is on that sphere by one of the ties above that names it, and
+///   such a point the map holds in place (intent 033).
 bool onSphere(GeoPoint point, GeoSphere sphere) =>
+    _onSphereByTie(point, sphere) || _isImageOn(point, sphere);
+
+bool _onSphereByTie(GeoPoint point, GeoSphere sphere) =>
     _pointsOf(sphere).any((p) => identical(p, point)) ||
     sphere is CircumscribedSphere && _isCornerOf(sphere.solid, point) ||
     switch (point) {
@@ -426,6 +433,171 @@ bool onSphere(GeoPoint point, GeoSphere sphere) =>
       ChartPoint(:final source) => onSphere(source, sphere),
       _ => false,
     };
+
+/// Whether [point] is on [sphere] by the one theorem an image brings
+/// (intent 033): **the image of a point of a sphere is a point of the
+/// image of the sphere**, under every map of space there is here, a
+/// dilation among them.
+///
+/// So there is a map and a sphere that [sphere] is the image of under it
+/// ([isSphereImage]), and [point] is the image under that same map of a
+/// point on that sphere, or is on that sphere and held in place by the
+/// map. "The same map" is the signature, as for an `ImagePlane`.
+///
+/// The source's sphere is found from the source, by the ties that name
+/// one ([_spheresNamedBy]). A point a sphere is drawn through, and a
+/// corner of the solid it is around, need no theorem: the image sphere is
+/// drawn through the image point.
+bool _isImageOn(GeoPoint point, GeoSphere sphere) {
+  final maps = <TransformSignature>[
+    if (point is SpaceImage) point.transformSignature,
+    // A point the map holds in place carries no signature: the sphere's
+    // own points say what it may be the image by.
+    for (final built in _builtOver(sphere))
+      if (built is SpaceImage) built.transformSignature,
+  ];
+  final tried = <TransformSignature>{};
+  for (final map in maps) {
+    if (!tried.add(map)) {
+      continue;
+    }
+    final source = point is SpaceImage && point.transformSignature == map
+        ? point.imageOf
+        : map.holdsInPlace(point)
+        ? point
+        : null;
+    if (source != null &&
+        _spheresNamedBy(source)
+            .any((named) => isSphereImage(sphere, of: named, by: map))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// The spheres [point] is on by a tie that names the sphere: glued to
+/// it, where a line meets it, on a circle of it, or an adapter of such a
+/// point.
+Iterable<GeoSphere> _spheresNamedBy(GeoPoint point) => switch (point) {
+  LineSphereIntersectionPoint(:final sphere) => [sphere],
+  PointOnSphere(:final sphere) => [sphere],
+  PointOnObject(:final curve) => _spheresOfCircle(curve),
+  IntersectionPoint(:final curve1, :final curve2) => [
+    ..._spheresOfCircle(curve1),
+    ..._spheresOfCircle(curve2),
+  ],
+  ChartPoint(:final source) => _spheresNamedBy(source),
+  _ => const [],
+};
+
+/// The spheres [curve] is a circle of ([isCircleOf]).
+List<GeoSphere> _spheresOfCircle(GeoObject curve) => switch (curve) {
+  SphereSectionCircle(:final sphere) => [sphere],
+  SphereMeetCircle(:final plane) => [plane.sphere1, plane.sphere2],
+  _ => const [],
+};
+
+/// Whether [image] is the image of the sphere [of] under the map [by],
+/// **by construction** (intent 033): the same kind, built over the
+/// images under that map of what [of] is built over, one for one and in
+/// order. It is how `TransformImages` builds the image of a sphere, which
+/// has no image kind of its own.
+///
+/// - a sphere about a centre through a point, on a diameter, or through
+///   four points: each point the image of the other's;
+/// - a sphere of a stated radius: the centre the image of the other's,
+///   and the radius the other's times what the map multiplies lengths by.
+///   The product is compared exactly, being the expression the image was
+///   built by;
+/// - a sphere around or inside a pyramid or a prism: the base and the
+///   apex, or the top, each the image of the other solid's.
+///
+/// Parent ties only, and sound and incomplete as [onSphere] is.
+bool isSphereImage(
+  GeoSphere image, {
+  required GeoSphere of,
+  required TransformSignature by,
+}) {
+  bool all(List<GeoPoint> images, List<GeoPoint> sources) {
+    if (images.length != sources.length) {
+      return false;
+    }
+    for (var i = 0; i < images.length; i++) {
+      if (!_isPointImage(images[i], sources[i], by)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  bool solid(GeoPolyhedron images, GeoPolyhedron sources) =>
+      switch ((images, sources)) {
+        (
+          Pyramid(:final base, :final apex),
+          Pyramid(base: final sourceBase, apex: final sourceApex),
+        ) =>
+          all([...base, apex], [...sourceBase, sourceApex]),
+        (
+          Prism(:final base, :final top),
+          Prism(base: final sourceBase, top: final sourceTop),
+        ) =>
+          all([...base, top], [...sourceBase, sourceTop]),
+        _ => false,
+      };
+
+  return switch ((image, of)) {
+    (Sphere(), Sphere()) ||
+    (DiameterSphere(), DiameterSphere()) ||
+    (
+      FourPointSphere(),
+      FourPointSphere(),
+    ) => all(_builtOver(image), _builtOver(of)),
+    (
+      FixedRadiusSphere(:final centre, :final radius),
+      FixedRadiusSphere(centre: final sourceCentre, radius: final sourceRadius),
+    ) =>
+      _isPointImage(centre, sourceCentre, by) &&
+          radius == sourceRadius * _lengthScale(by),
+    (
+      CircumscribedSphere(solid: final images),
+      CircumscribedSphere(solid: final sources),
+    ) ||
+    (
+      InscribedSphere(solid: final images),
+      InscribedSphere(solid: final sources),
+    ) => solid(images, sources),
+    _ => false,
+  };
+}
+
+/// Whether [image] is the image of [of] under [map]: an image point of
+/// that signature over it, or the point itself where the map holds it in
+/// place by construction.
+bool _isPointImage(GeoPoint image, GeoPoint of, TransformSignature map) =>
+    (image is SpaceImage &&
+        image.transformSignature == map &&
+        identical(image.imageOf, of)) ||
+    (identical(image, of) && map.holdsInPlace(of));
+
+/// What [map] multiplies every length by.
+double _lengthScale(TransformSignature map) =>
+    map.kind == SpaceTransformKind.homothety ? map.number!.abs() : 1;
+
+/// The points [sphere] is built over, in the order its kind names them:
+/// the ones it is drawn through, its centre, the base and the apex or
+/// top of the pyramid or prism it is around or inside.
+List<GeoPoint> _builtOver(GeoSphere sphere) => switch (sphere) {
+  Sphere(:final centre, :final through) => [centre, through],
+  FixedRadiusSphere(:final centre) => [centre],
+  DiameterSphere() || FourPointSphere() => _pointsOf(sphere),
+  CircumscribedSphere(:final solid) ||
+  InscribedSphere(:final solid) => switch (solid) {
+    Pyramid(:final base, :final apex) => [...base, apex],
+    Prism(:final base, :final top) => [...base, top],
+    _ => const [],
+  },
+  _ => const [],
+};
 
 /// The points [sphere] is drawn through.
 List<GeoPoint> _pointsOf(GeoSphere sphere) => switch (sphere) {
