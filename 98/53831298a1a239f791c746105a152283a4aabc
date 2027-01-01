@@ -1,0 +1,25 @@
+intent/033-image-on-image-sphere/intent.md
+  s_9481eeb7902ae8::t_35b03c0e85bf57 3
+intent/033-image-on-image-sphere/plan.md
+  s_9481eeb7902ae8::t_22ea4326bbbd8d 1-39
+intent/033-image-on-image-sphere/spec.md
+  s_9481eeb7902ae8::t_f5130928b94368 1-53
+intent/README.md
+  s_9481eeb7902ae8::t_432f594f2c782a 39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9853831298a1a239f791c746105a152283a4aabc",
+  "prompts": {},
+  "sessions": {
+    "s_9481eeb7902ae8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_9481eeb7902ae8",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
