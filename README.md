@@ -154,7 +154,15 @@ Document and workspace:
   a plane, in whatever shape that gives: a circle, an ellipse, a parabola or a
   hyperbola closed by the base, a triangle, a parallelogram. Points go on its
   curved edge and the Area tool reads it. The Intersection tool also meets
-  either with a line, in the two points where the line goes in and comes out
+  either with a line, in the two points where the line goes in and comes out.
+  The Point tool, tapped on the curved side of either, puts a point on it under
+  the finger; a drag moves that point over the side, on the part it is on. It
+  stops at the base and at the far rim, goes onto the outline when the finger
+  leaves the side, and can be taken to a cone's apex and away along any line of
+  the side. It keeps its angle round the axis and its share of the height when
+  the solid is moved, leant or made taller; a point on the part that faces away
+  is drawn faint. Segment, Line, Ray, Midpoint, Distance and the Sphere tools,
+  tapped on a side, make their points on it the same way
 - **Hidden lines** — in the 3D view, whatever passes behind a solid is drawn
   dashed there, as in a textbook: edges and lines, and circles, arcs, conics,
   loci and angle marks too, so a sphere's equator is dashed round the back; hide

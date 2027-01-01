@@ -46,6 +46,7 @@ import '../../domain/construction/objects/plane_intersection_line.dart';
 import '../../domain/construction/objects/plane_reflected_point.dart';
 import '../../domain/construction/objects/point_line_distance_measurement.dart';
 import '../../domain/construction/objects/point_on_object.dart';
+import '../../domain/construction/objects/point_on_side.dart';
 import '../../domain/construction/objects/point_on_sphere.dart';
 import '../../domain/construction/objects/point_plane_distance_measurement.dart';
 import '../../domain/construction/objects/polar_line.dart';
@@ -128,6 +129,8 @@ String objectKindLabel(GeoObject object) => switch (object) {
   IntersectionPoint() => 'Intersection point',
   PointOnObject() => 'Point on object',
   PointOnSphere() => 'Point on a sphere',
+  PointOnSide(:final solid) =>
+    solid is Cone ? 'Point on a cone' : 'Point on a cylinder',
   SegmentRatioPoint() => 'Segment-ratio point',
   ProjectionPoint() => 'Projection point',
   HomotheticPoint() => 'Homothetic point',

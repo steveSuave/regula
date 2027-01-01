@@ -8,12 +8,14 @@ import '../../domain/construction/geo_object.dart';
 import '../../domain/construction/liftable.dart';
 import '../../domain/construction/object_naming.dart';
 import '../../domain/construction/objects/point_on_object.dart';
+import '../../domain/construction/objects/point_on_side.dart';
 import '../../domain/construction/objects/point_on_sphere.dart';
 import '../../domain/math/vec2.dart';
 import '../../domain/math/vec3.dart';
 import '../../domain/tools/drag_session.dart';
 import '../../domain/tools/lift_session.dart';
 import '../../domain/tools/plane_scope.dart';
+import '../../domain/tools/side_slide_session.dart';
 import '../../domain/tools/space_slide_session.dart';
 import '../../domain/tools/sphere_slide_session.dart';
 import '../../domain/tools/tool.dart';
@@ -63,6 +65,7 @@ class ToolNotifier extends _$ToolNotifier {
   LiftSession? _lift;
   SpaceSlideSession? _slide;
   SphereSlideSession? _sphereSlide;
+  SideSlideSession? _sideSlide;
 
   /// The active plane's say over what the active tool is handed, with
   /// the adapters the tool's collected inputs depend on (intent 004).
@@ -268,6 +271,25 @@ class ToolNotifier extends _$ToolNotifier {
   /// No-op when nothing is being moved over a sphere.
   void updateSphereSlide(Vec3 position) => _sphereSlide?.update(position);
 
+  /// Starts a drag of [point] over the side of the cone or the cylinder
+  /// it is glued to (intent 030). False with a tool active, or while the
+  /// point has no place.
+  bool startSideSlide(PointOnSide point) {
+    if (state.tool != null) {
+      return false;
+    }
+    _sideSlide = SideSlideSession.start(
+      ref.read(constructionProvider).construction,
+      point,
+    );
+    return _sideSlide != null;
+  }
+
+  /// Previews the point at [angle] and [along] of its side, keeping the
+  /// one that is null. No-op when nothing is being moved over a side.
+  void updateSideSlide({double? angle, double? along}) =>
+      _sideSlide?.update(angle: angle, along: along);
+
   /// The slide in progress, for the canvas to read its start parameter.
   SpaceSlideSession? get spaceSlide => _slide;
 
@@ -290,7 +312,12 @@ class ToolNotifier extends _$ToolNotifier {
   /// start → end command executed (none when the pointer never moved).
   void endDrag() {
     final command =
-        _drag?.end() ?? _lift?.end() ?? _slide?.end() ?? _sphereSlide?.end();
+        _drag?.end() ??
+        _lift?.end() ??
+        _slide?.end() ??
+        _sphereSlide?.end() ??
+        _sideSlide?.end();
+    _sideSlide = null;
     _drag = null;
     _lift = null;
     _slide = null;
@@ -315,6 +342,8 @@ class ToolNotifier extends _$ToolNotifier {
     _slide = null;
     _sphereSlide?.cancel();
     _sphereSlide = null;
+    _sideSlide?.cancel();
+    _sideSlide = null;
   }
 
   /// Routes one canvas input to the active tool and returns its verdict.

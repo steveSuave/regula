@@ -32,12 +32,14 @@ import '../../domain/construction/objects/fixed_radius_sphere.dart';
 import '../../domain/construction/objects/free_point.dart';
 import '../../domain/construction/objects/geo_sphere.dart';
 import '../../domain/construction/objects/point_on_object.dart';
+import '../../domain/construction/objects/point_on_side.dart';
 import '../../domain/construction/objects/point_on_sphere.dart';
 import '../../domain/construction/objects/segment.dart';
 import '../../domain/construction/objects/sphere_meet_circle.dart';
 import '../../domain/construction/objects/stated_radius_circle.dart';
 import '../../domain/construction/text_evaluator.dart';
 import '../../domain/construction/text_template.dart';
+import '../../domain/math/round_shape.dart';
 import '../../domain/math/vec2.dart';
 import '../../domain/math/vec3.dart';
 import '../../domain/projective/space/plane_frame.dart';
@@ -305,6 +307,11 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
   /// sphere, the side of it the point was grabbed on, and how far on the
   /// screen the point was from the pointer then, which it stays.
   ({GeoSphere sphere, bool near, Offset lead})? _sphereSlide;
+
+  /// A point being moved over the side of its cone or cylinder (intent
+  /// 030): the solid, whether the point was grabbed on the part that
+  /// faces the viewer, and how far the point was drawn from the pointer.
+  ({GeoRoundSolid solid, bool facing, Offset lead})? _sideSlide;
 
   @override
   Widget build(BuildContext context) {
@@ -830,6 +837,26 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
         );
         return;
       }
+    } else if (hit is PointOnSide) {
+      // A point glued to the side of a cone or a cylinder moves over it,
+      // on the part it is on (intent 030). Ahead of the general drag,
+      // which would carry the solid's own points.
+      final shape = hit.shape;
+      final at = hit.spacePosition;
+      if (shape != null &&
+          at != null &&
+          ref.read(toolProvider.notifier).startSideSlide(hit)) {
+        _sideSlide = (
+          solid: hit.solid,
+          facing:
+              shape
+                  .sideNormal(hit.parameter.angle)
+                  .dot(viewport.towardsViewer) >=
+              0,
+          lead: viewport.spaceToScreen(at) - screen,
+        );
+        return;
+      }
     } else if (hit != null) {
       // A drag moves free points in the coordinates of their own plane
       // (intent 004, milestone 2), so the pointer is read on that plane
@@ -1042,6 +1069,26 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
       }
       return;
     }
+    final onSide = _sideSlide;
+    if (onSide != null) {
+      // Under the pointer on the side, on its own part; past an end on
+      // the rim, and off sideways on the outline
+      // (`DiscSolidShape.sideUnder`).
+      final at = switch (onSide.solid.shape) {
+        final DiscSolidShape shape => shape.sideUnder(
+          viewport.spaceUnder(screen + onSide.lead),
+          viewport.towardsViewer,
+          facing: onSide.facing,
+        ),
+        _ => null,
+      };
+      if (at != null) {
+        ref
+            .read(toolProvider.notifier)
+            .updateSideSlide(angle: at.angle, along: at.along);
+      }
+      return;
+    }
     final slide = _slide;
     if (slide != null) {
       final travel = screen - slide.start;
@@ -1183,6 +1230,7 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
       _lift = null;
       _slide = null;
       _sphereSlide = null;
+      _sideSlide = null;
       ref.read(toolProvider.notifier).endDrag();
       return;
     }
@@ -1251,6 +1299,7 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
     _lift = null;
     _slide = null;
     _sphereSlide = null;
+    _sideSlide = null;
     final marker = _marker;
     if (marker != null) {
       _marker = null;

@@ -1,13 +1,18 @@
 import '../construction/geo_object.dart';
+import '../construction/objects/cone.dart';
+import '../construction/objects/cylinder.dart';
 import '../construction/objects/free_point.dart';
 import '../construction/objects/geo_sphere.dart';
 import '../construction/objects/intersection_point.dart';
 import '../construction/objects/point_on_object.dart';
+import '../construction/objects/point_on_side.dart';
 import '../construction/objects/point_on_sphere.dart';
 import '../construction/objects/section_corner.dart';
 import '../math/grid_snap.dart';
+import '../math/round_shape.dart';
 import '../math/vec2.dart';
 import '../projective/absolute.dart';
+import '../projective/space/side_parameter.dart';
 import 'tool.dart';
 
 /// The point a tool should use for one tap: an existing point to reuse
@@ -51,15 +56,16 @@ typedef ResolvedPoint = ({GeoPoint point, bool isNew});
 /// other rung of the ladder starts from where the tap fell in the plane,
 /// and there is no such place.
 ///
-/// With [onSpheres], a tap on a sphere makes a point of the sphere
-/// (intent 022): see [resolvePoint].
+/// With [onSurfaces], a tap on a sphere makes a point of the sphere
+/// (intent 022), and one on the side of a cone or a cylinder a point of
+/// the side (intent 030): see [resolvePoint].
 ResolvedPoint? tryResolvePoint(
   ToolInput input,
   String Function() newId, {
-  bool onSpheres = false,
+  bool onSurfaces = false,
 }) {
   if (input.placed) {
-    return resolvePoint(input, newId, onSpheres: onSpheres);
+    return resolvePoint(input, newId, onSurfaces: onSurfaces);
   }
   final hit = input.hit;
   if (hit is GeoPoint) {
@@ -84,8 +90,8 @@ ResolvedPoint? tryResolvePoint(
       }
     }
   }
-  if (onSpheres) {
-    final onSphere = pointOnSphereUnder(input, newId);
+  if (onSurfaces) {
+    final onSphere = pointOnSurfaceUnder(input, newId);
     if (onSphere != null) {
       return (point: onSphere, isNew: true);
     }
@@ -96,14 +102,15 @@ ResolvedPoint? tryResolvePoint(
 /// The ladder of [tryResolvePoint] for a tap that names a point of the
 /// active plane.
 ///
-/// With [onSpheres] there is one more rung, after a curve within reach
-/// and before the free point: a sphere under the tap, whose surface is
-/// nearer the viewer there than the active plane is, takes the point as
-/// a [PointOnSphere] (intent 022).
+/// With [onSurfaces] there is one more rung, after a curve within reach
+/// and before the free point: a sphere, or the side of a cone or a
+/// cylinder, under the tap, whose surface is nearer the viewer there
+/// than the active plane is, takes the point as a [PointOnSphere]
+/// (intent 022) or a [PointOnSide] (intent 030).
 ResolvedPoint resolvePoint(
   ToolInput input,
   String Function() newId, {
-  bool onSpheres = false,
+  bool onSurfaces = false,
 }) {
   final hit = input.hit;
   if (hit is GeoPoint) {
@@ -196,8 +203,8 @@ ResolvedPoint resolvePoint(
       isNew: true,
     );
   }
-  if (onSpheres) {
-    final onSphere = pointOnSphereUnder(input, newId);
+  if (onSurfaces) {
+    final onSphere = pointOnSurfaceUnder(input, newId);
     if (onSphere != null) {
       return (point: onSphere, isNew: true);
     }
@@ -211,20 +218,26 @@ ResolvedPoint resolvePoint(
   );
 }
 
-/// A point glued to the first sphere under the tap, where the tap is on
-/// it, on the side that faces the viewer; null when the tap is on none.
+/// A point glued to the first surface under the tap that can hold one,
+/// where the tap is on it, on the part that faces the viewer; null when
+/// the tap is on none. A sphere holds a point anywhere (intent 022), a
+/// cone or a cylinder on its side and not on a flat end (intent 030).
 ///
-/// A sphere that stands behind the ground of the active plane, as the
+/// A surface that stands behind the ground of the active plane, as the
 /// viewer sees it, is not what was tapped: the user is working in a
 /// plane in front of it, a face of a cube with a sphere inside, and the
 /// tap is the plane's. Where the tap names no point of the plane, or the
-/// input does not say which way the viewer looks, the sphere has it.
-PointOnSphere? pointOnSphereUnder(ToolInput input, String Function() newId) {
+/// input does not say which way the viewer looks, the surface has it.
+///
+/// The side of a cone or a cylinder is told from its ends by the view
+/// ([DiscSolidShape.sideFacing]), so an input that does not say which
+/// way the viewer looks puts no point on one.
+GeoPoint? pointOnSurfaceUnder(ToolInput input, String Function() newId) {
   for (final object in input.hits) {
-    if (object is! GeoSphere) {
+    if (!hostsSurfacePoints(object)) {
       continue;
     }
-    final at = input.surfacePointOn?.call(object);
+    final at = input.surfacePointOn?.call(object as GeoSolid);
     if (at == null) {
       continue;
     }
@@ -233,14 +246,36 @@ PointOnSphere? pointOnSphereUnder(ToolInput input, String Function() newId) {
     if (view != null && ground != null && (at - ground).dot(view) > 0) {
       continue;
     }
-    final parameter = PointOnSphere.parameterNear(object, at);
-    if (parameter == null) {
-      continue;
+    if (object is GeoSphere) {
+      final parameter = PointOnSphere.parameterNear(object, at);
+      if (parameter != null) {
+        return PointOnSphere(id: newId(), sphere: object, parameter: parameter);
+      }
+    } else if (object is GeoRoundSolid) {
+      final side = switch (object.shape) {
+        final DiscSolidShape shape when view != null => shape.sideFacing(
+          at,
+          view * -1.0,
+        ),
+        _ => null,
+      };
+      if (side != null) {
+        return PointOnSide(
+          id: newId(),
+          solid: object,
+          parameter: SideParameter.normalized(side.angle, side.along),
+        );
+      }
     }
-    return PointOnSphere(id: newId(), sphere: object, parameter: parameter);
   }
   return null;
 }
+
+/// Whether [object] is a surface a tap can put a point on
+/// ([pointOnSurfaceUnder]): a sphere, a cone or a cylinder. Not a part
+/// one was cut into.
+bool hostsSurfacePoints(GeoObject object) =>
+    object is GeoSphere || object is Cone || object is Cylinder;
 
 /// What [resolveSpacePoint] made of a tap: the point, or with no point
 /// the reason to give, or neither where there is nothing to say.
@@ -255,7 +290,7 @@ typedef SpacePoint = ({ResolvedPoint? resolved, ScopeRefusal? refusal});
 /// plane: a curve of that plane's sheet, a line of space, a line of
 /// another sheet read off the screen, and a sphere, which takes the
 /// point when its surface is nearer the viewer than the ground
-/// ([pointOnSphereUnder]). What is left goes to [tryResolvePoint].
+/// ([pointOnSurfaceUnder]). What is left goes to [tryResolvePoint].
 ///
 /// A tap on a solid, a plane's patch or a face over points of space that
 /// found none of those is refused as [ScopeRefusal.wantsPoint]: a point
@@ -283,11 +318,11 @@ SpacePoint resolveSpacePoint(ToolInput tap, String Function() newId) {
   final input = tap.withHits(usable);
   if (usable.every((hit) => hit is GeoSphere) &&
       tap.hits.any(_isSolidGround) &&
-      pointOnSphereUnder(input, () => 'sphere-probe') == null) {
+      pointOnSurfaceUnder(input, () => 'sphere-probe') == null) {
     return (resolved: null, refusal: ScopeRefusal.wantsPoint);
   }
   return (
-    resolved: tryResolvePoint(input, newId, onSpheres: true),
+    resolved: tryResolvePoint(input, newId, onSurfaces: true),
     refusal: null,
   );
 }

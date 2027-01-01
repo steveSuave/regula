@@ -68,6 +68,7 @@ import '../../domain/construction/objects/plane_reflected_point.dart';
 import '../../domain/construction/objects/plane_trace_line.dart';
 import '../../domain/construction/objects/point_line_distance_measurement.dart';
 import '../../domain/construction/objects/point_on_object.dart';
+import '../../domain/construction/objects/point_on_side.dart';
 import '../../domain/construction/objects/point_on_sphere.dart';
 import '../../domain/construction/objects/point_plane_distance_measurement.dart';
 import '../../domain/construction/objects/polar_line.dart';
@@ -114,6 +115,7 @@ import '../../domain/math/rational.dart';
 import '../../domain/math/vec2.dart';
 import '../../domain/projective/complex.dart';
 import '../../domain/projective/proj_point.dart';
+import '../../domain/projective/space/side_parameter.dart';
 import '../../domain/projective/space/sphere_parameter.dart';
 import '../providers/document_settings_provider.dart';
 import '../providers/viewport_provider.dart';
@@ -563,6 +565,7 @@ bool _needsNoSheet(GeoObject object) =>
     object is LinePlaneIntersectionPoint ||
     object is LineSphereIntersectionPoint ||
     object is PointOnSphere ||
+    object is PointOnSide ||
     object is LineSolidIntersectionPoint ||
     object is SphereCenter ||
     object is RaisedPoint ||
@@ -644,6 +647,7 @@ const Set<String> _spaceTypes = {
   'SphereMeetCircle',
   'LineSphereIntersectionPoint',
   'PointOnSphere',
+  'PointOnSide',
   'SphereSectionCircle',
   'Cone',
   'Cylinder',
@@ -849,6 +853,11 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
     PointOnSphere(:final parameter) => (
       'PointOnSphere',
       {'re': parameter.u.re, 'im': parameter.u.im, 'pole': parameter.pole},
+    ),
+    // An angle round the axis and a share of the height (intent 030).
+    PointOnSide(:final parameter) => (
+      'PointOnSide',
+      {'angle': parameter.angle, 'along': parameter.along},
     ),
     LineSolidIntersectionPoint(:final branch) => (
       'LineSolidIntersectionPoint',
@@ -1064,6 +1073,12 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
       id: id,
       sphere: _typedParent<GeoSphere>(id, parents, 0),
       parameter: _sphereParameter(id, params),
+      attributes: attributes,
+    ),
+    'PointOnSide' => PointOnSide(
+      id: id,
+      solid: _typedParent<GeoRoundSolid>(id, parents, 0),
+      parameter: _sideParameter(id, params),
       attributes: attributes,
     ),
     'LineSolidIntersectionPoint' => LineSolidIntersectionPoint(
@@ -1880,6 +1895,15 @@ SphereParameter _sphereParameter(String id, Map<String, dynamic> params) {
     throw FormatException('Object "$id": not a place on a sphere');
   }
   return SphereParameter(u, pole);
+}
+
+SideParameter _sideParameter(String id, Map<String, dynamic> params) {
+  final angle = _doubleParam(id, params, 'angle');
+  final along = _doubleParam(id, params, 'along');
+  if (!angle.isFinite || !along.isFinite) {
+    throw FormatException('Object "$id": not a place on a side');
+  }
+  return SideParameter(angle, along);
 }
 
 int _intParam(String id, Map<String, dynamic> params, String key) {

@@ -139,7 +139,7 @@ abstract class MultiPointTool implements SpacePointPreview {
   /// stage B), as the Point tool's does: for a tool of space, which takes
   /// any point of space, and not for a tool of the plane, whose points
   /// are made in the plane and which sees through a sphere to it.
-  bool get pointsOnSpheres => switch (this) {
+  bool get pointsOnSurfaces => switch (this) {
     ScopedTool(:final scope) => scope == ToolScope.space,
     _ => false,
   };
@@ -166,7 +166,7 @@ abstract class MultiPointTool implements SpacePointPreview {
     }
     _constructionObjects = List.of(input.objects);
     _absolute = input.absolute;
-    final vertex = tryResolvePoint(input, newId, onSpheres: pointsOnSpheres);
+    final vertex = tryResolvePoint(input, newId, onSurfaces: pointsOnSurfaces);
     if (vertex == null) {
       return null;
     }

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import '../../domain/construction/geo_object.dart';
+import '../../domain/construction/objects/point_on_side.dart';
 import '../../domain/construction/objects/point_on_sphere.dart';
 import '../../domain/math/round_shape.dart';
 import '../../domain/math/vec3.dart';
@@ -137,8 +138,9 @@ Hiders hidersOf(
   );
 }
 
-/// How strongly a point on the far side of its sphere is painted, dot
-/// and name (intent 022).
+/// How strongly a point on the far side of its sphere, or on the part of
+/// a cone's or a cylinder's side that faces away, is painted, dot and
+/// name (intents 022 and 030).
 const double farSideAlpha = 0.4;
 
 /// Whether [object] is a point glued to a sphere and on the side of it
@@ -149,7 +151,18 @@ const double farSideAlpha = 0.4;
 /// margin: on the outline the answer changes and the point does not
 /// move. A sphere that is not shown has no front for the point to be
 /// behind.
-bool isOnFarSideOfItsSphere(GeoObject object, Vec3 towardsViewer) {
+///
+/// So is a point glued to the side of a cone or a cylinder (intent 030),
+/// asked of the side's outward normal along the point's line of it: at a
+/// cone's apex that is the line of the stored angle.
+bool isOnFarSideOfItsSurface(GeoObject object, Vec3 towardsViewer) {
+  if (object is PointOnSide) {
+    final shape = object.shape;
+    return object.solid.attributes.visible &&
+        shape != null &&
+        object.spacePosition != null &&
+        shape.sideNormal(object.parameter.angle).dot(towardsViewer) < 0;
+  }
   if (object is! PointOnSphere || !object.sphere.attributes.visible) {
     return false;
   }

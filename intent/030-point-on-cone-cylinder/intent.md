@@ -1,6 +1,6 @@
 # Intent: a point that slides on a cone or a cylinder
 
-Author: SLevantis, drafted with Claude · Status: draft 2027-01-01, waiting for acceptance
+Author: SLevantis, drafted with Claude · Status: accepted 2027-01-01, the five questions as proposed
 
 ## Problem
 
@@ -35,7 +35,7 @@ Today a point reaches that side as a line's meet with it, or on a section's curv
 - **2D costs nothing, and existing files open unchanged**; an older build refuses the new kind.
 - **The sphere's rules hold where they apply**: the side the point was grabbed on, faint on the far side, the depth rule for which taps the solid takes.
 
-## Open questions, to answer at acceptance
+## Open questions, answered at acceptance as proposed
 
 - **What is stored?** Proposed: an angle round the axis and a place along it, the place as a share of the height. A cylinder has no bad spot in that pair; a cone has one, its apex, where every angle is the same point.
 - **What happens at a cone's apex?** Proposed: the point can be dragged to it and away along any generator, and keeps the angle it arrived with.

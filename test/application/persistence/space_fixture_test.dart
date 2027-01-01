@@ -21,6 +21,7 @@ import 'package:regula/domain/construction/objects/parallel_plane.dart';
 import 'package:regula/domain/construction/objects/plane_trace_line.dart';
 import 'package:regula/domain/construction/objects/point_line_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
+import 'package:regula/domain/construction/objects/point_on_side.dart';
 import 'package:regula/domain/construction/objects/point_on_sphere.dart';
 import 'package:regula/domain/construction/objects/polyhedron_part.dart';
 import 'package:regula/domain/construction/objects/prism.dart';
@@ -37,9 +38,11 @@ import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/projective/complex.dart';
 import 'package:regula/domain/projective/space/round_section.dart';
+import 'package:regula/domain/projective/space/side_parameter.dart';
 import 'package:regula/domain/projective/space/sphere3.dart';
 import 'package:regula/domain/projective/space/sphere_parameter.dart';
 import 'package:regula/domain/tools/drag_session.dart';
+import 'package:regula/domain/tools/side_slide_session.dart';
 import 'package:regula/domain/tools/sphere_slide_session.dart';
 
 import '../../kitchen_sink.dart';
@@ -50,6 +53,7 @@ void main() {
   sphereMeetsFixture();
   moreSpheresFixture();
   pointOnSphereFixture();
+  pointOnSideFixture();
   circleMeetsFixture();
   solidSpheresFixtures();
   roundSolidsFixture();
@@ -839,6 +843,193 @@ void pointOnSphereFixture() {
       expect(bytes(), isNot(before));
       command.undo(c);
       expect(bytes(), before);
+    });
+  });
+}
+
+/// Intent 030: points glued to the side of a cone and of a cylinder.
+void pointOnSideFixture() {
+  final file = File('test/space_fixtures/point_on_side.rgl');
+  Map<String, dynamic> read() =>
+      jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+
+  Vec3 at(Construction c, String id) =>
+      (c.byId(id)! as GeoPoint).spacePosition!;
+  DiscSolidShape side(Construction c, String id) =>
+      (c.byId(id)! as GeoRoundSolid).shape! as DiscSolidShape;
+  PointOnSide glued(Construction c, String id) => c.byId(id)! as PointOnSide;
+  Map<String, dynamic> entry(Map<String, dynamic> json, String id) =>
+      (json['objects'] as List).cast<Map<String, dynamic>>().singleWhere(
+        (object) => object['id'] == id,
+      );
+
+  /// Everything the figure says of itself, wherever it has been dragged.
+  void expectTheFigure(Construction c) {
+    final cone = side(c, 'cone');
+    final cylinder = side(c, 'cyl');
+    final scale =
+        1e-12 *
+        (cone.radius + cone.rise.norm + cone.centre.norm + cylinder.rise.norm);
+    for (final (id, shape) in [
+      ('p', cone),
+      ('apex', cone),
+      ('q', cylinder),
+      ('w', cylinder),
+    ]) {
+      final parameter = glued(c, id).parameter;
+      expect(
+        at(c, id),
+        shape.sidePoint(parameter.angle, parameter.along),
+        reason: id,
+      );
+    }
+    expect(at(c, 'apex').distanceTo(cone.far), lessThan(scale));
+    // `foot` is on the base circle at `p`'s angle for as long as `p`
+    // keeps it: then the three are in line with the apex.
+    final p = glued(c, 'p').parameter;
+    if (p.angle == -0.5) {
+      final foot = at(c, 'foot');
+      expect(
+        at(c, 'p').distanceTo(foot + (cone.far - foot) * p.along),
+        lessThan(scale),
+      );
+    }
+    // `w` is on the far rim for as long as it is stored past it.
+    if (glued(c, 'w').parameter.along >= 1) {
+      expect(
+        cylinder.normal.dot(at(c, 'w') - cylinder.far).abs(),
+        lessThan(scale),
+      );
+    }
+  }
+
+  group('point_on_side.rgl', () {
+    test('is a version 4 document, and the encoder says so again', () {
+      final json = read();
+      expect(json['version'], 4);
+      final decoded = decodeDocument(json);
+      final again = encodeDocument(
+        decoded.construction,
+        viewport: decoded.viewport,
+        settings: decoded.settings,
+      );
+      expect(jsonEncode(again), jsonEncode(json));
+      for (final object in decoded.construction.objects) {
+        expect(object.isDefined, isTrue, reason: object.id);
+      }
+    });
+
+    test('is what the builder builds', () {
+      final built = encodeDocument(
+        buildPointOnSide(),
+        viewport: decodeDocument(read()).viewport,
+      );
+      expect(jsonEncode(built), jsonEncode(read()));
+    });
+
+    test('the point is an angle and a share of the height, under a type '
+        'name a reader that does not know it refuses', () {
+      final p = entry(read(), 'p');
+      expect(p['type'], 'PointOnSide');
+      expect(p['parents'], ['cone']);
+      expect(p['params'], {'angle': -0.5, 'along': 0.25});
+      final older = read();
+      entry(older, 'p')['type'] = 'PointOnSomethingNew';
+      expect(() => decodeDocument(older), throwsFormatException);
+    });
+
+    test('a share past an end and an angle past a turn are kept as they '
+        'were written', () {
+      final decoded = decodeDocument(read()).construction;
+      expect(glued(decoded, 'w').parameter, SideParameter(7, 1.5));
+      expect(entry(read(), 'w')['params'], {'angle': 7.0, 'along': 1.5});
+    });
+
+    test('a place that is none is a format error', () {
+      for (final (key, value) in [
+        ('angle', 'east'),
+        ('angle', null),
+        ('along', null),
+        ('along', 'half'),
+        ('angle', double.infinity),
+        ('along', double.nan),
+      ]) {
+        final json = read();
+        (entry(json, 'q')['params'] as Map<String, dynamic>)[key] = value;
+        expect(
+          () => decodeDocument(json),
+          throwsFormatException,
+          reason: '$key: $value',
+        );
+      }
+    });
+
+    test('a host that is neither a cone nor a cylinder is a format error', () {
+      for (final host in ['kc', 'yend', 'ko']) {
+        final json = read();
+        entry(json, 'q')['parents'] = [host];
+        expect(() => decodeDocument(json), throwsFormatException, reason: host);
+      }
+    });
+
+    test('reads as it was built, through session-level drags of the '
+        'solids and of the points on them', () {
+      final c = decodeDocument(read()).construction;
+      expectTheFigure(c);
+      for (final (id, path) in [
+        ('ko', [const Vec2(40, -30), const Vec2(-500, 900)]),
+        ('kr', [const Vec2(300, 10), const Vec2(-20, 35)]),
+        ('yt', [const Vec2(-300, 10), const Vec2(90, 5)]),
+        ('yr', [const Vec2(85, 2), const Vec2(400, 400)]),
+      ]) {
+        final point = c.byId(id)! as FreePoint;
+        final session = DragSession.start(c, point, point.chartPosition)!;
+        for (final to in path) {
+          session.update(to);
+          expectTheFigure(c);
+        }
+        session.end()!.apply(c);
+        expectTheFigure(c);
+      }
+      for (final (id, path) in [
+        ('p', [(2.0, 0.9), (null, 1.0), (-3.0, 0.1)]),
+        ('q', [(0.1, 0.0), (-1.0, 1.0), (3.0, 0.5)]),
+        ('w', [(7.5, 0.5)]),
+      ]) {
+        final point = glued(c, id);
+        final session = SideSlideSession.start(c, point)!;
+        for (final (angle, along) in path) {
+          session.update(angle: angle, along: along);
+          expectTheFigure(c);
+        }
+        session.end()!.apply(c);
+        expectTheFigure(c);
+        expect(point.parameter.along, path.last.$2);
+        expect(point.parameter.angle, inInclusiveRange(-3.15, 3.15));
+      }
+    });
+
+    test('a drag of a point on it, undone, leaves the bytes it had', () {
+      final decoded = decodeDocument(read());
+      final c = decoded.construction;
+      String bytes() => jsonEncode(
+        encodeDocument(
+          c,
+          viewport: decoded.viewport,
+          settings: decoded.settings,
+        ),
+      );
+      final before = bytes();
+      for (final id in ['p', 'w']) {
+        final session = SideSlideSession.start(c, glued(c, id))!;
+        session.update(angle: 1.25, along: 0.625);
+        final command = session.end()!;
+        expect(bytes(), before);
+        command.apply(c);
+        expect(bytes(), isNot(before));
+        command.undo(c);
+        expect(bytes(), before);
+      }
     });
   });
 }
