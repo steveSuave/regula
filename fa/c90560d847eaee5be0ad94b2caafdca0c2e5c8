@@ -1,0 +1,27 @@
+intent/032-point-tools-on-sphere/plan.md
+  s_d9c03f21b5a783::t_00e506bbc7ef36 52-54
+intent/032-point-tools-on-sphere/spec.md
+  s_d9c03f21b5a783::t_63256c4d4ca584 30
+lib/domain/tools/plane_tool.dart
+  s_d9c03f21b5a783::t_880d224a183347 13,17-20,53-55,57,60-65,67-69,72
+test/domain/tools/plane_tools_test.dart
+  s_d9c03f21b5a783::t_1606937feab45a 108-110,113-118
+test/domain/tools/sphere_slide_session_test.dart
+  s_d9c03f21b5a783::t_74a53c3f314141 242-243,247,249
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fac90560d847eaee5be0ad94b2caafdca0c2e5c8",
+  "prompts": {},
+  "sessions": {
+    "s_d9c03f21b5a783": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_d9c03f21b5a783",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
