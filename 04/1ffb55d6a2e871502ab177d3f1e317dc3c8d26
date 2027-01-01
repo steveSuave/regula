@@ -1,0 +1,25 @@
+lib/domain/tools/transform_equivalence.dart
+  s_d0dc2668d6f2ed::t_d68bc7d31078ca 40,116
+lib/domain/tools/transform_images.dart
+  s_d0dc2668d6f2ed::t_9239c7807d8e4b 25,50,685-710,999
+test/application/persistence/tangent_plane_image_codec_test.dart
+  s_d0dc2668d6f2ed::t_c398c45fb10461 1-97
+test/domain/tools/tangent_plane_image_test.dart
+  s_d0dc2668d6f2ed::t_531eed9b65b591 1-212
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "041ffb55d6a2e871502ab177d3f1e317dc3c8d26",
+  "prompts": {},
+  "sessions": {
+    "s_d0dc2668d6f2ed": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_d0dc2668d6f2ed",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
