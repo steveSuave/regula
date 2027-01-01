@@ -1,6 +1,6 @@
 # Intent: every tool of space that makes a point makes it on a sphere
 
-Author: SLevantis, drafted with Claude · Status: draft 2027-01-01, waiting for acceptance
+Author: SLevantis, drafted with Claude · Status: accepted 2027-01-01 (express), the three open questions answered as proposed
 
 ## Problem
 

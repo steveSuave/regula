@@ -105,12 +105,17 @@ void main() {
       expect(c.objects, hasLength(6));
     });
 
-    test('ignores a repeated point, a second line, a line after two points, '
-        'and anything that is neither', () {
+    test('ignores a repeated point, a second line and a line after two '
+        'points; makes no point behind a plane; a circle takes a point '
+        '(intent 032)', () {
       final tool = PlaneTool(newId: newId);
       final circle = FixedRadiusCircle(id: 'k', center: a, radius: 1);
-      expect(tool.onInput(tap(circle)), isA<ToolIgnored>());
-      expect(tool.onInput(tap(base)), isA<ToolIgnored>());
+      expect(
+        (tool.onInput(tap(base)) as ToolRefused).reason,
+        ScopeRefusal.wantsPoint,
+      );
+      expect(tool.onInput(tap(circle, const Vec2(1, 0))), isA<ToolAccepted>());
+      tool.reset();
       tool.onInput(tap(a));
       expect(tool.onInput(tap(a)), isA<ToolIgnored>());
       tool.onInput(tap(b));
@@ -151,15 +156,21 @@ void main() {
       expect((commands[1] as AddObjectCommand).object, isA<ParallelPlane>());
     });
 
-    test('ignores a second point, a second plane and a line', () {
+    test('ignores a second point and a second plane; a line takes its '
+        'point (intent 032)', () {
       final tool = PointAndPlaneTool(newId: newId, build: buildParallelPlane);
-      expect(tool.onInput(tap(ab)), isA<ToolIgnored>());
+      expect(tool.onInput(tap(ab, const Vec2(2, 0))), isA<ToolAccepted>());
+      tool.reset();
       tool.onInput(tap(o));
       expect(tool.onInput(tap(a)), isA<ToolIgnored>());
       expect(tool.onInput(tap(null)), isA<ToolIgnored>());
       tool.reset();
       tool.onInput(tap(base));
-      expect(tool.onInput(tap(base)), isA<ToolIgnored>());
+      // No point behind a plane's patch, and the reason is given.
+      expect(
+        (tool.onInput(tap(base)) as ToolRefused).reason,
+        ScopeRefusal.wantsPoint,
+      );
     });
   });
 

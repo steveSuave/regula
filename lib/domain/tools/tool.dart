@@ -391,6 +391,24 @@ abstract interface class ToolInputPreview implements Tool {
   List<String> get previewObjectIds;
 }
 
+/// A tool of space that may hold a new point with no place in any sheet
+/// (intent 032): a point of a sphere, a point glued to a line of space.
+/// [ToolInputPreview.previewPositions] cannot say where it is, and a tap
+/// that was taken must be seen to have been.
+abstract interface class SpacePointPreview implements ToolInputPreview {
+  /// Where each such point is, in space; empty when the tool holds none.
+  List<Vec3> get previewSpacePositions;
+}
+
+/// The places [SpacePointPreview.previewSpacePositions] answers for
+/// [points]: those that are new and have no planar position.
+List<Vec3> spaceOnlyPositions(
+  Iterable<({GeoPoint point, bool isNew})> points,
+) => [
+  for (final (:point, :isNew) in points)
+    if (isNew && point.position == null) ?point.spacePosition,
+];
+
 /// What a tool wants of objects that are not on the active plane's sheet
 /// (intent 004, milestone 2).
 enum ToolScope {

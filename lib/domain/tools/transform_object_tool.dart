@@ -3,6 +3,7 @@ import '../commands/command.dart';
 import '../commands/macro_command.dart';
 import '../construction/geo_object.dart';
 import '../math/vec2.dart';
+import '../math/vec3.dart';
 import 'plane_target.dart';
 import 'point_resolution.dart';
 import 'tool.dart';
@@ -50,7 +51,7 @@ export 'transform_images.dart' show ObjectTransform;
 /// reflection in a line and a rotation about a point stay tools of the
 /// active plane.
 class TransformObjectTool
-    implements ToolInputPreview, TakesSelection, ScopedTool {
+    implements SpacePointPreview, TakesSelection, ScopedTool {
   TransformObjectTool.reflectAboutLine({required this.newId})
     : transform = ObjectTransform.reflectAboutLine,
       angle = null,
@@ -202,6 +203,9 @@ class TransformObjectTool
     for (final p in _params)
       if (p.isNew) ?p.point.position,
   ];
+
+  @override
+  List<Vec3> get previewSpacePositions => spaceOnlyPositions(_params);
 
   @override
   List<String> get previewObjectIds => [
@@ -432,17 +436,23 @@ class TransformObjectTool
   /// point already collected (as transformee or earlier parameter) is
   /// refused, matching `MultiPointTool`'s distinctness rule.
   ToolResult _collectParam(ToolInput tap) {
-    final input = transform.inSpace ? _pointTap(tap) : tap;
-    if (input == null) {
-      return const ToolRefused(ScopeRefusal.wantsPoint);
+    final ResolvedPoint? resolved;
+    if (transform.inSpace) {
+      final made = resolveSpacePoint(tap, newId);
+      if (made.refusal case final refusal?) {
+        return ToolRefused(refusal);
+      }
+      resolved = made.resolved;
+    } else {
+      resolved = tryResolvePoint(tap, newId);
     }
-    final resolved = tryResolvePoint(input, newId);
     if (resolved == null) {
       return const ToolIgnored();
     }
+    final point = resolved.point;
     if (!resolved.isNew &&
-        (identical(resolved.point, _point) ||
-            _params.any((p) => identical(p.point, resolved.point)))) {
+        (identical(point, _point) ||
+            _params.any((p) => identical(p.point, point)))) {
       return const ToolIgnored();
     }
     _params.add(resolved);
@@ -450,53 +460,16 @@ class TransformObjectTool
       return const ToolAccepted();
     }
     final result = _figure.isNotEmpty
-        ? _commitFigure(input.objects)
+        ? _commitFigure(tap.objects)
         : _point != null
-        ? _commitPoint(input.objects)
-        : _commitSource(input.objects);
+        ? _commitPoint(tap.objects)
+        : _commitSource(tap.objects);
     if (result is! ToolCommitted) {
       // Duplicate image refused: unwind the tap, keep the earlier slots.
       _params.removeLast();
     }
     return result;
   }
-
-  /// [tap] as a tap for a point, for a tool of space: an existing point
-  /// wherever it is, else only what a point can be glued to from where
-  /// the tap fell in the active plane, a curve of that plane's sheet or
-  /// a line of space. Null when the tap was on a solid, a sphere or a
-  /// plane and found none of those: a point behind it is not what was
-  /// meant.
-  ToolInput? _pointTap(ToolInput tap) {
-    if (tap.hit is GeoPoint) {
-      return tap;
-    }
-    final plane = tap.plane;
-    final sheet = plane == null ? Sheet.base : Sheet.of(plane);
-    bool gluable(GeoObject hit) => switch (hit) {
-      GeoLine() =>
-        (hit.sheet == sheet && hit.projLine != null) ||
-            (hit.line == null && hit.hasSpaceExtent) ||
-            (hit.line != null && hit.sheet != sheet),
-      GeoCircle() => hit.sheet == sheet,
-      _ => false,
-    };
-    final usable = [
-      for (final hit in tap.hits)
-        if (hit is GeoPoint || gluable(hit)) hit,
-    ];
-    if (usable.isEmpty && tap.hits.any(_isSolidGround)) {
-      return null;
-    }
-    return tap.withHits(usable);
-  }
-
-  /// What a planar tool sees through and a tap for a point must not: a
-  /// solid, a plane's patch, a region over points of space.
-  static bool _isSolidGround(GeoObject hit) =>
-      hit is GeoSolid ||
-      hit is GeoPlane ||
-      (hit is GeoPolygon && hit.polygonLoops.isEmpty);
 
   /// The builder of this gesture's images; reads [_params], so it must be
   /// made before [reset].

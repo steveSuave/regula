@@ -239,14 +239,14 @@ void main() {
       expect(c.objects, hasLength(3));
     });
 
-    test('the Plane tool leaves a sphere behind the ground alone, as it '
-        'did', () {
+    test('the Plane tool sees through a sphere behind the ground to the '
+        'plane, as Segment does (intent 032; it ignored the tap before)', () {
       final tool = PlaneTool(newId: newId);
       expect(
         tool.onInput(tap(3, 0, [ball], view: Vec3.unitZ)),
-        isA<ToolIgnored>(),
+        isA<ToolAccepted>(),
       );
-      expect(tool.hasPartialInput, isFalse);
+      expect(tool.previewPositions, [const Vec2(3, 0)]);
     });
 
     test('Sphere through four points, tapped on a sphere, is that sphere '

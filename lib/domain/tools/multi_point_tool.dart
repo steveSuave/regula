@@ -3,6 +3,7 @@ import '../commands/command.dart';
 import '../commands/macro_command.dart';
 import '../construction/geo_object.dart';
 import '../math/vec2.dart';
+import '../math/vec3.dart';
 import '../projective/absolute.dart';
 import 'point_coincidence.dart';
 import 'point_resolution.dart';
@@ -27,7 +28,7 @@ import 'tool.dart';
 /// dependency-correct.
 /// In-progress input is exposed for marker rendering via
 /// [ToolInputPreview] (and, typed, via [collectedVertices]).
-abstract class MultiPointTool implements ToolInputPreview {
+abstract class MultiPointTool implements SpacePointPreview {
   MultiPointTool({required this.newId, this.allowCurveTaps = true});
 
   /// Produces a fresh unique object id per call (see `PointTool.newId`).
@@ -113,6 +114,9 @@ abstract class MultiPointTool implements ToolInputPreview {
     for (final v in _collected)
       if (v.isNew) ?v.point.position,
   ];
+
+  @override
+  List<Vec3> get previewSpacePositions => spaceOnlyPositions(_collected);
 
   @override
   List<String> get previewObjectIds => [
