@@ -1,0 +1,33 @@
+README.md
+  s_9a89ae1fa52c52::t_18d25271673cb1 136-138
+docs/DECISIONS.md
+  s_9a89ae1fa52c52::t_f14e7d9c69a120 1081
+intent/022-point-on-sphere/plan.md
+  s_9a89ae1fa52c52::t_6293c5c8ceb8cf 103-108
+lib/domain/tools/multi_point_tool.dart
+  s_9a89ae1fa52c52::t_c6f598283133e7 134-142,165
+lib/domain/tools/plane_tool.dart
+  s_9a89ae1fa52c52::t_157a12c195e752 4,19-20,70-77
+lib/domain/tools/point_resolution.dart
+  s_9a89ae1fa52c52::t_56d6f05f6e0926 88,200,222
+test/domain/tools/sphere_slide_session_test.dart
+  s_9a89ae1fa52c52::t_73fa6413f0ffd0 9-10,12,14,17,21,24,152-170,172-209,215-277,279-291,293-313
+test/presentation/canvas/geometry_canvas_test.dart
+  s_9a89ae1fa52c52::t_dd0a3af1445ee0 5036-5072
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "529175a2b214fddad44960c1a0ea758c3d14fbc8",
+  "prompts": {},
+  "sessions": {
+    "s_9a89ae1fa52c52": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_9a89ae1fa52c52",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
