@@ -1,0 +1,85 @@
+CLAUDE.md
+  s_a779e843a6407b::t_f185fe394539f4 15
+README.md
+  s_a779e843a6407b::t_c0a77b51e7947f 157-165
+docs/DECISIONS.md
+  s_a779e843a6407b::t_0a9d3918ab8a8d 20,1080-1081,1088-1104
+intent/030-point-on-cone-cylinder/plan.md
+  s_a779e843a6407b::t_52f3c321cdf349 3,96-108
+intent/030-point-on-cone-cylinder/spec.md
+  s_a779e843a6407b::t_17931442369c01 3,137
+lib/application/persistence/construction_codec.dart
+  s_a779e843a6407b::t_9bde57e9899b35 71,118,568,650,857-861,1078-1083,1900-1908
+lib/application/providers/tool_provider.dart
+  s_a779e843a6407b::t_cfe7cd451a6a57 11,18,68,274-292,315-320,345-346
+lib/domain/commands/set_point_on_side_command.dart
+  s_a779e843a6407b::t_e869abd26bb90e 1-30
+lib/domain/construction/construction.dart
+  s_a779e843a6407b::t_8147298c2b1274 9,28,1479-1493
+lib/domain/construction/mutable_roots.dart
+  s_a779e843a6407b::t_c86ebcc5381624 6,11,57-59,67,80-84,118-132,142
+lib/domain/construction/objects/point_on_side.dart
+  s_a779e843a6407b::t_d81d547c816685 1-89
+lib/domain/math/round_shape.dart
+  s_a779e843a6407b::t_67628edfe77a32 120-324
+lib/domain/projective/space/side_parameter.dart
+  s_a779e843a6407b::t_cd100b7bb6d116 1-62
+lib/domain/tools/multi_point_tool.dart
+  s_a779e843a6407b::t_66d250cf0ca536 142,169
+lib/domain/tools/plane_scope.dart
+  s_a779e843a6407b::t_c960e1fb52fa83 11,114-115
+lib/domain/tools/point_resolution.dart
+  s_a779e843a6407b::t_33740f7ed2271c 2-3,8,12,15,59-61,65,68,93-94,105-109,113,206-207,221-224,226,230-235,237,240,249-268,274-279,293,321,325
+lib/domain/tools/point_tool.dart
+  s_a779e843a6407b::t_388ea2466795f5 33
+lib/domain/tools/side_slide_session.dart
+  s_a779e843a6407b::t_f166cb55060d1e 1-86
+lib/presentation/canvas/geometry_canvas.dart
+  s_a779e843a6407b::t_1f9c51e3fa6eb9 35,42,311-315,840-859,1072-1091,1233,1302
+lib/presentation/canvas/geometry_painter.dart
+  s_a779e843a6407b::t_a9d6ec7003eb88 557
+lib/presentation/canvas/hiders.dart
+  s_a779e843a6407b::t_5bf2a7442f7bc9 5,141-143,154-165
+lib/presentation/panels/object_kind_label.dart
+  s_a779e843a6407b::t_781d542b3e7492 49,132-133
+test/application/persistence/construction_codec_test.dart
+  s_a779e843a6407b::t_7173aaf621c6f1 57
+test/application/persistence/space_fixture_test.dart
+  s_a779e843a6407b::t_1d08525625705a 24,41,45,56,850-1036
+test/domain/construction/objects/point_on_side_test.dart
+  s_a779e843a6407b::t_b1c7421046da54 1-315
+test/domain/math/round_shape_side_test.dart
+  s_a779e843a6407b::t_ff0fa2a94b5360 1-317
+test/domain/tools/side_slide_session_test.dart
+  s_a779e843a6407b::t_6840531e8fd8f7 1-416
+test/domain/tools/sphere_slide_session_test.dart
+  s_a779e843a6407b::t_88c3cfc212a81c 293
+test/kitchen_sink.dart
+  s_a779e843a6407b::t_acf8a00ac93c67 65,110,977-1072
+test/presentation/canvas/far_side_test.dart
+  s_a779e843a6407b::t_0ade10ccaf10c6 5,7-9,11,16,38,42,46,51,58,65,74,82-151
+test/presentation/canvas/geometry_canvas_test.dart
+  s_a779e843a6407b::t_1dcad8e5c068d7 49,70,5167-5493
+test/presentation/goldens/object_kinds_golden_test.dart
+  s_a779e843a6407b::t_66df4d7d352b4f 1205-1226
+test/presentation/panels/object_kind_label_test.dart
+  s_a779e843a6407b::t_aeaa668f5ca6ce 71-78
+test/space_fixtures/point_on_side.rgl
+  s_a779e843a6407b::t_185eed92f2a6ff 1-513
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "52460345adfa5c01ef2e973bb6e7becdf1d13489",
+  "prompts": {},
+  "sessions": {
+    "s_a779e843a6407b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_a779e843a6407b",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
