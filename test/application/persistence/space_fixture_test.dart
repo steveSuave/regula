@@ -21,6 +21,7 @@ import 'package:regula/domain/construction/objects/parallel_plane.dart';
 import 'package:regula/domain/construction/objects/plane_trace_line.dart';
 import 'package:regula/domain/construction/objects/point_line_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
+import 'package:regula/domain/construction/objects/point_on_sphere.dart';
 import 'package:regula/domain/construction/objects/polyhedron_part.dart';
 import 'package:regula/domain/construction/objects/prism.dart';
 import 'package:regula/domain/construction/objects/pyramid.dart';
@@ -34,9 +35,12 @@ import 'package:regula/domain/construction/space_content.dart';
 import 'package:regula/domain/math/round_shape.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
+import 'package:regula/domain/projective/complex.dart';
 import 'package:regula/domain/projective/space/round_section.dart';
 import 'package:regula/domain/projective/space/sphere3.dart';
+import 'package:regula/domain/projective/space/sphere_parameter.dart';
 import 'package:regula/domain/tools/drag_session.dart';
+import 'package:regula/domain/tools/sphere_slide_session.dart';
 
 import '../../kitchen_sink.dart';
 
@@ -45,6 +49,7 @@ void main() {
   pyramidAnglesFixture();
   sphereMeetsFixture();
   moreSpheresFixture();
+  pointOnSphereFixture();
   circleMeetsFixture();
   solidSpheresFixtures();
   roundSolidsFixture();
@@ -647,6 +652,193 @@ void moreSpheresFixture() {
           .apply(c);
       expect(at(c, 'g').distanceTo(before), lessThan(1e-9));
       expectTheFigure(c);
+    });
+  });
+}
+
+/// Intent 022: points glued to spheres, the plane that touches at one
+/// and the great circle through two.
+void pointOnSphereFixture() {
+  final file = File('test/space_fixtures/point_on_sphere.rgl');
+  Map<String, dynamic> read() =>
+      jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+
+  Vec3 at(Construction c, String id) =>
+      (c.byId(id)! as GeoPoint).spacePosition!;
+  SphereShape ball(Construction c, String id) =>
+      (c.byId(id)! as GeoRoundSolid).shape! as SphereShape;
+  Map<String, dynamic> entry(Map<String, dynamic> json, String id) =>
+      (json['objects'] as List).cast<Map<String, dynamic>>().singleWhere(
+        (object) => object['id'] == id,
+      );
+
+  /// Everything the figure says of itself, wherever it has been dragged.
+  void expectTheFigure(Construction c) {
+    final sphere = ball(c, 'ball');
+    final scale = 1e-12 * (sphere.radius + sphere.centre.norm + 1);
+    for (final id in ['p', 'q']) {
+      expect(
+        (at(c, id).distanceTo(sphere.centre) - sphere.radius).abs(),
+        lessThan(scale),
+        reason: id,
+      );
+    }
+    final touching = (c.byId('touching')! as GeoPlane).frame!;
+    expect(touching.heightOf(at(c, 'p')).abs(), lessThan(scale));
+    expect(
+      touching.heightOf(sphere.centre).abs(),
+      closeTo(sphere.radius, scale),
+    );
+    // The cut through the centre is a great circle, and both are on it.
+    final circle = (c.byId('circle')! as GeoCircle).circle!;
+    expect(circle.radius, closeTo(sphere.radius, 1e3 * scale));
+    final small = ball(c, 'small');
+    expect(at(c, 'top').distanceTo(small.centre + const Vec3(0, 0, 40)), 0);
+  }
+
+  group('point_on_sphere.rgl', () {
+    test('is a version 4 document, and the encoder says so again', () {
+      final json = read();
+      expect(json['version'], 4);
+      final decoded = decodeDocument(json);
+      final again = encodeDocument(
+        decoded.construction,
+        viewport: decoded.viewport,
+        settings: decoded.settings,
+      );
+      expect(jsonEncode(again), jsonEncode(json));
+      for (final object in decoded.construction.objects) {
+        expect(object.isDefined, isTrue, reason: object.id);
+      }
+    });
+
+    test('is what the builder builds', () {
+      final built = encodeDocument(
+        buildPointOnSphere(),
+        viewport: decodeDocument(read()).viewport,
+      );
+      expect(jsonEncode(built), jsonEncode(read()));
+    });
+
+    test('a reader that does not know the kind refuses it by name, and '
+        'the point is one complex number and a pole', () {
+      final p = entry(read(), 'p');
+      expect(p['type'], 'PointOnSphere');
+      expect(p['parents'], ['ball']);
+      expect(p['params'], {'re': -0.25, 'im': 0.25, 'pole': 1});
+    });
+
+    test('a number outside the unit disc is kept as it was written', () {
+      final decoded = decodeDocument(read()).construction;
+      final top = decoded.byId('top')! as PointOnSphere;
+      expect(top.parameter, SphereParameter(const Complex(0, 1e200), 0));
+      expect(entry(read(), 'top')['params'], {
+        're': 0.0,
+        'im': 1e200,
+        'pole': 0,
+      });
+    });
+
+    test('a place that is none is a format error', () {
+      for (final (key, value) in [
+        ('pole', 2),
+        ('pole', -1),
+        ('pole', 0.5),
+        ('pole', null),
+        ('re', 'east'),
+        ('im', null),
+        ('re', double.infinity),
+        ('im', double.nan),
+      ]) {
+        final json = read();
+        (entry(json, 'q')['params'] as Map<String, dynamic>)[key] = value;
+        expect(
+          () => decodeDocument(json),
+          throwsFormatException,
+          reason: '$key: $value',
+        );
+      }
+    });
+
+    test('a number JSON spells past the range of a double is one too', () {
+      final text = file.readAsStringSync().replaceFirst(
+        '"re": -0.25',
+        '"re": 1e999',
+      );
+      expect(text, contains('1e999'));
+      expect(
+        () => decodeDocument(jsonDecode(text) as Map<String, dynamic>),
+        throwsFormatException,
+      );
+    });
+
+    test('a host that is no sphere is a format error', () {
+      final json = read();
+      entry(json, 'q')['parents'] = ['great'];
+      expect(() => decodeDocument(json), throwsFormatException);
+    });
+
+    test('reads as it was built, through session-level drags of the '
+        'sphere and of the points on it', () {
+      final c = decodeDocument(read()).construction;
+      expectTheFigure(c);
+      for (final (id, path) in [
+        ('o', [const Vec2(40, -30), const Vec2(-500, 900)]),
+        ('r', [const Vec2(300, 10), const Vec2(-20, 35)]),
+      ]) {
+        final point = c.byId(id)! as FreePoint;
+        final session = DragSession.start(c, point, point.chartPosition)!;
+        for (final to in path) {
+          session.update(to);
+          expectTheFigure(c);
+        }
+        session.end()!.apply(c);
+        expectTheFigure(c);
+      }
+      for (final (id, path) in [
+        (
+          'p',
+          [const Vec3(0, 0, 1), const Vec3(1, 0, 0), const Vec3(2, -1, -2)],
+        ),
+        ('q', [const Vec3(0, 0, -1), const Vec3(-3, 4, 0)]),
+      ]) {
+        final point = c.byId(id)! as PointOnSphere;
+        final session = SphereSlideSession.start(c, point)!;
+        for (final towards in path) {
+          session.update(ball(c, 'ball').centre + towards);
+          expectTheFigure(c);
+        }
+        session.end()!.apply(c);
+        expectTheFigure(c);
+        expect(
+          point.parameter.direction.distanceTo(path.last.normalizedOrNull!),
+          lessThan(1e-15),
+        );
+      }
+    });
+
+    test('a drag of a point on it, undone, leaves the bytes it had', () {
+      final decoded = decodeDocument(read());
+      final c = decoded.construction;
+      String bytes() => jsonEncode(
+        encodeDocument(
+          c,
+          viewport: decoded.viewport,
+          settings: decoded.settings,
+        ),
+      );
+      final before = bytes();
+      final session = SphereSlideSession.start(
+        c,
+        c.byId('p')! as PointOnSphere,
+      )!;
+      session.update(const Vec3(70, -20, 10));
+      final command = session.end()!;
+      expect(bytes(), before);
+      command.apply(c);
+      expect(bytes(), isNot(before));
+      command.undo(c);
+      expect(bytes(), before);
     });
   });
 }

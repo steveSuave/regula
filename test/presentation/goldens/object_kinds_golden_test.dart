@@ -1189,6 +1189,25 @@ void main() {
     );
   });
 
+  // Intent 022: two points glued to a sphere, P on the near side and Q on
+  // the far side and faint; the plane that touches at P; the great circle
+  // through both; and a point at the top of a smaller sphere.
+  testWidgets('points on spheres, oblique camera — light', (tester) async {
+    final construction = buildPointOnSphere();
+    await expectSceneGolden(
+      tester,
+      construction: construction,
+      theme: AppTheme.light(),
+      golden: 'point_on_sphere_light',
+      viewport: fittedViewport(
+        construction.objects,
+        canvasSize,
+        rotation: -math.pi / 6,
+        tilt: math.pi / 3,
+      ),
+    );
+  });
+
   // Stage C: two cones and a leaning cylinder. Each as its two grazing
   // generators and an even tint; the far half of each base dashed; a
   // segment dashed where it is inside the cylinder or behind it; from

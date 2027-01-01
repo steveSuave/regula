@@ -62,6 +62,7 @@ import 'package:regula/domain/construction/objects/plane_intersection_line.dart'
 import 'package:regula/domain/construction/objects/plane_trace_line.dart';
 import 'package:regula/domain/construction/objects/point_line_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
+import 'package:regula/domain/construction/objects/point_on_sphere.dart';
 import 'package:regula/domain/construction/objects/point_plane_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/polar_line.dart';
 import 'package:regula/domain/construction/objects/polygon.dart';
@@ -103,7 +104,9 @@ import 'package:regula/domain/construction/objects/volume_measurement.dart';
 import 'package:regula/domain/math/rational.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
+import 'package:regula/domain/projective/complex.dart';
 import 'package:regula/domain/projective/space/round_section.dart';
+import 'package:regula/domain/projective/space/sphere_parameter.dart';
 import 'package:regula/domain/tools/cut_tool.dart';
 import 'package:regula/domain/tools/regular_solid_tool.dart';
 import 'package:regula/domain/tools/section_parts.dart';
@@ -891,6 +894,78 @@ Construction buildMoreSpheres() {
     p,
     q,
     DiameterSphere(id: 'across', point1: p, point2: q),
+  ]) {
+    construction.add(object);
+  }
+  return construction;
+}
+
+/// Intent 022: a sphere of radius 100 about (0, 0, 90) with two points
+/// glued to it, one on its upper half and one on its lower; the plane
+/// that touches it at the first; the plane through the centre and both,
+/// with the great circle it cuts; and a point at the top of a sphere of
+/// radius 40 beside it, stored outside the unit disc as a file may.
+Construction buildPointOnSphere() {
+  FreePoint point(String id, double x, double y, [double height = 0]) =>
+      FreePoint(
+        id: id,
+        position: Vec2(x, y),
+        height: height,
+        attributes: ObjectAttributes(name: id.toUpperCase()),
+      );
+  final o = point('o', 0, 0, 90);
+  final r = point('r', 60, 80, 90);
+  final ball = Sphere(
+    id: 'ball',
+    centre: o,
+    through: r,
+    attributes: const ObjectAttributes(name: 's'),
+  );
+  final p = PointOnSphere(
+    id: 'p',
+    sphere: ball,
+    parameter: SphereParameter(const Complex(-0.25, 0.25), 1),
+    attributes: const ObjectAttributes(name: 'P'),
+  );
+  final q = PointOnSphere(
+    id: 'q',
+    sphere: ball,
+    parameter: SphereParameter(const Complex(-0.25, -0.125), 0),
+    attributes: const ObjectAttributes(name: 'Q'),
+  );
+  final great = ThreePointPlane(
+    id: 'great',
+    point1: o,
+    point2: p,
+    point3: q,
+    attributes: const ObjectAttributes(visible: false),
+  );
+  final m = point('m', 190, -40, 40);
+  final small = FixedRadiusSphere(
+    id: 'small',
+    centre: m,
+    radius: 40,
+    attributes: const ObjectAttributes(name: 't'),
+  );
+  final construction = Construction();
+  for (final object in <GeoObject>[
+    o,
+    r,
+    ball,
+    p,
+    q,
+    SphereTangentPlane(id: 'touching', sphere: ball, point: p),
+    great,
+    SphereSectionCircle(id: 'circle', sphere: ball, plane: great),
+    Segment(id: 'chord', point1: p, point2: q),
+    m,
+    small,
+    PointOnSphere(
+      id: 'top',
+      sphere: small,
+      parameter: SphereParameter(const Complex(0, 1e200), 0),
+      attributes: const ObjectAttributes(name: 'T'),
+    ),
   ]) {
     construction.add(object);
   }

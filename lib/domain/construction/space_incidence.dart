@@ -26,6 +26,7 @@ import 'objects/perpendicular_plane.dart';
 import 'objects/plane_intersection_line.dart';
 import 'objects/plane_trace_line.dart';
 import 'objects/point_on_object.dart';
+import 'objects/point_on_sphere.dart';
 import 'objects/polyhedron_part.dart';
 import 'objects/prism.dart';
 import 'objects/pyramid.dart';
@@ -409,7 +410,7 @@ bool _definesAsLine(GeoPlane plane, GeoLine line) => switch (plane) {
 ///
 /// - a point the sphere is drawn through; a corner of the pyramid or the
 ///   prism it is around;
-/// - where a line meets the sphere;
+/// - where a line meets the sphere; a point glued to it;
 /// - on a circle of the sphere, a plane's cut of it or its meet with
 ///   another sphere: glued to it, or an intersection on it;
 /// - an adapter of a point that is.
@@ -418,6 +419,7 @@ bool onSphere(GeoPoint point, GeoSphere sphere) =>
     sphere is CircumscribedSphere && _isCornerOf(sphere.solid, point) ||
     switch (point) {
       LineSphereIntersectionPoint(sphere: final met) => identical(met, sphere),
+      PointOnSphere(sphere: final host) => identical(host, sphere),
       PointOnObject(:final curve) => isCircleOf(curve, sphere),
       IntersectionPoint(:final curve1, :final curve2) =>
         isCircleOf(curve1, sphere) || isCircleOf(curve2, sphere),

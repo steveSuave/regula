@@ -408,7 +408,8 @@ enum ToolScope {
 
   /// A [plane] tool that also takes a line drawn from its space value
   /// as it is: the Point tool, whose glued point lives on its host and
-  /// needs no plane (intent 004, milestone 3).
+  /// needs no plane (intent 004, milestone 3). It is handed a sphere
+  /// too, which hosts a point as such a line does (intent 022).
   planeAndSpaceLines,
 
   /// The tool acts on the object tapped and builds nothing, so no plane

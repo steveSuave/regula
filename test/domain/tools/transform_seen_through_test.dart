@@ -110,7 +110,9 @@ void main() {
   });
 
   group('what the scope says it passed over', () {
-    final tool = PointTool(newId: newId);
+    // Any tool of the plane. The Point tool is not one to ask about a
+    // sphere: it is handed it, to put a point on (intent 022).
+    final tool = _PlanarTool();
 
     GeoObject? seenThrough(ToolInput input) =>
         PlaneScope().adapt(input, tool, newId).input?.seenThrough;
@@ -124,6 +126,15 @@ void main() {
 
     test('the best-ranked one, when the tap is on several', () {
       expect(seenThrough(tap([ball, pyramid, wall])), same(ball));
+    });
+
+    test('the Point tool is handed a sphere, and is not said to have '
+        'passed over it', () {
+      final input = PlaneScope()
+          .adapt(tap([ball, pyramid]), PointTool(newId: newId), newId)
+          .input!;
+      expect(input.hits, [ball]);
+      expect(input.seenThrough, isNull);
     });
 
     test('nothing for ground, and what is behind ground is not tapped', () {
@@ -246,4 +257,17 @@ void main() {
       });
     }
   });
+}
+
+/// A tool of the active plane that does nothing: what the scope decides
+/// for it is what it decides for every tool that predates space.
+class _PlanarTool implements Tool {
+  @override
+  bool get hasPartialInput => false;
+
+  @override
+  ToolResult onInput(ToolInput input) => const ToolIgnored();
+
+  @override
+  void reset() {}
 }

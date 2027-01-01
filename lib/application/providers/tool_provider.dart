@@ -8,11 +8,14 @@ import '../../domain/construction/geo_object.dart';
 import '../../domain/construction/liftable.dart';
 import '../../domain/construction/object_naming.dart';
 import '../../domain/construction/objects/point_on_object.dart';
+import '../../domain/construction/objects/point_on_sphere.dart';
 import '../../domain/math/vec2.dart';
+import '../../domain/math/vec3.dart';
 import '../../domain/tools/drag_session.dart';
 import '../../domain/tools/lift_session.dart';
 import '../../domain/tools/plane_scope.dart';
 import '../../domain/tools/space_slide_session.dart';
+import '../../domain/tools/sphere_slide_session.dart';
 import '../../domain/tools/tool.dart';
 import '../object_ids.dart';
 import 'active_plane_provider.dart';
@@ -59,6 +62,7 @@ class ToolNotifier extends _$ToolNotifier {
   DragSession? _drag;
   LiftSession? _lift;
   SpaceSlideSession? _slide;
+  SphereSlideSession? _sphereSlide;
 
   /// The active plane's say over what the active tool is handed, with
   /// the adapters the tool's collected inputs depend on (intent 004).
@@ -247,6 +251,23 @@ class ToolNotifier extends _$ToolNotifier {
     return _slide != null;
   }
 
+  /// Starts a drag of [point] over the sphere it is glued to (intent
+  /// 022). False with a tool active, or while the point has no place.
+  bool startSphereSlide(PointOnSphere point) {
+    if (state.tool != null) {
+      return false;
+    }
+    _sphereSlide = SphereSlideSession.start(
+      ref.read(constructionProvider).construction,
+      point,
+    );
+    return _sphereSlide != null;
+  }
+
+  /// Previews the point at the place of its sphere nearest [position].
+  /// No-op when nothing is being moved over a sphere.
+  void updateSphereSlide(Vec3 position) => _sphereSlide?.update(position);
+
   /// The slide in progress, for the canvas to read its start parameter.
   SpaceSlideSession? get spaceSlide => _slide;
 
@@ -268,10 +289,12 @@ class ToolNotifier extends _$ToolNotifier {
   /// Ends the drag: the session's preview is rolled back and its single
   /// start → end command executed (none when the pointer never moved).
   void endDrag() {
-    final command = _drag?.end() ?? _lift?.end() ?? _slide?.end();
+    final command =
+        _drag?.end() ?? _lift?.end() ?? _slide?.end() ?? _sphereSlide?.end();
     _drag = null;
     _lift = null;
     _slide = null;
+    _sphereSlide = null;
     if (command != null) {
       ref.read(commandStackProvider.notifier).execute(command);
     }
@@ -290,6 +313,8 @@ class ToolNotifier extends _$ToolNotifier {
     _lift = null;
     _slide?.cancel();
     _slide = null;
+    _sphereSlide?.cancel();
+    _sphereSlide = null;
   }
 
   /// Routes one canvas input to the active tool and returns its verdict.

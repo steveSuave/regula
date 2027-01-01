@@ -30,7 +30,9 @@ import '../../domain/construction/objects/expression_text.dart';
 import '../../domain/construction/objects/fixed_radius_circle.dart';
 import '../../domain/construction/objects/fixed_radius_sphere.dart';
 import '../../domain/construction/objects/free_point.dart';
+import '../../domain/construction/objects/geo_sphere.dart';
 import '../../domain/construction/objects/point_on_object.dart';
+import '../../domain/construction/objects/point_on_sphere.dart';
 import '../../domain/construction/objects/segment.dart';
 import '../../domain/construction/objects/sphere_meet_circle.dart';
 import '../../domain/construction/objects/stated_radius_circle.dart';
@@ -298,6 +300,11 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
   /// screen travel per unit of parameter and the pointer and parameter
   /// at the grab (intent 004, milestone 3).
   ({Offset perUnit, Offset start, double startParameter})? _slide;
+
+  /// A drag of a point over its sphere in progress (intent 022): the
+  /// sphere, the side of it the point was grabbed on, and how far on the
+  /// screen the point was from the pointer then, which it stays.
+  ({GeoSphere sphere, bool near, Offset lead})? _sphereSlide;
 
   @override
   Widget build(BuildContext context) {
@@ -804,6 +811,22 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
         return;
       }
       // Seen end-on: the drag turns the camera, as for an edge-on plane.
+    } else if (hit is PointOnSphere) {
+      // A point glued to a sphere moves over it, on the side it is on
+      // (intent 022). Ahead of the general drag, which would carry the
+      // sphere's own points: this one is not moved by moving them.
+      final ball = hit.sphere.sphere3;
+      final at = hit.spacePosition;
+      if (ball != null &&
+          at != null &&
+          ref.read(toolProvider.notifier).startSphereSlide(hit)) {
+        _sphereSlide = (
+          sphere: hit.sphere,
+          near: (at - ball.centre).dot(viewport.towardsViewer) >= 0,
+          lead: viewport.spaceToScreen(at) - screen,
+        );
+        return;
+      }
     } else if (hit != null) {
       // A drag moves free points in the coordinates of their own plane
       // (intent 004, milestone 2), so the pointer is read on that plane
@@ -1001,6 +1024,21 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
           );
       return;
     }
+    final onSphere = _sphereSlide;
+    if (onSphere != null) {
+      // The pointer is a line along the view. Where it is over the
+      // sphere the point is under it, on its own side; where it is not,
+      // on the outline at the place nearest it (`Sphere3.pointUnder`).
+      final at = onSphere.sphere.sphere3?.pointUnder(
+        viewport.spaceUnder(screen + onSphere.lead),
+        viewport.towardsViewer,
+        near: onSphere.near,
+      );
+      if (at != null) {
+        ref.read(toolProvider.notifier).updateSphereSlide(at);
+      }
+      return;
+    }
     final slide = _slide;
     if (slide != null) {
       final travel = screen - slide.start;
@@ -1141,6 +1179,7 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
     if (band == null) {
       _lift = null;
       _slide = null;
+      _sphereSlide = null;
       ref.read(toolProvider.notifier).endDrag();
       return;
     }
@@ -1208,6 +1247,7 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
     _orbit = null;
     _lift = null;
     _slide = null;
+    _sphereSlide = null;
     final marker = _marker;
     if (marker != null) {
       _marker = null;

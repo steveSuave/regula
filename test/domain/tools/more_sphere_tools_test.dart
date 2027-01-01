@@ -16,6 +16,7 @@ import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/geo_sphere.dart';
 import 'package:regula/domain/construction/objects/line_through_two_points.dart';
 import 'package:regula/domain/construction/objects/midpoint.dart';
+import 'package:regula/domain/construction/objects/point_on_sphere.dart';
 import 'package:regula/domain/construction/objects/sphere.dart';
 import 'package:regula/domain/construction/objects/sphere_center.dart';
 import 'package:regula/domain/construction/objects/sphere_meet_circle.dart';
@@ -24,6 +25,8 @@ import 'package:regula/domain/construction/objects/sphere_section_circle.dart';
 import 'package:regula/domain/construction/objects/sphere_tangent_plane.dart';
 import 'package:regula/domain/construction/objects/three_point_plane.dart';
 import 'package:regula/domain/math/vec2.dart';
+import 'package:regula/domain/projective/complex.dart';
+import 'package:regula/domain/projective/space/sphere_parameter.dart';
 import 'package:regula/domain/tools/intersection_tool.dart';
 import 'package:regula/domain/tools/midpoint_tool.dart';
 import 'package:regula/domain/tools/solid_sphere_tool.dart';
@@ -374,6 +377,35 @@ void main() {
       angle: 0.7,
       ratio: -1.5,
     );
+
+    for (final transform in ObjectTransform.values.where((t) => t.inSpace)) {
+      test('under ${transform.name}: a point glued to a sphere has its image '
+          'on the image of the sphere, wherever it is dragged (intent '
+          '022)', () {
+        final host = spheres.last;
+        final glued = added(
+          PointOnSphere(
+            id: 'g',
+            sphere: host,
+            parameter: SphereParameter(const Complex(0.5, -0.25), 1),
+          ),
+        );
+        expect(TransformImages.hasImage(transform, glued), isTrue);
+        final result = under(transform).build([host, glued]);
+        result.added.forEach(c.add);
+        final sphere = result.images[0] as GeoSphere;
+        final image = result.images[1] as GeoPoint;
+        void expectOnIt() => expect(
+          image.spacePosition!.distanceTo(sphere.sphere3!.centre),
+          closeTo(sphere.sphere3!.radius, 1e-10),
+        );
+        expectOnIt();
+        final was = image.spacePosition!;
+        c.setPointOnSphere('g', SphereParameter(const Complex(-0.75, 0.5), 0));
+        expect(image.spacePosition, isNot(was));
+        expectOnIt();
+      });
+    }
 
     for (final transform in ObjectTransform.values.where((t) => t.inSpace)) {
       test('under ${transform.name}: the same kind, its centre the image of '

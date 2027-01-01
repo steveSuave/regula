@@ -62,6 +62,12 @@ void main() {
     expect(objectKindLabel(cube.byId('inside')!), 'Sphere (radius 60)');
   });
 
+  test('a point glued to a sphere says so (intent 022)', () {
+    final c = buildPointOnSphere();
+    expect(objectKindLabel(c.byId('p')!), 'Point on a sphere');
+    expect(objectKindLabel(c.byId('top')!), 'Point on a sphere');
+  });
+
   final a = FreePoint(id: 'a', position: Vec2.zero);
   final b = FreePoint(id: 'b', position: const Vec2(4, 0));
   final c = FreePoint(id: 'c', position: const Vec2(2, 3));

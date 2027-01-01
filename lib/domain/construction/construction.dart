@@ -6,6 +6,7 @@ import '../projective/complex.dart';
 import '../projective/conic_shape.dart';
 import '../projective/kernel_origin.dart';
 import '../projective/proj_point.dart';
+import '../projective/space/sphere_parameter.dart';
 import '../projective/tolerances.dart';
 import '../projective/tracing/drag_path.dart';
 import '../projective/tracing/singularity.dart';
@@ -23,6 +24,7 @@ import 'objects/free_point.dart';
 import 'objects/intersection_point.dart';
 import 'objects/locus.dart';
 import 'objects/point_on_object.dart';
+import 'objects/point_on_sphere.dart';
 import 'objects/surface_area_measurement.dart';
 import 'trace_acceptance.dart';
 
@@ -1450,6 +1452,21 @@ class Construction {
     final object = _objects[id];
     if (object is! PointOnObject) {
       throw ArgumentError('$id is not a PointOnObject in this construction');
+    }
+    object.parameter = parameter;
+    object.recompute(kernel.absolute);
+    _recomputeDependentsOf(id);
+    _notify();
+  }
+
+  /// Sets where the point [id] is on its sphere and recomputes it and
+  /// its transitive dependents (intent 022): the surface sibling of
+  /// [setPointOnObjectParameter]. Throws [ArgumentError] when [id] is
+  /// not a [PointOnSphere].
+  void setPointOnSphere(String id, SphereParameter parameter) {
+    final object = _objects[id];
+    if (object is! PointOnSphere) {
+      throw ArgumentError('$id is not a PointOnSphere in this construction');
     }
     object.parameter = parameter;
     object.recompute(kernel.absolute);

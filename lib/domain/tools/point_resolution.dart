@@ -1,7 +1,9 @@
 import '../construction/geo_object.dart';
 import '../construction/objects/free_point.dart';
+import '../construction/objects/geo_sphere.dart';
 import '../construction/objects/intersection_point.dart';
 import '../construction/objects/point_on_object.dart';
+import '../construction/objects/point_on_sphere.dart';
 import '../construction/objects/section_corner.dart';
 import '../math/grid_snap.dart';
 import '../math/vec2.dart';
@@ -48,9 +50,16 @@ typedef ResolvedPoint = ({GeoPoint point, bool isNew});
 /// drawn from its space value, which is read off the screen. Every
 /// other rung of the ladder starts from where the tap fell in the plane,
 /// and there is no such place.
-ResolvedPoint? tryResolvePoint(ToolInput input, String Function() newId) {
+///
+/// With [onSpheres], a tap on a sphere makes a point of the sphere
+/// (intent 022): see [resolvePoint].
+ResolvedPoint? tryResolvePoint(
+  ToolInput input,
+  String Function() newId, {
+  bool onSpheres = false,
+}) {
   if (input.placed) {
-    return resolvePoint(input, newId);
+    return resolvePoint(input, newId, onSpheres: onSpheres);
   }
   final hit = input.hit;
   if (hit is GeoPoint) {
@@ -75,10 +84,27 @@ ResolvedPoint? tryResolvePoint(ToolInput input, String Function() newId) {
       }
     }
   }
+  if (onSpheres) {
+    final onSphere = _onSphereUnder(input, newId);
+    if (onSphere != null) {
+      return (point: onSphere, isNew: true);
+    }
+  }
   return null;
 }
 
-ResolvedPoint resolvePoint(ToolInput input, String Function() newId) {
+/// The ladder of [tryResolvePoint] for a tap that names a point of the
+/// active plane.
+///
+/// With [onSpheres] there is one more rung, after a curve within reach
+/// and before the free point: a sphere under the tap, whose surface is
+/// nearer the viewer there than the active plane is, takes the point as
+/// a [PointOnSphere] (intent 022).
+ResolvedPoint resolvePoint(
+  ToolInput input,
+  String Function() newId, {
+  bool onSpheres = false,
+}) {
   final hit = input.hit;
   if (hit is GeoPoint) {
     return (point: hit, isNew: _isOfferedCorner(hit, input));
@@ -170,6 +196,12 @@ ResolvedPoint resolvePoint(ToolInput input, String Function() newId) {
       isNew: true,
     );
   }
+  if (onSpheres) {
+    final onSphere = _onSphereUnder(input, newId);
+    if (onSphere != null) {
+      return (point: onSphere, isNew: true);
+    }
+  }
   return (
     point: input.freePoint(
       id: newId(),
@@ -177,6 +209,37 @@ ResolvedPoint resolvePoint(ToolInput input, String Function() newId) {
     ),
     isNew: true,
   );
+}
+
+/// A point glued to the first sphere under the tap, where the tap is on
+/// it, on the side that faces the viewer; null when the tap is on none.
+///
+/// A sphere that stands behind the ground of the active plane, as the
+/// viewer sees it, is not what was tapped: the user is working in a
+/// plane in front of it, a face of a cube with a sphere inside, and the
+/// tap is the plane's. Where the tap names no point of the plane, or the
+/// input does not say which way the viewer looks, the sphere has it.
+PointOnSphere? _onSphereUnder(ToolInput input, String Function() newId) {
+  for (final object in input.hits) {
+    if (object is! GeoSphere) {
+      continue;
+    }
+    final at = input.surfacePointOn?.call(object);
+    if (at == null) {
+      continue;
+    }
+    final view = input.viewDirection;
+    final ground = input.placed ? input.spacePointOn?.call(input.plane) : null;
+    if (view != null && ground != null && (at - ground).dot(view) > 0) {
+      continue;
+    }
+    final parameter = PointOnSphere.parameterNear(object, at);
+    if (parameter == null) {
+      continue;
+    }
+    return PointOnSphere(id: newId(), sphere: object, parameter: parameter);
+  }
+  return null;
 }
 
 /// Whether [curve] has its planar value in a sheet other than the one

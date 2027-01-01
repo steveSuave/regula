@@ -45,6 +45,7 @@ import 'package:regula/domain/construction/objects/line_sphere_intersection_poin
 import 'package:regula/domain/construction/objects/line_through_two_points.dart';
 import 'package:regula/domain/construction/objects/midpoint.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
+import 'package:regula/domain/construction/objects/point_on_sphere.dart';
 import 'package:regula/domain/construction/objects/point_plane_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/prism.dart';
 import 'package:regula/domain/construction/objects/raised_point.dart';
@@ -4784,15 +4785,270 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('a planar tool sees through it: a point lands on the '
-          'base plane behind it', (tester) async {
+      // Intent 022: a point glued to the sphere, placed and dragged.
+      PointOnSphere glued() =>
+          construction().objects.whereType<PointOnSphere>().single;
+      Offset imageOf(PointOnSphere point) =>
+          camera().spaceToScreen(point.spacePosition!);
+      bool onNearSide(PointOnSphere point) =>
+          (point.spacePosition! - sphere.spaceCentre!).dot(
+            camera().towardsViewer,
+          ) >=
+          0;
+
+      for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+        testWidgets('the Point tool puts a point on it, under the tap, on '
+            'the side that faces the viewer, in one undo step ($kind)', (
+          tester,
+        ) async {
+          final origin = await pumpWithSphere(
+            tester,
+            PointTool(newId: newObjectId),
+            kind: kind,
+          );
+          await tester.tapAt(origin + inTheDisc(), kind: kind);
+          await tester.pump();
+          final point = glued();
+          expect(point.sphere, same(sphere));
+          expect((imageOf(point) - inTheDisc()).distance, lessThan(1e-6));
+          expect(onNearSide(point), isTrue);
+          expect(
+            point.spacePosition!.distanceTo(sphere.spaceCentre!),
+            closeTo(80, 1e-9),
+          );
+          expect(construction().objects.whereType<FreePoint>(), hasLength(2));
+          expect(tester.takeException(), isNull);
+          container.read(commandStackProvider.notifier).undo();
+          await tester.pump();
+          expect(construction().objects.whereType<PointOnSphere>(), isEmpty);
+        });
+
+        testWidgets('a drag moves it over the sphere under the pointer, and '
+            'is one command; the sphere stays ($kind)', (tester) async {
+          final origin = await pumpWithSphere(
+            tester,
+            PointTool(newId: newObjectId),
+            kind: kind,
+          );
+          await tester.tapAt(origin + inTheDisc(), kind: kind);
+          await tester.pump();
+          container.read(toolProvider.notifier).deactivate();
+          await tester.pump();
+          final stored = glued().parameter;
+          final ball = sphere.sphere3!;
+
+          final drag = await tester.startGesture(
+            origin + inTheDisc(),
+            kind: kind,
+          );
+          // The first move is what the recogniser takes to call it a drag;
+          // the point is previewed from the next one on.
+          await drag.moveBy(const Offset(30, 0));
+          var pointer = inTheDisc() + const Offset(30, 0);
+          for (final step in const [
+            Offset(-10, 5),
+            Offset(25, 30),
+            Offset(-10, 20),
+          ]) {
+            await drag.moveBy(step);
+            await tester.pump();
+            pointer += step;
+            expect((imageOf(glued()) - pointer).distance, lessThan(1e-6));
+            expect(onNearSide(glued()), isTrue);
+          }
+          await drag.up();
+          await tester.pump();
+
+          expect((imageOf(glued()) - pointer).distance, lessThan(1e-6));
+          expect(sphere.sphere3!.centre, ball.centre);
+          expect(sphere.sphere3!.radiusSquared, ball.radiusSquared);
+          expect(
+            container.read(viewportProvider),
+            const ViewportState(tilt: 1.0),
+          );
+          // One undo is the whole drag.
+          container.read(commandStackProvider.notifier).undo();
+          await tester.pump();
+          expect(glued().parameter, stored);
+          expect(tester.takeException(), isNull);
+        });
+
+        testWidgets('dragged off the sphere it is on the outline, at the '
+            'place nearest the pointer, and comes back in ($kind)', (
+          tester,
+        ) async {
+          final origin = await pumpWithSphere(
+            tester,
+            PointTool(newId: newObjectId),
+            kind: kind,
+          );
+          await tester.tapAt(origin + inTheDisc(), kind: kind);
+          await tester.pump();
+          container.read(toolProvider.notifier).deactivate();
+          await tester.pump();
+          final middle = camera().spaceToScreen(sphere.spaceCentre!);
+
+          final drag = await tester.startGesture(
+            origin + inTheDisc(),
+            kind: kind,
+          );
+          await drag.moveBy(const Offset(-40, -40));
+          await drag.moveTo(origin + middle + const Offset(-150, -200));
+          await tester.pump();
+          // Radius 80 at one pixel a unit: the outline is a circle of 80.
+          expect(
+            (imageOf(glued()) - (middle + const Offset(-48, -64))).distance,
+            lessThan(1e-6),
+          );
+          expect(
+            (glued().spacePosition! - sphere.spaceCentre!)
+                .dot(camera().towardsViewer)
+                .abs(),
+            lessThan(1e-9),
+          );
+          await drag.moveTo(origin + middle + const Offset(-30, -40));
+          await tester.pump();
+          expect(
+            (imageOf(glued()) - (middle + const Offset(-30, -40))).distance,
+            lessThan(1e-6),
+          );
+          expect(onNearSide(glued()), isTrue);
+          await drag.up();
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+        });
+
+        testWidgets('a point on the far side is moved on the far side '
+            '($kind)', (tester) async {
+          final origin = await pumpWithSphere(tester, null, kind: kind);
+          final middle = camera().spaceToScreen(sphere.spaceCentre!);
+          const press = Offset(-25, -30);
+          final behind = sphere.sphere3!.pointUnder(
+            camera().spaceUnder(middle + press),
+            camera().towardsViewer,
+            near: false,
+          )!;
+          container
+              .read(commandStackProvider.notifier)
+              .execute(
+                AddObjectCommand(
+                  PointOnSphere.near(
+                    id: 'far',
+                    sphere: sphere,
+                    position: behind,
+                  ),
+                ),
+              );
+          await tester.pump();
+          expect(onNearSide(glued()), isFalse);
+
+          final drag = await tester.startGesture(
+            origin + middle + press,
+            kind: kind,
+          );
+          await drag.moveBy(const Offset(30, 10));
+          await drag.moveBy(const Offset(20, 40));
+          await tester.pump();
+          expect(
+            (imageOf(glued()) - (middle + press + const Offset(50, 50)))
+                .distance,
+            lessThan(1e-6),
+          );
+          expect(onNearSide(glued()), isFalse);
+          await drag.up();
+          await tester.pump();
+          expect(onNearSide(glued()), isFalse);
+          expect(tester.takeException(), isNull);
+        });
+      }
+
+      testWidgets('a drag over the top of the sphere is like any other: the '
+          'point stays under the pointer through the pole', (tester) async {
+        final origin = await pumpWithSphere(tester, null);
+        final top = sphere.spaceCentre! + const Vec3(0, 0, 80);
+        container
+            .read(commandStackProvider.notifier)
+            .execute(
+              AddObjectCommand(
+                PointOnSphere.near(id: 'top', sphere: sphere, position: top),
+              ),
+            );
+        await tester.pump();
+        final pole = camera().spaceToScreen(top);
+        final drag = await tester.startGesture(origin + pole);
+        // Out (the move that makes it a drag), back through the pole and
+        // out the other side, and round it.
+        await drag.moveBy(const Offset(30, 0));
+        var pointer = pole + const Offset(30, 0);
+        for (final step in const [
+          Offset(-18, 0),
+          Offset(-6, 0),
+          Offset(-6, 0),
+          Offset(-0.5, 0),
+          Offset(0.5, 0.5),
+          Offset(0, -1),
+          Offset(-9, 4),
+        ]) {
+          await drag.moveBy(step);
+          await tester.pump();
+          pointer += step;
+          expect((imageOf(glued()) - pointer).distance, lessThan(1e-6));
+        }
+        await drag.up();
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('grabbed beside its dot, the point keeps that distance '
+          'from the pointer and does not jump', (tester) async {
+        final origin = await pumpWithSphere(tester, null);
+        final middle = camera().spaceToScreen(sphere.spaceCentre!);
+        container
+            .read(commandStackProvider.notifier)
+            .execute(
+              AddObjectCommand(
+                PointOnSphere.near(
+                  id: 'p',
+                  sphere: sphere,
+                  position: sphere.sphere3!.pointUnder(
+                    camera().spaceUnder(middle + const Offset(-25, -30)),
+                    camera().towardsViewer,
+                    near: true,
+                  )!,
+                ),
+              ),
+            );
+        await tester.pump();
+        final was = imageOf(glued());
+        const lead = Offset(3, -2);
+        final drag = await tester.startGesture(origin + was - lead);
+        await drag.moveBy(const Offset(30, 0));
+        await drag.moveBy(const Offset(-10, 10));
+        await tester.pump();
+        expect(
+          (imageOf(glued()) - (was + const Offset(20, 10))).distance,
+          lessThan(1e-6),
+        );
+        await drag.up();
+        await tester.pump();
+      });
+
+      testWidgets('a tool of the plane still sees through it: a circle '
+          'starts on the base plane behind it', (tester) async {
         final origin = await pumpWithSphere(
           tester,
-          PointTool(newId: newObjectId),
+          TwoPointTool(
+            newId: newObjectId,
+            build: (id, a, b) =>
+                CircleCenterPoint(id: id, center: a, onCircle: b),
+          ),
         );
         await tester.tapAt(origin + inTheDisc());
         await tester.pump();
-        expect(construction().objects.whereType<FreePoint>(), hasLength(3));
+        await tester.tapAt(origin + inTheDisc() + const Offset(-200, 0));
+        await tester.pump();
+        expect(construction().objects.whereType<FreePoint>(), hasLength(4));
+        expect(construction().objects.whereType<PointOnSphere>(), isEmpty);
         expect(tester.takeException(), isNull);
       });
     });

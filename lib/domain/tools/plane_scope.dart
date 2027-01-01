@@ -4,6 +4,7 @@ import '../commands/macro_command.dart';
 import '../construction/geo_object.dart';
 import '../construction/objects/chart_line.dart';
 import '../construction/objects/chart_point.dart';
+import '../construction/objects/geo_sphere.dart';
 import '../construction/objects/section_corner.dart';
 import '../construction/objects/segment.dart';
 import '../construction/space_incidence.dart';
@@ -107,6 +108,14 @@ class PlaneScope {
       // own included (found 2026-11-29: a point could not be placed in
       // a face). A solid's corners and edges are objects of their own
       // and are still judged as such.
+      // A sphere is a solid that can host a point (intent 022): the
+      // Point tool is handed it, and decides by what is nearer the
+      // viewer, its surface or the ground of the active plane.
+      if (takesSpaceLines && hit is GeoSphere) {
+        seen.add(hit);
+        first = false;
+        continue;
+      }
       if (hit is GeoSolid) {
         passOver(hit);
         continue;
