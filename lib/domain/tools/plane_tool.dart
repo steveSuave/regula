@@ -1,6 +1,7 @@
 import '../commands/add_object_command.dart';
 import '../commands/macro_command.dart';
 import '../construction/geo_object.dart';
+import '../construction/objects/geo_sphere.dart';
 import '../construction/objects/line_point_plane.dart';
 import '../construction/objects/three_point_plane.dart';
 import '../math/vec2.dart';
@@ -15,7 +16,8 @@ import 'tool.dart';
 /// [ThreePointPlane]; a line and a point, in either order, commit a
 /// [LinePointPlane]. A line tapped after two points is ignored — the
 /// two points already name a line, and the third tap is for the third
-/// point. A tap on a plane, a circle or anything else is ignored.
+/// point. A tap on a sphere makes a point of the sphere. A tap on a
+/// plane, a circle or anything else is ignored.
 class PlaneTool implements ToolInputPreview, ScopedTool {
   PlaneTool({required this.newId});
 
@@ -65,6 +67,14 @@ class PlaneTool implements ToolInputPreview, ScopedTool {
         return const ToolIgnored();
       }
       _points.add(resolved);
+    } else if (hit is GeoSphere) {
+      // A tap on a sphere is a point of the sphere (intent 022, stage
+      // B), as it is for every tool of space that makes its own points.
+      final onSphere = pointOnSphereUnder(input, newId);
+      if (onSphere == null) {
+        return const ToolIgnored();
+      }
+      _points.add((point: onSphere, isNew: true));
     } else {
       return const ToolIgnored();
     }

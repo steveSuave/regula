@@ -131,6 +131,15 @@ abstract class MultiPointTool implements ToolInputPreview {
     return commitCollected();
   }
 
+  /// Whether a tap on a sphere makes a point of the sphere (intent 022,
+  /// stage B), as the Point tool's does: for a tool of space, which takes
+  /// any point of space, and not for a tool of the plane, whose points
+  /// are made in the plane and which sees through a sphere to it.
+  bool get pointsOnSpheres => switch (this) {
+    ScopedTool(:final scope) => scope == ToolScope.space,
+    _ => false,
+  };
+
   /// Turns [input] into the next collected vertex via [resolvePoint] —
   /// the tapped existing point, or a new private point (free, glued, or
   /// intersection) — and records it. Returns null (recording nothing)
@@ -153,7 +162,7 @@ abstract class MultiPointTool implements ToolInputPreview {
     }
     _constructionObjects = List.of(input.objects);
     _absolute = input.absolute;
-    final vertex = tryResolvePoint(input, newId);
+    final vertex = tryResolvePoint(input, newId, onSpheres: pointsOnSpheres);
     if (vertex == null) {
       return null;
     }
