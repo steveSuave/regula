@@ -36,7 +36,7 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 030 | [A point that slides on a cone or a cylinder](030-point-on-cone-cylinder/intent.md) | draft 2027-01-01, **waiting for acceptance** | 022 |
 | 031 | [Arcs of great circles, and triangles on a sphere](031-great-circle-arcs/intent.md) | draft 2027-01-01, **waiting for acceptance** | 022 |
 | 032 | [Every tool of space that makes a point makes it on a sphere](032-point-tools-on-sphere/intent.md) | done 2027-01-01 (express); [spec](032-point-tools-on-sphere/spec.md), [plan](032-point-tools-on-sphere/plan.md) | 022 |
-| 033 | [The image of a point on a sphere is on the image of the sphere](033-image-on-image-sphere/intent.md) | draft 2027-01-01, **waiting for acceptance** | 022, 026 |
+| 033 | [The image of a point on a sphere is on the image of the sphere](033-image-on-image-sphere/intent.md) | done 2027-01-01 (express); [spec](033-image-on-image-sphere/spec.md), [plan](033-image-on-image-sphere/plan.md) | 022, 026 |
 
 ## Where the next session starts
 
@@ -60,7 +60,9 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 
 **Intent 032 is done** ([spec](032-point-tools-on-sphere/spec.md), [plan](032-point-tools-on-sphere/plan.md)), merged to `main` 2027-01-01. Perpendicular to a plane, Parallel plane, the parallel line and the perpendicular plane of space, the Plane tool, and the later points of Translate, Reflect in a point and Dilate make their point by one function (`resolveSpacePoint`): on a sphere under the tap, glued to a curve, at a crossing, or free on bare ground. A tap such a tool cannot use says so. On the way, Segment and its kin stopped gluing to a circle of another plane at a place the tap did not name. What was looked at is in the plan. No intent is in progress.
 
-**Intents 030, 031 and 033 are drafts from 2027-01-01, and wait for the user**: what intent 022 left. Points on cones and cylinders (030), arcs of great circles and spherical triangles (031), and the image of a point on a sphere (033, proposed express). Each ends with its open questions. Their place in line against 028, 023 and 024 is the user's to say.
+**Intent 033 is done** ([spec](033-image-on-image-sphere/spec.md), [plan](033-image-on-image-sphere/plan.md)), merged to `main` 2027-01-01. The image of a point that is on a sphere by construction is on the image of that sphere by construction, under all five maps of space, so the Tangent plane tool takes it; and a tangent plane transformed with its sphere is built again as a tangent plane (DECISIONS §"A transform of space images a figure of space", its bullet on spheres). No kind and no file change. The image of an image is not known; that and what was looked at are in the plan. No intent is in progress.
+
+**Intents 030 and 031 are drafts from 2027-01-01, and wait for the user**: what intent 022 left. Points on cones and cylinders (030), and arcs of great circles and spherical triangles (031). Each ends with its open questions. Their place in line against 028, 023 and 024 is the user's to say.
 
 **Intent 027 is done** ([spec](027-transform-many/spec.md), [plan](027-transform-many/plan.md)), merged to `main` 2026-12-31 in two stages. A polygon is transformed by a tap; a transform picked with a selection takes it as its figure, says so in a chip, builds the whole image in one command and leaves it selected. Bisectors, radius circles and, inside a figure, parallels, perpendiculars and tangents have images, and a point the transform holds in place is its own image (DECISIONS §"The image of a figure is built from the images of its points", §"A transform picked with a selection acts on the selection"). Looked at in headless Chrome with a mouse and, at phone size, with touch events; not under a finger on a phone, not with a figure in a plane of space, and not in the dark theme. No intent is in progress.
 

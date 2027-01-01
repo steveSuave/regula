@@ -37,6 +37,7 @@ import '../construction/objects/rotated_point.dart';
 import '../construction/objects/sector.dart';
 import '../construction/objects/segment.dart';
 import '../construction/objects/sphere.dart';
+import '../construction/objects/sphere_tangent_plane.dart';
 import '../construction/objects/stated_radius_circle.dart';
 import '../construction/objects/tangent_line.dart';
 import '../construction/objects/three_point_circle.dart';
@@ -112,6 +113,7 @@ bool _covered(GeoObject object) => switch (object) {
   Pyramid() ||
   Prism() ||
   ImagePlane() ||
+  SphereTangentPlane() ||
   PerpendicularToPlaneLine() ||
   PlaneIntersectionLine() => true,
   _ => false,

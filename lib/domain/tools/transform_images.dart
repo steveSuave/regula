@@ -22,6 +22,7 @@ import '../construction/objects/five_point_conic.dart';
 import '../construction/objects/fixed_radius_circle.dart';
 import '../construction/objects/fixed_radius_sphere.dart';
 import '../construction/objects/four_point_sphere.dart';
+import '../construction/objects/geo_sphere.dart';
 import '../construction/objects/homothetic_point.dart';
 import '../construction/objects/image_plane.dart';
 import '../construction/objects/inscribed_circle.dart';
@@ -46,6 +47,7 @@ import '../construction/objects/sector.dart';
 import '../construction/objects/segment.dart';
 import '../construction/objects/solid_end_circle.dart';
 import '../construction/objects/sphere.dart';
+import '../construction/objects/sphere_tangent_plane.dart';
 import '../construction/objects/stated_radius_circle.dart';
 import '../construction/objects/tangent_line.dart';
 import '../construction/objects/three_point_circle.dart';
@@ -680,6 +682,32 @@ class TransformImages {
     return Prism(id: newId(), base: base, top: top, plane: plane);
   }
 
+  /// The image of a tangent plane (intent 033): the plane that touches
+  /// the image of its sphere at the image of its point, when the figure
+  /// brought the sphere and the image point is on the image sphere by
+  /// construction (`onSphere`'s theorem for an image). The image of the
+  /// point comes with it, as a sphere's points come with a sphere.
+  ///
+  /// Tapped alone, or at a point whose image is not known to be on the
+  /// image sphere, it is the image of a plane like any other, and no
+  /// point is made for it.
+  GeoPlane _rebuildTangentPlane(SphereTangentPlane source) {
+    final sphere = _curveImages[source.sphere];
+    if (sphere is GeoSphere) {
+      final had = _pointImages.containsKey(source.point);
+      final made = _newPoints.length;
+      final touch = _pointImage(source.point);
+      if (onSphere(touch, sphere)) {
+        return SphereTangentPlane(id: newId(), sphere: sphere, point: touch);
+      }
+      if (!had) {
+        _pointImages.remove(source.point);
+        _newPoints.length = made;
+      }
+    }
+    return ImagePlane(id: newId(), source: source, transform: _signature);
+  }
+
   /// Whether the transform holds [point] in place by construction: it is
   /// the centre of a rotation, a point reflection or a dilation, or it is
   /// on the mirror ([structurallyIncident], decided from parent ties and
@@ -968,6 +996,7 @@ class TransformImages {
         plane1: _curveImages[l.plane1]! as GeoPlane,
         plane2: _curveImages[l.plane2]! as GeoPlane,
       ),
+      final SphereTangentPlane p => _rebuildTangentPlane(p),
       // After the lines a plane gives: a plane's image is a plane.
       final GeoPlane p => ImagePlane(
         id: newId(),
