@@ -1,6 +1,6 @@
 # Intent: the image of a point on a sphere is on the image of the sphere
 
-Author: SLevantis, drafted with Claude · Status: draft 2027-01-01, waiting for acceptance
+Author: SLevantis, drafted with Claude · Status: accepted 2027-01-01 (express), the three open questions answered as proposed
 
 ## Problem
 
