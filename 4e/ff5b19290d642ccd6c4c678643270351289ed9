@@ -1,0 +1,53 @@
+README.md
+  s_4f7ed3ac12366f::t_124e101a648cee 165-169
+docs/DECISIONS.md
+  s_4f7ed3ac12366f::t_ead70e44585a30 1104-1109
+lib/application/persistence/construction_codec.dart
+  s_4f7ed3ac12366f::t_60ea8146c13351 95,570,653,865,1088-1093
+lib/domain/construction/objects/side_line_end.dart
+  s_4f7ed3ac12366f::t_b78583b0d14897 1-75
+lib/domain/construction/space_incidence.dart
+  s_4f7ed3ac12366f::t_12737228d327fa 30,42,410-426
+lib/domain/tools/generator_tool.dart
+  s_4f7ed3ac12366f::t_66b88f5a58055a 1-85
+lib/domain/tools/point_resolution.dart
+  s_4f7ed3ac12366f::t_6f9379a4cc6195 291-294,298-301,318,321
+lib/domain/tools/tool.dart
+  s_4f7ed3ac12366f::t_87f355b1ad9bfa 318-321
+lib/main.dart
+  s_4f7ed3ac12366f::t_b2c0cf74099f2b 67,1353-1354
+lib/presentation/canvas/active_plane_chip.dart
+  s_4f7ed3ac12366f::t_fc21f8c39285a6 212-214
+lib/presentation/panels/object_kind_label.dart
+  s_4f7ed3ac12366f::t_aa7bf85a0db41b 70,133-134
+lib/presentation/panels/toolbar.dart
+  s_4f7ed3ac12366f::t_1a9a56a04a31fa 49,324,1017-1021
+lib/presentation/shortcuts/shortcut_table.dart
+  s_4f7ed3ac12366f::t_d7ed1cd943d9b5 91-92,1045-1050
+test/application/persistence/space_fixture_test.dart
+  s_4f7ed3ac12366f::t_02811de2f1c928 897-913,984-1001
+test/domain/tools/generator_tool_test.dart
+  s_4f7ed3ac12366f::t_20e48e225550b1 1-481
+test/kitchen_sink.dart
+  s_4f7ed3ac12366f::t_389c66ab67905d 87,983-986,1035-1037,1073-1077
+test/presentation/panels/object_kind_label_test.dart
+  s_4f7ed3ac12366f::t_440ecfadeb9f47 77-78
+test/space_fixtures/point_on_side.rgl
+  s_4f7ed3ac12366f::t_cb5a78788f6b4a 511-648
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4eff5b19290d642ccd6c4c678643270351289ed9",
+  "prompts": {},
+  "sessions": {
+    "s_4f7ed3ac12366f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_4f7ed3ac12366f",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
