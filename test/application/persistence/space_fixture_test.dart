@@ -894,6 +894,23 @@ void pointOnSideFixture() {
         lessThan(scale),
       );
     }
+    // The lines of the sides through `p` and `q`: each point is on its
+    // own, and the ends are on the rims at its angle.
+    final q = glued(c, 'q').parameter;
+    expect(at(c, 'pf'), cone.sidePoint(p.angle, 0));
+    expect(at(c, 'qf'), cylinder.sidePoint(q.angle, 0));
+    expect(at(c, 'qt'), cylinder.sidePoint(q.angle, 1));
+    for (final (on, from, to) in [
+      ('p', at(c, 'pf'), cone.far),
+      ('q', at(c, 'qf'), at(c, 'qt')),
+    ]) {
+      final along = to - from;
+      expect(
+        along.cross(at(c, on) - from).norm,
+        lessThan(scale * along.norm),
+        reason: on,
+      );
+    }
     // `w` is on the far rim for as long as it is stored past it.
     if (glued(c, 'w').parameter.along >= 1) {
       expect(
@@ -961,6 +978,24 @@ void pointOnSideFixture() {
           throwsFormatException,
           reason: '$key: $value',
         );
+      }
+    });
+
+    test('an end of a line of the side is its point and which rim; a far '
+        'end on a cone, or an end of anything else, is a format error', () {
+      expect(entry(read(), 'qt')['type'], 'SideLineEnd');
+      expect(entry(read(), 'qt')['parents'], ['q']);
+      expect(entry(read(), 'qt')['params'], {'far': true});
+      for (final change in <void Function(Map<String, dynamic>)>[
+        (json) => (entry(json, 'pf')['params'] as Map)['far'] = true,
+        (json) => (entry(json, 'qf')['params'] as Map).remove('far'),
+        (json) => (entry(json, 'qf')['params'] as Map)['far'] = 1,
+        (json) => entry(json, 'qf')['parents'] = ['foot'],
+        (json) => entry(json, 'qf')['parents'] = ['cyl'],
+      ]) {
+        final json = read();
+        change(json);
+        expect(() => decodeDocument(json), throwsFormatException);
       }
     });
 

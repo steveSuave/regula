@@ -88,6 +88,8 @@ enum AppAction {
   sphereInsideTool,
   coneTool,
   cylinderTool,
+  // The line of a cone's or a cylinder's side through a point (intent 030).
+  generatorTool,
   // Transforms that exist only in space (intent 026).
   reflectInPlaneTool,
   rotateAboutLineTool,
@@ -1039,6 +1041,12 @@ final List<ShortcutBinding> shortcutTable = [
     AppAction.cylinderTool,
     'Cylinder (a circle, then the far centre)',
     'X U',
+  ),
+  _x(
+    LogicalKeyboardKey.keyJ,
+    AppAction.generatorTool,
+    'Generator (a point of the side of a cone or a cylinder)',
+    'X J',
   ),
   _x(
     LogicalKeyboardKey.keyT,

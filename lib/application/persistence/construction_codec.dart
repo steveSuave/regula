@@ -92,6 +92,7 @@ import '../../domain/construction/objects/section_polygon.dart';
 import '../../domain/construction/objects/sector.dart';
 import '../../domain/construction/objects/segment.dart';
 import '../../domain/construction/objects/segment_ratio_point.dart';
+import '../../domain/construction/objects/side_line_end.dart';
 import '../../domain/construction/objects/slope_measurement.dart';
 import '../../domain/construction/objects/solid_end_circle.dart';
 import '../../domain/construction/objects/space_line_angle.dart';
@@ -566,6 +567,7 @@ bool _needsNoSheet(GeoObject object) =>
     object is LineSphereIntersectionPoint ||
     object is PointOnSphere ||
     object is PointOnSide ||
+    object is SideLineEnd ||
     object is LineSolidIntersectionPoint ||
     object is SphereCenter ||
     object is RaisedPoint ||
@@ -648,6 +650,7 @@ const Set<String> _spaceTypes = {
   'LineSphereIntersectionPoint',
   'PointOnSphere',
   'PointOnSide',
+  'SideLineEnd',
   'SphereSectionCircle',
   'Cone',
   'Cylinder',
@@ -859,6 +862,7 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
       'PointOnSide',
       {'angle': parameter.angle, 'along': parameter.along},
     ),
+    SideLineEnd(:final far) => ('SideLineEnd', {'far': far}),
     LineSolidIntersectionPoint(:final branch) => (
       'LineSolidIntersectionPoint',
       {'branch': branch},
@@ -1079,6 +1083,12 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
       id: id,
       solid: _typedParent<GeoRoundSolid>(id, parents, 0),
       parameter: _sideParameter(id, params),
+      attributes: attributes,
+    ),
+    'SideLineEnd' => SideLineEnd(
+      id: id,
+      point: _typedParent<PointOnSide>(id, parents, 0),
+      far: _boolParam(id, params, 'far'),
       attributes: attributes,
     ),
     'LineSolidIntersectionPoint' => LineSolidIntersectionPoint(

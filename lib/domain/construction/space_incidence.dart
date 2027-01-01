@@ -27,6 +27,7 @@ import 'objects/perpendicular_plane.dart';
 import 'objects/plane_intersection_line.dart';
 import 'objects/plane_trace_line.dart';
 import 'objects/point_on_object.dart';
+import 'objects/point_on_side.dart';
 import 'objects/point_on_sphere.dart';
 import 'objects/polyhedron_part.dart';
 import 'objects/prism.dart';
@@ -38,6 +39,7 @@ import 'objects/section_corner.dart';
 import 'objects/section_polygon.dart';
 import 'objects/segment.dart';
 import 'objects/segment_ratio_point.dart';
+import 'objects/side_line_end.dart';
 import 'objects/sphere.dart';
 import 'objects/sphere_center.dart';
 import 'objects/sphere_meet_circle.dart';
@@ -403,6 +405,23 @@ bool _isImageIn(ImagePlane plane, GeoPoint point) {
 bool _definesAsLine(GeoPlane plane, GeoLine line) => switch (plane) {
   LinePointPlane(line: final host) => identical(host, line),
   _ => false,
+};
+
+/// Whether [point] is on the curved side of [solid], a cone or a
+/// cylinder, **by construction** (intent 030): what a line of the side
+/// asks of the point it goes through. Parent ties only and never
+/// positions, as [onSphere] is, and sound and incomplete as it is.
+///
+/// - a point glued to the side;
+/// - an end of the line of the side through such a point, on a rim;
+/// - a cone's apex, where every line of its side ends.
+///
+/// A point of the base circle is on the rim too, and a meet of a line
+/// with the solid may be on the side or on an end: neither is asked yet.
+bool onSide(GeoPoint point, GeoRoundSolid solid) => switch (point) {
+  PointOnSide(solid: final host) => identical(host, solid),
+  SideLineEnd(point: final glued) => identical(glued.solid, solid),
+  _ => solid is Cone && identical(solid.apex, point),
 };
 
 /// Whether [point] is on [sphere] **by construction** (intent 019): what

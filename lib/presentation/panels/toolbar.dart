@@ -46,6 +46,7 @@ import '../../domain/tools/fixed_angle_line_tool.dart';
 import '../../domain/tools/fixed_length_segment_tool.dart';
 import '../../domain/tools/fixed_radius_circle_tool.dart';
 import '../../domain/tools/focal_conic_tool.dart';
+import '../../domain/tools/generator_tool.dart';
 import '../../domain/tools/harmonic_conjugate_tool.dart';
 import '../../domain/tools/intersection_tool.dart';
 import '../../domain/tools/isosceles_trapezium_macro_tool.dart';
@@ -320,6 +321,7 @@ class GeometryToolbar extends ConsumerWidget {
         tool is TangentPlaneTool ||
         tool is SolidSphereTool ||
         tool is RoundSolidTool ||
+        tool is GeneratorTool ||
         tool is SectionTool ||
         tool is CutTool ||
         (tool is LineDistanceTool && inSpace) ||
@@ -1011,6 +1013,11 @@ class GeometryToolbar extends ConsumerWidget {
               'Cylinder (a circle, then the far centre)',
               _pick(() => CylinderTool(newId: newObjectId)),
               AppAction.cylinderTool,
+            ),
+            (
+              'Generator (a point of the side of a cone or a cylinder)',
+              _pick(() => GeneratorTool(newId: newObjectId)),
+              AppAction.generatorTool,
             ),
             (
               'Section (a plane and a solid)',

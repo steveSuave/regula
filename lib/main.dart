@@ -64,6 +64,7 @@ import 'domain/tools/fixed_angle_line_tool.dart';
 import 'domain/tools/fixed_length_segment_tool.dart';
 import 'domain/tools/fixed_radius_circle_tool.dart';
 import 'domain/tools/focal_conic_tool.dart';
+import 'domain/tools/generator_tool.dart';
 import 'domain/tools/harmonic_conjugate_tool.dart';
 import 'domain/tools/intersection_tool.dart';
 import 'domain/tools/isosceles_trapezium_macro_tool.dart';
@@ -1349,6 +1350,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         _activateSpaceTool(() => ConeTool(newId: newObjectId));
       case AppAction.cylinderTool:
         _activateSpaceTool(() => CylinderTool(newId: newObjectId));
+      case AppAction.generatorTool:
+        _activateSpaceTool(() => GeneratorTool(newId: newObjectId));
       case AppAction.volumeTool:
         _activateSpaceTool(() => VolumeTool(newId: newObjectId));
       case AppAction.surfaceAreaTool:

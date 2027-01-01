@@ -315,6 +315,10 @@ enum ScopeRefusal {
   /// construction (intent 019).
   notOnSphere,
 
+  /// Generator was given something that is not the curved side of a cone
+  /// or a cylinder, nor a point glued to one (intent 030).
+  notOnSide,
+
   /// Sphere around or inside a solid was pointed at something that is no
   /// pyramid, no prism and no part of one (intent 019).
   wantsFlatSolid,

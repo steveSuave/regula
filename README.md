@@ -162,7 +162,11 @@ Document and workspace:
   the side. It keeps its angle round the axis and its share of the height when
   the solid is moved, leant or made taller; a point on the part that faces away
   is drawn faint. Segment, Line, Ray, Midpoint, Distance and the Sphere tools,
-  tapped on a side, make their points on it the same way
+  tapped on a side, make their points on it the same way, and so do Plane,
+  Perpendicular to a plane, Parallel plane and the transforms of space.
+  Generator (`X J`), tapped on a side or on a point of one, draws the line of
+  the side through that point, from the base to the cone's apex or to the
+  cylinder's far rim; it goes round with the point
 - **Hidden lines** — in the 3D view, whatever passes behind a solid is drawn
   dashed there, as in a textbook: edges and lines, and circles, arcs, conics,
   loci and angle marks too, so a sphere's equator is dashed round the back; hide
