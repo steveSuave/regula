@@ -242,6 +242,64 @@ PointOnSphere? pointOnSphereUnder(ToolInput input, String Function() newId) {
   return null;
 }
 
+/// What [resolveSpacePoint] made of a tap: the point, or with no point
+/// the reason to give, or neither where there is nothing to say.
+typedef SpacePoint = ({ResolvedPoint? resolved, ScopeRefusal? refusal});
+
+/// The point a tool of space should use for a tap that is for its
+/// point: the one function every such tool asks (intent 032), so that
+/// none has a ladder or a depth test of its own.
+///
+/// An existing point is taken wherever it is. Otherwise the tap keeps
+/// only what a point can be glued to from where it fell in the active
+/// plane: a curve of that plane's sheet, a line of space, a line of
+/// another sheet read off the screen, and a sphere, which takes the
+/// point when its surface is nearer the viewer than the ground
+/// ([pointOnSphereUnder]). What is left goes to [tryResolvePoint].
+///
+/// A tap on a solid, a plane's patch or a face over points of space that
+/// found none of those is refused as [ScopeRefusal.wantsPoint]: a point
+/// behind it is not what was meant. A sphere is not refused for standing
+/// behind the ground. It is seen through there, as by every tool that
+/// collects points.
+SpacePoint resolveSpacePoint(ToolInput tap, String Function() newId) {
+  if (tap.hit is GeoPoint) {
+    return (resolved: tryResolvePoint(tap, newId), refusal: null);
+  }
+  final plane = tap.plane;
+  final sheet = plane == null ? Sheet.base : Sheet.of(plane);
+  bool gluable(GeoObject hit) => switch (hit) {
+    GeoLine() =>
+      (hit.sheet == sheet && hit.projLine != null) ||
+          (hit.line == null && hit.hasSpaceExtent) ||
+          (hit.line != null && hit.sheet != sheet),
+    GeoCircle() => hit.sheet == sheet,
+    _ => false,
+  };
+  final usable = [
+    for (final hit in tap.hits)
+      if (hit is GeoPoint || hit is GeoSphere || gluable(hit)) hit,
+  ];
+  final input = tap.withHits(usable);
+  if (usable.every((hit) => hit is GeoSphere) &&
+      tap.hits.any(_isSolidGround) &&
+      pointOnSphereUnder(input, () => 'sphere-probe') == null) {
+    return (resolved: null, refusal: ScopeRefusal.wantsPoint);
+  }
+  return (
+    resolved: tryResolvePoint(input, newId, onSpheres: true),
+    refusal: null,
+  );
+}
+
+/// What a planar tool sees through and a tap for a point must not: a
+/// solid that is no sphere, a plane's patch, a region over points of
+/// space.
+bool _isSolidGround(GeoObject hit) =>
+    (hit is GeoSolid && hit is! GeoSphere) ||
+    hit is GeoPlane ||
+    (hit is GeoPolygon && hit.polygonLoops.isEmpty);
+
 /// Whether [curve] has its planar value in a sheet other than the one
 /// the tap was placed in. `PlaneScope` lets one such through, to the
 /// Point tool only: a straight side of a section (intent 020).
