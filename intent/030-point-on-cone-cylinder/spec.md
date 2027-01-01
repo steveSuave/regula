@@ -1,6 +1,6 @@
 # Spec: a point that slides on a cone or a cylinder
 
-Written 2027-01-01 from [intent](intent.md) · Status: drafted, waiting for approval with the [plan](plan.md)
+Written 2027-01-01 from [intent](intent.md) · Status: approved 2027-01-01 with the [plan](plan.md), its five decisions as recommended
 
 The intent was accepted on 2027-01-01 with its five questions answered as proposed: an angle round the axis and a share of the height are stored; the point can be dragged to a cone's apex and away, and keeps its angle there; it stops at the ends; the angle is the base circle's; and it does not pass through the apex.
 
@@ -134,7 +134,7 @@ Type `PointOnSide`, one parent, parameters `angle` and `along`. Type `SideLineEn
 | The sphere's rules hold where they apply | The grabbed part is kept; `farSideAlpha`; the depth rule of `pointOnSphereUnder`, now shared |
 | `lib/domain/` free of Flutter | The value type, the kinds, the session and `sideUnder` are pure Dart |
 
-## Decisions to take at approval
+## Decisions taken at approval (2027-01-01)
 
 1. **`along` outside `[0, 1]` in a file is read as the nearer end and kept as written.** Recommended. The other reading, a format error, refuses a file a hand edit made slightly wrong.
 2. **A tap through a flat end still reaches the plane behind it; a tap on the side no longer does.** Recommended: it follows from "a point on a flat end is a free point of that plane already".

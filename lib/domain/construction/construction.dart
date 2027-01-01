@@ -6,6 +6,7 @@ import '../projective/complex.dart';
 import '../projective/conic_shape.dart';
 import '../projective/kernel_origin.dart';
 import '../projective/proj_point.dart';
+import '../projective/space/side_parameter.dart';
 import '../projective/space/sphere_parameter.dart';
 import '../projective/tolerances.dart';
 import '../projective/tracing/drag_path.dart';
@@ -24,6 +25,7 @@ import 'objects/free_point.dart';
 import 'objects/intersection_point.dart';
 import 'objects/locus.dart';
 import 'objects/point_on_object.dart';
+import 'objects/point_on_side.dart';
 import 'objects/point_on_sphere.dart';
 import 'objects/surface_area_measurement.dart';
 import 'trace_acceptance.dart';
@@ -1467,6 +1469,21 @@ class Construction {
     final object = _objects[id];
     if (object is! PointOnSphere) {
       throw ArgumentError('$id is not a PointOnSphere in this construction');
+    }
+    object.parameter = parameter;
+    object.recompute(kernel.absolute);
+    _recomputeDependentsOf(id);
+    _notify();
+  }
+
+  /// Sets where the point [id] is on the side of its cone or cylinder
+  /// and recomputes it and its transitive dependents (intent 030): the
+  /// sibling of [setPointOnSphere]. Throws [ArgumentError] when [id] is
+  /// not a [PointOnSide].
+  void setPointOnSide(String id, SideParameter parameter) {
+    final object = _objects[id];
+    if (object is! PointOnSide) {
+      throw ArgumentError('$id is not a PointOnSide in this construction');
     }
     object.parameter = parameter;
     object.recompute(kernel.absolute);

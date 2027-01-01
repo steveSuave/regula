@@ -1208,6 +1208,28 @@ void main() {
     );
   });
 
+  // Intent 030: points glued to the side of a cone and of a cylinder. P
+  // is on the part of the cone that faces the viewer, over its foot F on
+  // the base circle, and B is at the apex; Q and W are on the part of
+  // the cylinder that faces away, and faint, W on the far rim.
+  testWidgets('points on a cone and a cylinder, oblique camera — light', (
+    tester,
+  ) async {
+    final construction = buildPointOnSide();
+    await expectSceneGolden(
+      tester,
+      construction: construction,
+      theme: AppTheme.light(),
+      golden: 'point_on_side_light',
+      viewport: fittedViewport(
+        construction.objects,
+        canvasSize,
+        rotation: -math.pi / 6,
+        tilt: math.pi / 3,
+      ),
+    );
+  });
+
   // Stage C: two cones and a leaning cylinder. Each as its two grazing
   // generators and an even tint; the far half of each base dashed; a
   // segment dashed where it is inside the cylinder or behind it; from

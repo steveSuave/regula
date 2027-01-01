@@ -4,11 +4,11 @@ import '../commands/macro_command.dart';
 import '../construction/geo_object.dart';
 import '../construction/objects/chart_line.dart';
 import '../construction/objects/chart_point.dart';
-import '../construction/objects/geo_sphere.dart';
 import '../construction/objects/section_corner.dart';
 import '../construction/objects/segment.dart';
 import '../construction/space_incidence.dart';
 import 'plane_target.dart';
+import 'point_resolution.dart';
 import 'section_parts.dart';
 import 'tool.dart';
 
@@ -111,7 +111,8 @@ class PlaneScope {
       // A sphere is a solid that can host a point (intent 022): the
       // Point tool is handed it, and decides by what is nearer the
       // viewer, its surface or the ground of the active plane.
-      if (takesSpaceLines && hit is GeoSphere) {
+      // So is a cone or a cylinder, on its side (intent 030).
+      if (takesSpaceLines && hostsSurfacePoints(hit)) {
         seen.add(hit);
         first = false;
         continue;

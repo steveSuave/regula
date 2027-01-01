@@ -68,6 +68,14 @@ void main() {
     expect(objectKindLabel(c.byId('top')!), 'Point on a sphere');
   });
 
+  test('a point glued to the side of a cone or a cylinder says which '
+      '(intent 030)', () {
+    final c = buildPointOnSide();
+    expect(objectKindLabel(c.byId('p')!), 'Point on a cone');
+    expect(objectKindLabel(c.byId('apex')!), 'Point on a cone');
+    expect(objectKindLabel(c.byId('q')!), 'Point on a cylinder');
+  });
+
   final a = FreePoint(id: 'a', position: Vec2.zero);
   final b = FreePoint(id: 'b', position: const Vec2(4, 0));
   final c = FreePoint(id: 'c', position: const Vec2(2, 3));

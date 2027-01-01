@@ -62,6 +62,7 @@ import 'package:regula/domain/construction/objects/plane_intersection_line.dart'
 import 'package:regula/domain/construction/objects/plane_trace_line.dart';
 import 'package:regula/domain/construction/objects/point_line_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
+import 'package:regula/domain/construction/objects/point_on_side.dart';
 import 'package:regula/domain/construction/objects/point_on_sphere.dart';
 import 'package:regula/domain/construction/objects/point_plane_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/polar_line.dart';
@@ -106,6 +107,7 @@ import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/projective/complex.dart';
 import 'package:regula/domain/projective/space/round_section.dart';
+import 'package:regula/domain/projective/space/side_parameter.dart';
 import 'package:regula/domain/projective/space/sphere_parameter.dart';
 import 'package:regula/domain/tools/cut_tool.dart';
 import 'package:regula/domain/tools/regular_solid_tool.dart';
@@ -966,6 +968,102 @@ Construction buildPointOnSphere() {
       parameter: SphereParameter(const Complex(0, 1e200), 0),
       attributes: const ObjectAttributes(name: 'T'),
     ),
+  ]) {
+    construction.add(object);
+  }
+  return construction;
+}
+
+/// Intent 030: a right cone of radius 60 and height 150 and an oblique
+/// cylinder of radius 60, each with points glued to its side. On the
+/// cone: `p` a quarter of the way up, `apex` at the apex with an angle
+/// of its own, and `foot` on the base circle at `p`'s angle. On the
+/// cylinder: `q` three quarters of the way up, and `w`, stored past the
+/// far rim and more than a turn round, as a file may. And the segment from `p` to
+/// `q`.
+Construction buildPointOnSide() {
+  final ko = FreePoint(
+    id: 'ko',
+    position: const Vec2(-160, 0),
+    attributes: const ObjectAttributes(name: 'O'),
+  );
+  final kr = FreePoint(id: 'kr', position: const Vec2(-100, 0));
+  final kc = CircleCenterPoint(id: 'kc', center: ko, onCircle: kr);
+  final ka = RaisedPoint(
+    id: 'ka',
+    foot: ko,
+    height: 150,
+    attributes: const ObjectAttributes(name: 'A'),
+  );
+  final cone = Cone(
+    id: 'cone',
+    base: kc,
+    apex: ka,
+    attributes: const ObjectAttributes(name: 'k'),
+  );
+  final yo = FreePoint(id: 'yo', position: const Vec2(80, 0));
+  final yr = FreePoint(id: 'yr', position: const Vec2(140, 0));
+  final yc = CircleCenterPoint(id: 'yc', center: yo, onCircle: yr);
+  final yt = FreePoint(
+    id: 'yt',
+    position: const Vec2(120, 40),
+    height: 140,
+    attributes: const ObjectAttributes(name: 'T'),
+  );
+  final cylinder = Cylinder(
+    id: 'cyl',
+    base: yc,
+    top: yt,
+    attributes: const ObjectAttributes(name: 'y'),
+  );
+  final yend = FacePlane(id: 'yend', solid: cylinder, face: Cylinder.farEnd);
+  final p = PointOnSide(
+    id: 'p',
+    solid: cone,
+    parameter: SideParameter(-0.5, 0.25),
+    attributes: const ObjectAttributes(name: 'P'),
+  );
+  final q = PointOnSide(
+    id: 'q',
+    solid: cylinder,
+    parameter: SideParameter(2.5, 0.75),
+    attributes: const ObjectAttributes(name: 'Q'),
+  );
+  final construction = Construction();
+  for (final object in <GeoObject>[
+    ko,
+    kr,
+    kc,
+    ka,
+    cone,
+    yo,
+    yr,
+    yc,
+    yt,
+    cylinder,
+    yend,
+    SolidEndCircle(id: 'yfar', plane: yend),
+    p,
+    PointOnSide(
+      id: 'apex',
+      solid: cone,
+      parameter: SideParameter(2, 1),
+      attributes: const ObjectAttributes(name: 'B'),
+    ),
+    PointOnObject(
+      id: 'foot',
+      curve: kc,
+      parameter: -0.5,
+      attributes: const ObjectAttributes(name: 'F'),
+    ),
+    q,
+    PointOnSide(
+      id: 'w',
+      solid: cylinder,
+      parameter: SideParameter(7, 1.5),
+      attributes: const ObjectAttributes(name: 'W'),
+    ),
+    Segment(id: 'pq', point1: p, point2: q),
   ]) {
     construction.add(object);
   }

@@ -554,7 +554,7 @@ class GeometryPainter extends CustomPainter {
       // is seen through the sphere, and must not read as being in front.
       final dim =
           (hidden ? _hiddenAlpha : 1.0) *
-          (isOnFarSideOfItsSphere(object, viewport.towardsViewer)
+          (isOnFarSideOfItsSurface(object, viewport.towardsViewer)
               ? farSideAlpha
               : 1.0);
       if (highlightedIds.contains(object.id)) {

@@ -3,10 +3,12 @@ import 'dart:math' as math;
 import '../math/vec2.dart';
 import '../projective/absolute.dart';
 import '../projective/complex.dart';
+import '../projective/space/side_parameter.dart';
 import '../projective/space/sphere_parameter.dart';
 import 'geo_object.dart';
 import 'objects/free_point.dart';
 import 'objects/point_on_object.dart';
+import 'objects/point_on_side.dart';
 import 'objects/point_on_sphere.dart';
 import 'objects/section_polygon.dart';
 
@@ -52,6 +54,9 @@ class MutableRoots {
       if (object is PointOnSphere) {
         spherePoints.add(object);
       }
+      if (object is PointOnSide) {
+        sidePoints.add(object);
+      }
       object.parents.forEach(visit);
     }
 
@@ -59,6 +64,7 @@ class MutableRoots {
     _savedPositions = {for (final root in freePoints) root: root.chartPosition};
     _savedParameters = {for (final root in gluedPoints) root: root.parameter};
     _savedOnSpheres = {for (final root in spherePoints) root: root.parameter};
+    _savedOnSides = {for (final root in sidePoints) root: root.parameter};
   }
 
   final freePoints = <FreePoint>{};
@@ -70,6 +76,11 @@ class MutableRoots {
   late final Map<FreePoint, Vec2> _savedPositions;
   late final Map<PointOnObject, double> _savedParameters;
   late final Map<PointOnSphere, SphereParameter> _savedOnSpheres;
+
+  /// The points glued to the side of a cone or a cylinder (intent 030):
+  /// roots by their angle and their share of the height.
+  final sidePoints = <PointOnSide>{};
+  late final Map<PointOnSide, SideParameter> _savedOnSides;
 
   /// Displaces every root from its captured base — never cumulatively, so
   /// consecutive probes sample independent configurations of the same
@@ -104,6 +115,21 @@ class MutableRoots {
       );
       root.parameter = SphereParameter(base.u + step, base.pole);
     }
+    // A point of a side moves round and along it by the same share. The
+    // step along turns back from an end, so that a point on a rim or at
+    // an apex moves too.
+    for (final root in sidePoints) {
+      final base = _savedOnSides[root]!;
+      final held = base.along.clamp(0.0, 1.0).toDouble();
+      final turn = (0.5 + random.nextDouble() / 2) * probeScale;
+      final step = (0.5 + random.nextDouble() / 2) * probeScale;
+      final up = random.nextBool() ? step : -step;
+      final along = held + up < 0 || held + up > 1 ? held - up : held + up;
+      root.parameter = SideParameter(
+        base.angle + (random.nextBool() ? turn : -turn),
+        along,
+      );
+    }
   }
 
   /// Writes every root's captured base value back, bit-exactly. The
@@ -113,6 +139,7 @@ class MutableRoots {
     _savedPositions.forEach((root, saved) => root.chartPosition = saved);
     _savedParameters.forEach((root, saved) => root.parameter = saved);
     _savedOnSpheres.forEach((root, saved) => root.parameter = saved);
+    _savedOnSides.forEach((root, saved) => root.parameter = saved);
   }
 }
 

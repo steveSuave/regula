@@ -117,6 +117,211 @@ sealed class DiscSolidShape extends WholeRoundShape {
   Vec3 rim(double angle) =>
       centre + (u * math.cos(angle) + v * math.sin(angle)) * radius;
 
+  /// The point of the side at [angle] round the axis and [along] of the
+  /// way from the base to the far end (intent 030): on the straight line
+  /// of the side from [rim] at [angle] to a cone's apex, or to the far
+  /// rim at the same angle. [along] outside `[0, 1]` is read as the
+  /// nearer end: the solid is what is drawn.
+  Vec3 sidePoint(double angle, double along) {
+    final t = along.clamp(0.0, 1.0).toDouble();
+    final reach = radius * (_tapers ? 1 - t : 1.0);
+    return centre +
+        rise * t +
+        (u * math.cos(angle) + v * math.sin(angle)) * reach;
+  }
+
+  /// A vector square to the side along its line at [angle], pointing out
+  /// of the solid; not a unit. The same all along that line, on an
+  /// oblique solid too. Zero only for a solid that is flat.
+  Vec3 sideNormal(double angle) {
+    final radial = u * math.cos(angle) + v * math.sin(angle);
+    final tangent = v * math.cos(angle) - u * math.sin(angle);
+    final along = _tapers ? rise - radial * radius : rise;
+    final out = tangent.cross(along);
+    return out.dot(radial) < 0 ? out * -1.0 : out;
+  }
+
+  /// The meets of the line `origin + s · direction` with the whole
+  /// surface the side is part of, the unbounded cylinder or the cone on
+  /// the drawn side of its apex, in the order of `s`: each with its
+  /// angle and its share of the way up, which is not held to `[0, 1]`.
+  /// [direction] is a unit.
+  List<({double s, double angle, double along})> _sideMeets(
+    Vec3 origin,
+    Vec3 direction,
+  ) {
+    final h = height;
+    final n = normal;
+    final rate = n.dot(direction) / h;
+    final level = n.dot(origin - centre) / h;
+    final from = origin - centre - rise * level;
+    final step = direction - rise * rate;
+    final r2 = radius * radius;
+    final slack = _tapers ? 1 - level : 1.0;
+    final shrink = _tapers ? rate : 0.0;
+    final a = step.dot(step) - r2 * shrink * shrink;
+    final b = from.dot(step) + r2 * slack * shrink;
+    final c = from.dot(from) - r2 * slack * slack;
+    final scale = step.dot(step) + r2 * shrink * shrink;
+    final roots = <double>[];
+    if (a.abs() <= 1e-14 * scale) {
+      if (b.abs() > 1e-14 * scale) {
+        roots.add(-c / (2 * b));
+      }
+    } else {
+      final discriminant = b * b - a * c;
+      if (discriminant >= 0) {
+        final root = math.sqrt(discriminant);
+        final big = b >= 0 ? -b - root : -b + root;
+        roots.add(big / a);
+        if (big != 0) {
+          roots.add(c / big);
+        }
+      }
+    }
+    roots.sort();
+    return [
+      for (final s in roots)
+        if (s.isFinite && (!_tapers || level + rate * s <= 1))
+          (
+            s: s,
+            angle: math.atan2(
+              (from + step * s).dot(v),
+              (from + step * s).dot(u),
+            ),
+            along: level + rate * s,
+          ),
+    ];
+  }
+
+  /// The line through [origin] along the unit [direction], moved so that
+  /// it is measured from its point nearest the solid's middle: a far
+  /// origin costs no digits.
+  Vec3 _nearMiddle(Vec3 origin, Vec3 direction) {
+    final middle = centre + rise * 0.5;
+    return origin + direction * (middle - origin).dot(direction);
+  }
+
+  /// Where a tap is on the side (intent 030): the pointer is the line
+  /// through [origin] along the unit [towardsViewer], and the answer is
+  /// the place where that line comes into the solid through its side,
+  /// or null when it does not: it misses the solid, comes in through a
+  /// flat end, or the solid is flat.
+  ({double angle, double along})? sideFacing(Vec3 origin, Vec3 towardsViewer) {
+    if (height == 0 || !(radius > 0)) {
+      return null;
+    }
+    final meets = _sideMeets(_nearMiddle(origin, towardsViewer), towardsViewer);
+    if (meets.isEmpty) {
+      return null;
+    }
+    final meet = meets.last;
+    if (meet.along < 0 ||
+        meet.along > 1 ||
+        !(sideNormal(meet.angle).dot(towardsViewer) > 0)) {
+      return null;
+    }
+    return (angle: meet.angle, along: meet.along);
+  }
+
+  /// The place of the side a pointer is on while a point is dragged over
+  /// it (intent 030): the pointer is the line through [origin] along the
+  /// unit [towardsViewer], and [facing] says which part of the side the
+  /// gesture began on, the one that faces the viewer or the other.
+  ///
+  /// - Where the line meets the side's whole surface twice, the meet on
+  ///   the gesture's part; where once (the view looks into a cone), that
+  ///   one.
+  /// - Where it does not meet it, the place nearest the pointer on the
+  ///   nearer of the two lines of the side that bound its picture.
+  /// - The share of the way up is then held to `[0, 1]`: past a rim the
+  ///   place is on the rim at the same angle, beyond a cone's apex it is
+  ///   the apex.
+  ///
+  /// The rules agree where they meet, so the place does not jump as the
+  /// pointer crosses the outline or an end.
+  ///
+  /// A null `angle` or `along` is one the pointer does not say, and the
+  /// caller keeps the one it has: the angle at a cone's apex, and the
+  /// share of the way up of a cylinder seen along its axis. Null
+  /// altogether for a flat solid or when nothing can be read.
+  ({double? angle, double? along})? sideUnder(
+    Vec3 origin,
+    Vec3 towardsViewer, {
+    required bool facing,
+  }) {
+    if (height == 0 || !(radius > 0)) {
+      return null;
+    }
+    final from = _nearMiddle(origin, towardsViewer);
+    ({double? angle, double? along}) held(double angle, double along) {
+      final t = along.clamp(0.0, 1.0).toDouble();
+      return (angle: _tapers && t == 1 ? null : angle, along: t);
+    }
+
+    // A cylinder seen along its axis: its side is a circle on the
+    // screen, and the pointer says an angle and no more.
+    if (!_tapers) {
+      final across =
+          towardsViewer - rise * (normal.dot(towardsViewer) / height);
+      if (across.norm <= 1e-9) {
+        final off = from - centre;
+        final x = off.dot(u);
+        final y = off.dot(v);
+        return x == 0 && y == 0 ? null : (angle: math.atan2(y, x), along: null);
+      }
+    }
+
+    final meets = _sideMeets(from, towardsViewer);
+    if (meets.isNotEmpty) {
+      final meet = facing ? meets.last : meets.first;
+      return held(meet.angle, meet.along);
+    }
+
+    // The outline: the lines of the side whose normal is square to the
+    // view. −sin θ · A + cos θ · B + r · (view · normal) = 0 on a cone,
+    // and without the last term on a cylinder.
+    final turn = rise.cross(towardsViewer);
+    final a = u.dot(turn);
+    final b = v.dot(turn);
+    final reach = math.sqrt(a * a + b * b);
+    final target = _tapers ? -radius * towardsViewer.dot(normal) : 0.0;
+    if (!(reach > 0) || target.abs() > reach) {
+      return null;
+    }
+    final phase = math.atan2(a, b);
+    final spread = math.acos((target / reach).clamp(-1.0, 1.0));
+    ({double angle, double along})? best;
+    var bestDistance = double.infinity;
+    for (final angle in [spread - phase, -spread - phase]) {
+      final foot = rim(angle);
+      final line = _tapers ? far - foot : rise;
+      Vec3 onScreen(Vec3 p) => p - towardsViewer * p.dot(towardsViewer);
+      final start = onScreen(foot - from);
+      final run = onScreen(line);
+      final length = run.dot(run);
+      if (!(length > 0)) {
+        continue;
+      }
+      // Nearest on the line of the side carried on past the base, and on
+      // a cylinder past the far rim too: the part's picture is then a
+      // convex strip or wedge, and the nearest place of it is one place.
+      // Held to the ends only afterwards, so that a pointer below the
+      // base does not choose between the two rim ends.
+      final reached = -start.dot(run) / length;
+      final t = _tapers ? math.min(reached, 1.0) : reached;
+      final distance = (start + run * t).norm;
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = (angle: angle, along: t);
+      }
+    }
+    return best == null ? null : held(_wrap(best.angle), best.along);
+  }
+
+  static double _wrap(double angle) =>
+      math.atan2(math.sin(angle), math.cos(angle));
+
   @override
   (double, double)? span(Vec3 origin, Vec3 direction) {
     final h = height;

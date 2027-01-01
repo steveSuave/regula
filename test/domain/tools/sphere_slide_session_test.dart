@@ -290,7 +290,7 @@ void main() {
       ]);
       expect(onTheBall(), isEmpty);
       expect(c.objects.whereType<FreePoint>(), hasLength(4));
-      expect(tool.pointsOnSpheres, isFalse);
+      expect(tool.pointsOnSurfaces, isFalse);
     });
 
     test('an existing point of the sphere is taken, and not doubled', () {

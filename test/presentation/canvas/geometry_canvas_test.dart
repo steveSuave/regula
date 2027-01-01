@@ -46,6 +46,7 @@ import 'package:regula/domain/construction/objects/line_through_two_points.dart'
 import 'package:regula/domain/construction/objects/midpoint.dart';
 import 'package:regula/domain/construction/objects/parallel_line.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
+import 'package:regula/domain/construction/objects/point_on_side.dart';
 import 'package:regula/domain/construction/objects/point_on_sphere.dart';
 import 'package:regula/domain/construction/objects/point_plane_distance_measurement.dart';
 import 'package:regula/domain/construction/objects/prism.dart';
@@ -66,6 +67,7 @@ import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/projective/ck_measure.dart';
 import 'package:regula/domain/projective/conic_shape.dart';
+import 'package:regula/domain/projective/space/side_parameter.dart';
 import 'package:regula/domain/tools/angle_tool.dart';
 import 'package:regula/domain/tools/area_tool.dart';
 import 'package:regula/domain/tools/delete_tool.dart';
@@ -5160,6 +5162,333 @@ void main() {
         expect(construction().objects.whereType<PointOnSphere>(), isEmpty);
         expect(tester.takeException(), isNull);
       });
+    });
+
+    // Intent 030: a point glued to the side of a cone or a cylinder,
+    // placed and dragged.
+    group('the side of a cone and a cylinder', () {
+      late Cone cone;
+      late Cylinder cylinder;
+
+      Construction construction() =>
+          container.read(constructionProvider).construction;
+
+      /// A cone and a cylinder of radius 60, 150 and 120 high, side by
+      /// side on the base plane, with [tool] in hand. Seen from low
+      /// down, so that a tap on a side falls on the base plane far
+      /// behind the solid: from higher up it falls within a finger's
+      /// reach of the far half of the base circle, which then takes the
+      /// point as a stroke under the finger does.
+      Future<Offset> pumpWithSolids(WidgetTester tester, Tool? tool) async {
+        await pumpEditor(tester);
+        final origin = tester.getTopLeft(find.byType(GeometryCanvas));
+        final k = camera().pickBasePlane(const Offset(330, 470))!;
+        final y = camera().pickBasePlane(const Offset(560, 470))!;
+        final ko = FreePoint(id: 'ko', position: k);
+        final kr = FreePoint(id: 'kr', position: k + const Vec2(60, 0));
+        final kc = CircleCenterPoint(id: 'kc', center: ko, onCircle: kr);
+        final ka = FreePoint(id: 'ka', position: k, height: 150);
+        final yo = FreePoint(id: 'yo', position: y);
+        final yr = FreePoint(id: 'yr', position: y + const Vec2(60, 0));
+        final yc = CircleCenterPoint(id: 'yc', center: yo, onCircle: yr);
+        final yt = FreePoint(id: 'yt', position: y, height: 120);
+        cone = Cone(id: 'cone', base: kc, apex: ka);
+        cylinder = Cylinder(id: 'cyl', base: yc, top: yt);
+        container
+            .read(commandStackProvider.notifier)
+            .execute(
+              MacroCommand([
+                for (final object in <GeoObject>[
+                  ko,
+                  kr,
+                  kc,
+                  ka,
+                  cone,
+                  yo,
+                  yr,
+                  yc,
+                  yt,
+                  cylinder,
+                ])
+                  AddObjectCommand(object),
+              ]),
+            );
+        await enter(tester, const ViewportState(tilt: 1.3));
+        if (tool == null) {
+          container.read(toolProvider.notifier).deactivate();
+        } else {
+          container.read(toolProvider.notifier).activate(tool);
+        }
+        await tester.pump();
+        return origin;
+      }
+
+      DiscSolidShape sideOf(GeoRoundSolid solid) =>
+          solid.shape! as DiscSolidShape;
+
+      /// The angle of the line of [solid]'s side that faces the viewer
+      /// most squarely, turned by [off].
+      double facingAngle(GeoRoundSolid solid, [double off = 0]) {
+        final shape = sideOf(solid);
+        var best = 0.0;
+        var bestFacing = double.negativeInfinity;
+        for (var i = 0; i < 720; i++) {
+          final angle = -math.pi + i * math.pi / 360;
+          final normal = shape.sideNormal(angle);
+          final facing = normal.dot(camera().towardsViewer) / normal.norm;
+          if (facing > bestFacing) {
+            bestFacing = facing;
+            best = angle;
+          }
+        }
+        return best + off;
+      }
+
+      /// Where the point of [solid]'s side at [angle] and [along] is
+      /// drawn.
+      Offset imageAt(GeoRoundSolid solid, double angle, double along) =>
+          camera().spaceToScreen(sideOf(solid).sidePoint(angle, along));
+
+      PointOnSide glued() =>
+          construction().objects.whereType<PointOnSide>().single;
+      Offset imageOf(PointOnSide point) =>
+          camera().spaceToScreen(point.spacePosition!);
+      double facing(PointOnSide point) {
+        final normal = point.shape!.sideNormal(point.parameter.angle);
+        return normal.dot(camera().towardsViewer) / normal.norm;
+      }
+
+      /// A point put on [solid] by the Point tool where the side at
+      /// [angle] off the squarest line and [along] is drawn; the tool is
+      /// then put down. Returns where it was tapped. Well up the side:
+      /// lower down, a finger's reach finds the centre of the base
+      /// behind it, and a point is taken before a surface.
+      Future<Offset> place(
+        WidgetTester tester,
+        Offset origin,
+        GeoRoundSolid solid,
+        PointerDeviceKind kind, {
+        double off = 0.3,
+        double along = 0.6,
+      }) async {
+        final at = imageAt(solid, facingAngle(solid, off), along);
+        await tester.tapAt(origin + at, kind: kind);
+        await tester.pump();
+        container.read(toolProvider.notifier).deactivate();
+        await tester.pump();
+        return at;
+      }
+
+      for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+        testWidgets('the Point tool puts a point on the side of each, under '
+            'the tap, on the part that faces the viewer, in one undo step '
+            '($kind)', (tester) async {
+          for (final pick in [0, 1]) {
+            final origin = await pumpWithSolids(
+              tester,
+              PointTool(newId: newObjectId),
+            );
+            final solid = pick == 0 ? cone : cylinder;
+            final at = await place(tester, origin, solid, kind);
+            final point = glued();
+            expect(point.solid, same(solid));
+            expect((imageOf(point) - at).distance, lessThan(1e-6));
+            expect(facing(point), greaterThan(0));
+            expect(point.parameter.along, closeTo(0.6, 1e-6));
+            expect(construction().objects.whereType<FreePoint>(), hasLength(6));
+            expect(tester.takeException(), isNull);
+            container.read(commandStackProvider.notifier).undo();
+            await tester.pump();
+            expect(construction().objects.whereType<PointOnSide>(), isEmpty);
+          }
+        });
+
+        testWidgets('a tap on the far end of the cylinder is not on its '
+            'side: a point of the plane, as it was ($kind)', (tester) async {
+          final origin = await pumpWithSolids(
+            tester,
+            PointTool(newId: newObjectId),
+          );
+          // On the far end, clear of its centre, which is a point.
+          final top =
+              camera().spaceToScreen(sideOf(cylinder).far) +
+              const Offset(38, 4);
+          await tester.tapAt(origin + top, kind: kind);
+          await tester.pump();
+          expect(construction().objects.whereType<PointOnSide>(), isEmpty);
+          expect(construction().objects.whereType<FreePoint>(), hasLength(7));
+        });
+
+        testWidgets('a drag moves it over the side under the pointer, and is '
+            'one command; the solid stays ($kind)', (tester) async {
+          for (final pick in [0, 1]) {
+            final origin = await pumpWithSolids(
+              tester,
+              PointTool(newId: newObjectId),
+            );
+            final solid = pick == 0 ? cone : cylinder;
+            final at = await place(tester, origin, solid, kind);
+            final stored = glued().parameter;
+            final shape = sideOf(solid);
+
+            final drag = await tester.startGesture(origin + at, kind: kind);
+            // The first move is what the recogniser takes to call it a
+            // drag; the point is previewed from the next one on.
+            await drag.moveBy(const Offset(0, 30));
+            var pointer = at + const Offset(0, 30);
+            for (final step in const [
+              Offset(-6, -20),
+              Offset(8, -25),
+              Offset(-4, 15),
+            ]) {
+              await drag.moveBy(step);
+              await tester.pump();
+              pointer += step;
+              expect((imageOf(glued()) - pointer).distance, lessThan(1e-6));
+              expect(facing(glued()), greaterThan(0));
+            }
+            await drag.up();
+            await tester.pump();
+
+            expect((imageOf(glued()) - pointer).distance, lessThan(1e-6));
+            expect(sideOf(solid), shape);
+            expect(
+              container.read(viewportProvider),
+              const ViewportState(tilt: 1.3),
+            );
+            // One undo is the whole drag.
+            container.read(commandStackProvider.notifier).undo();
+            await tester.pump();
+            expect(glued().parameter, stored);
+            expect(tester.takeException(), isNull);
+          }
+        });
+
+        testWidgets('past the base it stops on the rim, at its angle; off '
+            'sideways it is on the outline; and it comes back ($kind)', (
+          tester,
+        ) async {
+          for (final pick in [0, 1]) {
+            final origin = await pumpWithSolids(
+              tester,
+              PointTool(newId: newObjectId),
+            );
+            final solid = pick == 0 ? cone : cylinder;
+            final at = await place(tester, origin, solid, kind, off: 0);
+            final angle = glued().parameter.angle;
+
+            final drag = await tester.startGesture(origin + at, kind: kind);
+            await drag.moveBy(const Offset(0, 30));
+            // Down the line of the side it is on, and well past the rim.
+            final foot = imageAt(solid, angle, 0);
+            await drag.moveTo(origin + foot + (foot - at) * 2);
+            await tester.pump();
+            expect(glued().parameter.along, 0);
+            expect(glued().parameter.angle, closeTo(angle, 1e-6));
+            expect((imageOf(glued()) - foot).distance, lessThan(1e-4));
+
+            // Off to the left of the picture, level with its middle.
+            final middle = imageAt(solid, angle, 0.5);
+            await drag.moveTo(origin + middle + const Offset(-80, 0));
+            await tester.pump();
+            expect(facing(glued()).abs(), lessThan(1e-6));
+            expect(glued().parameter.along, inExclusiveRange(0, 1));
+            expect(imageOf(glued()).dx, lessThan(middle.dx));
+
+            await drag.moveTo(origin + at);
+            await tester.pump();
+            expect((imageOf(glued()) - at).distance, lessThan(1e-6));
+            await drag.up();
+            await tester.pump();
+            expect(tester.takeException(), isNull);
+          }
+        });
+
+        testWidgets('past the far rim of the cylinder it stops on the rim; '
+            'beyond the apex of the cone it is the apex, keeps its angle, '
+            'and leaves along the line under the pointer ($kind)', (
+          tester,
+        ) async {
+          var origin = await pumpWithSolids(
+            tester,
+            PointTool(newId: newObjectId),
+          );
+          var at = await place(tester, origin, cylinder, kind, off: 0);
+          final angle = glued().parameter.angle;
+          var drag = await tester.startGesture(origin + at, kind: kind);
+          await drag.moveBy(const Offset(0, -30));
+          final rim = imageAt(cylinder, angle, 1);
+          await drag.moveTo(origin + rim + (rim - at));
+          await tester.pump();
+          expect(glued().parameter.along, 1);
+          expect(glued().parameter.angle, closeTo(angle, 1e-6));
+          await drag.up();
+          await tester.pump();
+
+          origin = await pumpWithSolids(tester, PointTool(newId: newObjectId));
+          at = await place(tester, origin, cone, kind, off: 0.2);
+          drag = await tester.startGesture(origin + at, kind: kind);
+          await drag.moveBy(const Offset(0, -30));
+          final apex = camera().spaceToScreen(sideOf(cone).far);
+          // Nearly up to the apex along one line of the side, and then
+          // on beyond it.
+          final near = imageAt(cone, facingAngle(cone, 0.25), 0.9);
+          await drag.moveTo(origin + near);
+          await tester.pump();
+          final arrived = glued().parameter.angle;
+          expect(arrived, closeTo(facingAngle(cone, 0.25), 1e-6));
+          await drag.moveTo(origin + apex + (apex - near) * 3);
+          await tester.pump();
+          expect(glued().parameter.along, 1);
+          expect(glued().spacePosition, sideOf(cone).far);
+          expect(glued().parameter.angle, arrived);
+          // Back down another line.
+          final other = imageAt(cone, facingAngle(cone, -0.4), 0.5);
+          await drag.moveTo(origin + other);
+          await tester.pump();
+          expect((imageOf(glued()) - other).distance, lessThan(1e-6));
+          expect(
+            glued().parameter.angle,
+            closeTo(facingAngle(cone, -0.4), 1e-6),
+          );
+          await drag.up();
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+        });
+
+        testWidgets('a point on the part that faces away is moved on that '
+            'part ($kind)', (tester) async {
+          final origin = await pumpWithSolids(tester, null);
+          final behind = facingAngle(cylinder) + math.pi;
+          container
+              .read(commandStackProvider.notifier)
+              .execute(
+                AddObjectCommand(
+                  PointOnSide(
+                    id: 'far',
+                    solid: cylinder,
+                    parameter: SideParameter.normalized(behind + 0.2, 0.5),
+                  ),
+                ),
+              );
+          await tester.pump();
+          expect(facing(glued()), lessThan(0));
+          final at = imageOf(glued());
+          final drag = await tester.startGesture(origin + at, kind: kind);
+          await drag.moveBy(const Offset(0, 30));
+          var pointer = at + const Offset(0, 30);
+          for (final step in const [Offset(-15, -20), Offset(25, -30)]) {
+            await drag.moveBy(step);
+            await tester.pump();
+            pointer += step;
+            expect((imageOf(glued()) - pointer).distance, lessThan(1e-6));
+            expect(facing(glued()), lessThan(0));
+          }
+          await drag.up();
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+        });
+      }
     });
 
     group('a tool where the active plane is seen edge-on', () {

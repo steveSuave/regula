@@ -30,7 +30,7 @@ class PointTool implements ScopedTool {
 
   @override
   ToolResult onInput(ToolInput input) {
-    final resolved = tryResolvePoint(input, newId, onSpheres: true);
+    final resolved = tryResolvePoint(input, newId, onSurfaces: true);
     if (resolved == null || !resolved.isNew) {
       return const ToolIgnored();
     }

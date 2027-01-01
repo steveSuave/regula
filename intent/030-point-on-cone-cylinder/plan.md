@@ -1,6 +1,6 @@
 # Plan: a point that slides on a cone or a cylinder
 
-Written 2027-01-01 from [spec](spec.md) · Status: drafted, waiting for approval · Branch: `intent-030-point-on-cone-cylinder`
+Written 2027-01-01 from [spec](spec.md) · Status: approved 2027-01-01, with the spec's five decisions as recommended · Branch: `intent-030-point-on-cone-cylinder`
 
 Two stages. Each ends green on the full gate, with a look, and merges to `main`, which deploys it.
 
@@ -93,3 +93,16 @@ One commit a step, or one for several steps whose tests lean on each other, as i
 ## Progress and gotchas
 
 - **Before the plan**: the readers of `PointOnSphere` are 43 lines in 13 files of `lib/`. `surfacePointUnder` gives where the view ray enters a round solid and does not say whether that is the side or an end; `sideUnder` is what tells them apart. Nothing in `lib/domain/` draws a line of the side today.
+- **Baseline** (2027-01-01, before any code): analyze clean, 6,310 VM tests.
+- **Step 1, done.** A point glued to a circle stores its polar angle about the centre in its sheet's axes (`PointOnObject`, "a circle keeps its polar angle"), and a `DiscSolidShape`'s `u` and `v` are those axes. So the side's angle is the base circle's, as assumed. The readers are intent 022's: the codec (its kinds with no sheet, its list of space types, write and read), `MutableRoots`, the kind label, the canvas's pointer-down ahead of the general drag, and the far-side test. `onSphere` and intent 033's image rule are about spheres and need nothing. By `spacePosition`, so nothing to change: the painter's dot and name, the hit test, Fit, the transforms' images, Hide, Delete, Name points, texts.
+- **Steps 2 to 7, done, in one commit**: the kernel, the kind, the file, the Point tool, the drag and the picture lean on each other's tests. `SideParameter`, `DiscSolidShape.sidePoint`, `sideNormal`, `sideFacing` and `sideUnder`, `PointOnSide`, `Construction.setPointOnSide`, `SetPointOnSideCommand`, `SideSlideSession`, the codec, the canvas, `isOnFarSideOfItsSurface`, golden `point_on_side_light`; the other 51 goldens did not move.
+  - **The continuity sweep found a jump, and it is fixed.** Off the outline the place was the nearer of the two bounding lines of the side, each held to its ends first. Below the base the two rim ends are equally near somewhere, and the point leapt a diameter between them. The lines are now carried on past the base (and past a cylinder's far rim), so the part's picture is a convex strip or wedge with one nearest place, and the share is held to `[0, 1]` afterwards.
+  - **Continuity is measured on the picture, not in space.** Seen nearly along the axis, a pixel of the pointer at the outline is a long way up the side: the point stays under the finger and its depth moves fast. The sweep measures what the screen shows.
+  - **Placing reads the side by its own function, `sideFacing`**, and not by a flag on `sideUnder` as the spec's words had it: the tap is on the side when the meet that faces the viewer lies between the ends. It needs the view direction, so an input that does not say which way the viewer looks puts no point on a side. A sphere needs none and still takes such a tap.
+  - **A gesture keeps an angle that is already within the turn to the bit.** Wrapping every angle through `atan2` changed its last bit, and a drag back to its start was then a command.
+  - **The rung is one, so Segment and its kin place points on a side already in stage A.** `MultiPointTool` asks the same ladder with the same flag. What stage B still opens is `resolveSpacePoint`, the tools with another operand.
+  - **A rule that passed over a curve lying behind the surface was tried and taken out.** At a finger's reach, low on a cone seen from above, the far half of the base circle is near every tap and takes the point. Passing it over also took a tap on a section's chord, dashed behind the side, away from the chord (`round_section_flow_test`). A stroke under the finger is what was tapped; the order stays. The widget tests look at their solids from low down, where a tap on a side falls far behind the base.
+  - **With touch, a tap low on the facing line of a cylinder takes the centre of its base**, 16 pixels away behind the side, and the Point tool then has nothing to add. Points have always been taken before surfaces.
+  - `isOnFarSideOfItsSphere` is `isOnFarSideOfItsSurface`; `pointOnSphereUnder`, `onSpheres` and `pointsOnSpheres` are `pointOnSurfaceUnder`, `onSurfaces` and `pointsOnSurfaces`. Intent 022's tests changed by those names only.
+  - The fixture `test/space_fixtures/point_on_side.rgl` and its session-level drags came with the codec, ahead of step 8.
+  - Gate: analyze clean, 6,485 VM tests, 64 browser tests, 52 goldens.
