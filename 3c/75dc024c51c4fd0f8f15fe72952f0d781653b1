@@ -1,0 +1,23 @@
+docs/DECISIONS.md
+  s_4c2a8d6af72cb3::t_eeffb3b546f1ce 1298
+intent/033-image-on-image-sphere/plan.md
+  s_4c2a8d6af72cb3::t_b0f2f3b45f26f7 3,40-57
+intent/README.md
+  s_4c2a8d6af72cb3::t_0e0fe33577febe 39,63-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3c75dc024c51c4fd0f8f15fe72952f0d781653b1",
+  "prompts": {},
+  "sessions": {
+    "s_4c2a8d6af72cb3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_4c2a8d6af72cb3",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
