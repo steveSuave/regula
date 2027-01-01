@@ -1,0 +1,25 @@
+intent/030-point-on-cone-cylinder/intent.md
+  s_46d79eceff9647::t_cfba8a5a911986 3,38
+intent/030-point-on-cone-cylinder/plan.md
+  s_46d79eceff9647::t_a4c960a408c0fe 1-95
+intent/030-point-on-cone-cylinder/spec.md
+  s_46d79eceff9647::t_d0965f717f314d 1-155
+intent/README.md
+  s_46d79eceff9647::t_1d6c76109dd08e 36,65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d0c51ab9c001cb7d6aaa2cad55fc5a29981a6c5c",
+  "prompts": {},
+  "sessions": {
+    "s_46d79eceff9647": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_46d79eceff9647",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
