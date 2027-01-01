@@ -1,0 +1,41 @@
+docs/DECISIONS.md
+  s_e507bc5acc4a63::t_d7d130baa159c7 1083
+intent/032-point-tools-on-sphere/plan.md
+  s_e507bc5acc4a63::t_c31747825d1630 3,55-65
+lib/domain/tools/multi_point_tool.dart
+  s_e507bc5acc4a63::t_1c8753b5fca150 6,31,118-120
+lib/domain/tools/plane_tool.dart
+  s_e507bc5acc4a63::t_22867f7b635b5d 7,22,42-44
+lib/domain/tools/point_and_line_tool.dart
+  s_e507bc5acc4a63::t_a9e154cdb7ff49 5,33,62-66
+lib/domain/tools/point_and_plane_tool.dart
+  s_e507bc5acc4a63::t_49714412659b73 8,29,48-52
+lib/domain/tools/tool.dart
+  s_e507bc5acc4a63::t_e61d64a23825d3 394-411
+lib/domain/tools/transform_object_tool.dart
+  s_e507bc5acc4a63::t_e24d0f143f8c41 6,54,207-209
+lib/presentation/canvas/geometry_canvas.dart
+  s_e507bc5acc4a63::t_7615e6b245d99a 407-409
+lib/presentation/canvas/geometry_painter.dart
+  s_e507bc5acc4a63::t_f17f6d7e8c4a34 23,133,248-253,435-446,2399
+test/domain/tools/point_tools_on_sphere_test.dart
+  s_e507bc5acc4a63::t_aaa5647fa95f06 25,488-531
+test/presentation/canvas/geometry_canvas_test.dart
+  s_e507bc5acc4a63::t_f4da1c9c8f62e4 5117-5124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dca9daa58054c4802fb132bbb4cba81bdf63fc4f",
+  "prompts": {},
+  "sessions": {
+    "s_e507bc5acc4a63": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_e507bc5acc4a63",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
