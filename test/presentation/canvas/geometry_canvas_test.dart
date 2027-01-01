@@ -44,6 +44,7 @@ import 'package:regula/domain/construction/objects/line_plane_angle.dart';
 import 'package:regula/domain/construction/objects/line_sphere_intersection_point.dart';
 import 'package:regula/domain/construction/objects/line_through_two_points.dart';
 import 'package:regula/domain/construction/objects/midpoint.dart';
+import 'package:regula/domain/construction/objects/parallel_line.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
 import 'package:regula/domain/construction/objects/point_on_sphere.dart';
 import 'package:regula/domain/construction/objects/point_plane_distance_measurement.dart';
@@ -72,6 +73,7 @@ import 'package:regula/domain/tools/distance_tool.dart';
 import 'package:regula/domain/tools/intersection_tool.dart';
 import 'package:regula/domain/tools/line_distance_tool.dart';
 import 'package:regula/domain/tools/plane_tool.dart';
+import 'package:regula/domain/tools/point_and_line_tool.dart';
 import 'package:regula/domain/tools/point_tool.dart';
 import 'package:regula/domain/tools/regular_solid_tool.dart';
 import 'package:regula/domain/tools/round_solid_tool.dart';
@@ -5067,6 +5069,68 @@ void main() {
           await tester.pump();
           expect(construction().objects.whereType<PointOnSphere>(), isEmpty);
           expect(construction().objects.whereType<Segment>(), isEmpty);
+        });
+      }
+
+      // Intent 032: the tools that take a point and a line or a plane.
+      for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+        testWidgets('the Parallel tool, a tap on the sphere and a tap on a '
+            'line: the parallel through a point of the sphere, in one undo '
+            'step ($kind)', (tester) async {
+          final origin = await pumpWithSphere(
+            tester,
+            PointAndLineTool(
+              newId: newObjectId,
+              build: ParallelLine.new,
+              scope: ToolScope.space,
+            ),
+            kind: kind,
+          );
+          final middle = sphere.spaceCentre!;
+          final from = FreePoint(
+            id: 'from',
+            position: Vec2(middle.x - 200, middle.y - 60),
+          );
+          final to = FreePoint(
+            id: 'to',
+            position: Vec2(middle.x - 200, middle.y + 60),
+          );
+          final line = LineThroughTwoPoints(
+            id: 'beside',
+            point1: from,
+            point2: to,
+          );
+          container
+              .read(commandStackProvider.notifier)
+              .execute(
+                MacroCommand([
+                  AddObjectCommand(from),
+                  AddObjectCommand(to),
+                  AddObjectCommand(line),
+                ]),
+              );
+          await tester.pump();
+          final before = construction().objects.length;
+          await tester.tapAt(origin + inTheDisc(), kind: kind);
+          await tester.pump();
+          expect(construction().objects, hasLength(before));
+          await tester.tapAt(
+            origin + camera().spaceToScreen(Vec3(middle.x - 200, middle.y, 0)),
+            kind: kind,
+          );
+          await tester.pump();
+          final point = glued();
+          expect((imageOf(point) - inTheDisc()).distance, lessThan(1e-6));
+          expect(onNearSide(point), isTrue);
+          final parallel = construction().objects
+              .whereType<ParallelLine>()
+              .single;
+          expect(parallel.parents, [point, line]);
+          expect(parallel.isDefined, isTrue);
+          expect(tester.takeException(), isNull);
+          container.read(commandStackProvider.notifier).undo();
+          await tester.pump();
+          expect(construction().objects, hasLength(before));
         });
       }
 
