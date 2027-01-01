@@ -6,7 +6,10 @@ import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/geo_object.dart';
 import 'package:regula/domain/construction/objects/circle_center_point.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/construction/objects/intersection_point.dart';
 import 'package:regula/domain/construction/objects/line_through_two_points.dart';
+import 'package:regula/domain/construction/objects/parallel_plane.dart';
+import 'package:regula/domain/construction/objects/perpendicular_to_plane_line.dart';
 import 'package:regula/domain/construction/objects/point_on_object.dart';
 import 'package:regula/domain/construction/objects/point_on_sphere.dart';
 import 'package:regula/domain/construction/objects/pyramid.dart';
@@ -16,6 +19,7 @@ import 'package:regula/domain/construction/objects/three_point_plane.dart';
 import 'package:regula/domain/math/vec2.dart';
 import 'package:regula/domain/math/vec3.dart';
 import 'package:regula/domain/tools/plane_scope.dart';
+import 'package:regula/domain/tools/point_and_plane_tool.dart';
 import 'package:regula/domain/tools/point_resolution.dart';
 import 'package:regula/domain/tools/tool.dart';
 import 'package:regula/domain/tools/transform_object_tool.dart';
@@ -262,6 +266,114 @@ void main() {
       expect(results[2], isA<ToolCommitted>());
       expect(onTheBall(), isEmpty);
     });
+  });
+
+  group('a point and a plane', () {
+    for (final (name, build, kind) in <(String, PointAndPlaneBuilder, Type)>[
+      (
+        'Perpendicular to a plane',
+        buildPerpendicularToPlane,
+        PerpendicularToPlaneLine,
+      ),
+      ('Parallel plane', buildParallelPlane, ParallelPlane),
+    ]) {
+      PointAndPlaneTool tool() => PointAndPlaneTool(newId: newId, build: build);
+
+      for (final planeFirst in [true, false]) {
+        test('$name: a tap on the sphere and a tap on the plane, '
+            '${planeFirst ? 'the plane' : 'the sphere'} first, in one '
+            'command', () {
+          final before = c.objects.length;
+          final taps = [
+            tap(3, 0, [ball]),
+            tap(50, 5, [wall]),
+          ];
+          final results = give(
+            tool(),
+            planeFirst ? taps.reversed.toList() : taps,
+          );
+          expect(results.first, isA<ToolAccepted>());
+          final on = onTheBall().single;
+          expect(
+            on.spacePosition!.distanceTo(const Vec3(3, 0, 14)),
+            lessThan(1e-12),
+          );
+          final built = c.objects.last;
+          expect(built.runtimeType, kind);
+          expect(built.parents, [on, wall]);
+          expect(built.isDefined, isTrue);
+          expect(c.objects, hasLength(before + 2));
+          (results.last as ToolCommitted).command.undo(c);
+          expect(c.objects, hasLength(before));
+        });
+      }
+
+      test('$name: a line takes a glued point, and two lines their '
+          'meet', () {
+        final across = added(
+          LineThroughTwoPoints(
+            id: 'across',
+            point1: added(FreePoint(id: 'x1', position: const Vec2(20, 4))),
+            point2: added(FreePoint(id: 'x2', position: const Vec2(40, 4))),
+          ),
+        );
+        give(tool(), [
+          tap(30, 7, [pq], snapThreshold: 1),
+          tap(50, 5, [wall]),
+        ]);
+        final glued = c.objects.whereType<PointOnObject>().single;
+        expect(glued.curve, same(pq));
+        give(tool(), [
+          tap(30.2, 4.1, [pq, across], snapThreshold: 1),
+          tap(50, 5, [wall]),
+        ]);
+        final meet = c.objects.whereType<IntersectionPoint>().single;
+        expect(meet.position!.distanceTo(const Vec2(30, 4)), lessThan(1e-12));
+        expect(c.objects.last.parents, [meet, wall]);
+      });
+
+      test('$name: bare ground is a free point, as it was', () {
+        final results = give(tool(), [
+          tap(12, 7, []),
+          tap(50, 5, [wall]),
+        ]);
+        expect(results.last, isA<ToolCommitted>());
+        expect(c.objects.last.parents.first, isA<FreePoint>());
+        expect(onTheBall(), isEmpty);
+      });
+
+      test('$name: with its point held, a sphere, a line and a second '
+          'point are said to be no use', () {
+        final held = tool();
+        final results = give(held, [
+          tap(30, 0, [p]),
+          tap(3, 0, [ball]),
+          tap(30, 7, [pq]),
+          tap(30, 10, [q]),
+        ]);
+        for (final result in results.skip(1)) {
+          expect((result as ToolIgnored).why, ScopeRefusal.notUsable);
+        }
+        expect(held.previewObjectIds, ['p']);
+        expect(onTheBall(), isEmpty);
+      });
+
+      test('$name: with its plane held, a solid or a second plane has no '
+          'point behind it, and a sphere behind the ground is seen '
+          'through', () {
+        final held = tool();
+        final results = give(held, [
+          tap(50, 5, [wall]),
+          tap(-29, 1, [pyramid]),
+          tap(50, 5, [wall]),
+          tap(3, 0, [ball], view: Vec3.unitZ),
+        ]);
+        expect((results[1] as ToolRefused).reason, ScopeRefusal.wantsPoint);
+        expect((results[2] as ToolRefused).reason, ScopeRefusal.wantsPoint);
+        expect(results[3], isA<ToolCommitted>());
+        expect(onTheBall(), isEmpty);
+      });
+    }
   });
 
   group('the ladder itself, for the tools that hand it a tap unfiltered', () {
