@@ -1,0 +1,23 @@
+intent/022-point-on-sphere/intent.md
+  s_c9cce59df03499::t_3254459c78ac90 3
+intent/022-point-on-sphere/plan.md
+  s_c9cce59df03499::t_68b89a3c25f68d 3,109-119
+intent/README.md
+  s_c9cce59df03499::t_ef76faec000fa7 28,55,77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5883cbd68faa0bd99c27e6b300ae4977ca9ce599",
+  "prompts": {},
+  "sessions": {
+    "s_c9cce59df03499": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_c9cce59df03499",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
