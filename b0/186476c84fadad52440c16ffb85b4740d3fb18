@@ -1,0 +1,27 @@
+intent/030-point-on-cone-cylinder/intent.md
+  s_3ef8fa12c7b26b::t_f2fc81d52c843a 1-44
+intent/031-great-circle-arcs/intent.md
+  s_3ef8fa12c7b26b::t_394f992d7390ee 1-45
+intent/032-point-tools-on-sphere/intent.md
+  s_3ef8fa12c7b26b::t_d54a402ce4b4fd 1-38
+intent/033-image-on-image-sphere/intent.md
+  s_3ef8fa12c7b26b::t_f7652aff7c2192 1-38
+intent/README.md
+  s_3ef8fa12c7b26b::t_c0984bbdae846e 36-39,61-62,83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b0186476c84fadad52440c16ffb85b4740d3fb18",
+  "prompts": {},
+  "sessions": {
+    "s_3ef8fa12c7b26b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_3ef8fa12c7b26b",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
