@@ -1,0 +1,23 @@
+lib/domain/tools/point_resolution.dart
+  s_717a0a0809e029::t_5428ec3fc4cca9 245-302
+lib/domain/tools/transform_object_tool.dart
+  s_717a0a0809e029::t_936d045b066cdd 435-443,448,450-451,459,461-462
+test/domain/tools/point_tools_on_sphere_test.dart
+  s_717a0a0809e029::t_038ee02742baa5 1-264
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "577b982061027cd292e3aac942ba6040ce565b3f",
+  "prompts": {},
+  "sessions": {
+    "s_717a0a0809e029": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_717a0a0809e029",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
