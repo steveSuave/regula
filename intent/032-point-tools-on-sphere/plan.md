@@ -1,0 +1,42 @@
+# Plan: every tool of space that makes a point makes it on a sphere
+
+Written 2027-01-01 from [spec](spec.md) · Status: waiting for approval, no code · Branch: `intent-032-point-tools-on-sphere`
+
+## Files that change
+
+- `lib/domain/tools/point_resolution.dart`: `resolveSpacePoint`, with the filter that is `TransformObjectTool._pointTap` today.
+- `lib/domain/tools/transform_object_tool.dart`, `point_and_plane_tool.dart`, `point_and_line_tool.dart`, `plane_tool.dart`: call it.
+- `test/domain/tools/point_resolution_test.dart`, `plane_tools_test.dart`, `point_and_line_tool_test.dart`, the transform tool's space tests; one canvas test.
+- `docs/DECISIONS.md`: a paragraph under §"A point on a sphere is glued by one complex number", or a section of its own if it does not fit there.
+- `intent/README.md`, this plan.
+
+Not touched: `PlaneScope`, the codec, any kind, `test/fixtures`, `test/v1_oracle`.
+
+## Order of work
+
+1. **The function.** `resolveSpacePoint` in `point_resolution.dart`; the transform tool's point slots call it and gain the sphere's rung. Tests: the filter's cases moved with it; Translate, Reflect in a point and Dilate in space, a parameter tap on a sphere, one undo; a sphere behind the ground is not taken; and what Segment does with a circle of another plane (spec, areas of concern).
+2. **`PointAndPlaneTool`.** Tests, for Perpendicular to a plane and for Parallel plane: a tap on a sphere then the plane, and the plane then the sphere, each one undo and the point a `PointOnSphere`; a tap on a line and on a circle glues; on a crossing, the intersection point; with the point held, a tap on a sphere is `notUsable`; bare ground still a free point.
+3. **`PointAndLineTool` in space.** The same tests for Parallel line and Perpendicular plane, and: with the line held a second line takes a glued point; with `ToolScope.plane` the existing suite passes unedited and a sphere is seen through.
+4. **`PlaneTool`.** Its hand-made point through the same function; its suite from intent 022 unedited.
+5. **The close.** A widget test, mouse at 1280×800 and touch at 400×800: Parallel plane by a tap on a sphere and a tap on a plane. DECISIONS, README, the gate, the look, merge, the workflows.
+
+One commit a step.
+
+## Risks
+
+| Risk | What is done about it |
+|---|---|
+| The ladder changes a tap these tools already took | The operand is tried first (requirement 2); each tool's existing suite runs unedited before its new tests are written |
+| A planar document changes | `ToolScope.plane` keeps its branch; goldens; the planar suites unedited |
+| Segment is found gluing to a circle of another plane | Reported here, fixed by the shared filter in a commit of its own, with a test |
+| The held point of space has no marker before the second tap | Checked in step 2 against what Segment shows; written here |
+
+## Proof
+
+- The gate at each step: `flutter analyze && flutter test && flutter test --platform chrome test/web`.
+- `git diff main --stat -- test/fixtures test/v1_oracle` is empty; no golden moves.
+- The look, release build in headless Chrome, 1280 with a mouse and 400×800 with touch: Parallel plane and Perpendicular to a plane at a tap on a sphere, a parallel line through one, a translation whose vector ends on one; undo of each. What was not seen is written down.
+
+## Progress and gotchas
+
+- **Before the plan** (2027-01-01): the callers of `ToolInput.freePoint` listed in the spec. `PointAndPlaneTool` ignores every `GeoSolid`, a sphere among them, with no reason given. The transforms of space already use the ladder for their later point slots, behind a filter that drops a sphere and answers `wantsPoint`.

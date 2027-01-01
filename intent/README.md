@@ -35,7 +35,7 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 029 | [The two circles of a typed radius say how they differ](029-stated-radius/intent.md) | done 2026-12-30 (express, no spec or plan) | — |
 | 030 | [A point that slides on a cone or a cylinder](030-point-on-cone-cylinder/intent.md) | draft 2027-01-01, **waiting for acceptance** | 022 |
 | 031 | [Arcs of great circles, and triangles on a sphere](031-great-circle-arcs/intent.md) | draft 2027-01-01, **waiting for acceptance** | 022 |
-| 032 | [Every tool of space that makes a point makes it on a sphere](032-point-tools-on-sphere/intent.md) | draft 2027-01-01, **waiting for acceptance** | 022 |
+| 032 | [Every tool of space that makes a point makes it on a sphere](032-point-tools-on-sphere/intent.md) | accepted 2027-01-01 (express); [spec](032-point-tools-on-sphere/spec.md) and [plan](032-point-tools-on-sphere/plan.md) written, **plan waiting for approval, no code** | 022 |
 | 033 | [The image of a point on a sphere is on the image of the sphere](033-image-on-image-sphere/intent.md) | draft 2027-01-01, **waiting for acceptance** | 022, 026 |
 
 ## Where the next session starts
