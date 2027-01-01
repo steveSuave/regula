@@ -1,0 +1,83 @@
+CLAUDE.md
+  s_1af431a9e5e2a4::t_b3b0e4b029e073 15
+docs/DECISIONS.md
+  s_1af431a9e5e2a4::t_48ede94b321717 20,1073-1083
+intent/022-point-on-sphere/plan.md
+  s_1af431a9e5e2a4::t_bf97abc8c342ea 3,83-96
+intent/022-point-on-sphere/spec.md
+  s_1af431a9e5e2a4::t_27689cf4c3d853 3,61,121
+lib/application/persistence/construction_codec.dart
+  s_1af431a9e5e2a4::t_f941ad51d8edf1 71,117,565,646,848-852,1063-1068,1870-1884
+lib/application/providers/tool_provider.dart
+  s_1af431a9e5e2a4::t_98432a64aa0ef8 11,13,18,65,254-270,292-293,297,316-317
+lib/domain/commands/set_point_on_sphere_command.dart
+  s_1af431a9e5e2a4::t_051b5d1823a742 1-31
+lib/domain/construction/construction.dart
+  s_1af431a9e5e2a4::t_eee96677f0f6c1 9,27,1462-1476
+lib/domain/construction/mutable_roots.dart
+  s_1af431a9e5e2a4::t_fed51a50986c4f 5-6,10,21-23,52-54,61,66-69,72,95-106,115
+lib/domain/construction/objects/point_on_sphere.dart
+  s_1af431a9e5e2a4::t_80224ab9631c27 1-102
+lib/domain/construction/space_incidence.dart
+  s_1af431a9e5e2a4::t_293c2a3bdf7fbf 29,413,422
+lib/domain/projective/space/sphere3.dart
+  s_1af431a9e5e2a4::t_b5f425664f8fcf 183-209
+lib/domain/projective/space/sphere_parameter.dart
+  s_1af431a9e5e2a4::t_d51b6b39cbbd35 1-94
+lib/domain/tools/plane_scope.dart
+  s_1af431a9e5e2a4::t_f4215a571f69e3 7,111-118
+lib/domain/tools/point_resolution.dart
+  s_1af431a9e5e2a4::t_d7ba9d7bb70d15 3,6,53-60,62,87-92,96-107,199-204,214-244
+lib/domain/tools/point_tool.dart
+  s_1af431a9e5e2a4::t_44ca31077aabe1 8-9,27,33
+lib/domain/tools/sphere_slide_session.dart
+  s_1af431a9e5e2a4::t_980204e8f098f1 1-83
+lib/domain/tools/tool.dart
+  s_1af431a9e5e2a4::t_686c03f6f5aa5b 411-412
+lib/presentation/canvas/geometry_canvas.dart
+  s_1af431a9e5e2a4::t_3f861216a2e33d 33,35,304-308,814-829,1027-1041,1182,1250
+lib/presentation/canvas/geometry_painter.dart
+  s_1af431a9e5e2a4::t_87f139056404c4 533-539,569
+lib/presentation/canvas/hiders.dart
+  s_1af431a9e5e2a4::t_3336ddaf1d112e 5,7,139-159
+lib/presentation/panels/object_kind_label.dart
+  s_1af431a9e5e2a4::t_86fd9559d9b5db 49,130
+test/application/persistence/construction_codec_test.dart
+  s_1af431a9e5e2a4::t_61cd8468bb6d4a 56
+test/application/persistence/space_fixture_test.dart
+  s_1af431a9e5e2a4::t_51976f9239afbf 24,38,41,43,52,659-845
+test/domain/construction/objects/point_on_sphere_test.dart
+  s_1af431a9e5e2a4::t_a31348d319f691 1-269
+test/domain/projective/space/sphere_parameter_test.dart
+  s_1af431a9e5e2a4::t_e14d8ad0e8bf1d 1-269
+test/domain/tools/sphere_slide_session_test.dart
+  s_1af431a9e5e2a4::t_e3f9176813012f 1-269
+test/domain/tools/transform_seen_through_test.dart
+  s_1af431a9e5e2a4::t_f33ca262c96c49 113-115,131-139,261-273
+test/kitchen_sink.dart
+  s_1af431a9e5e2a4::t_a40f2c016e43f5 65,107,109,903-974
+test/presentation/canvas/far_side_test.dart
+  s_1af431a9e5e2a4::t_ae3b8a73d2099b 1-78
+test/presentation/canvas/geometry_canvas_test.dart
+  s_1af431a9e5e2a4::t_2df38f22ae93cb 48,4788-5037,5040-5044,5048-5051
+test/presentation/panels/object_kind_label_test.dart
+  s_1af431a9e5e2a4::t_055af7d39bd3fa 65-70
+test/space_fixtures/point_on_sphere.rgl
+  s_1af431a9e5e2a4::t_c11290af178f7a 1-354
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "03cf11904485c6e3ee32a635931cd29ddfd7ef53",
+  "prompts": {},
+  "sessions": {
+    "s_1af431a9e5e2a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_1af431a9e5e2a4",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
