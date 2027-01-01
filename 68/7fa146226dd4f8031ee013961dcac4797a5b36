@@ -1,0 +1,33 @@
+README.md
+  s_f744a32e005d1b::t_0f18fb67c4ea75 133-137
+intent/022-point-on-sphere/plan.md
+  s_f744a32e005d1b::t_3dadf4a8af730f 3,97-103
+intent/README.md
+  s_f744a32e005d1b::t_47cf57080710a4 28,55
+test/application/persistence/space_fixture_test.dart
+  s_f744a32e005d1b::t_abf95087771986 728,765
+test/domain/tools/more_sphere_tools_test.dart
+  s_f744a32e005d1b::t_89b81e8806c9b4 19,28-29,382-410
+test/kitchen_sink.dart
+  s_f744a32e005d1b::t_99afbaf66f2e3f 927,933
+test/presentation/goldens/object_kinds_golden_test.dart
+  s_f744a32e005d1b::t_e3ebf7c8a70bab 1186-1204
+test/space_fixtures/point_on_sphere.rgl
+  s_f744a32e005d1b::t_5ddc9e5028cf94 105-106,135-136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "687fa146226dd4f8031ee013961dcac4797a5b36",
+  "prompts": {},
+  "sessions": {
+    "s_f744a32e005d1b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_f744a32e005d1b",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
