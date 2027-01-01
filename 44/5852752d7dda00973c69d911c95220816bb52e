@@ -1,0 +1,25 @@
+intent/032-point-tools-on-sphere/plan.md
+  s_dcaf00df70ea4c::t_2323d0dab1a859 48-50
+lib/domain/tools/point_and_plane_tool.dart
+  s_dcaf00df70ea4c::t_222f3db647dbc1 8,22-27,55-76
+test/domain/tools/plane_tools_test.dart
+  s_dcaf00df70ea4c::t_e846b61186eb9e 154-155,157-158,164-168
+test/domain/tools/point_tools_on_sphere_test.dart
+  s_dcaf00df70ea4c::t_f6fc02e1676cac 9,11-12,22,271-378
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "445852752d7dda00973c69d911c95220816bb52e",
+  "prompts": {},
+  "sessions": {
+    "s_dcaf00df70ea4c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_dcaf00df70ea4c",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
