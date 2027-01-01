@@ -180,6 +180,33 @@ class Sphere3 {
     return (-b - root, -b + root);
   }
 
+  /// The point of the sphere a pointer is on (intent 022): the pointer
+  /// is the line through [origin] along the unit [towardsViewer], which
+  /// is what a pointer is in a view with no perspective.
+  ///
+  /// Where the line meets the sphere there are two points, and [near]
+  /// picks the one on the viewer's side or the other. Where it misses,
+  /// the answer is the point of the outline nearest the line. The two
+  /// agree on the outline, so a point dragged across it does not jump,
+  /// and a point dragged off the sphere and back is on the side it left.
+  ///
+  /// Null for a sphere of no radius, and for a line through the centre
+  /// of one that it cannot meet, which is no line at all.
+  Vec3? pointUnder(Vec3 origin, Vec3 towardsViewer, {required bool near}) {
+    if (!(radiusSquared > 0)) {
+      return null;
+    }
+    final from = origin - centre;
+    final across = from - towardsViewer * from.dot(towardsViewer);
+    final inside = radiusSquared - across.normSquared;
+    if (inside >= 0) {
+      final depth = math.sqrt(inside);
+      return centre + across + towardsViewer * (near ? depth : -depth);
+    }
+    final outward = across.normalizedOrNull;
+    return outward == null ? null : centre + outward * radius;
+  }
+
   /// The centre of the cut by [frame]'s plane, in the plane's
   /// coordinates, and its squared radius `r² − d²`, with `d` the
   /// centre's height over the plane.

@@ -1,6 +1,6 @@
 # Spec: a point that slides on a sphere
 
-Written 2027-01-01 from [intent](intent.md) · Status: drafted, waiting for approval with the [plan](plan.md)
+Written 2027-01-01 from [intent](intent.md) · Status: approved 2027-01-01 with the [plan](plan.md), its six decisions as recommended
 
 The intent was accepted on 2027-01-01 with its three questions answered: one complex number is stored, in homogeneous form; a finger moves the point on the side it is on, and turning the view reaches the rest; and it is worth doing now.
 
@@ -58,7 +58,7 @@ The [harness](harness/sphere_parameter_check.py.txt) (`python3`, about 10 second
 | A direction against what it reads back as | 5.0e-16 |
 | A read-back direction against its own second trip | 5.8e-16 |
 
-**A file may hold any finite `u`**, also one with `|u| > 1`: it names the same point its reciprocal names under the other pole, and is evaluated as written. Only a gesture normalises, and it writes what it read. A `u` that is not finite, or a `pole` that is not 0 or 1, is a format error.
+**A file may hold any finite `u`**, also one with `|u| > 1`: it names the same point its reciprocal names under the other pole, and is read there, since squaring a very large `u` as it stands would overflow. It is kept as written. Only a gesture normalises, and it writes what it read, which is inside the unit disc to rounding. A `u` that is not finite, or a `pole` that is not 0 or 1, is a format error.
 
 *Rejected: a unit vector.* Three numbers for two freedoms, and a file could hold a vector that is not a unit. *Rejected: two angles.* The bad spots the intent rules out. *Rejected: one chart.* One complex number with no bit has a pole at infinity, where the stored number overflows.
 
@@ -118,7 +118,7 @@ The session, the command and the canvas reading are about "a direction on this s
 | Existing files open unchanged; an older build refuses the new kind | A new type name, version 4 |
 | `lib/domain/` free of Flutter | The value type, the kind, the session and `pointUnder` are pure Dart |
 
-## Decisions to take at approval
+## Decisions taken at approval (2027-01-01)
 
 1. **The stored form is `u` with a pole bit**, as above. Recommended. It is what "one complex number in homogeneous form" comes to in a file.
 2. **The axes are the world's.** Recommended, for the reasons above. The cost: the point does not turn with a sphere that is turned about its centre.

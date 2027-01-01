@@ -2,9 +2,12 @@ import 'dart:math' as math;
 
 import '../math/vec2.dart';
 import '../projective/absolute.dart';
+import '../projective/complex.dart';
+import '../projective/space/sphere_parameter.dart';
 import 'geo_object.dart';
 import 'objects/free_point.dart';
 import 'objects/point_on_object.dart';
+import 'objects/point_on_sphere.dart';
 import 'objects/section_polygon.dart';
 
 /// How far a probe displaces each mutable root, relative to the root's
@@ -15,9 +18,9 @@ import 'objects/section_polygon.dart';
 /// objects undefined, which every consumer treats conservatively.
 const double probeScale = 0.03;
 
-/// The mutable roots a numeric probe perturbs: the [FreePoint] positions
-/// and [PointOnObject] parameters that a set of objects transitively
-/// depends on, with their base values captured for bit-exact restore.
+/// The mutable roots a numeric probe perturbs: the [FreePoint] positions,
+/// [PointOnObject] parameters and [PointOnSphere] directions that a set
+/// of objects transitively depends on, with their base values captured for bit-exact restore.
 ///
 /// Shared by the two probes that settle geometric questions by
 /// perturbation rather than proof: `coincidentExistingPoint` (does a
@@ -46,18 +49,27 @@ class MutableRoots {
       if (object is PointOnObject) {
         gluedPoints.add(object);
       }
+      if (object is PointOnSphere) {
+        spherePoints.add(object);
+      }
       object.parents.forEach(visit);
     }
 
     from.forEach(visit);
     _savedPositions = {for (final root in freePoints) root: root.chartPosition};
     _savedParameters = {for (final root in gluedPoints) root: root.parameter};
+    _savedOnSpheres = {for (final root in spherePoints) root: root.parameter};
   }
 
   final freePoints = <FreePoint>{};
   final gluedPoints = <PointOnObject>{};
+
+  /// The points glued to spheres (intent 022): roots by their direction,
+  /// and dependents of their spheres, like [gluedPoints] of their curves.
+  final spherePoints = <PointOnSphere>{};
   late final Map<FreePoint, Vec2> _savedPositions;
   late final Map<PointOnObject, double> _savedParameters;
+  late final Map<PointOnSphere, SphereParameter> _savedOnSpheres;
 
   /// Displaces every root from its captured base — never cumulatively, so
   /// consecutive probes sample independent configurations of the same
@@ -80,6 +92,18 @@ class MutableRoots {
           math.max(1.0, base.abs());
       root.parameter = base + (random.nextBool() ? magnitude : -magnitude);
     }
+    // A point of a sphere moves over it by the same share of the radius,
+    // in a random direction: its stored number is of the size of one
+    // wherever the point is, and the surface is between one and two
+    // times as large as its picture.
+    for (final root in spherePoints) {
+      final base = _savedOnSpheres[root]!;
+      final step = Complex.polar(
+        (0.5 + random.nextDouble() / 2) * probeScale,
+        random.nextDouble() * 2 * math.pi,
+      );
+      root.parameter = SphereParameter(base.u + step, base.pole);
+    }
   }
 
   /// Writes every root's captured base value back, bit-exactly. The
@@ -88,6 +112,7 @@ class MutableRoots {
   void restore() {
     _savedPositions.forEach((root, saved) => root.chartPosition = saved);
     _savedParameters.forEach((root, saved) => root.parameter = saved);
+    _savedOnSpheres.forEach((root, saved) => root.parameter = saved);
   }
 }
 

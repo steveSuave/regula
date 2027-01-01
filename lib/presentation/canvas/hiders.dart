@@ -2,7 +2,9 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import '../../domain/construction/geo_object.dart';
+import '../../domain/construction/objects/point_on_sphere.dart';
 import '../../domain/math/round_shape.dart';
+import '../../domain/math/vec3.dart';
 import 'canvas_viewport.dart';
 import 'hidden_line.dart';
 import 'large_radius_arc.dart';
@@ -133,4 +135,25 @@ Hiders hidersOf(
     own: own,
     margin: hiddenDepthMargin * math.max(near - far, large) + hiddenDepthFloor,
   );
+}
+
+/// How strongly a point on the far side of its sphere is painted, dot
+/// and name (intent 022).
+const double farSideAlpha = 0.4;
+
+/// Whether [object] is a point glued to a sphere and on the side of it
+/// away from the viewer, [towardsViewer] being the unit direction of
+/// space towards them (intent 022).
+///
+/// Asked of the point's own direction from the centre, with no depth
+/// margin: on the outline the answer changes and the point does not
+/// move. A sphere that is not shown has no front for the point to be
+/// behind.
+bool isOnFarSideOfItsSphere(GeoObject object, Vec3 towardsViewer) {
+  if (object is! PointOnSphere || !object.sphere.attributes.visible) {
+    return false;
+  }
+  final centre = object.sphere.sphere3?.centre;
+  final at = object.spacePosition;
+  return centre != null && at != null && (at - centre).dot(towardsViewer) < 0;
 }

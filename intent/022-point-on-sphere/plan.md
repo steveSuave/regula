@@ -1,6 +1,6 @@
 # Plan: a point that slides on a sphere
 
-Written 2027-01-01 from [spec](spec.md) · Status: drafted, waiting for approval · Branch: `intent-022-point-on-sphere`
+Written 2027-01-01 from [spec](spec.md) · Status: approved 2027-01-01, with the spec's six decisions as recommended; stage A in progress · Branch: `intent-022-point-on-sphere`
 
 Two stages. Each ends green on the full gate, with a look, and merges to `main`, which deploys it.
 
@@ -80,4 +80,17 @@ One commit a step, or two where a step has a domain and a presentation half.
 
 - **Before the plan**: the harness, 2,000,000 directions, worst round trip 5.8e-16. The view is orthographic, so the pointer is a line along one direction and `surfacePointUnder` already gives the near point for a tap.
 - **Found while reading**: points behind a solid are drawn as if in front today; only a tool that takes one says so. The faint far side is new drawing, and is decided by the point's own direction and not by the hiders.
-- **Baseline**: to be recorded at step 1.
+- **Baseline** (2027-01-01, before any code): analyze clean, 6,182 VM tests.
+- **Step 1, done.** The readers are few, because a point of space with no sheet already exists (`LineSphereIntersectionPoint`) and is read by `spacePosition` everywhere:
+  - need an arm: the codec (its kinds with no sheet, its list of space types, write and read), `onSphere`, `MutableRoots`, the kind label, the canvas's pointer-down ahead of the general drag;
+  - by `spacePosition`, so nothing to change: the painter's dot and name, the hit test, Fit, the transforms' images (a point's image is built from the point, whatever its kind), Hide, Delete, Name points, texts.
+- **Steps 2 to 6, done, in one commit**: the kernel, the kind, the file, the Point tool and the drag lean on each other's tests. `SphereParameter`, `Sphere3.pointUnder`, `PointOnSphere`, `Construction.setPointOnSphere`, `SetPointOnSphereCommand`, `SphereSlideSession`, the codec, and the canvas.
+  - **`|u| ≤ 1` holds to rounding, not exactly**: on the level circle a read `u` can have a squared size of 1 + 2e-16. Nothing rests on the exact bound.
+  - **A `u` outside the unit disc is read through its reciprocal.** The spec said "evaluated as written"; squared as it stands, 1e200 overflows and the point would be nowhere. It is still kept as written in the file. The spec is corrected.
+  - **How the Point tool is handed a sphere departs from the spec's words.** The spec read the sphere off `ToolInput.seenThrough`. That is only the best-ranked thing under the tap, and it cannot tell a sphere in front of the ground from one behind it. So `PlaneScope` hands the Point tool the sphere among its hits, and the rung compares depths: the sphere takes the point when its surface under the tap is nearer the viewer than the active plane's ground there. With a face of a cube active and a sphere inside the cube, a tap on the face is still the face's.
+  - **A sphere whose centre is on the active plane is tapped on its upper half only.** On the lower half of its picture the view line meets the plane before the surface, and the tap is the plane's. That is the rule above and it is what is seen.
+  - **An existing point of a sphere under the Point tool's tap is refused as "not in the plane"**, like every point of space. Nothing is doubled.
+  - **The coincidence probe does not ask points with no sheet at all** (`coincidentExistingPoint` returns at a null `position`), so the plan's test of a line's second meet is not one it can run. The new root is tested on `MutableRoots` itself, and it matters to planar points built on such points and to the prover's filter.
+  - Two tests of intent 026 used the Point tool as "any tool of the plane" to ask what the scope passes over. They use a tool that does nothing now, and one canvas test that tapped through a sphere with the Point tool uses the Circle tool.
+  - **In a widget test the first move of a drag only makes it a drag**; the preview starts at the next. A mouse needs about 18 pixels too. The new tests begin each drag with a move of 30.
+  - The fixture `test/space_fixtures/point_on_sphere.rgl` came with the codec, ahead of step 8.

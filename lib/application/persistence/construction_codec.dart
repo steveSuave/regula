@@ -68,6 +68,7 @@ import '../../domain/construction/objects/plane_reflected_point.dart';
 import '../../domain/construction/objects/plane_trace_line.dart';
 import '../../domain/construction/objects/point_line_distance_measurement.dart';
 import '../../domain/construction/objects/point_on_object.dart';
+import '../../domain/construction/objects/point_on_sphere.dart';
 import '../../domain/construction/objects/point_plane_distance_measurement.dart';
 import '../../domain/construction/objects/polar_line.dart';
 import '../../domain/construction/objects/polygon.dart';
@@ -113,6 +114,7 @@ import '../../domain/math/rational.dart';
 import '../../domain/math/vec2.dart';
 import '../../domain/projective/complex.dart';
 import '../../domain/projective/proj_point.dart';
+import '../../domain/projective/space/sphere_parameter.dart';
 import '../providers/document_settings_provider.dart';
 import '../providers/viewport_provider.dart';
 
@@ -560,6 +562,7 @@ bool _needsNoSheet(GeoObject object) =>
     object is PerpendicularToPlaneLine ||
     object is LinePlaneIntersectionPoint ||
     object is LineSphereIntersectionPoint ||
+    object is PointOnSphere ||
     object is LineSolidIntersectionPoint ||
     object is SphereCenter ||
     object is RaisedPoint ||
@@ -640,6 +643,7 @@ const Set<String> _spaceTypes = {
   'SphereMeetPlane',
   'SphereMeetCircle',
   'LineSphereIntersectionPoint',
+  'PointOnSphere',
   'SphereSectionCircle',
   'Cone',
   'Cylinder',
@@ -840,6 +844,11 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
     LineSphereIntersectionPoint(:final branch) => (
       'LineSphereIntersectionPoint',
       {'branch': branch},
+    ),
+    // One complex number and the pole it is read from (intent 022).
+    PointOnSphere(:final parameter) => (
+      'PointOnSphere',
+      {'re': parameter.u.re, 'im': parameter.u.im, 'pole': parameter.pole},
     ),
     LineSolidIntersectionPoint(:final branch) => (
       'LineSolidIntersectionPoint',
@@ -1049,6 +1058,12 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
       line: line(0),
       sphere: _typedParent<GeoSphere>(id, parents, 1),
       branch: _intParam(id, params, 'branch'),
+      attributes: attributes,
+    ),
+    'PointOnSphere' => PointOnSphere(
+      id: id,
+      sphere: _typedParent<GeoSphere>(id, parents, 0),
+      parameter: _sphereParameter(id, params),
       attributes: attributes,
     ),
     'LineSolidIntersectionPoint' => LineSolidIntersectionPoint(
@@ -1850,6 +1865,21 @@ int _sideParam(String id, Map<String, dynamic> params) {
     throw FormatException('Object $id: "side" must be 1 or -1');
   }
   return side;
+}
+
+/// Where a point is on its sphere (intent 022): `re`, `im` and `pole`.
+/// A number that is not finite, which JSON can spell as `1e999`, and a
+/// pole that is neither 0 nor 1 name no point and are refused here.
+SphereParameter _sphereParameter(String id, Map<String, dynamic> params) {
+  final u = Complex(
+    _doubleParam(id, params, 're'),
+    _doubleParam(id, params, 'im'),
+  );
+  final pole = _intParam(id, params, 'pole');
+  if ((pole != 0 && pole != 1) || !u.re.isFinite || !u.im.isFinite) {
+    throw FormatException('Object "$id": not a place on a sphere');
+  }
+  return SphereParameter(u, pole);
 }
 
 int _intParam(String id, Map<String, dynamic> params, String key) {
