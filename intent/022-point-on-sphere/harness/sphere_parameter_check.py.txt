@@ -1,0 +1,64 @@
+# The two-chart form of a point on a sphere, checked before any Dart
+# (intent 022). `python3 sphere_parameter_check.py.txt`, about 10 seconds.
+#
+# A direction d is stored as a complex u and a pole:
+#   pole 0, for d.z <= 0:  u = (d.x + i d.y) / (1 - d.z)
+#   pole 1, for d.z >  0:  u = (d.x - i d.y) / (1 + d.z)
+# so |u| <= 1 always. Read back:
+#   pole 0:  d = (2 Re u,  2 Im u, |u|^2 - 1) / (|u|^2 + 1)
+#   pole 1:  d = (2 Re u, -2 Im u, 1 - |u|^2) / (|u|^2 + 1)
+#
+# Printed: the largest |u|, the worst | |d| - 1 |, the worst distance
+# between a direction and what it reads back as, and the worst distance
+# between a read-back direction and its own second trip.
+# Seen 2027-01-01: 1.0  3.3e-16  5.0e-16  5.8e-16
+import math
+import random
+
+random.seed(1)
+
+
+def direction(u, pole):
+    n = abs(u) ** 2
+    if pole == 0:
+        return (2 * u.real / (n + 1), 2 * u.imag / (n + 1), (n - 1) / (n + 1))
+    return (2 * u.real / (n + 1), -2 * u.imag / (n + 1), (1 - n) / (n + 1))
+
+
+def of(d):
+    x, y, z = d
+    if z <= 0:
+        return complex(x, y) / (1 - z), 0
+    return complex(x, -y) / (1 + z), 1
+
+
+def norm(v):
+    return math.sqrt(sum(c * c for c in v))
+
+
+def apart(a, b):
+    return norm(tuple(p - q for p, q in zip(a, b)))
+
+
+largest = off_unit = one_trip = two_trips = 0.0
+for _ in range(2_000_000):
+    kind = random.random()
+    if kind < 0.3:  # within 1e-17 to 1e-1 of a pole
+        z = random.choice([-1, 1]) * (1 - 10 ** random.uniform(-17, -1))
+    elif kind < 0.6:  # within 1e-300 to 1e-1 of the equator, the seam
+        z = random.choice([-1, 1]) * 10 ** random.uniform(-300, -1)
+    else:
+        z = random.uniform(-1, 1)
+    angle = random.uniform(0, 2 * math.pi)
+    s = math.sqrt(max(0.0, 1 - z * z))
+    d = (s * math.cos(angle), s * math.sin(angle), z)
+    length = norm(d)
+    d = tuple(c / length for c in d)
+    u, pole = of(d)
+    largest = max(largest, abs(u))
+    back = direction(u, pole)
+    off_unit = max(off_unit, abs(norm(back) - 1))
+    one_trip = max(one_trip, apart(d, back))
+    again = direction(*of(back))
+    two_trips = max(two_trips, apart(back, again))
+print(largest, off_unit, one_trip, two_trips)

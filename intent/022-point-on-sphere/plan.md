@@ -1,0 +1,83 @@
+# Plan: a point that slides on a sphere
+
+Written 2027-01-01 from [spec](spec.md) · Status: drafted, waiting for approval · Branch: `intent-022-point-on-sphere`
+
+Two stages. Each ends green on the full gate, with a look, and merges to `main`, which deploys it.
+
+- **Stage A — the point: stored, placed by the Point tool, dragged, drawn, saved.**
+- **Stage B — the other tools of space place it too.** Only if decision 5 of the spec is taken.
+
+## Files that change
+
+| File | Change | Stage |
+|---|---|---|
+| `lib/domain/projective/space/sphere_parameter.dart`, new | `u` and `pole`; to a direction and back | A |
+| `lib/domain/projective/space/sphere3.dart` | `pointUnder`: the pointer's line read on the sphere, near or far, and on the outline when it misses | A |
+| `lib/domain/construction/objects/point_on_sphere.dart`, new | The kind | A |
+| `lib/domain/construction/construction.dart` | `setPointOnSphere` | A |
+| `lib/domain/commands/set_point_on_sphere_command.dart`, new | The command | A |
+| `lib/domain/construction/mutable_roots.dart` | The new root, displaced and restored | A |
+| `lib/domain/construction/space_incidence.dart` | `onSphere` knows it | A |
+| `lib/domain/tools/sphere_slide_session.dart`, new | The drag | A |
+| `lib/domain/tools/point_resolution.dart`, `point_tool.dart`, `tool.dart` | The rung; stage B opens it to tools of space | A, B |
+| `lib/domain/tools/transform_images.dart`, `transform_equivalence.dart` | Its image is a point's image | A |
+| `lib/application/persistence/construction_codec.dart` | The type, and its place among the kinds with no sheet | A |
+| `lib/application/providers/tool_provider.dart` | Start, update and end of the slide | A |
+| `lib/presentation/canvas/geometry_canvas.dart`, `geometry_painter.dart`, `label_layout.dart` | The pointer read on the sphere; the faint far side | A |
+| `lib/presentation/panels/object_kind_label.dart`, `object_tree_panel.dart` | Its name | A |
+| `CLAUDE.md`, `docs/DECISIONS.md`, `README.md`, `intent/README.md` | The invariant; a section of its own; the feature; status | A, B |
+
+## Order of work
+
+**Stage A**
+
+1. **The readers.** Read every switch and `is` test over the kinds of point, and every place a derived point is dragged, and write here which need an arm. No code.
+2. **The kernel.** `SphereParameter` and `Sphere3.pointUnder`. Tests:
+   - the harness's families in Dart, at its bounds;
+   - `|u| ≤ 1` for every direction read, and the pole chosen by the sign of `z`, level counting as down;
+   - a stored `u` with `|u| > 1` names the point its reciprocal names under the other pole;
+   - `pointUnder`: on the sphere to rounding; near and far are mirror images in the plane through the centre across the view; continuous across the outline from both sides; a sphere of radius 1e6 a million units from the origin; a view along each axis.
+3. **The kind, the mutation, the command, the probe.** Tests:
+   - the point is at the radius from the centre through a drag of the centre and of the through point, and its direction does not change;
+   - the sphere undefined and back, the point where it was;
+   - the command applied, undone and redone, the stored value compared by bits;
+   - `setPointOnSphere` on another kind throws;
+   - `onSphere` is true of its own sphere and false of another through the same place;
+   - the probe: a line through two such points meets the sphere again in points the probe calls the same as them, and a free point that only happens to sit where one is stays distinct.
+4. **The file.** Tests: the round trip, bytes equal; a `u` past the unit disc kept as written; a non-finite `u`, a bad pole and a parent that is no sphere are format errors; the new kind in the round-trip sweep that caught `SphereCenter`; the version stamped is the one stamped without it.
+5. **The Point tool.** Tests: a tap on each kind of sphere; on a section circle of it, glued to the circle; on an existing point, nothing; beside the sphere, a free point as today; one undo; a planar document's taps unchanged.
+6. **The drag.** `SphereSlideSession`, the provider, the canvas. Tests:
+   - at session level: a drag ends in one command, a return to the start in none, a cancel leaves the bytes of the document unchanged, and an undo under the gesture is survived;
+   - at widget level, 1280×800 with a mouse and 400×800 by touch: the point stays within a pixel of the pointer over the sphere; off the sphere it is on the outline; a point grabbed on the far side stays there; the sphere itself does not move; a drag across each pole covers the same distance on screen as one across the equator.
+7. **The picture and the names.** The faint far side, the kind label, the tree, the image under each transform of space. New golden `point_on_sphere_light`; no other golden moves.
+8. **Stage A closes.** Fixture `test/space_fixtures/point_on_sphere.rgl`, dragged at session level; the invariant in CLAUDE.md; DECISIONS §"A point on a sphere is glued by one complex number"; README; the look; the gate; merge.
+
+**Stage B**
+
+9. **The rung for tools of space.** Tests: Segment, Line, Ray, Plane through three points and Sphere through four, each by taps on a sphere, each in one undo; a tool of the plane still makes its point in the plane and not on the sphere; the Sphere tool's second tap on another sphere makes a point of that sphere.
+10. **Stage B closes.** README, DECISIONS, the look, the gate, merge; the status row and the candidates in `intent/README.md`.
+
+One commit a step, or two where a step has a domain and a presentation half.
+
+## Risks
+
+| Risk | What is done about it |
+|---|---|
+| A switch over point kinds misses the new one in silence | Step 1's list; the round-trip sweep; one test that runs the point through every transform of space |
+| The general drag takes the point first and moves the sphere | The slide is tried before it, and step 6 asserts the sphere's centre is bitwise where it was |
+| The point jumps as the finger crosses the outline | `pointUnder` is tested for continuity there from both sides, at the kernel and on screen |
+| The Point tool's new rung changes a planar document | The rung is asked only when the scope reports a sphere seen through; goldens, and the existing tool suites unedited |
+| Stage B changes what a tap means for tools people already use | It is a separate stage with its own approval, and the plane's tools are not touched |
+| A faint point is not seen at all on a phone in sunlight | The opacity is chosen at the look, at phone size, in both themes, and written here |
+
+## Proof
+
+- **The gate** at the end of each step: analyze, the VM suite, the browser suite; goldens and the wasm build at the end of each stage.
+- `git diff main --stat -- test/fixtures test/v1_oracle` is empty.
+- **The look**, release build, headless Chrome, 1280 with a mouse and 400×800 with touch: a point placed on a sphere and dragged over a pole, to the outline, off it and back; the view turned and the point taken from the far side; the sphere grown and moved under it; a tangent plane at it; a plane through the centre and two such points, and its section; undo of each. What was not seen is written down.
+
+## Progress and gotchas
+
+- **Before the plan**: the harness, 2,000,000 directions, worst round trip 5.8e-16. The view is orthographic, so the pointer is a line along one direction and `surfacePointUnder` already gives the near point for a tap.
+- **Found while reading**: points behind a solid are drawn as if in front today; only a tool that takes one says so. The faint far side is new drawing, and is decided by the point's own direction and not by the hiders.
+- **Baseline**: to be recorded at step 1.

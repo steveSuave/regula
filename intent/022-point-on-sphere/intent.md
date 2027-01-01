@@ -1,6 +1,6 @@
 # Intent: a point that slides on a sphere
 
-Author: SLevantis, drafted with Claude · Status: draft 2026-12-25, waiting for acceptance; it needs a decision on an invariant first
+Author: SLevantis, drafted with Claude · Status: accepted 2027-01-01, its three questions answered as proposed: one complex number in homogeneous form; the finger moves the point on the side it is on; worth doing now
 
 ## Problem
 
