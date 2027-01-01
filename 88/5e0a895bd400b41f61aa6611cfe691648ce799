@@ -1,0 +1,21 @@
+lib/domain/construction/space_incidence.dart
+  s_d3adeabc382b90::t_3d6241c3648598 16,417-420,422-424,437-601
+test/domain/construction/image_on_sphere_test.dart
+  s_d3adeabc382b90::t_f1341ce801d790 1-414
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "885e0a895bd400b41f61aa6611cfe691648ce799",
+  "prompts": {},
+  "sessions": {
+    "s_d3adeabc382b90": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_d3adeabc382b90",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
