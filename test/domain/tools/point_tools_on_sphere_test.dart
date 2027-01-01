@@ -10,6 +10,7 @@ import 'package:regula/domain/construction/objects/line_through_two_points.dart'
 import 'package:regula/domain/construction/objects/point_on_object.dart';
 import 'package:regula/domain/construction/objects/point_on_sphere.dart';
 import 'package:regula/domain/construction/objects/pyramid.dart';
+import 'package:regula/domain/construction/objects/segment.dart';
 import 'package:regula/domain/construction/objects/sphere.dart';
 import 'package:regula/domain/construction/objects/three_point_plane.dart';
 import 'package:regula/domain/math/vec2.dart';
@@ -18,6 +19,7 @@ import 'package:regula/domain/tools/plane_scope.dart';
 import 'package:regula/domain/tools/point_resolution.dart';
 import 'package:regula/domain/tools/tool.dart';
 import 'package:regula/domain/tools/transform_object_tool.dart';
+import 'package:regula/domain/tools/two_point_tool.dart';
 
 void main() {
   late Construction c;
@@ -259,6 +261,23 @@ void main() {
       expect((results[1] as ToolRefused).reason, ScopeRefusal.wantsPoint);
       expect(results[2], isA<ToolCommitted>());
       expect(onTheBall(), isEmpty);
+    });
+  });
+
+  group('the ladder itself, for the tools that hand it a tap unfiltered', () {
+    test('Segment: a circle of another plane takes no point, whose place '
+        'the tap could not say', () {
+      final tool = TwoPointTool(
+        newId: newId,
+        scope: ToolScope.space,
+        build: (id, a, b) => Segment(id: id, point1: a, point2: b),
+      );
+      give(tool, [
+        tap(40, 0, [onWall]),
+        tap(30, 0, [p]),
+      ]);
+      final end = c.objects.whereType<Segment>().single.point1;
+      expect(end, isA<FreePoint>(), reason: '$end');
     });
   });
 }

@@ -1,6 +1,6 @@
 # Plan: every tool of space that makes a point makes it on a sphere
 
-Written 2027-01-01 from [spec](spec.md) · Status: waiting for approval, no code · Branch: `intent-032-point-tools-on-sphere`
+Written 2027-01-01 from [spec](spec.md) · Status: approved 2027-01-01, in progress · Branch: `intent-032-point-tools-on-sphere`
 
 ## Files that change
 
@@ -40,3 +40,8 @@ One commit a step.
 ## Progress and gotchas
 
 - **Before the plan** (2027-01-01): the callers of `ToolInput.freePoint` listed in the spec. `PointAndPlaneTool` ignores every `GeoSolid`, a sphere among them, with no reason given. The transforms of space already use the ladder for their later point slots, behind a filter that drops a sphere and answers `wantsPoint`.
+- **Baseline** (2027-01-01): analyze clean, 6,268 VM tests.
+- **Step 1, done.** `resolveSpacePoint` answers a point, a reason, or neither. The transform tool's `_pointTap` is gone into it.
+  - **A sphere behind the ground is seen through, and not refused.** The old filter answered `wantsPoint` for every sphere. Now a sphere in front takes the point and one behind the ground lets the tap fall on the plane, as for Segment. A pyramid, a plane's patch and a face are refused as before.
+  - **The probe for "is there a sphere to take it" must not spend an id**, so it is asked with an id of its own that is thrown away.
+- **Segment did glue to a circle of another plane, at a place the tap did not name** (the check in the spec's areas of concern). The point was on the circle, at the place nearest the tap's coordinates read as if they were that plane's. Fixed in the ladder itself and not by the filter, in a commit of its own: `_isOfAnotherSheet` is true of such a circle, so no rung glues to it or meets it, for every tool that hands the ladder a tap. The tap falls on the ground. A point on a circle of another plane still takes making that plane active.

@@ -301,12 +301,19 @@ bool _isSolidGround(GeoObject hit) =>
     (hit is GeoPolygon && hit.polygonLoops.isEmpty);
 
 /// Whether [curve] has its planar value in a sheet other than the one
-/// the tap was placed in. `PlaneScope` lets one such through, to the
-/// Point tool only: a straight side of a section (intent 020).
+/// the tap was placed in. `PlaneScope` lets one line such through to the
+/// Point tool, a straight side of a section (intent 020), and hands a
+/// tool of space everything. A circle of another sheet takes no point
+/// from a tap: its place would be read from the active plane's
+/// coordinates, which mean nothing in the circle's (intent 032).
 bool _isOfAnotherSheet(GeoObject curve, ToolInput input) {
   final plane = input.plane;
-  return curve is GeoLine &&
-      curve.line != null &&
+  final drawnInASheet = switch (curve) {
+    GeoLine() => curve.line != null,
+    GeoCircle() => true,
+    _ => false,
+  };
+  return drawnInASheet &&
       curve.sheet != (plane == null ? Sheet.base : Sheet.of(plane));
 }
 
