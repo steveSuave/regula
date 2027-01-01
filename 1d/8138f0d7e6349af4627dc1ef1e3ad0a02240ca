@@ -1,0 +1,27 @@
+intent/022-point-on-sphere/harness/sphere_parameter_check.py.txt
+  s_e6ec5d1f9a5f9e::t_5c406fb58f9d01 1-64
+intent/022-point-on-sphere/intent.md
+  s_e6ec5d1f9a5f9e::t_6f010c70b38a1b 3
+intent/022-point-on-sphere/plan.md
+  s_e6ec5d1f9a5f9e::t_0a6322cb4e0ce8 1-83
+intent/022-point-on-sphere/spec.md
+  s_e6ec5d1f9a5f9e::t_aa3bf9511daa69 1-139
+intent/README.md
+  s_e6ec5d1f9a5f9e::t_4e661066392c71 28,55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1d8138f0d7e6349af4627dc1ef1e3ad0a02240ca",
+  "prompts": {},
+  "sessions": {
+    "s_e6ec5d1f9a5f9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_e6ec5d1f9a5f9e",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
