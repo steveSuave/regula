@@ -1,0 +1,21 @@
+intent/034-hidden-depth/plan.md
+  s_c0e9ff22e543d3::t_5e0a5e30aecf13 87-95
+intent/README.md
+  s_c0e9ff22e543d3::t_0458ebf3bc7893 40,44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9f966356850078afc8667edccaa9eed4dbce3113",
+  "prompts": {},
+  "sessions": {
+    "s_c0e9ff22e543d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_c0e9ff22e543d3",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
