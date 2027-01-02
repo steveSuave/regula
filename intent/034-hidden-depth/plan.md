@@ -84,5 +84,13 @@ Two stages. Each ends green on the full gate, with a look, and merges to `main`,
   - `more_spheres_light`: of the two spheres that meet, each outline is whole inside the other; the far half of the circle they meet in is dashed as before.
   - The other goldens the spec named did not move.
 - **Step 7, done.** DECISIONS §"Hidden ink is asked of the occluder" has the rule, the flat ends as they stand, the chords, and the tapped point; the README's line on hidden lines has a sentence.
-- **Next: step 8, the look, and step 9, the stop for the decision on flat ends.**
+- **Step 8, the look, done** (2027-01-02), on the wasm build in headless Chrome. The figures were written into the tab's stored document by a throwaway test, not built by taps.
+  - **With a mouse, light theme, each orbited by a drag on empty space**: a cube with the sphere around it and the sphere inside it; a regular tetrahedron with both; a pyramid in a cone and a prism in a cylinder, on three corners and on four; a sphere with a line through it; a cone's frustum with a segment inside it.
+  - **Dark theme, stills**: the same figures.
+  - **At phone size with touch events**: the cube and the four-cornered pair, each orbited by one finger.
+  - **What was seen.** The cube and the tetrahedron read as they do alone, near edges whole and far ones dashed, inside the whole outline of their sphere. The sphere inside a solid is dashed all round, by the solid's faces. A prism in a cylinder has its top face whole, its near side edges whole and its far ones dashed, and its bottom face dashed all round; seen from below the top and the bottom change places. A pyramid in a cone has its base dashed all round. The segment in the frustum is whole.
+  - **A cone's height and a cylinder's axis are still dashed when a pyramid or a prism is inscribed**: they are inside the polyhedron, which hides its inside. Alone in a cone a height is whole.
+  - **Not looked at**: a cap of a sphere and a wedge with ink inside; a part of a round solid in the dark theme; the tapped centre of a sphere, which is stage B's; a finger on a phone.
+  - **A solid built by hand has no edges**: a `Pyramid` or a `Prism` paints its faces, and its edges are `Segment`s the tools add. The first run of the inscribed figures showed tints and no strokes.
+- **Step 9: stopped for the decision on flat ends.** The gate is green on the commit of steps 1 to 7 (analyze clean, 6,639 VM tests, 74 browser tests, the wasm build). Not merged.
 
