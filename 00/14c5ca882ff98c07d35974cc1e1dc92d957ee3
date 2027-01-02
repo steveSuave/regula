@@ -1,0 +1,65 @@
+docs/DECISIONS.md
+  s_4372c147d4cce0::t_0adf498461c237 1111-1127
+intent/031-great-circle-arcs/plan.md
+  s_4372c147d4cce0::t_d2f7beb27ca932 3,115-132
+intent/031-great-circle-arcs/spec.md
+  s_4372c147d4cce0::t_e13568afb5bc06 3,176
+intent/README.md
+  s_4372c147d4cce0::t_9c1ee9f5e3bcdc 37
+lib/application/persistence/construction_codec.dart
+  s_4372c147d4cce0::t_72feaaa48e5dea 38-39,117,557-581,683-684,901-905,1159-1170
+lib/application/providers/tool_provider.dart
+  s_4372c147d4cce0::t_0c8868bb2bfaae 223,240,252,266,285,325-328
+lib/domain/commands/set_arc_way_command.dart
+  s_4372c147d4cce0::t_29962dd9e4c415 1-23
+lib/domain/construction/arc_hold.dart
+  s_4372c147d4cce0::t_b87dbd697a11f5 1-25
+lib/domain/construction/construction.dart
+  s_4372c147d4cce0::t_c020161d24a0bd 17,26-27,284-334
+lib/domain/construction/kernel_frame.dart
+  s_4372c147d4cce0::t_b63f79bc96789d 19-24
+lib/domain/construction/objects/great_circle_arc.dart
+  s_4372c147d4cce0::t_7183a53fbc5641 1-92
+lib/domain/construction/objects/great_circle_plane.dart
+  s_4372c147d4cce0::t_2a3ebb1bf834d7 1-141
+lib/domain/construction/space_incidence.dart
+  s_4372c147d4cce0::t_991541116de554 14-15,385-388,522,637-638,643
+lib/domain/tools/drag_session.dart
+  s_4372c147d4cce0::t_08d05e3cd69791 8,392-395,402-403,677,758-761,769-770,1019
+lib/domain/tools/lift_session.dart
+  s_4372c147d4cce0::t_5530f90d4eaf0a 3,19-20,23-26,57
+lib/domain/tools/side_slide_session.dart
+  s_4372c147d4cce0::t_73f8ccf72fae53 3,24-25,36-39,81
+lib/domain/tools/space_slide_session.dart
+  s_4372c147d4cce0::t_663371bc88c285 3,28-29,51-54,103
+lib/domain/tools/sphere_slide_session.dart
+  s_4372c147d4cce0::t_766d41fc0465ec 3,25-26,37-40,78
+test/application/persistence/construction_codec_test.dart
+  s_4372c147d4cce0::t_a66a168f34b38b 58
+test/application/persistence/great_circle_arc_codec_test.dart
+  s_4372c147d4cce0::t_2f2c94e10158b2 1-165
+test/domain/construction/objects/great_circle_arc_test.dart
+  s_4372c147d4cce0::t_ea3b144221a8db 1-288
+test/domain/prover/derived_listing_test.dart
+  s_4372c147d4cce0::t_8980fc42db117e 397-405
+test/domain/tools/arc_hold_test.dart
+  s_4372c147d4cce0::t_13fb1b6e9865a5 1-397
+test/kitchen_sink.dart
+  s_4372c147d4cce0::t_83aa1482424ce8 34-35,980-1042
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0014c5ca882ff98c07d35974cc1e1dc92d957ee3",
+  "prompts": {},
+  "sessions": {
+    "s_4372c147d4cce0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_4372c147d4cce0",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
