@@ -126,8 +126,9 @@ Document and workspace:
   and the section's corners and sides are taken like any section's; the
   transforms of space (translate, reflect in a point or a plane, dilate,
   rotate about a line) image it, part for part
-- **Spheres** — a centre and a point on it, four points, a diameter, or a typed
-  radius; or a tap on a pyramid, a prism or a part of one for the sphere through
+- **Spheres** — drawn with an equator, dashed round the back, so that a
+  sphere does not read as a disc; a centre and a point on it, four points, a
+  diameter, or a typed radius; or a tap on a pyramid, a prism or a part of one for the sphere through
   its corners or the sphere touching its faces, where it has one (a tetrahedron
   always does, a box has the inner one while it is a cube), and that follows
   the solid. The Point tool, tapped on a sphere, puts a point on it under the

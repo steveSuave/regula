@@ -827,7 +827,8 @@ void main() {
         'the camera is', () {
       final random = math.Random(35);
       for (var trial = 0; trial < 200; trial++) {
-        final tilt = 0.2 + random.nextDouble() * (math.pi - 0.4);
+        // Clear of the views straight down and up, where it has none.
+        final tilt = 0.3 + random.nextDouble() * (math.pi - 0.6);
         if ((tilt - math.pi / 2).abs() < 0.02) {
           continue;
         }

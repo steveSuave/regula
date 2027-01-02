@@ -1,6 +1,6 @@
 # Plan: a sphere looks like a sphere
 
-Written 2027-01-02 from [spec](spec.md) · Status: **waiting for approval**, no code · Branch: `intent-035-sphere-depth`
+Written 2027-01-02 from [spec](spec.md) · Status: approved 2027-01-02; **done**, merged to `main` 2027-01-02 · Branch: `intent-035-sphere-depth`
 
 One stage. It ends green on the full gate, with a look, and merges to `main`, which deploys it.
 
@@ -55,4 +55,36 @@ One stage. It ends green on the full gate, with a look, and merges to `main`, wh
 
 ## Progress and gotchas
 
-Nothing built yet. The intent was accepted on 2027-01-02 and the spec and this plan written the same day.
+**Done 2027-01-02**, in one session.
+
+- **Baseline**: analyze clean, 6647 VM tests. The browser count of the baseline run was lost to a filter on its output; the gate at the end is 75.
+- **At the end**: analyze clean, 6661 VM tests, 75 browser tests, all green.
+
+**Departures from the plan and the spec**
+
+- **`sphereEquator` became two functions.** `roundEquator` in `round_outline.dart` gives the circle of space, for a sphere and for a part of one alike; `equatorInkOf` in `curve_ink.dart` gives its ink. `InkCurve` lives in `curve_ink.dart`, which imports `round_outline.dart`, and the other way round would be a cycle. `RoundPartPicture` gained no field: a part's stretch is `roundEquator`'s answer, so it was never among the picture's curves.
+- **Steps 2 to 6 are one commit**, with the helper (`_strokeCutCurve`) in it. The goldens that should not move did not.
+- **A circle drawn on the equator replaces it** (spec requirement 9 said it is stroked over it). The browser gate found why not: two dashed strokes at the hidden opacity on one line add up to `1 − 0.4²`, and the existing case for a drawn equator read its far half as a whole stroke. The sphere now draws none of its own where a visible circle lies on it to half a pixel (`_equatorIsAnObject`). So `hidden_curves_light` and `sphere_kinds_light`, which draw an equator as an object, did not move.
+- **The gap is four pixels, not one** (requirement 6). At 1.6 pixels the look showed a ring just inside the outline that read as the outline drawn twice.
+- **A hidden sphere shown with the hidden objects** is not among the hiders. The painter builds its hider for its own equator, so the far half is dashed there too.
+- **The box filter on hiders** was left out at first and added after the cost was measured.
+
+**Goldens that moved** (five, each read): `more_spheres_light`, `point_on_sphere_light`, `great_circle_arc_light`, `spherical_triangle_light`, `round_part_light`. In each the only change is an equator: three in `more_spheres`, two in `point_on_sphere`, one each in the others; in `round_part` the rest of the sphere has one and the cap over it has none.
+
+**Tests that sampled where the equator now runs**: `large_sphere_pixels.dart` and `spherical_triangle_pixels.dart` check that a tint is even, and now step over the equator's ellipse. `hidden_curves_test.dart`'s cube in its sphere expects one more dash, the sphere's equator.
+
+**Cost**: twenty overlapping spheres of 120 px, each equator asked of all twenty, in the VM (JIT): 1.40 ms a frame before and 3.15 ms after, so about 0.09 ms a sphere. Measured before the box filter, which does nothing for spheres that overlap and spares a figure whose solids are apart. Not measured AOT or on a phone.
+
+**The look**, headless Chrome on the wasm build:
+
+- Mouse-size window, light theme: two spheres alone from the side, at 60°, nearly straight down and from below; a sphere with a drawn equator beside one without; a cube with the sphere around it and the sphere inside it; the round parts (a cap and the rest of its sphere).
+- Dark theme: two spheres, the cube with its spheres, the round parts.
+- Phone size with touch events, dark theme: two spheres, and a one-finger drag that turned the view through the horizon; the near and the far half changed places as they should.
+- **Not looked at**: under a finger on a phone; a selected sphere and a hidden sphere under "show hidden" (tests only); a sphere in a cube with nothing else; the light theme at phone size; a cap cut through the equator (test only).
+- **Judged by me, not by the user**: half the width, and that a cube in its sphere with the inner sphere is not too much ink.
+
+**Left**
+
+- No switch to turn the equator off.
+- A sphere too large to walk has none, and gets none when part of it is on the canvas.
+- An arc or a conic that lies on part of the equator does not replace it; only a whole circle does.

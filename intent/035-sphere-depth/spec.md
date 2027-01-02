@@ -1,6 +1,6 @@
 # Spec: a sphere looks like a sphere
 
-Written 2027-01-02 from [intent](intent.md), accepted the same day with its six questions answered as proposed · Status: written; the [plan](plan.md) waits for approval
+Written 2027-01-02 from [intent](intent.md), accepted the same day with its six questions answered as proposed · Status: built with four departures, which the [plan](plan.md) lists: the gap of requirement 6 is four pixels, a circle drawn on the equator replaces it (requirement 9), the function is `roundEquator` with `equatorInkOf`, and a part's stretch needed no field on its picture
 
 ## Requirements
 

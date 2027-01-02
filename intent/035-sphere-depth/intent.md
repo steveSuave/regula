@@ -1,6 +1,6 @@
 # Intent: a sphere looks like a sphere
 
-Author: SLevantis, drafted with Claude · Status: accepted 2027-01-02, the six open questions answered as proposed
+Author: SLevantis, drafted with Claude · Status: done 2027-01-02; accepted 2027-01-02, the six open questions answered as proposed
 
 ## Problem
 

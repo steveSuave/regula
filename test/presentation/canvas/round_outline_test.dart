@@ -283,10 +283,13 @@ void main() {
     test('has none in plan, nor where it would lie on the outline', () {
       expect(roundEquator(_camera(tilt: 0), sphere), isNull);
       // The gap is the radius in pixels times 1 − |cos tilt|.
-      final tilt = math.acos(1 - 0.5 / 100);
+      final tilt = math.acos(1 - 0.5 * equatorGapPx / 100);
       expect(roundEquator(_camera(tilt: tilt), sphere), isNull);
       expect(
-        roundEquator(_camera(tilt: math.acos(1 - 2 / 100)), sphere),
+        roundEquator(
+          _camera(tilt: math.acos(1 - 2 * equatorGapPx / 100)),
+          sphere,
+        ),
         isNotNull,
       );
       // From below it is as from above.

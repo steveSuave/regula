@@ -35,8 +35,9 @@ import 'large_radius_arc.dart';
 
 /// The least gap on screen, in pixels, between a sphere's equator and
 /// its outline, at its widest, for the equator to be drawn. Under it
-/// the two are one line: looking straight down is the case.
-const double equatorGapPx = 1;
+/// the two read as one line, or as an outline drawn twice: looking
+/// straight down is the case, and the views near it.
+const double equatorGapPx = 4;
 
 /// The equator a sphere is drawn with (intent 035): the great circle in
 /// the plane through its centre parallel to the base plane, as points of
