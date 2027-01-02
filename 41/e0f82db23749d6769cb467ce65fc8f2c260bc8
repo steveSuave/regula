@@ -1,0 +1,19 @@
+lib/presentation/canvas/geometry_painter.dart
+  s_ad694334ce7499::t_8062fa901eedbb 1742,1746,1750-1758
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "41e0f82db23749d6769cb467ce65fc8f2c260bc8",
+  "prompts": {},
+  "sessions": {
+    "s_ad694334ce7499": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_ad694334ce7499",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
