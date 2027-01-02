@@ -1,0 +1,37 @@
+README.md
+  s_abdb5952f2385e::t_a1de3c3f3e6917 190-191
+docs/DECISIONS.md
+  s_abdb5952f2385e::t_3fa5d5dbab1215 1150-1152,1154,1161
+intent/034-hidden-depth/plan.md
+  s_abdb5952f2385e::t_29419d37ef42e4 3,72-88
+intent/README.md
+  s_abdb5952f2385e::t_0747290357c92e 40
+lib/presentation/canvas/hidden_line.dart
+  s_abdb5952f2385e::t_0a9f95b56421ef 24-29,116-117,153-163,166,178-183,196-197
+lib/presentation/canvas/hiders.dart
+  s_abdb5952f2385e::t_27b8f9473042e9 65-67
+lib/presentation/canvas/round_outline.dart
+  s_abdb5952f2385e::t_06c49ba0cc688e 215-219,251-256,292-303
+test/presentation/canvas/hidden_behind_test.dart
+  s_abdb5952f2385e::t_ec2470c20b0265 2-3,117-118,133,136,145-194,269-270,298,349-351
+test/presentation/canvas/hidden_curves_test.dart
+  s_abdb5952f2385e::t_b40f976c43ef5c 16,202-206,216,710-740
+test/presentation/canvas/round_outline_test.dart
+  s_abdb5952f2385e::t_35584ddeb5998d 360,394-416
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c17ef85701f0fd3a1ae5e1982c99ac7c8b883650",
+  "prompts": {},
+  "sessions": {
+    "s_abdb5952f2385e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_abdb5952f2385e",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
