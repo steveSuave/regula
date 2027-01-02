@@ -62,8 +62,9 @@ Hiders hidersOf(
       );
       object.spaceVertices!.map(viewport.depthOf).forEach(span);
     } else if (object is GeoRoundSolid) {
-      // A round solid hides as one thing, not face by face: ink
-      // inside it is hidden by the part of it in front.
+      // A round solid hides as one thing, not face by face: ink on
+      // its far side is hidden by the whole of it. Ink inside it is
+      // not hidden by it (intent 034).
       switch (object.shape) {
         case null:
           break;

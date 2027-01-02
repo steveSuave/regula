@@ -1,5 +1,6 @@
 // Intent 004, milestone 5, stage B: hidden ink is asked of the occluder
-// — a flat face, and a sphere.
+// — a flat face, and a sphere. Intent 034: a sphere does not hide what
+// is inside it.
 
 import 'dart:math' as math;
 import 'dart:ui';
@@ -113,7 +114,8 @@ void main() {
     });
   });
 
-  group('a sphere hides what is behind it, and what is inside it', () {
+  group('a sphere hides what is behind it and on its far side, and not '
+      'what is inside it', () {
     // On the screen a disc of 50 px about (200, 200); the centre at
     // depth 0, a pixel to the unit.
     final sphere = SphereHider(
@@ -128,10 +130,10 @@ void main() {
         hiddenBehind(a, b, da, db, [sphere], margin: margin);
 
     test('a segment through the centre: from its far end to where it '
-        'leaves the near surface', () {
+        'goes in through the far surface', () {
       // (x − 200, depth) = (2t − 1) · (50, 100): on the surface where
       // |2t − 1| · √12500 = 50.
-      final out = 0.5 + 25 / math.sqrt(12500);
+      final goesIn = 0.5 - 25 / math.sqrt(12500);
       final got = hidden(
         const Offset(150, 200),
         const Offset(250, 200),
@@ -140,7 +142,56 @@ void main() {
       );
       expect(got, hasLength(1));
       expect(got.single.$1, 0);
-      expect(got.single.$2, closeTo(out, 1e-6));
+      expect(got.single.$2, closeTo(goesIn, 1e-6));
+    });
+
+    test('a segment inside it is not hidden; a chord of it is hidden only '
+        'within the margin of an end on the far surface', () {
+      expect(
+        hidden(const Offset(170, 200), const Offset(230, 200), -10, 20),
+        isEmpty,
+      );
+      // What is left of a run at an end that touches the far surface:
+      // the margin's worth of the stroke, which the painter absorbs
+      // into its neighbour (`absorbSlivers`).
+      void stubsOnly(List<(double, double)> runs, {required int atMost}) {
+        expect(runs.length, lessThanOrEqualTo(atMost));
+        for (final (from, to) in runs) {
+          expect(to - from, lessThan(1e-6));
+          expect(from == 0 || to == 1, isTrue);
+        }
+      }
+
+      // From the far pole to a point of the near surface.
+      final h = math.sqrt(2500 - 900);
+      stubsOnly(
+        hidden(const Offset(200, 200), const Offset(230, 200), -50, h),
+        atMost: 1,
+      );
+      // And an edge between two points of the far surface, as a far
+      // edge of a cube in its sphere is: inside all the way between.
+      stubsOnly(
+        hidden(const Offset(170, 200), const Offset(230, 200), -h, -h),
+        atMost: 2,
+      );
+    });
+
+    test('a point walked along the view: seen in front, on the near '
+        'surface and inside; hidden on the far surface and behind', () {
+      const at = Offset(220, 210);
+      final h = math.sqrt(2500 - 400 - 100);
+      expect(sphere.hides(at, h + 5, margin), isFalse, reason: 'in front');
+      expect(sphere.hides(at, h, margin), isFalse, reason: 'near surface');
+      for (final d in [h - 1e-3, h / 2, 0.0, -h / 2, -h + 1e-3]) {
+        expect(sphere.hides(at, d, margin), isFalse, reason: 'inside, $d');
+      }
+      // The margin is on both sides of the far surface.
+      expect(sphere.hides(at, -h + margin / 2, margin), isTrue);
+      expect(sphere.hides(at, -h, margin), isTrue, reason: 'far surface');
+      expect(sphere.hides(at, -h - margin / 2, margin), isTrue);
+      expect(sphere.hides(at, -h - 5, margin), isTrue, reason: 'behind');
+      expect(sphere.insideBy(at, 0), closeTo(h, 1e-12));
+      expect(sphere.insideBy(const Offset(260, 200), 0), double.infinity);
     });
 
     test('a segment in front of it is not hidden', () {
@@ -215,7 +266,8 @@ void main() {
         final h = math.sqrt(2500 - rho * rho);
         expect(sphere.hides(at, h, margin), isFalse, reason: 'near, $rho');
         expect(sphere.hides(at, -h, margin), isTrue, reason: 'far, $rho');
-        expect(sphere.hides(at, 0, margin), isTrue, reason: 'inside, $rho');
+        // Inside, unless the sphere is thinner there than the margin.
+        expect(sphere.hides(at, 0, margin), isFalse, reason: 'inside, $rho');
         expect(sphere.hides(at, h + 1, margin), isFalse, reason: 'front');
         expect(sphere.hides(at, -h - 1, margin), isTrue, reason: 'behind');
       }
@@ -243,7 +295,7 @@ void main() {
         [zoomed],
         margin: margin,
       );
-      expect(got.single.$2, closeTo(0.5 + 25 / math.sqrt(12500), 1e-6));
+      expect(got.single.$2, closeTo(0.5 - 25 / math.sqrt(12500), 1e-6));
     });
 
     test('random strokes: the intervals are the predicate, to a pixel', () {
@@ -294,7 +346,9 @@ void main() {
         }
       }
       expect(checked, greaterThan(200000));
-      expect(hiddenSomewhere, greaterThan(150));
+      // Fewer than before intent 034: a stroke that stays inside is
+      // not hidden anywhere.
+      expect(hiddenSomewhere, greaterThan(120));
     });
 
     test('a face and a sphere together: hidden over their union', () {

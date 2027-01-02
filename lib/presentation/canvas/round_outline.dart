@@ -212,9 +212,11 @@ List<Offset> convexHull(List<Offset> points) {
 /// What it puts in front of a point is the length of the view ray from
 /// the point towards the viewer that runs inside it, which
 /// `RoundShape.span` gives in closed form. So ink on its curved side is
-/// seen on the near side and hidden on the far side, a base's rim is
-/// hidden over its far half from above and not at all from below, and
-/// ink inside it is hidden by the part in front.
+/// seen on the near side and hidden on the far side, and a base's rim
+/// is hidden over its far half from above and not at all from below.
+/// Ink inside it is not hidden by it (intent 034): a point deeper in
+/// than the margin, from where the view ray enters, is left to the
+/// other hiders.
 class RoundHider implements Hider {
   RoundHider(this.camera, this.shape, this.region)
     : _view = camera.towardsViewer;
@@ -246,8 +248,12 @@ class RoundHider implements Hider {
   }
 
   @override
-  bool hides(Offset point, double depth, double margin) =>
-      inFrontOf(point, depth) > margin;
+  bool hides(Offset point, double depth, double margin) {
+    final span = roundSpanUnder(camera, shape, point);
+    return span != null &&
+        span.near - math.max(depth, span.far) > margin &&
+        depth - span.far <= margin;
+  }
 
   Vec3 _spaceAt(Offset point, double depth) {
     final under = camera.spaceUnder(point);
@@ -283,15 +289,18 @@ class RoundHider implements Hider {
       }
     }
     // And where it passes through the surface, taken the margin
-    // deeper: the stroke is a segment of space, and a convex solid
-    // holds one stretch of it.
-    final start = _spaceAt(a, depthA + margin);
-    final end = _spaceAt(b, depthB + margin);
-    final inside = shape.span(start, end - start);
-    if (inside != null) {
-      for (final t in [inside.$1, inside.$2]) {
-        if (t > 0 && t < 1) {
-          cuts.add(t);
+    // deeper for the near side and the margin nearer for the far side:
+    // the stroke is a segment of space, and a convex solid holds one
+    // stretch of it.
+    for (final shift in [margin, -margin]) {
+      final start = _spaceAt(a, depthA + shift);
+      final end = _spaceAt(b, depthB + shift);
+      final inside = shape.span(start, end - start);
+      if (inside != null) {
+        for (final t in [inside.$1, inside.$2]) {
+          if (t > 0 && t < 1) {
+            cuts.add(t);
+          }
         }
       }
     }

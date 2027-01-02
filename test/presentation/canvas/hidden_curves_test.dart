@@ -13,6 +13,7 @@ import 'package:regula/domain/construction/objects/arc.dart';
 import 'package:regula/domain/construction/objects/bifocal_conic.dart';
 import 'package:regula/domain/construction/objects/circle_center_point.dart';
 import 'package:regula/domain/construction/objects/circle_segment.dart';
+import 'package:regula/domain/construction/objects/circumscribed_sphere.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/great_circle_arc.dart';
 import 'package:regula/domain/construction/objects/great_circle_plane.dart';
@@ -198,8 +199,11 @@ void main() {
       // Hidden where the depth is below the centre's: the second half.
       expect(hidden.single.$1, closeTo(0.5, 1e-3));
       expect(hidden.single.$2, closeTo(1, 1e-3));
-      // The same curve tested as its chords is hidden nearly whole,
-      // which is the mistake the rule is there to avoid.
+      // The same curve tested as its chords is not hidden at all: a
+      // chord is inside the sphere, which hides nothing inside it
+      // (intent 034), so the far half would be drawn as seen. Before
+      // that intent the chords were hidden nearly whole, near half and
+      // all. Either way it is the mistake the rule is there to avoid.
       final sagged = hiddenAlongCurve(
         great,
         16,
@@ -209,7 +213,7 @@ void main() {
       );
       expect(
         sagged.fold<double>(0, (sum, run) => sum + run.$2 - run.$1),
-        greaterThan(0.9),
+        lessThan(1e-3),
       );
     });
   });
@@ -701,6 +705,37 @@ void main() {
           withCube.whole.single.bounds.width,
           greaterThanOrEqualTo(sampled.width),
         );
+      });
+
+      test('in the sphere around it the cube is drawn as the cube alone '
+          'is (intent 034)', () {
+        final around = CircumscribedSphere(id: 'around', solid: cube);
+        c.add(around);
+        expect(around.sphere3, isNotNull);
+        void show(bool visible) => ChangeAttributesCommand({
+          around.id: around.attributes.copyWith(visible: visible),
+        }).apply(c);
+        for (final camera in [
+          _camera(),
+          _camera(tilt: 1.3, rotation: 0.4),
+          _camera(tilt: 2.0, rotation: 2.5),
+        ]) {
+          // A sphere that is not shown hides nothing.
+          show(false);
+          final alone = _paint(c, camera);
+          // Some edge is whole and some dashed, or the test says
+          // nothing.
+          expect(alone.lines, isNotEmpty);
+          expect(alone.dimmed, isNotEmpty);
+          show(true);
+          final inside = _paint(c, camera);
+          expect(inside.lines, alone.lines);
+          for (final path in alone.paths) {
+            expect(inside.paths, contains(path));
+          }
+          // What the sphere adds is its own outline, and no dash.
+          expect(inside.dimmed.length, alone.dimmed.length);
+        }
       });
 
       test('an angle\'s marker under the cube is dashed', () {
