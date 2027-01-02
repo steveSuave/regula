@@ -1,6 +1,6 @@
 # Plan: what is inside a round solid keeps its depth, and a point behind a solid is drawn behind it
 
-Written 2027-01-02 from [spec](spec.md) · Status: **waiting for approval**, no code · Branch: `intent-034-hidden-depth`
+Written 2027-01-02 from [spec](spec.md) · Status: approved 2027-01-02; stage A in progress, steps 1 to 7 done · Branch: `intent-034-hidden-depth`
 
 Two stages. Each ends green on the full gate, with a look, and merges to `main`, which deploys it.
 
@@ -69,3 +69,20 @@ Two stages. Each ends green on the full gate, with a look, and merges to `main`,
 - **2027-01-02.** Intent accepted as proposed; spec and plan written. No code. The next session starts at step 1 once the plan is approved.
 - **Read before writing**: the margin is `hiddenDepthMargin` (1e-6) times the depth of the figure, plus a floor, so the stretch of a cube's edge within the margin of its sphere at a far corner is far under a pixel.
 - **Not checked yet**: whether a point can be glued to a part of a round solid. A part is not in `Hiders.own`, so if one can, step 10 needs its hider found another way.
+- **Plan approved 2027-01-02.**
+- **Step 1, the baseline, was spoiled and then recovered.** The VM suite was started in the background and the hiders were edited while it ran, so its five golden failures were the change's own. The count before any code is intent 031's closing one, 6,636 VM tests and 74 browser tests, on the same commit of `lib/`.
+- **Steps 2 to 5, done.** `SphereHider.hides` and `RoundHider.hides` keep the length in front and add `depth − far ≤ margin`; each `cutsAlong` names the surface shifted by the margin both ways. `SphereHider.insideBy` is new and tested.
+  - **The random-stroke tests needed no change**: they compare the intervals with `hides` itself, so they hold the cuts to the new rule. The sphere's count of strokes hidden somewhere fell from over 150 to 147 of 600, and its floor is now 120.
+  - **A stroke that ends on the far surface is hidden for the margin's worth of its length**, under a millionth of it. `hiddenBehind` returns that stub and the painter's `absorbSlivers` drops it. The test on a chord says so.
+  - **The chords of a curve on a sphere now err the other way.** `hidden_curves_test.dart` had the sagging chords of an equator hidden nearly whole; they are now hidden nowhere, which would draw the far half as seen. The rule that a curve on a round surface is decided at its own points is needed as much as before, and the test and DECISIONS say which way the mistake goes.
+  - **The cube in its sphere** paints the strokes of the cube alone, under three cameras (`hidden_curves_test.dart`). A hidden sphere stands for "alone", since a solid that is not shown hides nothing.
+  - **No test pinned a sphere's centre as hidden under a tap**; the suite passed without one being touched.
+- **Step 6, the goldens: five moved, each read.** Three VM tests were added: 6,639.
+  - `sphere_kinds_light`: the line through the sphere is whole between its two meets.
+  - `round_solids_above_light`, `round_solids_below_light`: the segment through the cylinder is whole.
+  - `point_on_sphere_light`: the segment between two points of the sphere is whole.
+  - `more_spheres_light`: of the two spheres that meet, each outline is whole inside the other; the far half of the circle they meet in is dashed as before.
+  - The other goldens the spec named did not move.
+- **Step 7, done.** DECISIONS §"Hidden ink is asked of the occluder" has the rule, the flat ends as they stand, the chords, and the tapped point; the README's line on hidden lines has a sentence.
+- **Next: step 8, the look, and step 9, the stop for the decision on flat ends.**
+

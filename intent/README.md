@@ -37,7 +37,7 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 031 | [Arcs of great circles, and triangles on a sphere](031-great-circle-arcs/intent.md) | **done**, merged 2027-01-02 in two stages; [spec](031-great-circle-arcs/spec.md), [plan](031-great-circle-arcs/plan.md) | 022 |
 | 032 | [Every tool of space that makes a point makes it on a sphere](032-point-tools-on-sphere/intent.md) | done 2027-01-01 (express); [spec](032-point-tools-on-sphere/spec.md), [plan](032-point-tools-on-sphere/plan.md) | 022 |
 | 033 | [The image of a point on a sphere is on the image of the sphere](033-image-on-image-sphere/intent.md) | done 2027-01-01 (express); [spec](033-image-on-image-sphere/spec.md), [plan](033-image-on-image-sphere/plan.md) | 022, 026 |
-| 034 | [What is inside a round solid keeps its depth, and a point behind a solid is drawn behind it](034-hidden-depth/intent.md) | accepted 2027-01-02; [spec](034-hidden-depth/spec.md) and [plan](034-hidden-depth/plan.md) written, **plan waiting for approval, no code** | 004, 019, 022 |
+| 034 | [What is inside a round solid keeps its depth, and a point behind a solid is drawn behind it](034-hidden-depth/intent.md) | accepted 2027-01-02; [spec](034-hidden-depth/spec.md) and [plan](034-hidden-depth/plan.md) approved the same day; **stage A in progress** on `intent-034-hidden-depth` | 004, 019, 022 |
 
 ## Where the next session starts
 

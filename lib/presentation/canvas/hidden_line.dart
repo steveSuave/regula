@@ -21,6 +21,12 @@ typedef Occluder = ({List<Offset> loop, double Function(Offset point) depth});
 /// the viewer that runs inside the solid. That is what leaves ink *on*
 /// a curved surface seen on the near side and hidden on the far side,
 /// with the change at the outline, where the length goes to nothing.
+///
+/// **A round solid does not hide what is inside it** (intent 034): a
+/// point deeper inside than the margin, measured along the view from
+/// where the ray enters the solid, is left to the other hiders. So a
+/// cube in its sphere is drawn as the cube alone is, and what lies on
+/// the far surface, or behind it, is hidden as before.
 /// DECISIONS §"Hidden ink is asked of the occluder".
 abstract interface class Hider {
   /// A box on the screen outside which this hides nothing.
@@ -107,7 +113,8 @@ class FaceHider implements Hider {
 }
 
 /// A sphere as a [Hider], whole: not its near half as a face, because
-/// ink inside it is hidden too, by the part of it in front.
+/// ink on its far side is hidden by the whole of it, and ink inside it
+/// by none of it.
 ///
 /// On the screen it is a disc about [centre] of [radius] pixels; its
 /// centre is at camera [depth], and [scale] is the pixels in one unit
@@ -143,9 +150,20 @@ class SphereHider implements Hider {
     return math.max(0, depth + h - math.max(pointDepth, depth - h));
   }
 
+  /// How far inside the sphere a point is along the view: its depth
+  /// above the far surface under it. Negative behind the sphere, and
+  /// infinite outside the disc, where there is no surface to be past.
+  double insideBy(Offset point, double pointDepth) {
+    final reach = radius * radius - (point - centre).distanceSquared;
+    if (reach <= 0) {
+      return double.infinity;
+    }
+    return pointDepth - (depth - math.sqrt(reach) / scale);
+  }
+
   @override
   bool hides(Offset point, double depth, double margin) =>
-      inFrontOf(point, depth) > margin;
+      inFrontOf(point, depth) > margin && insideBy(point, depth) <= margin;
 
   @override
   bool cutsAlong(
@@ -157,9 +175,12 @@ class SphereHider implements Hider {
     List<double> cuts,
   ) {
     // The answer changes where the stroke crosses the outline on the
-    // screen, and where it passes through the near surface, taken the
-    // margin deeper. Each is a quadratic in the stroke's parameter. (A
-    // third place, where the sphere is thinner than the margin just
+    // screen, where it passes through the near surface, taken the
+    // margin deeper, and where it passes through the far surface, taken
+    // the margin nearer. Each is a quadratic in the stroke's parameter,
+    // and the last two give the crossings of both surfaces: a place too
+    // many is decided at the middle of its stretch like any other. (One
+    // more place, where the sphere is thinner than the margin just
     // inside its outline, is the outline to thirteen places.)
     final from = a - centre;
     final along = b - a;
@@ -172,6 +193,8 @@ class SphereHider implements Hider {
     final z0 = (depthA - (depth - margin)) * scale;
     final dz = (depthB - depthA) * scale;
     _addRoots(aa + dz * dz, fa + z0 * dz, ff + z0 * z0 - radius * radius, cuts);
+    final z1 = (depthA - (depth + margin)) * scale;
+    _addRoots(aa + dz * dz, fa + z1 * dz, ff + z1 * z1 - radius * radius, cuts);
     // With no crossing at all the stroke is in one state throughout,
     // and its start says which.
     return cuts.length > before || hides(a, depthA, margin);

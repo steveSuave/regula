@@ -357,7 +357,7 @@ void main() {
     });
 
     test('the hider: a rim point is seen on the near side and hidden on '
-        'the far side; a point inside is hidden', () {
+        'the far side; a point inside is seen (intent 034)', () {
       final camera = _camera();
       final hider = RoundHider(
         camera,
@@ -389,6 +389,29 @@ void main() {
         hider.hides(
           camera.spaceToScreen(inside),
           camera.depthOf(inside),
+          margin,
+        ),
+        isFalse,
+      );
+      // Along the view through that point: hidden behind the solid and
+      // where the ray goes in, seen from there on.
+      final span = roundSpanUnder(
+        camera,
+        cylinder,
+        camera.spaceToScreen(inside),
+      )!;
+      final at = camera.spaceToScreen(inside);
+      expect(hider.hides(at, span.far - 5, margin), isTrue);
+      expect(hider.hides(at, span.far, margin), isTrue);
+      expect(hider.hides(at, span.far + 2 * margin, margin), isFalse);
+      expect(hider.hides(at, span.near, margin), isFalse);
+      expect(hider.hides(at, span.near + 5, margin), isFalse);
+      // Ink in the base, seen from above, is on the far surface.
+      final inBase = cylinder.centre + const Vec3(10, 15, 0);
+      expect(
+        hider.hides(
+          camera.spaceToScreen(inBase),
+          camera.depthOf(inBase),
           margin,
         ),
         isTrue,
