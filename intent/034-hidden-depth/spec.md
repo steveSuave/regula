@@ -1,6 +1,6 @@
 # Spec: what is inside a round solid keeps its depth, and a point behind a solid is drawn behind it
 
-Written 2027-01-02 from [intent](intent.md), accepted the same day with its five questions answered as proposed · Status: drafted, with the [plan](plan.md); **the plan waits for approval**
+Written 2027-01-02 from [intent](intent.md), accepted the same day with its five questions answered as proposed · Status: built as written; the [plan](plan.md) says how it went
 
 ## Requirements
 

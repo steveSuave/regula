@@ -1,6 +1,6 @@
 # Intent: what is inside a round solid keeps its depth, and a point behind a solid is drawn behind it
 
-Author: SLevantis, drafted with Claude · Status: accepted 2027-01-02, the five open questions answered as proposed
+Author: SLevantis, drafted with Claude · Status: done 2027-01-02; accepted 2027-01-02, the five open questions answered as proposed
 
 ## Problem
 

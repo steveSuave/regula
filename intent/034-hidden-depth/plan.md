@@ -1,6 +1,6 @@
 # Plan: what is inside a round solid keeps its depth, and a point behind a solid is drawn behind it
 
-Written 2027-01-02 from [spec](spec.md) · Status: approved 2027-01-02; stage A merged to `main` 2027-01-02; stage B in progress · Branch: `intent-034-hidden-depth`
+Written 2027-01-02 from [spec](spec.md) · Status: approved 2027-01-02; **done**: stage A and stage B merged to `main` 2027-01-02 · Branch: `intent-034-hidden-depth`
 
 Two stages. Each ends green on the full gate, with a look, and merges to `main`, which deploys it.
 
@@ -68,7 +68,7 @@ Two stages. Each ends green on the full gate, with a look, and merges to `main`,
 
 - **2027-01-02.** Intent accepted as proposed; spec and plan written. No code. The next session starts at step 1 once the plan is approved.
 - **Read before writing**: the margin is `hiddenDepthMargin` (1e-6) times the depth of the figure, plus a floor, so the stretch of a cube's edge within the margin of its sphere at a far corner is far under a pixel.
-- **Not checked yet**: whether a point can be glued to a part of a round solid. A part is not in `Hiders.own`, so if one can, step 10 needs its hider found another way.
+- **A point cannot be glued to a part of a round solid** (checked in stage B): `PointOnSphere` takes a `GeoSphere` and `PointOnSide` a cone or a cylinder, and a `RoundPart` is neither. So the host's hider is always in `Hiders.own`.
 - **Plan approved 2027-01-02.**
 - **Step 1, the baseline, was spoiled and then recovered.** The VM suite was started in the background and the hiders were edited while it ran, so its five golden failures were the change's own. The count before any code is intent 031's closing one, 6,636 VM tests and 74 browser tests, on the same commit of `lib/`.
 - **Steps 2 to 5, done.** `SphereHider.hides` and `RoundHider.hides` keep the length in front and add `depth − far ≤ margin`; each `cutsAlong` names the surface shifted by the margin both ways. `SphereHider.insideBy` is new and tested.
@@ -96,4 +96,19 @@ Two stages. Each ends green on the full gate, with a look, and merges to `main`,
 - **Step 9, answered 2027-01-02.** Shown the prism in a cylinder and the pyramid in a cone, the user did not ask for flat ends to change and said to go on to stage B. They stay dashed, as DECISIONS already says. That is my reading of "proceed with stage B", not a sentence of theirs about flat ends.
 - **Asked at the same time: a sphere looks like a circle.** Not this intent's: it is how a sphere is drawn alone, not what hides what. A row of the candidates in `intent/README.md`.
 - **Stage A closed and merged** (2027-01-02). Analyze clean, 6,639 VM tests, 74 browser tests, the wasm build.
+- **Steps 10 and 11, done.** `isPointBehindSolid` in `hiders.dart`; the painter's `dim` and the canvas's `_isBehindSolid` both call it. `test/presentation/canvas/point_behind_solid_test.dart`: a cube and a sphere, each case of the plan's step 10, and the painter's dots held to the function's answer point by point. The agreement with the tap is by construction, one function, and not a widget test of its own: the plan asked for one, and the existing canvas tests of the ring pass unchanged.
+- **Step 12, the cost.** 128 points against 96 faces: 0.12 ms a frame for the points, beside 0.13 ms to collect the hiders. Measured in the VM with a throwaway test, not AOT, not wasm, not on a phone, and not in the benchmark harness the plan named.
+- **Step 13, the goldens: sixteen moved.** Each diff is a handful of patches no larger than a dot and its name (measured: at most six patches a picture, the largest 96 by 48 pixels), and two were read whole, `round_solids_below_light` and `solid_kinds_light`: the corner a cube's faces cover, the foot under a pyramid, the far centre of a cylinder seen from below, each faint with its name.
+- **Step 14, the look** (2027-01-02), wasm in headless Chrome, figures loaded as stored documents: the cube with its spheres, the tetrahedron, and the pyramid in a cone with the prism in a cylinder, stills in both themes with a mouse orbit in the light one; the last at phone size with a one-finger orbit.
+  - **Seen**: the hidden corner of each solid faint; the base centres of the cone and the cylinder faint from above, the cylinder's far centre whole.
+  - **A corner of a cube on the far half of its sphere is faint though its edges are whole.** The corner is on the sphere's far surface, where a point glued to the sphere is faint too; the edges leave the surface at once and are inside. It is the rule, and it may read as odd: two outline corners of the cube are faint.
+  - **Not looked at**: a tap on a faint point and its ring in a browser; a generator's far end; a free point on the ground behind a cylinder; the tapped centre of a sphere; a finger on a phone.
+- **Stage B closed** (2027-01-02). Analyze clean, 6,647 VM tests, 74 browser tests, the wasm build, nothing changed under `lib/domain`, `test/fixtures` or `test/v1_oracle`.
+
+## What is left
+
+- A corner of a solid on the far half of its sphere is faint while its edges are whole.
+- Ink in a flat end seen from inside stays dashed.
+- Names and values of strokes behind a solid are not dimmed.
+- The cost of the faint points is not measured on a phone.
 
