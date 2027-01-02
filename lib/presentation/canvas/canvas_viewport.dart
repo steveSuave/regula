@@ -117,6 +117,19 @@ class CanvasViewport {
   /// across sheets.
   double sheetDepthAt(Offset screen) => depthOf(spaceUnder(screen));
 
+  /// The camera depth of the point of this viewport's sheet that the
+  /// [flat] frame draws at [flatScreen]: read straight through space.
+  ///
+  /// Away from edge-on it is [sheetDepthAt] of where the sheet map sends
+  /// that point. Seen edge-on a plane has no depth to read back off the
+  /// screen, and this still has one: what ink on the sheet is hidden or
+  /// seen by (intent 031: an arc of a great circle is edge-on whenever
+  /// its two ends and the centre line up on the screen).
+  double depthOnSheet(Offset flatScreen) {
+    final world = flat.screenToWorld(flatScreen);
+    return depthOf(Vec3(world.x, world.y, 0));
+  }
+
   /// Whether a pointer can be resolved to a base-plane point.
   bool get basePlanePickable =>
       !isTilted || math.cos(state.tilt).abs() >= pickFloor;
@@ -694,4 +707,8 @@ class PlaneViewport extends CanvasViewport {
     final picked = camera.pickPlane(screen, frame);
     return camera.depthOf(picked == null ? frame.origin : frame.lift(picked));
   }
+
+  @override
+  double depthOnSheet(Offset flatScreen) =>
+      camera.depthOf(frame.lift(flat.screenToWorld(flatScreen)));
 }

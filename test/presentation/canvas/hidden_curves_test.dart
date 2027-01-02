@@ -14,6 +14,9 @@ import 'package:regula/domain/construction/objects/bifocal_conic.dart';
 import 'package:regula/domain/construction/objects/circle_center_point.dart';
 import 'package:regula/domain/construction/objects/circle_segment.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/construction/objects/great_circle_arc.dart';
+import 'package:regula/domain/construction/objects/great_circle_plane.dart';
+import 'package:regula/domain/construction/objects/point_on_sphere.dart';
 import 'package:regula/domain/construction/objects/prism.dart';
 import 'package:regula/domain/construction/objects/sector.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
@@ -717,6 +720,92 @@ void main() {
           expect(stroke.alpha, closeTo(hiddenInkAlpha, 1e-6));
         }
       });
+    });
+  });
+
+  // Intent 031: the plane of a great-circle arc goes through the centre,
+  // so it is seen edge-on whenever the two ends and the centre line up
+  // on the screen, and a plane seen edge-on has no depth to read back
+  // off the screen.
+  group('an arc of a great circle seen edge-on', () {
+    const centre = Vec3(20, 10, 60);
+    const radius = 50.0;
+
+    /// The hidden stretches of the arc between the two places of the
+    /// sphere at `±spread` from [facing] towards [across], as the camera
+    /// sees them.
+    List<(double, double)> hiddenOf(
+      CanvasViewport camera,
+      Vec3 facing,
+      Vec3 across,
+      double spread,
+    ) {
+      final o = FreePoint(id: 'o', position: const Vec2(20, 10), height: 60);
+      final r = FreePoint(id: 'r', position: const Vec2(70, 10), height: 60);
+      final ball = Sphere(id: 's', centre: o, through: r);
+      PointOnSphere at(String id, double sign) => PointOnSphere.near(
+        id: id,
+        sphere: ball,
+        position:
+            centre +
+            (facing * math.cos(spread) + across * (sign * math.sin(spread))) *
+                radius,
+      );
+      final from = at('p', 1);
+      final to = at('q', -1);
+      final plane = GreatCirclePlane(
+        id: 'pl',
+        sphere: ball,
+        start: from,
+        end: to,
+      );
+      final arc = GreatCircleArc(id: 'arc', plane: plane);
+      Construction()
+        ..add(o)
+        ..add(r)
+        ..add(ball)
+        ..add(from)
+        ..add(to)
+        ..add(plane)
+        ..add(arc);
+      expect(arc.isDefined, isTrue);
+      final curve = _curves(camera, arc)!.single;
+      return hiddenAlongCurve(curve.at, curve.steps, [
+        _hiderOf(camera, ball),
+      ], margin: _margin * 200);
+    }
+
+    test('in front it is seen whole, and round the back hidden whole, '
+        'exactly edge-on and a little off it', () {
+      for (final (tilt, rotation) in [
+        (math.pi / 3, -0.5),
+        (1.2, 3.0),
+        (0.3, 1.2),
+      ]) {
+        final camera = _camera(tilt: tilt, rotation: rotation);
+        final view = camera.towardsViewer;
+        final side = view.cross(Vec3.unitZ).normalizedOrNull!;
+        final up = view.cross(side);
+        for (final turn in [0.0, 0.7, 2.0]) {
+          // Any direction square to the view: the arc's plane then holds
+          // the view, and is seen as a straight line through the centre.
+          final across = side * math.cos(turn) + up * math.sin(turn);
+          for (final lean in [0.0, 1e-9, 0.01, 0.04, -0.04, 0.2]) {
+            // Leant a little out of the view: nearly edge-on.
+            final facing = (view + up.cross(across) * lean).normalizedOrNull!;
+            final reason = 'tilt $tilt, turn $turn, lean $lean';
+            expect(
+              hiddenOf(camera, facing, across, 0.7),
+              isEmpty,
+              reason: reason,
+            );
+            final behind = hiddenOf(camera, -facing, across, 0.7);
+            expect(behind, hasLength(1), reason: reason);
+            expect(behind.single.$1, closeTo(0, 1e-9), reason: reason);
+            expect(behind.single.$2, closeTo(1, 1e-9), reason: reason);
+          }
+        }
+      }
     });
   });
 }

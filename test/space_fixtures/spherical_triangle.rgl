@@ -366,7 +366,7 @@
         "name": "T",
         "colorArgb": null,
         "visible": true,
-        "labelVisible": true,
+        "labelVisible": false,
         "showValue": false,
         "valueDecimals": null,
         "labelDx": 6.0,

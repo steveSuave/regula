@@ -1095,7 +1095,13 @@ Construction buildSphericalTriangle() {
   final t = SphericalTriangle(
     id: 't',
     sides: [ab, bc, ca],
-    attributes: const ObjectAttributes(name: 'T', fillAlpha: 0.25),
+    // Named for the text, and the name not shown: it would be written
+    // where the area is.
+    attributes: const ObjectAttributes(
+      name: 'T',
+      fillAlpha: 0.25,
+      labelVisible: false,
+    ),
   );
   construction
     ..add(t)

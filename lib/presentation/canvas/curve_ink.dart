@@ -183,11 +183,14 @@ List<InkCurve>? curveInkOf(
   }
   final flat = viewport.flat;
   // A point of the planar frame carried to the screen by the sheet map,
-  // at the depth of the sheet there.
-  InkPoint lift(Offset planar) {
-    final point = viewport.sheetToScreen(planar);
-    return (point: point, depth: viewport.sheetDepthAt(point));
-  }
+  // at the depth of the sheet there. The depth is read through space and
+  // not back off the screen: seen edge-on a plane has none to read, and
+  // its ink would all be taken for the plane's origin (the centre of the
+  // sphere, for an arc of a great circle, which is behind its surface).
+  InkPoint lift(Offset planar) => (
+    point: viewport.sheetToScreen(planar),
+    depth: viewport.depthOnSheet(planar),
+  );
 
   InkCurve through(Iterable<Offset> planar) =>
       InkCurve.through([for (final p in planar) lift(p)]);
