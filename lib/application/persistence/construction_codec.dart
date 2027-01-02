@@ -35,6 +35,8 @@ import '../../domain/construction/objects/focal_conic.dart';
 import '../../domain/construction/objects/four_point_sphere.dart';
 import '../../domain/construction/objects/free_point.dart';
 import '../../domain/construction/objects/geo_sphere.dart';
+import '../../domain/construction/objects/great_circle_arc.dart';
+import '../../domain/construction/objects/great_circle_plane.dart';
 import '../../domain/construction/objects/harmonic_conjugate_point.dart';
 import '../../domain/construction/objects/homothetic_point.dart';
 import '../../domain/construction/objects/image_plane.dart';
@@ -112,6 +114,7 @@ import '../../domain/construction/objects/two_line_bisector_line.dart';
 import '../../domain/construction/objects/vertex_angle.dart';
 import '../../domain/construction/objects/volume_measurement.dart';
 import '../../domain/construction/space_image.dart';
+import '../../domain/construction/space_incidence.dart';
 import '../../domain/math/rational.dart';
 import '../../domain/math/vec2.dart';
 import '../../domain/projective/complex.dart';
@@ -551,6 +554,31 @@ SolidEndCircle _solidEndCircle(
   return SolidEndCircle(id: id, plane: plane, attributes: attributes);
 }
 
+/// The plane of a great-circle arc, whose ends must be points of its
+/// sphere by construction (intent 031): the arc's radius is the sphere's,
+/// so an end that is anywhere else would be off the arc drawn to it.
+GreatCirclePlane _greatCirclePlane(
+  String id,
+  GeoSphere sphere,
+  GeoPoint start,
+  GeoPoint end, {
+  required bool long,
+}) {
+  if (!onSphere(start, sphere) || !onSphere(end, sphere)) {
+    throw FormatException(
+      'Object "$id": the ends of a great-circle arc must be points of '
+      'its sphere',
+    );
+  }
+  return GreatCirclePlane(
+    id: id,
+    sphere: sphere,
+    start: start,
+    end: end,
+    long: long,
+  );
+}
+
 /// Whether [object] has a value with no sheet: the kinds of space, and
 /// the five planar kinds that follow their parents there.
 bool _needsNoSheet(GeoObject object) =>
@@ -652,6 +680,8 @@ const Set<String> _spaceTypes = {
   'PointOnSide',
   'SideLineEnd',
   'SphereSectionCircle',
+  'GreatCirclePlane',
+  'GreatCircleArc',
   'Cone',
   'Cylinder',
   'SolidEndCircle',
@@ -868,6 +898,11 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
       {'branch': branch},
     ),
     SphereSectionCircle() => ('SphereSectionCircle', const {}),
+    // An arc of a great circle is its plane's one child; the plane has
+    // the sphere and the two ends, and whether the arc at rest is the
+    // longer one (intent 031).
+    GreatCirclePlane(:final long) => ('GreatCirclePlane', {'long': long}),
+    GreatCircleArc() => ('GreatCircleArc', const {}),
     // A cone's parents are its base circle and its apex, a cylinder's
     // its base circle and the centre of its far end; the far end's
     // circle has the face plane it is drawn in.
@@ -1119,6 +1154,18 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
       id: id,
       plane: parents.length > 1 ? plane(0) : null,
       sphere: _typedParent<GeoSphere>(id, parents, parents.length > 1 ? 1 : 0),
+      attributes: attributes,
+    ),
+    'GreatCirclePlane' => _greatCirclePlane(
+      id,
+      _typedParent<GeoSphere>(id, parents, 0),
+      point(1),
+      point(2),
+      long: _boolParam(id, params, 'long'),
+    ),
+    'GreatCircleArc' => GreatCircleArc(
+      id: id,
+      plane: _typedParent<GreatCirclePlane>(id, parents, 0),
       attributes: attributes,
     ),
     'SectionCorner' => SectionCorner(

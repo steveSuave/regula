@@ -394,14 +394,15 @@ void main() {
     setUpAll(() {
       listing = listingOf(fixture('provoleas2.json'));
       view = listing.view();
-      withRepeat = [
-        for (final name in ['locus3.json', 'apatitos-topos.rgl'])
-          listingOf(fixture(name)),
-      ].firstWhere(
-        (listing) => listing.view().obviousAndRepeated.any(
-          (fact) => !listing.isObvious(fact),
-        ),
-      );
+      withRepeat =
+          [
+            for (final name in ['locus3.json', 'apatitos-topos.rgl'])
+              listingOf(fixture(name)),
+          ].firstWhere(
+            (listing) => listing.view().obviousAndRepeated.any(
+              (fact) => !listing.isObvious(fact),
+            ),
+          );
     });
 
     test('the top section is up to five results of two steps or more, '

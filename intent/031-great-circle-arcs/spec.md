@@ -1,6 +1,6 @@
 # Spec: arcs of great circles, and triangles on a sphere
 
-Written 2027-01-02 from [intent](intent.md) · Status: written with the [plan](plan.md), **waiting for approval**
+Written 2027-01-02 from [intent](intent.md) · Status: approved 2027-01-02 with the [plan](plan.md), its seven decisions as recommended
 
 The intent was accepted on 2027-01-02 with its five questions answered as proposed: the arc stays on the side it was on until the finger is lifted, and the longer one can be asked for; the spec tries an arc composed of kinds that exist and falls back to a kind of its own; the triangle's inside is a tint over the sphere's picture, front and back told apart; the area is in square units, with the excess in a text; and there are two stages, the arc and then the triangle.
 
@@ -173,7 +173,7 @@ All are content of space, so the version stamped is the one stamped today. A `Gr
 | 2D costs nothing | New kinds and a refactor held to identical goldens; the hold is a counter that no planar kind reads |
 | Existing files open unchanged | New type names, version 4 |
 
-## Decisions to take at approval
+## Decisions taken at approval (2027-01-02)
 
 1. **Two kinds of its own, not a composition.** Recommended, for the reasons above. The cost: two new types in the file, and arms for a new curve kind.
 2. **At release the arc is the shorter one again.** Recommended: it is the answer as accepted, read literally, and it keeps "the shorter arc" true at rest. The other reading keeps the arc as seen and lets a drag change the flag.

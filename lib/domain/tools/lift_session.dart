@@ -1,5 +1,6 @@
 import '../commands/command.dart';
 import '../commands/set_point_height_command.dart';
+import '../construction/arc_hold.dart';
 import '../construction/construction.dart';
 import '../construction/liftable.dart';
 
@@ -15,9 +16,14 @@ class LiftSession {
   LiftSession(this._construction, Liftable point)
     : pointId = point.id,
       startHeight = point.height,
-      _height = point.height;
+      _height = point.height,
+      _arcs = _construction.holdArcs();
 
   final Construction _construction;
+
+  /// The gesture's hold on great-circle arcs (intent 031), released
+  /// before the preview is rolled back.
+  final ArcHold _arcs;
   final String pointId;
   final double startHeight;
   double _height;
@@ -48,6 +54,7 @@ class LiftSession {
   /// Rolls the preview back. Safe when the point has since left the
   /// construction (an undo mid-gesture).
   void cancel() {
+    _arcs.release();
     if (_height != startHeight && _alive) {
       _construction.setPointHeight(pointId, startHeight);
     }

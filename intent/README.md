@@ -34,7 +34,7 @@ One folder per change, following Anthropic's AI-native SDLC playbook: `intent.md
 | 028 | [A user can make a tool of their own from a figure](028-user-tools/intent.md) | draft 2026-12-28, **waiting for acceptance** | — |
 | 029 | [The two circles of a typed radius say how they differ](029-stated-radius/intent.md) | done 2026-12-30 (express, no spec or plan) | — |
 | 030 | [A point that slides on a cone or a cylinder](030-point-on-cone-cylinder/intent.md) | **done**, merged 2027-01-01 in two stages; [spec](030-point-on-cone-cylinder/spec.md), [plan](030-point-on-cone-cylinder/plan.md) | 022 |
-| 031 | [Arcs of great circles, and triangles on a sphere](031-great-circle-arcs/intent.md) | accepted 2027-01-02; [spec](031-great-circle-arcs/spec.md) and [plan](031-great-circle-arcs/plan.md) written, **plan waiting for approval, no code** | 022 |
+| 031 | [Arcs of great circles, and triangles on a sphere](031-great-circle-arcs/intent.md) | accepted 2027-01-02; [spec](031-great-circle-arcs/spec.md) and [plan](031-great-circle-arcs/plan.md) approved 2027-01-02; **stage A in progress** on `intent-031-great-circle-arcs` | 022 |
 | 032 | [Every tool of space that makes a point makes it on a sphere](032-point-tools-on-sphere/intent.md) | done 2027-01-01 (express); [spec](032-point-tools-on-sphere/spec.md), [plan](032-point-tools-on-sphere/plan.md) | 022 |
 | 033 | [The image of a point on a sphere is on the image of the sphere](033-image-on-image-sphere/intent.md) | done 2027-01-01 (express); [spec](033-image-on-image-sphere/spec.md), [plan](033-image-on-image-sphere/plan.md) | 022, 026 |
 

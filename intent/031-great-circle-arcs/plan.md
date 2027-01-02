@@ -1,6 +1,6 @@
 # Plan: arcs of great circles, and triangles on a sphere
 
-Written 2027-01-02 from [spec](spec.md) · Status: **waiting for approval**, with the spec's seven decisions · Branch: `intent-031-great-circle-arcs`
+Written 2027-01-02 from [spec](spec.md) · Status: approved 2027-01-02, with the spec's seven decisions as recommended; stage A in progress · Branch: `intent-031-great-circle-arcs`
 
 Two stages. Each ends green on the full gate, with a look, and merges to `main`, which deploys it.
 
@@ -112,4 +112,21 @@ One commit a step, or two where a step has a domain and a presentation half.
   - A drag session ends by rolling its preview back and then executing a command, two jumps. So the held side cannot be "whatever the last recompute was": the hold is explicit, and given up before the roll-back.
   - `LengthMeasurement`, `PointOnObject` and `hiddenAlongCurve` read any `GeoCircle` with an extent. The painter, the hit test and the label read `Arc` by name.
   - The `X` chords are nearly all taken. Step 1 finds what is left; a shifted second stroke is there if nothing is.
-- No code yet. The baseline is taken at step 1.
+- **Baseline** (2027-01-02, before any code): analyze clean, 6,504 VM tests.
+- **Step 1, done.** The readers:
+  - `Arc` is named in some twenty arms. The ones that read only an extent: the painter's stroke and fill, `curve_ink`, `screen_figure`, the hit tester's box test and distance, the label anchor, the texts' length, the style traits. The ones that read its three points or its name: `incidence.dart`, the codec, the transforms' images and their equivalence, the kind label. `CircleSegment` extends `Arc` and comes first wherever it differs.
+  - `LengthMeasurement`, `PointOnObject`, `Locus` and a cone's base read `angularExtent` and need nothing.
+  - The area readers (`AreaMeasurement`, the texts' `area`) would have taken the new arc for a whole disc. Each got an arm that answers nothing.
+  - Scaffolding planes are skipped by `isInternal` in the tree, the selection, the painter's patches, both hit testers, the label obstacles, the transforms and Delete. The codec leaves out a scaffolding object nothing visible is built on, so a plane whose arc was deleted is not saved.
+  - Sessions: `DragSession` has three (translate, slide, text anchor; the last moves no geometry), and there are `LiftSession`, `SpaceSlideSession`, `SphereSlideSession` and `SideSlideSession`. All are started, ended and cancelled in `tool_provider.dart`. `AttributeSession` previews styles only.
+  - `X` chords: every letter but `Q` is taken. Step 7 checks `Q`.
+- **Step 2, done.** The spec's `ArcExtent` is an abstract class, `GeoArc`, and not an interface: `angularExtent` and `containsAngle` are the same code for both kinds, and a switch arm names a class. `Arc extends GeoArc`. All goldens identical.
+- **Steps 3 to 5, done, in one commit**: the two kinds, the hold, the file and `setArcWay` lean on each other's tests.
+  - **The middle is built from the frame and the half angle**, not from the sum of the two directions, which has no direction left near the opposite place. The held side is the sign of the last middle against the shorter arc's.
+  - **The hold count is on `KernelFrame`.** A plane has to read it in `recompute`, and the frame is the one thing every object of a construction already shares.
+  - **A session that ends where it began rolls nothing back** (a lift back to its height, exactly), so an arc it had carried the long way round would have stayed. The last hold given up recomputes such planes. Tested with a hold taken by hand.
+  - **The provider could have leaked a hold**: `endDrag` ended the first live session and dropped the others unended, and a start overwrote a live session. A start now drops what is live through its cancel, and an end cancels the rest.
+  - **A command's undo and redo are compared by the bytes of the document** in `great_circle_arc_codec_test.dart`, since the codec came in the same commit.
+  - **Not done from step 4's list**: ends that are an intersection, and a through point of the sphere dragged as a free point. The traced slide is run with an end glued to a section circle through the other end (the through point), which is the case that passes exactly through the opposite place.
+  - The figure `buildGreatCircleArc` is in the round-trip sweep. Its fixture file comes at step 8.
+  - 6,545 VM tests.

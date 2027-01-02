@@ -11,6 +11,8 @@ import 'objects/face_plane.dart';
 import 'objects/fixed_radius_sphere.dart';
 import 'objects/four_point_sphere.dart';
 import 'objects/geo_sphere.dart';
+import 'objects/great_circle_arc.dart';
+import 'objects/great_circle_plane.dart';
 import 'objects/homothetic_point.dart';
 import 'objects/image_plane.dart';
 import 'objects/inscribed_sphere.dart';
@@ -380,6 +382,10 @@ bool _definesAsPoint(GeoPlane plane, GeoPoint point) => switch (plane) {
   // Where it touches its sphere.
   SphereTangentPlane(point: final touch) => identical(touch, point),
   ImagePlane() => _isImageIn(plane, point),
+  // The two ends of its arc. The centre is in it too, and is asked by
+  // nothing: the plane is scaffolding and is never worked in.
+  GreatCirclePlane(:final start, :final end) =>
+    identical(start, point) || identical(end, point),
   _ => false,
 };
 
@@ -513,6 +519,7 @@ Iterable<GeoSphere> _spheresNamedBy(GeoPoint point) => switch (point) {
 List<GeoSphere> _spheresOfCircle(GeoObject curve) => switch (curve) {
   SphereSectionCircle(:final sphere) => [sphere],
   SphereMeetCircle(:final plane) => [plane.sphere1, plane.sphere2],
+  GreatCircleArc(:final sphere) => [sphere],
   _ => const [],
 };
 
@@ -627,11 +634,13 @@ List<GeoPoint> _pointsOf(GeoSphere sphere) => switch (sphere) {
 };
 
 /// Whether [curve] is a circle drawn on [sphere] by what it is: a plane's
-/// cut of it, or where it meets another sphere.
+/// cut of it, where it meets another sphere, or an arc of a great circle
+/// of it.
 bool isCircleOf(GeoObject curve, GeoSphere sphere) => switch (curve) {
   SphereSectionCircle(sphere: final cut) => identical(cut, sphere),
   SphereMeetCircle(:final plane) =>
     identical(plane.sphere1, sphere) || identical(plane.sphere2, sphere),
+  GreatCircleArc(sphere: final on) => identical(on, sphere),
   _ => false,
 };
 

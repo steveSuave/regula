@@ -1,5 +1,6 @@
 import '../commands/command.dart';
 import '../commands/set_point_on_object_parameter_command.dart';
+import '../construction/arc_hold.dart';
 import '../construction/construction.dart';
 import '../construction/geo_object.dart';
 import '../construction/objects/point_on_object.dart';
@@ -24,7 +25,8 @@ import '../construction/objects/point_on_object.dart';
 /// when the parameter did not change; [cancel] rolls back.
 class SpaceSlideSession {
   SpaceSlideSession._(this._construction, this.pointId, this.startParameter)
-    : _parameter = startParameter;
+    : _parameter = startParameter,
+      _arcs = _construction.holdArcs();
 
   /// Null unless [point] is glued to a line drawn from its space value.
   static SpaceSlideSession? start(
@@ -46,6 +48,10 @@ class SpaceSlideSession {
   }
 
   final Construction _construction;
+
+  /// The gesture's hold on great-circle arcs (intent 031), released
+  /// before the preview is rolled back.
+  final ArcHold _arcs;
   final String pointId;
 
   /// The parameter the point was drawn at when grabbed.
@@ -94,6 +100,7 @@ class SpaceSlideSession {
   }
 
   void cancel() {
+    _arcs.release();
     if (_point != null && _touched) {
       _construction.setPointOnObjectParameter(pointId, _stored);
     }

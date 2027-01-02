@@ -220,6 +220,7 @@ class ToolNotifier extends _$ToolNotifier {
     if (state.tool != null) {
       return false;
     }
+    _abandonDrag();
     _drag = DragSession.start(
       ref.read(constructionProvider).construction,
       target,
@@ -236,6 +237,7 @@ class ToolNotifier extends _$ToolNotifier {
     if (state.tool != null) {
       return false;
     }
+    _abandonDrag();
     _lift = LiftSession(ref.read(constructionProvider).construction, point);
     return true;
   }
@@ -247,6 +249,7 @@ class ToolNotifier extends _$ToolNotifier {
     if (state.tool != null) {
       return false;
     }
+    _abandonDrag();
     _slide = SpaceSlideSession.start(
       ref.read(constructionProvider).construction,
       point,
@@ -260,6 +263,7 @@ class ToolNotifier extends _$ToolNotifier {
     if (state.tool != null) {
       return false;
     }
+    _abandonDrag();
     _sphereSlide = SphereSlideSession.start(
       ref.read(constructionProvider).construction,
       point,
@@ -278,6 +282,7 @@ class ToolNotifier extends _$ToolNotifier {
     if (state.tool != null) {
       return false;
     }
+    _abandonDrag();
     _sideSlide = SideSlideSession.start(
       ref.read(constructionProvider).construction,
       point,
@@ -317,11 +322,10 @@ class ToolNotifier extends _$ToolNotifier {
         _slide?.end() ??
         _sphereSlide?.end() ??
         _sideSlide?.end();
-    _sideSlide = null;
-    _drag = null;
-    _lift = null;
-    _slide = null;
-    _sphereSlide = null;
+    // One session is live at a time. Whatever else is here is dropped
+    // through its cancel, so that no session keeps its hold on the arcs
+    // (intent 031); an ended session's cancel does nothing.
+    _abandonDrag();
     if (command != null) {
       ref.read(commandStackProvider.notifier).execute(command);
     }

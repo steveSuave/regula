@@ -16,4 +16,10 @@ class KernelFrame {
   /// afterwards: each stored kernel value was written relative to the old
   /// one.
   KernelOrigin origin = KernelOrigin.zero;
+
+  /// How many gestures are holding the construction's great-circle arcs
+  /// on the side they are on (intent 031, `ArcHold`). It is here because
+  /// this is the one thing every object of a construction shares; a
+  /// `GreatCirclePlane` is the only reader.
+  int arcHolds = 0;
 }
