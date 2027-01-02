@@ -33,6 +33,7 @@ import 'package:regula/presentation/canvas/canvas_viewport.dart';
 import 'package:regula/presentation/canvas/curve_ink.dart';
 import 'package:regula/presentation/canvas/geometry_painter.dart';
 import 'package:regula/presentation/canvas/hidden_line.dart';
+import 'package:regula/presentation/canvas/hiders.dart';
 import 'package:regula/presentation/canvas/round_outline.dart';
 
 import '../../kitchen_sink.dart';
@@ -72,7 +73,8 @@ SphereHider _hiderOf(CanvasViewport camera, Sphere sphere) {
 
 /// Every stroked path the painter hands over, with its opacity.
 class _Strokes implements Canvas {
-  final List<({Rect bounds, double alpha, double length})> paths = [];
+  final List<({Rect bounds, double alpha, double length, double width})> paths =
+      [];
   final List<(Offset, Offset)> lines = [];
 
   @override
@@ -85,21 +87,27 @@ class _Strokes implements Canvas {
         bounds: path.getBounds(),
         alpha: paint.color.a,
         length: path.computeMetrics().fold(0, (sum, m) => sum + m.length),
+        width: paint.strokeWidth,
       ));
     }
   }
 
-  Iterable<({Rect bounds, double alpha, double length})> get dimmed =>
-      paths.where((p) => (p.alpha - hiddenInkAlpha).abs() < 1e-6);
+  Iterable<({Rect bounds, double alpha, double length, double width})>
+  get dimmed => paths.where((p) => (p.alpha - hiddenInkAlpha).abs() < 1e-6);
 
-  Iterable<({Rect bounds, double alpha, double length})> get whole =>
-      paths.where((p) => p.alpha == 1);
+  Iterable<({Rect bounds, double alpha, double length, double width})>
+  get whole => paths.where((p) => p.alpha == 1);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
-_Strokes _paint(Construction c, CanvasViewport viewport) {
+_Strokes _paint(
+  Construction c,
+  CanvasViewport viewport, {
+  bool showHidden = false,
+  Set<String> selectedIds = const {},
+}) {
   final recorder = _Strokes();
   GeometryPainter(
     construction: c,
@@ -107,8 +115,9 @@ _Strokes _paint(Construction c, CanvasViewport viewport) {
     revision: 0,
     defaultColor: const Color(0xFF000000),
     selectionColor: const Color(0xFF0000FF),
-    selectedIds: const {},
+    selectedIds: selectedIds,
     highlightedIds: const {},
+    showHidden: showHidden,
   ).paint(recorder, _size);
   return recorder;
 }
@@ -552,6 +561,8 @@ void main() {
         ..add(sphere)
         ..add(SphereSectionCircle(id: 'equator', sphere: sphere));
       final camera = _camera();
+      // The circle that is an object is the equator: the sphere draws
+      // none of its own under it (intent 035).
       final strokes = _paint(c, camera);
       final centre = camera.spaceToScreen(Vec3.zero);
       expect(strokes.dimmed, hasLength(1));
@@ -615,11 +626,12 @@ void main() {
       /// What adding objects to the cube's picture adds to its strokes:
       /// the cube's own dashed edges are not the curve's.
       late _Strokes bare;
-      List<({Rect bounds, double alpha, double length})> added(_Strokes now) =>
-          [
-            for (final p in now.paths)
-              if (!bare.paths.contains(p)) p,
-          ];
+      List<({Rect bounds, double alpha, double length, double width})> added(
+        _Strokes now,
+      ) => [
+        for (final p in now.paths)
+          if (!bare.paths.contains(p)) p,
+      ];
 
       CircleCenterPoint circleAbout(Vec2 centre, double radius) {
         bare = _paint(c, _camera());
@@ -733,8 +745,18 @@ void main() {
           for (final path in alone.paths) {
             expect(inside.paths, contains(path));
           }
-          // What the sphere adds is its own outline, and no dash.
-          expect(inside.dimmed.length, alone.dimmed.length);
+          // What the sphere adds is its own outline and its equator
+          // (intent 035), whose far part is the one more dash.
+          expect(inside.dimmed.length, alone.dimmed.length + 1);
+          expect(
+            inside.dimmed.where(
+              (p) =>
+                  p.width ==
+                  around.attributes.strokeWidth *
+                      GeometryPainter.equatorWidthShare,
+            ),
+            hasLength(1),
+          );
         }
       });
 
@@ -755,6 +777,227 @@ void main() {
           expect(stroke.alpha, closeTo(hiddenInkAlpha, 1e-6));
         }
       });
+    });
+  });
+
+  group('the equator a sphere is drawn with (intent 035)', () {
+    late Construction c;
+    late Sphere sphere;
+
+    setUp(() {
+      c = Construction();
+      final o = FreePoint(id: 'o', position: Vec2.zero);
+      final r = FreePoint(id: 'r', position: const Vec2(100, 0));
+      sphere = Sphere(id: 'ball', centre: o, through: r);
+      c
+        ..add(o)
+        ..add(r)
+        ..add(sphere);
+    });
+
+    /// The hidden stretches of the equator, by the frame's own hiders.
+    List<(double, double)> hiddenOf(CanvasViewport camera) {
+      final curve = equatorInkOf(camera, sphere)!;
+      final hiders = hidersOf(c.objects, camera, _size);
+      return hiddenAlongCurve(
+        curve.at,
+        curve.steps,
+        hiders.all,
+        margin: hiders.margin,
+        samples: curve.points,
+      );
+    }
+
+    test('its ink is the great circle level with the centre', () {
+      final camera = _camera();
+      final curve = equatorInkOf(camera, sphere)!;
+      expect(curve.closed, isTrue);
+      expect(curve.chords, isFalse);
+      final centre = camera.spaceToScreen(Vec3.zero);
+      for (var i = 0; i <= curve.steps; i++) {
+        final p = curve.sample(i).point - centre;
+        // The ellipse of half-axes 100 and 100 cos tilt.
+        final y = p.dy / math.cos(math.pi / 3);
+        expect(math.sqrt(p.dx * p.dx + y * y), closeTo(100, 1e-6));
+      }
+      expect(equatorInkOf(_camera(tilt: 0, rotation: 0), sphere), isNull);
+    });
+
+    test('the far half is hidden by its own sphere, one stretch, wherever '
+        'the camera is', () {
+      final random = math.Random(35);
+      for (var trial = 0; trial < 200; trial++) {
+        // Clear of the views straight down and up, where it has none.
+        final tilt = 0.3 + random.nextDouble() * (math.pi - 0.6);
+        if ((tilt - math.pi / 2).abs() < 0.02) {
+          continue;
+        }
+        final camera = _camera(
+          tilt: tilt,
+          rotation: random.nextDouble() * 2 * math.pi,
+        );
+        final curve = equatorInkOf(camera, sphere)!;
+        final hidden = hiddenOf(camera);
+        final reason = 'tilt $tilt, rotation ${camera.state.rotation}';
+        // One stretch, or two that are one through the parameter's
+        // start.
+        expect(
+          hidden.length == 1 ||
+              (hidden.length == 2 &&
+                  hidden.first.$1 == 0 &&
+                  hidden.last.$2 == 1),
+          isTrue,
+          reason: '$reason: $hidden',
+        );
+        expect(
+          hidden.fold<double>(0, (sum, run) => sum + run.$2 - run.$1),
+          closeTo(0.5, 5e-3),
+          reason: reason,
+        );
+        // And it is the far one.
+        final middle = camera.depthOf(Vec3.zero);
+        for (final (from, to) in hidden) {
+          expect(
+            curve.at((from + to) / 2).depth,
+            lessThan(middle),
+            reason: reason,
+          );
+        }
+      }
+    });
+
+    test('as the camera turns past the places it touches the outline the '
+        'hidden half turns with it and does not break up', () {
+      for (var k = 0; k < 400; k++) {
+        final camera = _camera(rotation: -0.5 + k * 1e-3);
+        final hidden = hiddenOf(camera);
+        expect(hidden.length, lessThanOrEqualTo(2), reason: 'at $k');
+        expect(
+          hidden.fold<double>(0, (sum, run) => sum + run.$2 - run.$1),
+          closeTo(0.5, 5e-3),
+          reason: 'at $k',
+        );
+      }
+    });
+
+    group('painted', () {
+      test('a sphere alone: its outline, the near half whole and thinner, '
+          'the far half dashed and dimmed', () {
+        final camera = _camera();
+        final strokes = _paint(c, camera);
+        final centre = camera.spaceToScreen(Vec3.zero);
+        final dimmed = strokes.dimmed.single;
+        // The far half of the ellipse is its upper half on the screen.
+        expect(dimmed.bounds.bottom, closeTo(centre.dy, 1));
+        expect(
+          dimmed.bounds.top,
+          closeTo(centre.dy - 100 * math.cos(math.pi / 3), 1),
+        );
+        expect(dimmed.bounds.width, closeTo(200, 1));
+        expect(strokes.whole, hasLength(2));
+        final outline = strokes.whole.firstWhere((p) => p.bounds.height > 150);
+        final near = strokes.whole.firstWhere((p) => p.bounds.height < 150);
+        expect(near.bounds.top, closeTo(centre.dy, 1));
+        expect(near.bounds.width, closeTo(200, 1));
+        expect(
+          near.width,
+          closeTo(outline.width * GeometryPainter.equatorWidthShare, 1e-9),
+        );
+        expect(dimmed.width, near.width);
+        // Dashed: about half its length is ink.
+        expect(dimmed.length, closeTo(near.length / 2, near.length * 0.1));
+      });
+
+      test('in plan it is the outline alone', () {
+        final strokes = _paint(c, _camera(tilt: 0, rotation: 0));
+        expect(strokes.paths, hasLength(1));
+      });
+
+      test('a hidden sphere has none, and shown with the hidden objects '
+          'its far half is dashed all the same', () {
+        ChangeAttributesCommand({
+          sphere.id: sphere.attributes.copyWith(visible: false),
+        }).apply(c);
+        expect(_paint(c, _camera()).paths, isEmpty);
+        final strokes = _paint(c, _camera(), showHidden: true);
+        // The outline, the near half, the far half: two strengths.
+        expect(strokes.paths, hasLength(3));
+        final alphas = {for (final p in strokes.paths) p.alpha}.toList()
+          ..sort();
+        expect(alphas, hasLength(2));
+        expect(alphas.first, closeTo(alphas.last * hiddenInkAlpha, 1e-6));
+      });
+
+      test('a circle drawn on the equator is the equator: the sphere '
+          'strokes none of its own, and strokes it again beside a circle '
+          'that is elsewhere', () {
+        final own =
+            sphere.attributes.strokeWidth * GeometryPainter.equatorWidthShare;
+        final level = SphereSectionCircle(id: 'level', sphere: sphere);
+        c.add(level);
+        expect(
+          _paint(c, _camera()).paths.where((p) => p.width == own),
+          isEmpty,
+        );
+        // Hidden, it is not drawn, and the sphere's own is.
+        ChangeAttributesCommand({
+          level.id: level.attributes.copyWith(visible: false),
+        }).apply(c);
+        expect(
+          _paint(c, _camera()).paths.where((p) => p.width == own),
+          hasLength(2),
+        );
+      });
+
+      test('a selected sphere has no halo round its equator', () {
+        final plain = _paint(c, _camera());
+        final selected = _paint(c, _camera(), selectedIds: {sphere.id});
+        expect(selected.paths.length, plain.paths.length + 1);
+      });
+
+      test('a cube in front of it dashes more of it', () {
+        final alone = _paint(c, _camera()).dimmed.single.length;
+        // A cube between the sphere and the viewer.
+        var ids = 0;
+        final tool = CubeTool(newId: () => 'n${ids++}')
+          ..onInput(ToolInput(const Vec2(-40, -260), objects: c.objects));
+        (tool.onInput(
+          ToolInput(const Vec2(40, -260), objects: c.objects),
+        ) as ToolCommitted).command.apply(c);
+        final strokes = _paint(c, _camera(rotation: 0));
+        final ofEquator = strokes.dimmed
+            .where(
+              (s) =>
+                  s.width ==
+                  sphere.attributes.strokeWidth *
+                      GeometryPainter.equatorWidthShare,
+            )
+            .fold<double>(0, (sum, s) => sum + s.length);
+        expect(ofEquator, greaterThan(alone * 1.05));
+      });
+    });
+
+    test('a cap over the equator has none, and the rest of the sphere has '
+        'it whole, its far half dashed', () {
+      final parts = buildSphereCap();
+      final cap = parts.byId('cap')! as GeoRoundSolid;
+      final rest = parts.byId('rest')! as GeoRoundSolid;
+      final camera = _camera();
+      expect(equatorInkOf(camera, cap), isNull);
+      final curve = equatorInkOf(camera, rest)!;
+      expect(curve.closed, isTrue);
+      final hiders = hidersOf(parts.objects, camera, _size);
+      final hidden = hiddenAlongCurve(
+        curve.at,
+        curve.steps,
+        hiders.all,
+        margin: hiders.margin,
+        samples: curve.points,
+      );
+      expect(
+        hidden.fold<double>(0, (sum, run) => sum + run.$2 - run.$1),
+        closeTo(0.5, 5e-3),
+      );
     });
   });
 

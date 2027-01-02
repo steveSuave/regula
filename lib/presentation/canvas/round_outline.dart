@@ -9,6 +9,7 @@ import '../../domain/projective/space/round_part_measure.dart';
 import '../../domain/projective/space/round_section.dart';
 import 'canvas_viewport.dart';
 import 'hidden_line.dart';
+import 'large_radius_arc.dart';
 
 /// The outline of a round solid as the camera sees it (intent 004,
 /// milestone 5): what a textbook draws for a sphere, a cone, a cylinder.
@@ -31,6 +32,76 @@ import 'hidden_line.dart';
   // The whole great circle is at the centre's depth.
   depth: camera.depthOf(sphere.centre),
 );
+
+/// The least gap on screen, in pixels, between a sphere's equator and
+/// its outline, at its widest, for the equator to be drawn. Under it
+/// the two read as one line, or as an outline drawn twice: looking
+/// straight down is the case, and the views near it.
+const double equatorGapPx = 4;
+
+/// The equator a sphere is drawn with (intent 035): the great circle in
+/// the plane through its centre parallel to the base plane, as points of
+/// space by a parameter in `[0, 1]`, with its length on the screen at
+/// most [lengthPx]. Of a part of a sphere, the stretch of it on the
+/// kept side. DECISIONS §"A sphere is drawn with its equator".
+///
+/// A sphere's outline is a circle from every direction and says nothing
+/// of depth; the equator is an ellipse that opens and closes as the
+/// camera tilts, and its far half is on the far surface. Like the
+/// outline it is the picture's and not the figure's: nothing is glued
+/// to it or built on it. Unlike the outline it is the same circle of
+/// space in every view.
+///
+/// It is a point of the sphere at every parameter, and is asked there
+/// whether it is hidden: a chord of it sags inside the sphere.
+///
+/// Null for a shape that is no sphere nor part of one; when the camera
+/// is not tilted; when the equator would lie within [equatorGapPx] of
+/// the outline; for a sphere too large on screen to be walked whole;
+/// and for a part the equator does not reach.
+({Vec3 Function(double u) at, bool closed, double lengthPx})? roundEquator(
+  CanvasViewport camera,
+  RoundShape shape,
+) {
+  final sphere = switch (shape) {
+    SphereShape() => shape,
+    CutRoundShape(whole: final SphereShape whole) => whole,
+    _ => null,
+  };
+  if (sphere == null || !camera.isTilted) {
+    return null;
+  }
+  final radiusPx = camera.worldToScreenLength(sphere.radius);
+  // The equator's short half-axis is the radius times the cosine of
+  // the tilt: the gap to the outline is what is left of the radius.
+  final gap = radiusPx * (1 - camera.towardsViewer.z.abs());
+  if (radiusPx > largeRadiusThreshold || !(gap >= equatorGapPx)) {
+    return null;
+  }
+  final centre = sphere.centre;
+  final radius = sphere.radius;
+  var kept = (from: 0.0, sweep: 2 * math.pi);
+  if (shape is CutRoundShape) {
+    final part = CutRoundShape.keptTurn(
+      shape.heightOf(centre),
+      shape.normal.x * radius,
+      shape.normal.y * radius,
+    );
+    if (part == null) {
+      return null;
+    }
+    kept = part;
+  }
+  final closed = kept.sweep >= 2 * math.pi;
+  return (
+    at: (u) {
+      final turn = kept.from + kept.sweep * u;
+      return centre + Vec3(math.cos(turn), math.sin(turn), 0) * radius;
+    },
+    closed: closed,
+    lengthPx: radiusPx * kept.sweep,
+  );
+}
 
 /// The camera depth of the sphere's near surface under [pointer]: the
 /// centre's depth plus the height of the cap there, and the centre's

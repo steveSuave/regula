@@ -92,6 +92,17 @@ void largeSpherePixelTests() {
               if (alpha(x, y) <= 150) {
                 wrong.add('rim ($x, $y) is ${alpha(x, y)}');
               }
+            } else if (radius <= 2048 &&
+                (Offset(
+                              x + 0.5 - centre.dx,
+                              (y + 0.5 - centre.dy) / math.cos(math.pi / 3),
+                            ).distance -
+                            radius)
+                        .abs() <
+                    6) {
+              // The equator a sphere is drawn with (intent 035), when
+              // it is small enough to be walked: an ellipse about the
+              // centre, flattened by the tilt. Not the tint's.
             } else if (depth.abs() > 12) {
               // The tint is one even one, 0.3 of 255.
               final tint = depth > 0 ? 76 : 0;

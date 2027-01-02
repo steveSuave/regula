@@ -262,6 +262,94 @@ void main() {
     expect(checked, greaterThan(2000));
   });
 
+  group('a sphere\'s equator (intent 035)', () {
+    const sphere = SphereShape(Vec3(30, -20, 40), 100);
+
+    test('is the great circle level with the centre, once round', () {
+      final equator = roundEquator(_camera(), sphere)!;
+      expect(equator.closed, isTrue);
+      expect(equator.lengthPx, closeTo(2 * math.pi * 100, 1e-9));
+      for (var i = 0; i <= 64; i++) {
+        final p = equator.at(i / 64);
+        expect((p - sphere.centre).norm, closeTo(100, 1e-9));
+        expect(p.z, closeTo(sphere.centre.z, 1e-9));
+      }
+      final quarter = equator.at(0.25) - sphere.centre;
+      final start = equator.at(0) - sphere.centre;
+      expect(quarter.dot(start), closeTo(0, 1e-9));
+      expect((equator.at(1) - equator.at(0)).norm, closeTo(0, 1e-9));
+    });
+
+    test('has none in plan, nor where it would lie on the outline', () {
+      expect(roundEquator(_camera(tilt: 0), sphere), isNull);
+      // The gap is the radius in pixels times 1 − |cos tilt|.
+      final tilt = math.acos(1 - 0.5 * equatorGapPx / 100);
+      expect(roundEquator(_camera(tilt: tilt), sphere), isNull);
+      expect(
+        roundEquator(
+          _camera(tilt: math.acos(1 - 2 * equatorGapPx / 100)),
+          sphere,
+        ),
+        isNotNull,
+      );
+      // From below it is as from above.
+      expect(roundEquator(_camera(tilt: math.pi - tilt), sphere), isNull);
+      expect(roundEquator(_camera(tilt: 2.2), sphere), isNotNull);
+    });
+
+    test('has none for a sphere too large to walk, and none for a cone or '
+        'a cylinder', () {
+      expect(roundEquator(_camera(scale: 30), sphere), isNull);
+      expect(
+        roundEquator(
+          _camera(),
+          const CylinderShape(
+            Vec3.zero,
+            Vec3.unitX,
+            Vec3.unitY,
+            50,
+            Vec3(0, 0, 80),
+          ),
+        ),
+        isNull,
+      );
+    });
+
+    test('a part keeps the stretch on its side of the plane', () {
+      // The upper cap from 40 over the centre: the equator is under it.
+      expect(
+        roundEquator(
+          _camera(),
+          const CutRoundShape(sphere, Vec3(30, -20, 80), Vec3.unitZ),
+        ),
+        isNull,
+      );
+      // The part over a plane under the centre keeps it whole.
+      final whole = roundEquator(
+        _camera(),
+        const CutRoundShape(sphere, Vec3(30, -20, 0), Vec3.unitZ),
+      )!;
+      expect(whole.closed, isTrue);
+      // An upright plane through x = 80 keeps the side where x is less:
+      // the arc between the two points where the equator meets it.
+      const part = CutRoundShape(sphere, Vec3(80, 0, 0), Vec3(-1, 0, 0));
+      final arc = roundEquator(_camera(), part)!;
+      expect(arc.closed, isFalse);
+      for (final end in [arc.at(0), arc.at(1)]) {
+        expect(end.x, closeTo(80, 1e-9));
+        expect((end - sphere.centre).norm, closeTo(100, 1e-9));
+      }
+      for (var i = 0; i <= 32; i++) {
+        final p = arc.at(i / 32);
+        expect(part.heightOf(p), greaterThan(-1e-9));
+        expect(p.z, closeTo(sphere.centre.z, 1e-9));
+      }
+      // Two thirds of the turn: the plane is half a radius from the
+      // centre.
+      expect(arc.lengthPx, closeTo(2 * math.pi * 100 * 2 / 3, 1e-6));
+    });
+  });
+
   group('the region', () {
     test('a convex hull keeps the corners and drops what is inside', () {
       final hull = convexHull(const [
