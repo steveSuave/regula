@@ -1,0 +1,25 @@
+intent/035-sphere-depth/intent.md
+  s_86817486c56e0d::t_04407a409f4e96 3
+intent/035-sphere-depth/plan.md
+  s_86817486c56e0d::t_4688e99d183c10 1-58
+intent/035-sphere-depth/spec.md
+  s_86817486c56e0d::t_b7cf529044b9cc 1-101
+intent/README.md
+  s_86817486c56e0d::t_088d580691a8a6 41,45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "68120e214fc95fdf6ca9fce0e00dea10d69af246",
+  "prompts": {},
+  "sessions": {
+    "s_86817486c56e0d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_86817486c56e0d",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
