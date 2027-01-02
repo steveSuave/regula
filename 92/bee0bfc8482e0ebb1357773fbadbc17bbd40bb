@@ -1,0 +1,29 @@
+docs/DECISIONS.md
+  s_59af682dd96a44::t_200a08f8a78614 1142
+lib/presentation/canvas/canvas_viewport.dart
+  s_59af682dd96a44::t_3f3fbb38e74350 120-132,710-713
+lib/presentation/canvas/curve_ink.dart
+  s_59af682dd96a44::t_ead8c9afcf4c12 186-193
+test/kitchen_sink.dart
+  s_59af682dd96a44::t_9d670f308f161e 1098-1104
+test/presentation/canvas/hidden_curves_test.dart
+  s_59af682dd96a44::t_1f12680b3f536e 17-19,725-810
+test/space_fixtures/spherical_triangle.rgl
+  s_59af682dd96a44::t_aabd712c4b4eac 369
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "92bee0bfc8482e0ebb1357773fbadbc17bbd40bb",
+  "prompts": {},
+  "sessions": {
+    "s_59af682dd96a44": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_59af682dd96a44",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
