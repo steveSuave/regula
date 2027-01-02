@@ -21,6 +21,7 @@ const Set<String> objectFunctionNames = {
   'volume',
   'surface',
   'lateral',
+  'excess',
 };
 
 const Map<String, int> _objectFunctionArity = {
@@ -35,6 +36,7 @@ const Map<String, int> _objectFunctionArity = {
   'volume': 1,
   'surface': 1,
   'lateral': 1,
+  'excess': 1,
 };
 
 /// How a `{…}` slot's value renders: [decimals] digits, null = 2 — the

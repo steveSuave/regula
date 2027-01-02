@@ -56,6 +56,7 @@ void main() {
       ('points on spheres', buildPointOnSphere),
       ('points on the sides of a cone and a cylinder', buildPointOnSide),
       ('arcs of great circles', buildGreatCircleArc),
+      ('a triangle on a sphere', buildSphericalTriangle),
       ('the sections of round solids', buildRoundSections),
       ('a cube\'s hexagon, its corners and sides', buildCubeHexagon),
       ('a cone\'s triangle and its sides', buildConeAxialSection),

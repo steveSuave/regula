@@ -8,11 +8,13 @@ import '../../domain/construction/objects/ray.dart';
 import '../../domain/construction/objects/round_section.dart';
 import '../../domain/construction/objects/sector.dart';
 import '../../domain/construction/objects/segment.dart';
+import '../../domain/construction/objects/spherical_triangle.dart';
 import '../../domain/math/round_shape.dart';
 import '../../domain/math/vec2.dart';
 import '../../domain/math/vec3.dart';
 import '../../domain/projective/conic_shape.dart';
 import '../../domain/projective/space/plane_frame.dart';
+import '../../domain/projective/space/sphere_triangle.dart';
 import 'canvas_viewport.dart';
 import 'label_anchor.dart';
 import 'large_radius_arc.dart';
@@ -41,6 +43,28 @@ bool drawnInSpace(GeoObject object) => switch (object) {
   _ => false,
 };
 
+/// A triangle on a sphere as [viewport] sees it (intent 031): the part
+/// that faces the viewer and the part that faces away, each as a screen
+/// polygon, empty when there is none. Their common edge runs along the
+/// sphere's outline. What the painter tints and the hit test asks.
+({List<Offset> near, List<Offset> far}) sphericalTriangleParts(
+  CanvasViewport viewport,
+  SphereTriangle triangle,
+) {
+  final towards = viewport.towardsViewer;
+  // One point every two degrees at most, and closer on a sphere drawn
+  // large: a chord is then within a tenth of a pixel of its arc.
+  final radiusPx = viewport.worldToScreenLength(triangle.radius);
+  final step = radiusPx.isFinite && radiusPx > 400
+      ? math.pi / 90 * math.sqrt(400 / radiusPx)
+      : math.pi / 90;
+  List<Offset> seen(Vec3 facing) => [
+    for (final point in triangle.partFacing(facing, step: step))
+      viewport.spaceToScreen(point),
+  ];
+  return (near: seen(towards), far: seen(-towards));
+}
+
 /// Where a space-drawn [object] hangs its label, or null when it is not
 /// one (see [drawnInSpace]).
 Vec3? spaceLabelAnchor(GeoObject object) => switch (object) {
@@ -49,6 +73,7 @@ Vec3? spaceLabelAnchor(GeoObject object) => switch (object) {
     (spaceStart + spaceEnd) * 0.5,
   Ray() => object.spaceStart,
   GeoLine() => object.spaceLine?.anchor,
+  SphericalTriangle(:final triangle) => triangle?.middle,
   GeoPolygon(:final spaceVertices?) =>
     spaceVertices.reduce((sum, vertex) => sum + vertex) /
         spaceVertices.length.toDouble(),
@@ -550,6 +575,38 @@ void _spaceInk(
       }
       if (object.witness case (final from, final to)) {
         stroke(from, to);
+      }
+    case SphericalTriangle(:final triangle?):
+      // A triangle on a sphere (intent 031): its two parts as the camera
+      // sees them are its region, and its three sides are ink for the
+      // halo. Under a pointer it is as deep as the sphere's surface
+      // there: the near side where the part that faces the viewer is,
+      // the far side elsewhere.
+      for (var i = 0; i < 3; i++) {
+        final points = triangle.side(i);
+        for (var k = 0; k + 1 < points.length; k++) {
+          stroke(points[k], points[k + 1]);
+        }
+      }
+      final parts = sphericalTriangleParts(viewport, triangle);
+      final regions = [
+        if (parts.near.isNotEmpty) parts.near,
+        if (parts.far.isNotEmpty) parts.far,
+      ];
+      if (regions.isNotEmpty) {
+        ink.fill = regions.first;
+        ink.moreFills.addAll(regions.skip(1));
+        final centre = viewport.spaceToScreen(triangle.centre);
+        final centreDepth = viewport.depthOf(triangle.centre);
+        ink.fillDepth = (pointer) {
+          final off = viewport.screenToWorldLength((pointer - centre).distance);
+          final rise = math.sqrt(
+            math.max(0, triangle.radius * triangle.radius - off * off),
+          );
+          return ScreenInk._inside(parts.near, pointer)
+              ? centreDepth + rise
+              : centreDepth - rise;
+        };
       }
     case GeoPolygon(:final spaceVertices?):
       // A loop over points of space (intent 004, milestone 3): its

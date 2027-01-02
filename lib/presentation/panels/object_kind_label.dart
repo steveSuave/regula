@@ -2,6 +2,7 @@ import '../../domain/construction/geo_object.dart';
 import '../../domain/construction/objects/angle_bisector_line.dart';
 import '../../domain/construction/objects/apollonius_circle.dart';
 import '../../domain/construction/objects/arc.dart';
+import '../../domain/construction/objects/arc_angle.dart';
 import '../../domain/construction/objects/area_measurement.dart';
 import '../../domain/construction/objects/axis_rotated_point.dart';
 import '../../domain/construction/objects/bifocal_conic.dart';
@@ -78,6 +79,7 @@ import '../../domain/construction/objects/sphere_meet_circle.dart';
 import '../../domain/construction/objects/sphere_meet_plane.dart';
 import '../../domain/construction/objects/sphere_section_circle.dart';
 import '../../domain/construction/objects/sphere_tangent_plane.dart';
+import '../../domain/construction/objects/spherical_triangle.dart';
 import '../../domain/construction/objects/stated_radius_circle.dart';
 import '../../domain/construction/objects/surface_area_measurement.dart';
 import '../../domain/construction/objects/tangent_line.dart';
@@ -121,6 +123,8 @@ String objectKindLabel(GeoObject object) => switch (object) {
   SphereSectionCircle() => 'Section of a sphere',
   SphereMeetCircle() => 'Spheres meet',
   GreatCircleArc() => 'Great-circle arc',
+  SphericalTriangle() => 'Spherical triangle',
+  ArcAngle() => 'Angle between arcs',
   SphereCenter() => 'Centre of a sphere',
   SolidEndCircle() => 'End of a cylinder',
   RoundSection() => _roundSectionLabel(object),

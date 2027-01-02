@@ -5,6 +5,7 @@ import '../../domain/construction/object_attributes.dart';
 import '../../domain/construction/objects/angle_bisector_line.dart';
 import '../../domain/construction/objects/apollonius_circle.dart';
 import '../../domain/construction/objects/arc.dart';
+import '../../domain/construction/objects/arc_angle.dart';
 import '../../domain/construction/objects/area_measurement.dart';
 import '../../domain/construction/objects/axis_rotated_point.dart';
 import '../../domain/construction/objects/bifocal_conic.dart';
@@ -104,6 +105,7 @@ import '../../domain/construction/objects/sphere_meet_circle.dart';
 import '../../domain/construction/objects/sphere_meet_plane.dart';
 import '../../domain/construction/objects/sphere_section_circle.dart';
 import '../../domain/construction/objects/sphere_tangent_plane.dart';
+import '../../domain/construction/objects/spherical_triangle.dart';
 import '../../domain/construction/objects/stated_radius_circle.dart';
 import '../../domain/construction/objects/surface_area_measurement.dart';
 import '../../domain/construction/objects/tangent_line.dart';
@@ -579,6 +581,45 @@ GreatCirclePlane _greatCirclePlane(
   );
 }
 
+/// A triangle on a sphere from a file: its three arcs must close.
+SphericalTriangle _sphericalTriangle(
+  String id,
+  List<GreatCircleArc> sides,
+  ObjectAttributes attributes,
+) {
+  if (SphericalTriangle.cornersOf(sides) == null) {
+    throw FormatException(
+      'Object "$id": a triangle on a sphere needs three arcs of one '
+      'sphere that close',
+    );
+  }
+  return SphericalTriangle(id: id, sides: sides, attributes: attributes);
+}
+
+/// An angle between two arcs from a file: the second must share the end
+/// of the first the angle is at.
+ArcAngle _arcAngle(
+  String id,
+  GreatCircleArc arc1,
+  GreatCircleArc arc2, {
+  required bool atEnd,
+  required ObjectAttributes attributes,
+}) {
+  if (identical(arc1, arc2) || !arc2.hasEnd(atEnd ? arc1.end : arc1.start)) {
+    throw FormatException(
+      'Object "$id": an angle between two arcs needs two arcs that share '
+      'the end it is at',
+    );
+  }
+  return ArcAngle(
+    id: id,
+    arc1: arc1,
+    arc2: arc2,
+    atEnd: atEnd,
+    attributes: attributes,
+  );
+}
+
 /// Whether [object] has a value with no sheet: the kinds of space, and
 /// the five planar kinds that follow their parents there.
 bool _needsNoSheet(GeoObject object) =>
@@ -631,6 +672,8 @@ bool _needsNoSheet(GeoObject object) =>
     object is VolumeMeasurement ||
     object is SurfaceAreaMeasurement ||
     object is SpaceLineAngle ||
+    object is ArcAngle ||
+    object is SphericalTriangle ||
     object is LinePlaneAngle ||
     object is DihedralAngle;
 
@@ -682,6 +725,8 @@ const Set<String> _spaceTypes = {
   'SphereSectionCircle',
   'GreatCirclePlane',
   'GreatCircleArc',
+  'SphericalTriangle',
+  'ArcAngle',
   'Cone',
   'Cylinder',
   'SolidEndCircle',
@@ -903,6 +948,11 @@ Map<String, dynamic> _encodeObject(GeoObject object) {
     // longer one (intent 031).
     GreatCirclePlane(:final long) => ('GreatCirclePlane', {'long': long}),
     GreatCircleArc() => ('GreatCircleArc', const {}),
+    // A triangle on a sphere is its three arcs; an angle between two
+    // arcs says which end of the first it is at, since two arcs can
+    // share both (intent 031, stage B).
+    SphericalTriangle() => ('SphericalTriangle', const {}),
+    ArcAngle(:final atEnd) => ('ArcAngle', {'atEnd': atEnd}),
     // A cone's parents are its base circle and its apex, a cylinder's
     // its base circle and the centre of its far end; the far end's
     // circle has the face plane it is drawn in.
@@ -1166,6 +1216,17 @@ GeoObject _decodeObject(Map<String, dynamic> json, Construction construction) {
     'GreatCircleArc' => GreatCircleArc(
       id: id,
       plane: _typedParent<GreatCirclePlane>(id, parents, 0),
+      attributes: attributes,
+    ),
+    'SphericalTriangle' => _sphericalTriangle(id, [
+      for (var i = 0; i < parents.length; i++)
+        _typedParent<GreatCircleArc>(id, parents, i),
+    ], attributes),
+    'ArcAngle' => _arcAngle(
+      id,
+      _typedParent<GreatCircleArc>(id, parents, 0),
+      _typedParent<GreatCircleArc>(id, parents, 1),
+      atEnd: _boolParam(id, params, 'atEnd'),
       attributes: attributes,
     ),
     'SectionCorner' => SectionCorner(

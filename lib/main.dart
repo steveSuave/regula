@@ -98,6 +98,7 @@ import 'domain/tools/slope_tool.dart';
 import 'domain/tools/solid_sphere_tool.dart';
 import 'domain/tools/solid_tool.dart';
 import 'domain/tools/sphere_tool.dart';
+import 'domain/tools/spherical_triangle_tool.dart';
 import 'domain/tools/square_macro_tool.dart';
 import 'domain/tools/stated_radius_circle_tool.dart';
 import 'domain/tools/surface_area_tool.dart';
@@ -1349,6 +1350,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         );
       case AppAction.greatCircleArcTool:
         _activateSpaceTool(() => GreatCircleArcTool(newId: newObjectId));
+      case AppAction.sphericalTriangleTool:
+        _activateSpaceTool(() => SphericalTriangleTool(newId: newObjectId));
       case AppAction.coneTool:
         _activateSpaceTool(() => ConeTool(newId: newObjectId));
       case AppAction.cylinderTool:

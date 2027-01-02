@@ -75,6 +75,13 @@ void main() {
     expect(objectKindLabel(c.byId('abp')!), 'Plane of a great-circle arc');
   });
 
+  test('a triangle on a sphere and an angle between two arcs say so '
+      '(intent 031)', () {
+    final c = buildSphericalTriangle();
+    expect(objectKindLabel(c.byId('t')!), 'Spherical triangle');
+    expect(objectKindLabel(c.byId('ang')!), 'Angle between arcs');
+  });
+
   test('a point glued to the side of a cone or a cylinder says which '
       '(intent 030)', () {
     final c = buildPointOnSide();

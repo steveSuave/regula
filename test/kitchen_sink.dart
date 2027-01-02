@@ -6,6 +6,7 @@ import 'package:regula/domain/construction/object_attributes.dart';
 import 'package:regula/domain/construction/objects/angle_bisector_line.dart';
 import 'package:regula/domain/construction/objects/apollonius_circle.dart';
 import 'package:regula/domain/construction/objects/arc.dart';
+import 'package:regula/domain/construction/objects/arc_angle.dart';
 import 'package:regula/domain/construction/objects/area_measurement.dart';
 import 'package:regula/domain/construction/objects/bifocal_conic.dart';
 import 'package:regula/domain/construction/objects/central_reflection_point.dart';
@@ -96,6 +97,7 @@ import 'package:regula/domain/construction/objects/sphere_meet_circle.dart';
 import 'package:regula/domain/construction/objects/sphere_meet_plane.dart';
 import 'package:regula/domain/construction/objects/sphere_section_circle.dart';
 import 'package:regula/domain/construction/objects/sphere_tangent_plane.dart';
+import 'package:regula/domain/construction/objects/spherical_triangle.dart';
 import 'package:regula/domain/construction/objects/stated_radius_circle.dart';
 import 'package:regula/domain/construction/objects/surface_area_measurement.dart';
 import 'package:regula/domain/construction/objects/tangent_line.dart';
@@ -1037,6 +1039,82 @@ Construction buildGreatCircleArc() {
   ]) {
     construction.add(object);
   }
+  return construction;
+}
+
+/// Intent 031, stage B: a triangle on the sphere of [buildGreatCircleArc],
+/// with `a` and `b` facing the goldens' camera and `c` round the back, so
+/// the region reaches round the outline. Its three arcs `ab`, `bc`, `ca`;
+/// the triangle `t`; the angle `ang` at `a`; its area `ar`; and a text
+/// `tx` with its area and its excess.
+Construction buildSphericalTriangle() {
+  FreePoint point(String id, double x, double y, [double height = 0]) =>
+      FreePoint(
+        id: id,
+        position: Vec2(x, y),
+        height: height,
+        attributes: ObjectAttributes(name: id.toUpperCase()),
+      );
+  final o = point('o', 0, 0, 90);
+  final r = point('r', 60, 80, 90);
+  final ball = Sphere(
+    id: 'ball',
+    centre: o,
+    through: r,
+    attributes: const ObjectAttributes(name: 's'),
+  );
+  PointOnSphere on(String id, Vec3 towards) => PointOnSphere.near(
+    id: id,
+    sphere: ball,
+    position: const Vec3(0, 0, 90) + towards,
+  )..attributes = ObjectAttributes(name: id.toUpperCase());
+  final a = on('a', const Vec3(-0.14, -0.96, 0.67));
+  final b = on('b', const Vec3(0.74, -0.28, 0.93));
+  final c = on('c', const Vec3(-0.9, 0.5, 0.6));
+  final construction = Construction();
+  for (final object in <GeoObject>[o, r, ball, a, b, c]) {
+    construction.add(object);
+  }
+  GreatCircleArc arc(String id, GeoPoint from, GeoPoint to) {
+    final plane = GreatCirclePlane(
+      id: '${id}p',
+      sphere: ball,
+      start: from,
+      end: to,
+    );
+    final arc = GreatCircleArc(id: id, plane: plane);
+    construction
+      ..add(plane)
+      ..add(arc);
+    return arc;
+  }
+
+  final ab = arc('ab', a, b);
+  final bc = arc('bc', b, c);
+  final ca = arc('ca', c, a);
+  final t = SphericalTriangle(
+    id: 't',
+    sides: [ab, bc, ca],
+    // Named for the text, and the name not shown: it would be written
+    // where the area is.
+    attributes: const ObjectAttributes(
+      name: 'T',
+      fillAlpha: 0.25,
+      labelVisible: false,
+    ),
+  );
+  construction
+    ..add(t)
+    ..add(ArcAngle.at(id: 'ang', arc1: ca, arc2: ab, vertex: a)!)
+    ..add(AreaMeasurement(id: 'ar', subject: t))
+    ..add(
+      ExpressionText(
+        id: 'tx',
+        content: 'area {area(T)}, excess {excess(T)}',
+        anchor: const Vec2(-110, 30),
+        references: [t],
+      ),
+    );
   return construction;
 }
 

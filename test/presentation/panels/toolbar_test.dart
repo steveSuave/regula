@@ -28,6 +28,7 @@ import 'package:regula/domain/tools/fixed_angle_line_tool.dart';
 import 'package:regula/domain/tools/fixed_length_segment_tool.dart';
 import 'package:regula/domain/tools/fixed_radius_circle_tool.dart';
 import 'package:regula/domain/tools/focal_conic_tool.dart';
+import 'package:regula/domain/tools/great_circle_arc_tool.dart';
 import 'package:regula/domain/tools/intersection_tool.dart';
 import 'package:regula/domain/tools/isosceles_trapezium_macro_tool.dart';
 import 'package:regula/domain/tools/isosceles_triangle_macro_tool.dart';
@@ -57,6 +58,7 @@ import 'package:regula/domain/tools/slope_tool.dart';
 import 'package:regula/domain/tools/solid_sphere_tool.dart';
 import 'package:regula/domain/tools/solid_tool.dart';
 import 'package:regula/domain/tools/sphere_tool.dart';
+import 'package:regula/domain/tools/spherical_triangle_tool.dart';
 import 'package:regula/domain/tools/square_macro_tool.dart';
 import 'package:regula/domain/tools/stated_radius_circle_tool.dart';
 import 'package:regula/domain/tools/surface_area_tool.dart';
@@ -342,6 +344,22 @@ void main() {
         iconColor(tester, Icons.layers_outlined),
         theme.colorScheme.primary,
       );
+    });
+
+    testWidgets('the Great-circle arc chord and, shifted, the Spherical '
+        'triangle chord pick their tools (intent 031)', (tester) async {
+      await pumpEditor(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyX);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
+      await tester.pump();
+      expect(container.read(toolProvider).tool, isA<GreatCircleArcTool>());
+      expect(container.read(spaceViewProvider), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyX);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+      expect(container.read(toolProvider).tool, isA<SphericalTriangleTool>());
     });
 
     testWidgets('the Section and Regular tetrahedron chords, shifted, pick '
