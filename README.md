@@ -188,7 +188,8 @@ Document and workspace:
   dashed there, as in a textbook: edges and lines, and circles, arcs, conics,
   loci and angle marks too, so a sphere's equator is dashed round the back; hide
   the solid for the wireframe. A sphere, a cone and a cylinder do not hide what
-  is inside them, so a cube in its sphere keeps its near edges whole
+  is inside them, so a cube in its sphere keeps its near edges whole. A point
+  behind a solid is drawn faint, with its name
 - **Measurements in space** — the Angle tool takes three points anywhere, two
   lines (skew included), a line and a plane, or two planes or faces for a
   dihedral angle, and marks each in its own plane; the Distance tool measures
