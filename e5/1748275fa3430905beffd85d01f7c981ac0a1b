@@ -1,0 +1,37 @@
+lib/domain/construction/geo_object.dart
+  s_ab816acf43507b::t_4938e8eec334ce 566-613
+lib/domain/construction/objects/arc.dart
+  s_ab816acf43507b::t_f82d9f3625b27c 27,54,59,63,66
+lib/domain/construction/objects/area_measurement.dart
+  s_ab816acf43507b::t_b8e3705c3ca767 137-139
+lib/domain/construction/style_traits.dart
+  s_ab816acf43507b::t_3370bec20239e7 51
+lib/domain/construction/text_evaluator.dart
+  s_ab816acf43507b::t_62e611dac01940 279-280,296-297
+lib/presentation/canvas/canvas_hit_tester.dart
+  s_ab816acf43507b::t_120ef6adc36196 186,292,438
+lib/presentation/canvas/curve_ink.dart
+  s_ab816acf43507b::t_1089ec7b4c80ec 218
+lib/presentation/canvas/geometry_painter.dart
+  s_ab816acf43507b::t_f371ac073b8f23 1200,2148
+lib/presentation/canvas/label_anchor.dart
+  s_ab816acf43507b::t_46ee04ed56ecb4 35
+lib/presentation/canvas/screen_figure.dart
+  s_ab816acf43507b::t_2aae9cefe7b8d6 379
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e51748275fa3430905beffd85d01f7c981ac0a1b",
+  "prompts": {},
+  "sessions": {
+    "s_ab816acf43507b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_ab816acf43507b",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
