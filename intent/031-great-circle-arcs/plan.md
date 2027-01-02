@@ -1,6 +1,6 @@
 # Plan: arcs of great circles, and triangles on a sphere
 
-Written 2027-01-02 from [spec](spec.md) · Status: approved 2027-01-02, with the spec's seven decisions as recommended; stage A in progress · Branch: `intent-031-great-circle-arcs`
+Written 2027-01-02 from [spec](spec.md) · Status: approved 2027-01-02, with the spec's seven decisions as recommended; stage A merged, stage B in progress · Branch: `intent-031-great-circle-arcs`
 
 Two stages. Each ends green on the full gate, with a look, and merges to `main`, which deploys it.
 
@@ -130,3 +130,14 @@ One commit a step, or two where a step has a domain and a presentation half.
   - **Not done from step 4's list**: ends that are an intersection, and a through point of the sphere dragged as a free point. The traced slide is run with an end glued to a section circle through the other end (the through point), which is the case that passes exactly through the opposite place.
   - The figure `buildGreatCircleArc` is in the round-trip sweep. Its fixture file comes at step 8.
   - 6,545 VM tests.
+- **Steps 6 to 8, done, in one commit.**
+  - **The tool** is `GreatCircleArcTool`, chord `X Q`, in the Space menu before Cone. A point on no sphere, or two points that share none, is refused with a line in the chip ("An arc needs two points of one sphere") and the first point is kept. An arc that is there already is not made twice.
+  - **The image of an arc** is built by `_rebuildGreatCircleArc` in `transform_images.dart`: a new plane from the image sphere and the images of the ends, the same way round, made beside the arc. `hasImage` asks for the sphere in the figure. `_restsOnImages` also asks that the images of the ends are on the image sphere by construction (`onSphere`), since that is what a file asks of an arc when it is read; where the incidence is not known, the arc is left behind and counted. `needsSheet` leaves the arc out: its plane is of its own making.
+  - **The golden's figure was moved** so that the short arc faces the goldens' camera; the first figure had it round the back.
+  - **The texts' length of an arc and its lack of an area** are tested through `LengthMeasurement` and the fixture, not at the evaluator.
+  - Fixture `test/space_fixtures/great_circle_arc.rgl` is what `buildGreatCircleArc` builds, checked byte for byte, and dragged at session level.
+  - 6,581 VM tests.
+- **Stage A closed** (2027-01-02). Analyze clean, 6,581 VM tests, 64 browser tests, the wasm build, nothing changed under `test/fixtures` or `test/v1_oracle`.
+  - **Looked at in headless Chrome**, the release build, with a mouse at 1280×800 in both themes and with touch events at 400×800: the fixture's figure; an end dragged to the outline and the other dragged past the place opposite it, where the arc stays on its side and grows past half the circle (369 on a sphere of radius 100), and is the shorter arc again when the finger is lifted (259); the tool by `X Q` and two clicks; the inspector's switch, with the far part dashed. Not looked at under a finger on a phone.
+  - **Seen and left**: the length's value is written on the arc's middle, so the arc passes through the number. Every length of a curve is placed so.
+  - **One wasm build hung** in `wasm-opt` for 25 minutes, run straight after the browser suite in one shell line. Stopped and run again alone it took 43 seconds. Not explained.
