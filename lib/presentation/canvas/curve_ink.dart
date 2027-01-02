@@ -81,6 +81,24 @@ class InkCurve {
 /// true curve by about a hundredth of a pixel.
 const double inkCurveStepPx = 3;
 
+/// The equator of a sphere, or of a part of one, as ink (intent 035),
+/// or null when it has none to draw ([roundEquator]).
+InkCurve? equatorInkOf(CanvasViewport camera, GeoRoundSolid object) {
+  final shape = object.shape;
+  if (shape == null) {
+    return null;
+  }
+  final viewport = camera.forObject(object);
+  final equator = roundEquator(viewport, shape);
+  if (equator == null) {
+    return null;
+  }
+  return InkCurve(_stepsFor(equator.lengthPx), (u) {
+    final p = equator.at(u);
+    return (point: viewport.spaceToScreen(p), depth: viewport.depthOf(p));
+  }, closed: equator.closed);
+}
+
 /// The curved strokes of a visible, defined [object] under [camera], or
 /// null when it has none that the hidden pass can cut: a kind with
 /// straight ink or with none, and a circle too large on screen to be

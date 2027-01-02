@@ -620,6 +620,9 @@ class GeometryPainter extends CustomPainter {
         dashPeriod: object.attributes.dashPeriod,
         splitHidden: true,
       );
+      if (object is GeoRoundSolid) {
+        _drawEquator(canvas, object, paint, object.attributes.dashPeriod);
+      }
       final text = labelText(object);
       if (text != null) {
         _drawLabel(canvas, object, text, color);
@@ -1576,43 +1579,201 @@ class GeometryPainter extends CustomPainter {
     final seenDash = object is GeoAngle ? 0.0 : dashPeriod;
     final behindDash = seenDash > 0 ? seenDash : hiddenDashPeriod;
     for (final (curve, hidden) in cut) {
-      // The stretch from [from] to [to] as points: its two ends, and
-      // every sample point strictly between them.
-      List<Offset> stretch(double from, double to) => [
-        curve.at(from).point,
-        for (
-          var i = (from * curve.steps).floor() + 1;
-          i <= (to * curve.steps).ceil() - 1;
-          i++
-        )
-          curve.sample(i).point,
-        curve.at(to).point,
-      ];
-      // The stretches of one state as strokes. On a closed curve the
-      // one that ends at the parameter's end and the one that starts at
-      // its start are one stroke through that point, not two that
-      // meet there.
-      void strokes(List<(double, double)> runs, Paint paint, double dash) {
-        final pieces = [for (final (from, to) in runs) stretch(from, to)];
-        if (curve.closed &&
-            runs.length > 1 &&
-            runs.first.$1 == 0 &&
-            runs.last.$2 == 1) {
-          pieces.last.addAll(pieces.removeAt(0).skip(1));
-        }
-        for (final piece in pieces) {
-          final path = Path()..moveTo(piece.first.dx, piece.first.dy);
-          for (final p in piece.skip(1)) {
-            path.lineTo(p.dx, p.dy);
-          }
-          direct.drawPath(path, paint, dashPeriod: dash);
-        }
-      }
-
-      strokes(visibleIntervals(hidden), paint, seenDash);
-      strokes(hidden, behind, behindDash);
+      _strokeCutCurve(
+        direct,
+        curve,
+        hidden,
+        paint,
+        seenDash,
+        behind,
+        behindDash,
+      );
     }
     return true;
+  }
+
+  /// Strokes [curve] cut at its [hidden] stretches: those that are seen
+  /// in [seen] with [seenDash], the hidden ones in [behind] with
+  /// [behindDash]. Both from the curve's own points.
+  void _strokeCutCurve(
+    SheetCanvas direct,
+    InkCurve curve,
+    List<(double, double)> hidden,
+    Paint seen,
+    double seenDash,
+    Paint behind,
+    double behindDash,
+  ) {
+    // The stretch from [from] to [to] as points: its two ends, and
+    // every sample point strictly between them.
+    List<Offset> stretch(double from, double to) => [
+      curve.at(from).point,
+      for (
+        var i = (from * curve.steps).floor() + 1;
+        i <= (to * curve.steps).ceil() - 1;
+        i++
+      )
+        curve.sample(i).point,
+      curve.at(to).point,
+    ];
+    // The stretches of one state as strokes. On a closed curve the
+    // one that ends at the parameter's end and the one that starts at
+    // its start are one stroke through that point, not two that
+    // meet there.
+    void strokes(List<(double, double)> runs, Paint paint, double dash) {
+      final pieces = [for (final (from, to) in runs) stretch(from, to)];
+      if (curve.closed &&
+          runs.length > 1 &&
+          runs.first.$1 == 0 &&
+          runs.last.$2 == 1) {
+        pieces.last.addAll(pieces.removeAt(0).skip(1));
+      }
+      for (final piece in pieces) {
+        final path = Path()..moveTo(piece.first.dx, piece.first.dy);
+        for (final p in piece.skip(1)) {
+          path.lineTo(p.dx, p.dy);
+        }
+        direct.drawPath(path, paint, dashPeriod: dash);
+      }
+    }
+
+    strokes(visibleIntervals(hidden), seen, seenDash);
+    strokes(hidden, behind, behindDash);
+  }
+
+  /// Whether a circle that is drawn as an object lies on the equator of
+  /// [shape]'s sphere, to half a pixel. The sphere then draws none of
+  /// its own: two dashed strokes on one line add up to a darker one.
+  bool _equatorIsAnObject(CanvasViewport viewport, RoundShape shape) {
+    final sphere = switch (shape) {
+      SphereShape() => shape,
+      CutRoundShape(whole: final SphereShape whole) => whole,
+      _ => null,
+    };
+    if (sphere == null) {
+      return false;
+    }
+    final slack = viewport.screenToWorldLength(0.5);
+    for (final object in construction.objects) {
+      if (object is! GeoCircle ||
+          !(object.attributes.visible || showHidden) ||
+          object.isInternal) {
+        continue;
+      }
+      final circle = object.circle;
+      final frame = object.sheetFrame;
+      if (circle == null || frame == null) {
+        continue;
+      }
+      final normal = frame.normal;
+      final aslant = Vec3(normal.x, normal.y, 0).norm / normal.norm;
+      if ((circle.radius - sphere.radius).abs() <= slack &&
+          (frame.lift(circle.center) - sphere.centre).norm <= slack &&
+          aslant * sphere.radius <= slack) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// The share of a sphere's stroke width its equator is drawn at.
+  static const double equatorWidthShare = 0.5;
+
+  /// Strokes the equator a sphere, or a part of one, is drawn with
+  /// (intent 035), in [paint] at [equatorWidthShare] of its width: whole
+  /// where it is seen, dashed and dimmed where something is in front of
+  /// it. DECISIONS §"A sphere is drawn with its equator".
+  ///
+  /// None where a circle drawn as an object is the equator already
+  /// ([_equatorIsAnObject]).
+  ///
+  /// It asks every hider, the sphere's own too: the equator is on the
+  /// surface and not on the outline, and its far half is hidden by its
+  /// own sphere. A sphere that is not visible hides nothing and is not
+  /// among the hiders; shown with the hidden objects, it is asked here
+  /// about its own equator all the same, as a point glued to it is
+  /// faint on its far side.
+  void _drawEquator(
+    SheetCanvas canvas,
+    GeoRoundSolid object,
+    Paint paint,
+    double dashPeriod,
+  ) {
+    final curve = equatorInkOf(_camera, object);
+    final shape = object.shape;
+    if (curve == null || shape == null) {
+      return;
+    }
+    final viewport = _camera.forObject(object);
+    if (_equatorIsAnObject(viewport, shape)) {
+      return;
+    }
+    var hiders = _hiders.all;
+    var margin = _hiders.margin;
+    if (!object.attributes.visible) {
+      final Hider? self;
+      switch (shape) {
+        case SphereShape():
+          final outline = sphereOutline(viewport, shape);
+          self = SphereHider(
+            centre: outline.centre,
+            radius: outline.radius,
+            depth: outline.depth,
+            scale: viewport.state.scale,
+          );
+        case CutRoundShape():
+          final region = roundPartPicture(viewport, shape).region;
+          self = region.length < 3 ? null : RoundHider(viewport, shape, region);
+        case DiscSolidShape():
+          self = null;
+      }
+      if (self != null) {
+        hiders = [...hiders, self];
+        final sphere = shape is CutRoundShape ? shape.whole : shape;
+        if (sphere is SphereShape) {
+          margin = math.max(
+            margin,
+            hiddenDepthMargin * 2 * sphere.radius + hiddenDepthFloor,
+          );
+        }
+      }
+    }
+    var at = curve.sample(0).point;
+    var length = 0.0;
+    for (var i = 1; i <= curve.steps; i++) {
+      final next = curve.sample(i).point;
+      length += (next - at).distance;
+      at = next;
+    }
+    final hidden = hiders.isEmpty || length == 0
+        ? const <(double, double)>[]
+        : absorbSlivers(
+            hiddenAlongCurve(
+              curve.at,
+              curve.steps,
+              hiders,
+              margin: margin,
+              samples: curve.points,
+            ),
+            hiddenSliverPx / length,
+          );
+    final seen = Paint()
+      ..color = paint.color
+      ..strokeWidth = paint.strokeWidth * equatorWidthShare
+      ..style = PaintingStyle.stroke;
+    final behind = Paint()
+      ..color = paint.color.withValues(alpha: paint.color.a * hiddenInkAlpha)
+      ..strokeWidth = seen.strokeWidth
+      ..style = PaintingStyle.stroke;
+    _strokeCutCurve(
+      SheetCanvas(canvas.screen, _flat),
+      curve,
+      hidden,
+      seen,
+      dashPeriod,
+      behind,
+      dashPeriod > 0 ? dashPeriod : hiddenDashPeriod,
+    );
   }
 
   /// A measurement of space is straight ink too: its witness, when it

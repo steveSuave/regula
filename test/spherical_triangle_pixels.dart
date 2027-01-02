@@ -193,6 +193,15 @@ void sphericalTrianglePixelTests() {
               }
               continue;
             }
+            // Off the equator the sphere is drawn with (intent 035): an
+            // ellipse about the centre, flattened by the tilt.
+            final level = Offset(
+              p.dx - centre.dx,
+              (p.dy - centre.dy) / math.cos(math.pi / 3),
+            );
+            if ((level.distance - radius * scale).abs() < 6) {
+              continue;
+            }
             // Off the edges of the region: the same answer all round.
             final region = regionAt(p);
             if (tips.any((tip) => (tip - p).distance < 5) ||
