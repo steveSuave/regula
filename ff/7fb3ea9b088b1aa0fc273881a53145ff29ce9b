@@ -1,0 +1,29 @@
+README.md
+  s_d5e3654cf79cb7::t_5eea1220a80bba 191-192
+docs/DECISIONS.md
+  s_d5e3654cf79cb7::t_32c35f171e9755 1162
+lib/presentation/canvas/geometry_canvas.dart
+  s_d5e3654cf79cb7::t_c43b6e3ade6170 1496-1497,1502-1506
+lib/presentation/canvas/geometry_painter.dart
+  s_d5e3654cf79cb7::t_d862bbec99f7c5 553-555,558
+lib/presentation/canvas/hiders.dart
+  s_d5e3654cf79cb7::t_32dce125f03461 144-145,148-195
+test/presentation/canvas/point_behind_solid_test.dart
+  s_d5e3654cf79cb7::t_93392e03ef753c 1-240
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ff7fb3ea9b088b1aa0fc273881a53145ff29ce9b",
+  "prompts": {},
+  "sessions": {
+    "s_d5e3654cf79cb7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_d5e3654cf79cb7",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
