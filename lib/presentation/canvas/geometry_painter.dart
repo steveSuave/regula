@@ -1739,12 +1739,23 @@ class GeometryPainter extends CustomPainter {
       }
     }
     var at = curve.sample(0).point;
+    var bounds = Rect.fromPoints(at, at);
     var length = 0.0;
     for (var i = 1; i <= curve.steps; i++) {
       final next = curve.sample(i).point;
+      bounds = bounds.expandToInclude(Rect.fromPoints(next, next));
       length += (next - at).distance;
       at = next;
     }
+    // Only those whose box on the screen meets the equator's.
+    hiders = [
+      for (final hider in hiders)
+        if (hider.bounds.left <= bounds.right &&
+            hider.bounds.right >= bounds.left &&
+            hider.bounds.top <= bounds.bottom &&
+            hider.bounds.bottom >= bounds.top)
+          hider,
+    ];
     final hidden = hiders.isEmpty || length == 0
         ? const <(double, double)>[]
         : absorbSlivers(
