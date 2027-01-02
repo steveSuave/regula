@@ -1,0 +1,35 @@
+README.md
+  s_fbab70df0d8cc2::t_24f543d755e5fb 129-131
+docs/DECISIONS.md
+  s_fbab70df0d8cc2::t_5a14ed2b2d4c61 1151
+intent/035-sphere-depth/intent.md
+  s_fbab70df0d8cc2::t_f103142f224f6f 3
+intent/035-sphere-depth/plan.md
+  s_fbab70df0d8cc2::t_dc10ce2f48f2d1 3,58-90
+intent/035-sphere-depth/spec.md
+  s_fbab70df0d8cc2::t_d92888c36b34ac 3
+intent/README.md
+  s_fbab70df0d8cc2::t_a5d56e12e30750 41,45,97
+lib/presentation/canvas/round_outline.dart
+  s_fbab70df0d8cc2::t_e13081c4252a6c 38-40
+test/presentation/canvas/hidden_curves_test.dart
+  s_fbab70df0d8cc2::t_2cf49c8a28fae1 830-831
+test/presentation/canvas/round_outline_test.dart
+  s_fbab70df0d8cc2::t_7dbc88afd5eb15 286,289-292
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a08904b3663e1d1f7219753205eab11f5845e4cf",
+  "prompts": {},
+  "sessions": {
+    "s_fbab70df0d8cc2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_fbab70df0d8cc2",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
