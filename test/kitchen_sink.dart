@@ -978,8 +978,8 @@ Construction buildPointOnSphere() {
 }
 
 /// Intent 031: a sphere of radius 100 about (0, 0, 90) with three points
-/// glued to it, `a` and `b` on its near upper part and `c` low on its
-/// far side. The arc from `a` to `b`, the shorter one; the arc from `b`
+/// glued to it, `a` and `b` on the part that faces the goldens' oblique
+/// camera and `c` low on its far side. The arc from `a` to `b`, the shorter one; the arc from `b`
 /// to `c`, asked the longer way; a point `g` glued to the first arc, and
 /// the first arc's length.
 Construction buildGreatCircleArc() {
@@ -1003,9 +1003,9 @@ Construction buildGreatCircleArc() {
     sphere: ball,
     position: const Vec3(0, 0, 90) + towards,
   )..attributes = ObjectAttributes(name: id.toUpperCase());
-  final a = on('a', const Vec3(2, -2, 1));
-  final b = on('b', const Vec3(-1, -2, 2));
-  final c = on('c', const Vec3(-1, 2, -1));
+  final a = on('a', const Vec3(-0.14, -0.96, 0.67));
+  final b = on('b', const Vec3(0.74, -0.28, 0.93));
+  final c = on('c', const Vec3(0, 0.6, -1.1));
   final abPlane = GreatCirclePlane(id: 'abp', sphere: ball, start: a, end: b);
   final ab = GreatCircleArc(id: 'ab', plane: abPlane);
   final bcPlane = GreatCirclePlane(

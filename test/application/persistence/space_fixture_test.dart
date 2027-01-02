@@ -16,7 +16,9 @@ import 'package:regula/domain/construction/objects/area_measurement.dart';
 import 'package:regula/domain/construction/objects/cone.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/geo_sphere.dart';
+import 'package:regula/domain/construction/objects/great_circle_arc.dart';
 import 'package:regula/domain/construction/objects/intersection_point.dart';
+import 'package:regula/domain/construction/objects/length_measurement.dart';
 import 'package:regula/domain/construction/objects/parallel_plane.dart';
 import 'package:regula/domain/construction/objects/plane_trace_line.dart';
 import 'package:regula/domain/construction/objects/point_line_distance_measurement.dart';
@@ -54,6 +56,7 @@ void main() {
   moreSpheresFixture();
   pointOnSphereFixture();
   pointOnSideFixture();
+  greatCircleArcFixture();
   circleMeetsFixture();
   solidSpheresFixtures();
   roundSolidsFixture();
@@ -1058,6 +1061,136 @@ void pointOnSideFixture() {
       for (final id in ['p', 'w']) {
         final session = SideSlideSession.start(c, glued(c, id))!;
         session.update(angle: 1.25, along: 0.625);
+        final command = session.end()!;
+        expect(bytes(), before);
+        command.apply(c);
+        expect(bytes(), isNot(before));
+        command.undo(c);
+        expect(bytes(), before);
+      }
+    });
+  });
+}
+
+/// Intent 031: arcs of great circles on a sphere.
+void greatCircleArcFixture() {
+  final file = File('test/space_fixtures/great_circle_arc.rgl');
+  Map<String, dynamic> read() =>
+      jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+
+  Vec3 at(Construction c, String id) =>
+      (c.byId(id)! as GeoPoint).spacePosition!;
+  GreatCircleArc arc(Construction c, String id) =>
+      c.byId(id)! as GreatCircleArc;
+  Vec3 onArc(GreatCircleArc arc, double t) =>
+      arc.plane.frame!.lift(arc.circle!.pointAt(arc.sweep! * t));
+
+  /// Everything the figure says of itself, wherever it has been dragged:
+  /// each arc runs from its first end to its second on the sphere, `ab`
+  /// the shorter way and `bc` the longer, and `g` is on `ab`.
+  void expectTheFigure(Construction c) {
+    final ball = (c.byId('ball')! as GeoSphere).sphere3!;
+    final scale = 1e-10 * (ball.radius + ball.centre.norm);
+    for (final (id, from, to) in [('ab', 'a', 'b'), ('bc', 'b', 'c')]) {
+      final it = arc(c, id);
+      expect(it.isDefined, isTrue, reason: id);
+      expect(onArc(it, 0).distanceTo(at(c, from)), lessThan(scale));
+      expect(onArc(it, 1).distanceTo(at(c, to)), lessThan(scale));
+      for (final t in [0.25, 0.5, 0.75]) {
+        expect(
+          (onArc(it, t).distanceTo(ball.centre) - ball.radius).abs(),
+          lessThan(scale),
+          reason: id,
+        );
+      }
+    }
+    expect(arc(c, 'ab').sweep, lessThan(math.pi));
+    expect(arc(c, 'bc').sweep, greaterThan(math.pi));
+    expect(
+      (at(c, 'g').distanceTo(ball.centre) - ball.radius).abs(),
+      lessThan(scale),
+    );
+    expect(
+      (c.byId('len')! as LengthMeasurement).value,
+      closeTo(ball.radius * arc(c, 'ab').sweep!, scale),
+    );
+  }
+
+  group('great_circle_arc.rgl', () {
+    test('is a version 4 document, and the encoder says so again', () {
+      final json = read();
+      expect(json['version'], 4);
+      final decoded = decodeDocument(json);
+      final again = encodeDocument(
+        decoded.construction,
+        viewport: decoded.viewport,
+        settings: decoded.settings,
+      );
+      expect(jsonEncode(again), jsonEncode(json));
+      for (final object in decoded.construction.objects) {
+        expect(object.isDefined, isTrue, reason: object.id);
+      }
+    });
+
+    test('is what the builder builds', () {
+      final built = encodeDocument(
+        buildGreatCircleArc(),
+        viewport: decodeDocument(read()).viewport,
+      );
+      expect(jsonEncode(built), jsonEncode(read()));
+    });
+
+    test('reads as it was built, through session-level drags of the sphere '
+        'and of the ends', () {
+      final c = decodeDocument(read()).construction;
+      expectTheFigure(c);
+      for (final (id, path) in [
+        ('o', [const Vec2(40, -30), const Vec2(-500, 900)]),
+        ('r', [const Vec2(300, 10), const Vec2(-20, 35)]),
+      ]) {
+        final point = c.byId(id)! as FreePoint;
+        final session = DragSession.start(c, point, point.chartPosition)!;
+        for (final to in path) {
+          session.update(to);
+          expectTheFigure(c);
+        }
+        session.end()!.apply(c);
+        expectTheFigure(c);
+      }
+      final centre = (c.byId('ball')! as GeoSphere).sphere3!.centre;
+      for (final (id, path) in [
+        ('a', [const Vec3(1, 0, 0), const Vec3(0, -1, 1)]),
+        ('c', [const Vec3(0, 1, 0), const Vec3(1, 1, -1)]),
+      ]) {
+        final point = c.byId(id)! as PointOnSphere;
+        final session = SphereSlideSession.start(c, point)!;
+        for (final towards in path) {
+          session.update(centre + towards);
+        }
+        session.end()!.apply(c);
+        expectTheFigure(c);
+      }
+      expect(c.holdsArcs, isFalse);
+    });
+
+    test('a drag of an end, undone, leaves the bytes it had', () {
+      final decoded = decodeDocument(read());
+      final c = decoded.construction;
+      String bytes() => jsonEncode(
+        encodeDocument(
+          c,
+          viewport: decoded.viewport,
+          settings: decoded.settings,
+        ),
+      );
+      final before = bytes();
+      final centre = (c.byId('ball')! as GeoSphere).sphere3!.centre;
+      for (final id in ['a', 'b', 'c']) {
+        final session = SphereSlideSession.start(
+          c,
+          c.byId(id)! as PointOnSphere,
+        )!;
+        session.update(centre + const Vec3(1, 2, 3));
         final command = session.end()!;
         expect(bytes(), before);
         command.apply(c);

@@ -209,6 +209,7 @@ class ScopeRefusalHint extends ConsumerWidget {
     ScopeRefusal.notOnSphere =>
       'Tap a point that is on the sphere by construction: one it is '
           'drawn through, or one on a line or a circle that meets it',
+    ScopeRefusal.notOneSphere => 'An arc needs two points of one sphere',
     ScopeRefusal.notOnSide =>
       'Tap the curved side of a cone or a cylinder, or a point placed on '
           'one',

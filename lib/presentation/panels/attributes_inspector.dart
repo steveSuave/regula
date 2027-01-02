@@ -9,12 +9,14 @@ import '../../application/providers/tool_provider.dart';
 import '../../domain/commands/change_attributes_command.dart';
 import '../../domain/commands/command.dart';
 import '../../domain/commands/macro_command.dart';
+import '../../domain/commands/set_arc_way_command.dart';
 import '../../domain/commands/set_surface_part_command.dart';
 import '../../domain/construction/geo_object.dart';
 import '../../domain/construction/object_attributes.dart';
 import '../../domain/construction/object_naming.dart';
 import '../../domain/construction/objects/expression_text.dart';
 import '../../domain/construction/objects/geo_sphere.dart';
+import '../../domain/construction/objects/great_circle_arc.dart';
 import '../../domain/construction/objects/line_through_two_points.dart';
 import '../../domain/construction/objects/segment.dart';
 import '../../domain/construction/objects/surface_area_measurement.dart';
@@ -247,6 +249,16 @@ class AttributesInspector extends ConsumerWidget {
                     onChanged: (value) =>
                         _setSurfacePart(ref, surfaces, lateral: value),
                   ),
+                // An arc of a great circle is the shorter of the two at
+                // rest, or the longer when asked (intent 031).
+                if (objects.whereType<GreatCircleArc>().toList() case final arcs
+                    when arcs.isNotEmpty)
+                  _AttributeToggle(
+                    key: const ValueKey('arc-longer-way'),
+                    label: 'The longer way',
+                    values: [for (final arc in arcs) arc.plane.long],
+                    onChanged: (value) => _setArcWay(ref, arcs, long: value),
+                  ),
                 if (valued.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   StyleSlider(
@@ -476,6 +488,31 @@ class AttributesInspector extends ConsumerWidget {
     ref
         .read(commandStackProvider.notifier)
         .execute(ChangeAttributesCommand(updates));
+  }
+
+  /// Makes every one of [arcs] the longer of its two, or the shorter, in
+  /// one command. Re-read by id at commit time; the ones that already
+  /// are stay out of the command.
+  void _setArcWay(
+    WidgetRef ref,
+    List<GreatCircleArc> arcs, {
+    required bool long,
+  }) {
+    final construction = ref.read(constructionProvider).construction;
+    final commands = <Command>[
+      for (final stale in arcs)
+        if (construction.byId(stale.id) case final GreatCircleArc now
+            when now.plane.long != long)
+          SetArcWayCommand(arcId: now.id, from: now.plane.long, to: long),
+    ];
+    if (commands.isEmpty) {
+      return;
+    }
+    ref
+        .read(commandStackProvider.notifier)
+        .execute(
+          commands.length == 1 ? commands.single : MacroCommand(commands),
+        );
   }
 
   /// Makes every one of [surfaces] read the lateral area, or the whole

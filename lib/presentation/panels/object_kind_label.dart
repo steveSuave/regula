@@ -20,6 +20,8 @@ import '../../domain/construction/objects/five_point_conic.dart';
 import '../../domain/construction/objects/fixed_angle_line.dart';
 import '../../domain/construction/objects/focal_conic.dart';
 import '../../domain/construction/objects/geo_sphere.dart';
+import '../../domain/construction/objects/great_circle_arc.dart';
+import '../../domain/construction/objects/great_circle_plane.dart';
 import '../../domain/construction/objects/harmonic_conjugate_point.dart';
 import '../../domain/construction/objects/homothetic_point.dart';
 import '../../domain/construction/objects/image_plane.dart';
@@ -118,6 +120,7 @@ String objectKindLabel(GeoObject object) => switch (object) {
     solid is Cone ? 'Line meets cone' : 'Line meets cylinder',
   SphereSectionCircle() => 'Section of a sphere',
   SphereMeetCircle() => 'Spheres meet',
+  GreatCircleArc() => 'Great-circle arc',
   SphereCenter() => 'Centre of a sphere',
   SolidEndCircle() => 'End of a cylinder',
   RoundSection() => _roundSectionLabel(object),
@@ -223,6 +226,7 @@ String objectKindLabel(GeoObject object) => switch (object) {
   ImagePlane() => 'Image of a plane',
   SphereTangentPlane() => 'Tangent plane',
   SphereMeetPlane() => 'Plane two spheres share',
+  GreatCirclePlane() => 'Plane of a great-circle arc',
   GeoPlane() => 'Plane',
   GeoSolid() => 'Solid',
   GeoLocus() => 'Locus',

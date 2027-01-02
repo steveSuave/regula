@@ -13,6 +13,7 @@ import 'package:regula/domain/construction/objects/distance_measurement.dart';
 import 'package:regula/domain/construction/objects/expression_text.dart';
 import 'package:regula/domain/construction/objects/five_point_conic.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/construction/objects/great_circle_arc.dart';
 import 'package:regula/domain/construction/objects/line_through_two_points.dart';
 import 'package:regula/domain/construction/objects/perpendicular_line.dart';
 import 'package:regula/domain/construction/objects/polygon.dart';
@@ -29,6 +30,7 @@ import 'package:regula/main.dart';
 import 'package:regula/presentation/panels/attributes_inspector.dart';
 
 import '../../editor_container.dart';
+import '../../kitchen_sink.dart';
 import '../../slide.dart';
 import '../../wide_window.dart';
 
@@ -1020,6 +1022,37 @@ void main() {
     expect(container.read(commandStackProvider).canUndo, isFalse);
 
     for (final id in ['bs', 'v', 'py', 'a']) {
+      container.read(selectionProvider.notifier).select(id);
+      await tester.pump();
+      expect(toggle, findsNothing, reason: id);
+    }
+  });
+
+  // Intent 031.
+  testWidgets('a great-circle arc has a The longer way switch: one command, '
+      'undo restores; nothing else has it', (tester) async {
+    await pumpEditor(tester);
+    final construction = container.read(constructionProvider).construction;
+    buildGreatCircleArc().objects.forEach(construction.add);
+    final arc = construction.byId('ab')! as GreatCircleArc;
+    final short = arc.sweep!;
+    final toggle = find.widgetWithText(CheckboxListTile, 'The longer way');
+
+    container.read(selectionProvider.notifier).select('ab');
+    await tester.pump();
+    expect(find.text('Great-circle arc'), findsOneWidget);
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pump();
+    expect(arc.plane.long, isTrue);
+    expect(arc.sweep, closeTo(2 * math.pi - short, 1e-12));
+    await tester.tap(find.byIcon(Icons.undo));
+    await tester.pump();
+    expect(arc.plane.long, isFalse);
+    expect(arc.sweep, short);
+    expect(container.read(commandStackProvider).canUndo, isFalse);
+
+    for (final id in ['ball', 'a', 'g', 'len']) {
       container.read(selectionProvider.notifier).select(id);
       await tester.pump();
       expect(toggle, findsNothing, reason: id);

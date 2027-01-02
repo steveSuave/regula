@@ -68,6 +68,13 @@ void main() {
     expect(objectKindLabel(c.byId('top')!), 'Point on a sphere');
   });
 
+  test('an arc of a great circle and its plane say so (intent 031)', () {
+    final c = buildGreatCircleArc();
+    expect(objectKindLabel(c.byId('ab')!), 'Great-circle arc');
+    expect(objectKindLabel(c.byId('bc')!), 'Great-circle arc');
+    expect(objectKindLabel(c.byId('abp')!), 'Plane of a great-circle arc');
+  });
+
   test('a point glued to the side of a cone or a cylinder says which '
       '(intent 030)', () {
     final c = buildPointOnSide();

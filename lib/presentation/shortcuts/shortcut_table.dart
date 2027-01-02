@@ -86,6 +86,8 @@ enum AppAction {
   tangentPlaneTool,
   sphereAroundTool,
   sphereInsideTool,
+  // The arc of a great circle between two points of a sphere (intent 031).
+  greatCircleArcTool,
   coneTool,
   cylinderTool,
   // The line of a cone's or a cylinder's side through a point (intent 030).
@@ -1029,6 +1031,12 @@ final List<ShortcutBinding> shortcutTable = [
     'Tangent plane (a sphere and a point on it)',
     'X ⇧ P',
     shift: true,
+  ),
+  _x(
+    LogicalKeyboardKey.keyQ,
+    AppAction.greatCircleArcTool,
+    'Great-circle arc (two points of a sphere)',
+    'X Q',
   ),
   _x(
     LogicalKeyboardKey.keyN,

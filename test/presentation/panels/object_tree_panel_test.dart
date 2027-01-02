@@ -24,6 +24,7 @@ import 'package:regula/presentation/panels/attributes_inspector.dart';
 import 'package:regula/presentation/panels/object_tree_panel.dart';
 
 import '../../editor_container.dart';
+import '../../kitchen_sink.dart';
 import '../../wide_window.dart';
 
 void main() {
@@ -113,6 +114,33 @@ void main() {
     expect(
       find.descendant(of: tree, matching: find.text('Segment')),
       findsOneWidget,
+    );
+  });
+
+  // Intent 031.
+  testWidgets('an arc of a great circle is listed among the circles, and '
+      'its plane is not listed at all', (tester) async {
+    await pumpEditor(tester);
+    final construction = container.read(constructionProvider).construction;
+    buildGreatCircleArc().objects.forEach(construction.add);
+    await openTree(tester);
+
+    final tree = find.byType(ObjectTreePanel);
+    expect(
+      find.descendant(of: tree, matching: find.text('Planes')),
+      findsNothing,
+    );
+    await expandGroup(tester, 'circles');
+    expect(
+      find.descendant(of: tree, matching: find.text('Great-circle arc')),
+      findsNWidgets(2),
+    );
+    expect(
+      find.descendant(
+        of: tree,
+        matching: find.text('Plane of a great-circle arc'),
+      ),
+      findsNothing,
     );
   });
 
