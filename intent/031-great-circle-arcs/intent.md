@@ -1,6 +1,6 @@
 # Intent: arcs of great circles, and triangles on a sphere
 
-Author: SLevantis, drafted with Claude · Status: accepted 2027-01-02, with the five questions answered as proposed
+Author: SLevantis, drafted with Claude · Status: done, merged 2027-01-02 in two stages; accepted 2027-01-02, with the five questions answered as proposed
 
 ## Problem
 
