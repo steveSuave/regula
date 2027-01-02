@@ -3,7 +3,6 @@ import 'dart:ui';
 
 import '../../domain/construction/geo_object.dart';
 import '../../domain/construction/line_clip.dart';
-import '../../domain/construction/objects/arc.dart';
 import '../../domain/construction/objects/circle_segment.dart';
 import '../../domain/construction/objects/ray.dart';
 import '../../domain/construction/objects/round_section.dart';
@@ -377,7 +376,7 @@ ScreenInk screenInkOf(
           capsule(anchor - direction * reach, anchor + direction * reach);
         }
       }
-    case Arc():
+    case GeoArc():
       final points = _branchPoints(
         flat,
         object,

@@ -276,8 +276,8 @@ double? _circleLength(GeoCircle curve) {
     Sector(:final sweep?) => 2 * circle.radius + circle.radius * sweep,
     CircleSegment(:final sweep?) =>
       circle.radius * (sweep.abs() + 2 * math.sin(sweep.abs() / 2)),
-    Arc(:final sweep?) => circle.radius * sweep.abs(),
-    Sector() || Arc() => null,
+    GeoArc(:final sweep?) => circle.radius * sweep.abs(),
+    Sector() || GeoArc() => null,
     _ => 2 * math.pi * circle.radius,
   };
 }
@@ -293,7 +293,8 @@ double? _circleArea(GeoCircle curve) {
   return switch (curve) {
     Sector(:final sweep?) => r * r * sweep / 2,
     Arc(:final sweep?) => r * r * (sweep.abs() - math.sin(sweep.abs())) / 2,
-    Sector() || Arc() => null,
+    // An arc of another kind cuts off no flat region.
+    Sector() || GeoArc() => null,
     _ => math.pi * r * r,
   };
 }

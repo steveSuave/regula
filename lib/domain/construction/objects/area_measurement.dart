@@ -134,6 +134,9 @@ class AreaMeasurement extends GeoMeasurement {
         final half = math.sin(theta / 2);
         final t = lens < 1e-9 ? 1.0 : 4 * half * half * half / (3 * lens);
         _anchor = circle.center.lerp(circle.pointAt(startAngle + sweep / 2), t);
+      // An arc of another kind cuts off no flat region (intent 031).
+      case GeoArc():
+        break;
       // Its conic is the whole curve's; the region is the cut's.
       case RoundSection(:final cut):
         _value = cut?.area;

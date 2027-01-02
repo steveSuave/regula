@@ -24,7 +24,7 @@ import '../geo_object.dart';
 /// [circle] and the angles null — [isDefined] still reads false);
 /// coincident points (within `projectiveEpsilon`, guarded before the
 /// kernel call) stay fully undefined. Recovery on drag is unchanged.
-class Arc extends GeoCircle {
+class Arc extends GeoArc {
   Arc({
     required super.id,
     required this.start,
@@ -51,40 +51,19 @@ class Arc extends GeoCircle {
   CircleEq? get circle => _circle;
 
   /// Carrier angle of [start]; null while undefined.
+  @override
   double? get startAngle => _startAngle;
 
   /// Signed sweep from [startAngle] to [end]'s carrier angle, positive
   /// counter-clockwise — the branch containing [via]. Null while undefined.
+  @override
   double? get sweep => _sweep;
 
   /// The arc's endpoints; null while the parent point is undefined.
-  Vec2? get startPosition => start.position;
-  Vec2? get endPosition => end.position;
-
-  /// The drawn branch as a counter-clockwise span: a negative [sweep]
-  /// walks back from [startAngle], so the span starts at the far endpoint.
   @override
-  (double, double)? get angularExtent {
-    final startAngle = _startAngle;
-    final sweep = _sweep;
-    if (startAngle == null || sweep == null) {
-      return null;
-    }
-    return sweep >= 0 ? (startAngle, sweep) : (startAngle + sweep, -sweep);
-  }
-
-  /// Whether the carrier point at [angle] lies on the arc (endpoints
-  /// included). False while undefined.
-  bool containsAngle(double angle) {
-    final startAngle = _startAngle;
-    final sweep = _sweep;
-    if (startAngle == null || sweep == null) {
-      return false;
-    }
-    return sweep >= 0
-        ? ccwSweep(startAngle, angle) <= sweep
-        : ccwSweep(angle, startAngle) <= -sweep;
-  }
+  Vec2? get startPosition => start.position;
+  @override
+  Vec2? get endPosition => end.position;
 
   @override
   List<GeoObject> get parents => [start, via, end];

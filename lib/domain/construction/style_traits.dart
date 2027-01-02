@@ -1,6 +1,5 @@
 import 'geo_object.dart';
 import 'object_attributes.dart';
-import 'objects/arc.dart';
 import 'objects/circle_segment.dart';
 import 'objects/five_point_conic.dart';
 
@@ -49,7 +48,7 @@ bool hasFill(GeoObject object) =>
     object is GeoPlane ||
     object is GeoSolid ||
     object is CircleSegment ||
-    (object is GeoCircle && object is! Arc && object is! FivePointConic);
+    (object is GeoCircle && object is! GeoArc && object is! FivePointConic);
 
 /// The fill opacity [object] is drawn with, or null for none.
 double? shownFill(GeoObject object) {

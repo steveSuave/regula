@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import '../../domain/construction/geo_object.dart';
 import '../../domain/construction/line_clip.dart';
-import '../../domain/construction/objects/arc.dart';
 import '../../domain/construction/objects/circle_segment.dart';
 import '../../domain/construction/objects/ray.dart';
 import '../../domain/construction/objects/round_section.dart';
@@ -184,7 +183,7 @@ class CanvasHitTester {
   ) => switch (object) {
     GeoPoint() => within(object.position!),
     Segment() => within(object.start!) && within(object.end!),
-    Arc() => _branchExtremes(object.circle!, object.containsAngle, [
+    GeoArc() => _branchExtremes(object.circle!, object.containsAngle, [
       object.startPosition!,
       object.endPosition!,
     ], cardinalAngle).every(within),
@@ -290,7 +289,7 @@ class CanvasHitTester {
       _arcDistance(object, point),
       _clampedDistance(object.startPosition!, object.endPosition!, point, 1),
     ),
-    Arc() => _arcDistance(object, point),
+    GeoArc() => _arcDistance(object, point),
     // A sector's visible geometry is its wedge outline: the arc branch
     // plus the two straight radius edges.
     Sector() => _sectorDistance(object, point),
@@ -436,7 +435,7 @@ class CanvasHitTester {
     return inside;
   }
 
-  double _arcDistance(Arc arc, Vec2 p) {
+  double _arcDistance(GeoArc arc, Vec2 p) {
     final circle = arc.circle!;
     if (arc.containsAngle(circle.angleAt(p))) {
       return circle.distanceTo(p);
