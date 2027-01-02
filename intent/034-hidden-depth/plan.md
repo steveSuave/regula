@@ -1,6 +1,6 @@
 # Plan: what is inside a round solid keeps its depth, and a point behind a solid is drawn behind it
 
-Written 2027-01-02 from [spec](spec.md) · Status: approved 2027-01-02; stage A in progress, steps 1 to 7 done · Branch: `intent-034-hidden-depth`
+Written 2027-01-02 from [spec](spec.md) · Status: approved 2027-01-02; stage A merged to `main` 2027-01-02; stage B in progress · Branch: `intent-034-hidden-depth`
 
 Two stages. Each ends green on the full gate, with a look, and merges to `main`, which deploys it.
 
@@ -93,4 +93,7 @@ Two stages. Each ends green on the full gate, with a look, and merges to `main`,
   - **Not looked at**: a cap of a sphere and a wedge with ink inside; a part of a round solid in the dark theme; the tapped centre of a sphere, which is stage B's; a finger on a phone.
   - **A solid built by hand has no edges**: a `Pyramid` or a `Prism` paints its faces, and its edges are `Segment`s the tools add. The first run of the inscribed figures showed tints and no strokes.
 - **Step 9: stopped for the decision on flat ends.** The gate is green on the commit of steps 1 to 7 (analyze clean, 6,639 VM tests, 74 browser tests, the wasm build). Not merged.
+- **Step 9, answered 2027-01-02.** Shown the prism in a cylinder and the pyramid in a cone, the user did not ask for flat ends to change and said to go on to stage B. They stay dashed, as DECISIONS already says. That is my reading of "proceed with stage B", not a sentence of theirs about flat ends.
+- **Asked at the same time: a sphere looks like a circle.** Not this intent's: it is how a sphere is drawn alone, not what hides what. A row of the candidates in `intent/README.md`.
+- **Stage A closed and merged** (2027-01-02). Analyze clean, 6,639 VM tests, 74 browser tests, the wasm build.
 
