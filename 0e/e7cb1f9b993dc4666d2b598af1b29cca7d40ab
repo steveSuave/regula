@@ -1,0 +1,25 @@
+intent/031-great-circle-arcs/intent.md
+  s_ec47f9618994cd::t_7014cb989de45d 3
+intent/031-great-circle-arcs/plan.md
+  s_ec47f9618994cd::t_2c6c11f161652e 1-115
+intent/031-great-circle-arcs/spec.md
+  s_ec47f9618994cd::t_9499d13baa99c0 1-198
+intent/README.md
+  s_ec47f9618994cd::t_abcf17e237c6a0 37,65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0ee7cb1f9b993dc4666d2b598af1b29cca7d40ab",
+  "prompts": {},
+  "sessions": {
+    "s_ec47f9618994cd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_ec47f9618994cd",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
