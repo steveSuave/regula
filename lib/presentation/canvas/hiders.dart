@@ -141,8 +141,57 @@ Hiders hidersOf(
 
 /// How strongly a point on the far side of its sphere, or on the part of
 /// a cone's or a cylinder's side that faces away, is painted, dot and
-/// name (intents 022 and 030).
+/// name (intents 022 and 030); and any point behind a solid (intent
+/// 034).
 const double farSideAlpha = 0.4;
+
+/// Whether [object] is a point with a solid in front of it as [viewport]
+/// stands: the one answer the painter draws a point faint by and the
+/// canvas rings a tapped point by (intent 034). DECISIONS §"Hidden ink
+/// is asked of the occluder".
+///
+/// It is the hiders' answer, so a point is behind a solid exactly where
+/// an edge through it would be dashed: behind a face, inside a
+/// polyhedron, on the far surface of a round solid or behind it, and
+/// not inside a round solid. A point glued to a surface is asked about
+/// that surface by [isOnFarSideOfItsSurface], whose answer has no
+/// margin to flicker in on the outline, and its host's hider is left
+/// out of the rest.
+bool isPointBehindSolid(
+  GeoObject object,
+  Hiders hiders,
+  CanvasViewport viewport,
+) {
+  if (object is! GeoPoint) {
+    return false;
+  }
+  if (isOnFarSideOfItsSurface(object, viewport.towardsViewer)) {
+    return true;
+  }
+  final at = object.spacePosition;
+  if (at == null || hiders.all.isEmpty) {
+    return false;
+  }
+  final host = switch (object) {
+    PointOnSphere() => hiders.own[object.sphere.id],
+    PointOnSide() => hiders.own[object.solid.id],
+    _ => null,
+  };
+  final seenAt = viewport.spaceToScreen(at);
+  final depth = viewport.depthOf(at);
+  for (final hider in hiders.all) {
+    final box = hider.bounds;
+    if (!identical(hider, host) &&
+        seenAt.dx >= box.left &&
+        seenAt.dx <= box.right &&
+        seenAt.dy >= box.top &&
+        seenAt.dy <= box.bottom &&
+        hider.hides(seenAt, depth, hiders.margin)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 /// Whether [object] is a point glued to a sphere and on the side of it
 /// away from the viewer, [towardsViewer] being the unit direction of

@@ -1493,25 +1493,17 @@ class _GeometryCanvasState extends ConsumerState<GeometryCanvas>
   }
 
   /// Whether a solid is in front of [point] as the camera stands, by the
-  /// rule the painter dashes an edge by (`hidersOf`).
+  /// rule the painter dashes an edge and dims a point by
+  /// (`isPointBehindSolid`).
   bool _isBehindSolid(
     Construction construction,
     CanvasViewport viewport,
     GeoPoint point,
-  ) {
-    final at = point.spacePosition;
-    if (at == null) {
-      return false;
-    }
-    final hiders = hidersOf(
-      construction.objects,
-      viewport,
-      context.size ?? Size.zero,
-    );
-    final seenAt = viewport.spaceToScreen(at);
-    final depth = viewport.depthOf(at);
-    return hiders.all.any((hider) => hider.hides(seenAt, depth, hiders.margin));
-  }
+  ) => isPointBehindSolid(
+    point,
+    hidersOf(construction.objects, viewport, context.size ?? Size.zero),
+    viewport,
+  );
 
   void _handleTap(
     WidgetRef ref,

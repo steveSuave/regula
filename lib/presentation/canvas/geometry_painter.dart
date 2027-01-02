@@ -550,13 +550,12 @@ class GeometryPainter extends CustomPainter {
       }
       // A hidden object drawn through [showHidden] dims everything it
       // paints — halo, fill, stroke and label — by the same factor.
-      // So does a point on the far side of its sphere (intent 022): it
-      // is seen through the sphere, and must not read as being in front.
+      // So does a point on the far side of its sphere (intent 022), and
+      // any point behind a solid (intent 034): it is seen through the
+      // solid, and must not read as being in front.
       final dim =
           (hidden ? _hiddenAlpha : 1.0) *
-          (isOnFarSideOfItsSurface(object, viewport.towardsViewer)
-              ? farSideAlpha
-              : 1.0);
+          (isPointBehindSolid(object, _hiders, viewport) ? farSideAlpha : 1.0);
       if (highlightedIds.contains(object.id)) {
         final pulse = highlightPulse?.value ?? 1.0;
         final alpha =
