@@ -1,0 +1,21 @@
+lib/domain/projective/space/sphere_triangle.dart
+  s_fad8a4bb968e6c::t_8686ebfea29629 1-151
+test/domain/projective/space/sphere_triangle_test.dart
+  s_fad8a4bb968e6c::t_d0ca21699403a3 1-256
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c62b4b6528a5fe1b3049390cd7e7ab2b46f541ec",
+  "prompts": {},
+  "sessions": {
+    "s_fad8a4bb968e6c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_fad8a4bb968e6c",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
