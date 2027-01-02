@@ -1,5 +1,6 @@
 import '../commands/command.dart';
 import '../commands/set_point_on_side_command.dart';
+import '../construction/arc_hold.dart';
 import '../construction/construction.dart';
 import '../construction/objects/point_on_side.dart';
 import '../projective/space/side_parameter.dart';
@@ -20,7 +21,8 @@ import '../projective/space/side_parameter.dart';
 /// point did not move; [cancel] rolls back.
 class SideSlideSession {
   SideSlideSession._(this._construction, this.pointId, this._stored)
-    : _parameter = _stored;
+    : _parameter = _stored,
+      _arcs = _construction.holdArcs();
 
   /// Null while [point] has no position to be grabbed at.
   static SideSlideSession? start(
@@ -31,6 +33,10 @@ class SideSlideSession {
       : SideSlideSession._(construction, point.id, point.parameter);
 
   final Construction _construction;
+
+  /// The gesture's hold on great-circle arcs (intent 031), released
+  /// before the preview is rolled back.
+  final ArcHold _arcs;
   final String pointId;
 
   /// The parameter the document held, which [cancel] restores exactly.
@@ -72,6 +78,7 @@ class SideSlideSession {
   }
 
   void cancel() {
+    _arcs.release();
     if (_point != null && _touched) {
       _construction.setPointOnSide(pointId, _stored);
     }

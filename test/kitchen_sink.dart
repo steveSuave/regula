@@ -31,6 +31,8 @@ import 'package:regula/domain/construction/objects/fixed_radius_sphere.dart';
 import 'package:regula/domain/construction/objects/focal_conic.dart';
 import 'package:regula/domain/construction/objects/four_point_sphere.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/construction/objects/great_circle_arc.dart';
+import 'package:regula/domain/construction/objects/great_circle_plane.dart';
 import 'package:regula/domain/construction/objects/harmonic_conjugate_point.dart';
 import 'package:regula/domain/construction/objects/homothetic_point.dart';
 import 'package:regula/domain/construction/objects/incenter.dart';
@@ -969,6 +971,69 @@ Construction buildPointOnSphere() {
       parameter: SphereParameter(const Complex(0, 1e200), 0),
       attributes: const ObjectAttributes(name: 'T'),
     ),
+  ]) {
+    construction.add(object);
+  }
+  return construction;
+}
+
+/// Intent 031: a sphere of radius 100 about (0, 0, 90) with three points
+/// glued to it, `a` and `b` on the part that faces the goldens' oblique
+/// camera and `c` low on its far side. The arc from `a` to `b`, the shorter one; the arc from `b`
+/// to `c`, asked the longer way; a point `g` glued to the first arc, and
+/// the first arc's length.
+Construction buildGreatCircleArc() {
+  FreePoint point(String id, double x, double y, [double height = 0]) =>
+      FreePoint(
+        id: id,
+        position: Vec2(x, y),
+        height: height,
+        attributes: ObjectAttributes(name: id.toUpperCase()),
+      );
+  final o = point('o', 0, 0, 90);
+  final r = point('r', 60, 80, 90);
+  final ball = Sphere(
+    id: 'ball',
+    centre: o,
+    through: r,
+    attributes: const ObjectAttributes(name: 's'),
+  );
+  PointOnSphere on(String id, Vec3 towards) => PointOnSphere.near(
+    id: id,
+    sphere: ball,
+    position: const Vec3(0, 0, 90) + towards,
+  )..attributes = ObjectAttributes(name: id.toUpperCase());
+  final a = on('a', const Vec3(-0.14, -0.96, 0.67));
+  final b = on('b', const Vec3(0.74, -0.28, 0.93));
+  final c = on('c', const Vec3(0, 0.6, -1.1));
+  final abPlane = GreatCirclePlane(id: 'abp', sphere: ball, start: a, end: b);
+  final ab = GreatCircleArc(id: 'ab', plane: abPlane);
+  final bcPlane = GreatCirclePlane(
+    id: 'bcp',
+    sphere: ball,
+    start: b,
+    end: c,
+    long: true,
+  );
+  final construction = Construction();
+  for (final object in <GeoObject>[
+    o,
+    r,
+    ball,
+    a,
+    b,
+    c,
+    abPlane,
+    ab,
+    bcPlane,
+    GreatCircleArc(id: 'bc', plane: bcPlane),
+    PointOnObject(
+      id: 'g',
+      curve: ab,
+      parameter: 0.4,
+      attributes: const ObjectAttributes(name: 'G'),
+    ),
+    LengthMeasurement(id: 'len', subject: ab),
   ]) {
     construction.add(object);
   }

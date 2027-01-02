@@ -1208,6 +1208,25 @@ void main() {
     );
   });
 
+  // Intent 031: arcs of great circles. From A to B the shorter arc, on
+  // the near side, with a point G glued to it and its length; from B to
+  // C the longer arc, which goes round the back and is dashed there.
+  testWidgets('arcs of great circles, oblique camera — light', (tester) async {
+    final construction = buildGreatCircleArc();
+    await expectSceneGolden(
+      tester,
+      construction: construction,
+      theme: AppTheme.light(),
+      golden: 'great_circle_arc_light',
+      viewport: fittedViewport(
+        construction.objects,
+        canvasSize,
+        rotation: -math.pi / 6,
+        tilt: math.pi / 3,
+      ),
+    );
+  });
+
   // Intent 030: points glued to the side of a cone and of a cylinder. P
   // is on the part of the cone that faces the viewer, over its foot F on
   // the base circle, and B is at the apex; Q and W are on the part of

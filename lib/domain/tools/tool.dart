@@ -315,6 +315,10 @@ enum ScopeRefusal {
   /// construction (intent 019).
   notOnSphere,
 
+  /// Great-circle arc was given a point that is on no sphere by
+  /// construction, or two points that share none (intent 031).
+  notOneSphere,
+
   /// Generator was given something that is not the curved side of a cone
   /// or a cylinder, nor a point glued to one (intent 030).
   notOnSide,

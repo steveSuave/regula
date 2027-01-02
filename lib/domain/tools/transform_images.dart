@@ -23,6 +23,8 @@ import '../construction/objects/fixed_radius_circle.dart';
 import '../construction/objects/fixed_radius_sphere.dart';
 import '../construction/objects/four_point_sphere.dart';
 import '../construction/objects/geo_sphere.dart';
+import '../construction/objects/great_circle_arc.dart';
+import '../construction/objects/great_circle_plane.dart';
 import '../construction/objects/homothetic_point.dart';
 import '../construction/objects/image_plane.dart';
 import '../construction/objects/inscribed_circle.dart';
@@ -270,6 +272,10 @@ class TransformImages {
       // pyramid's corners do: an image when its base has one.
       Cone(:final base) || Cylinder(:final base) =>
         transform.inSpace && hasImage(transform, base, figure: figure),
+      // An arc of a great circle is an arc of its sphere's image, so the
+      // sphere comes first: imaged alone it would have nothing to be
+      // drawn on (intent 031).
+      GreatCircleArc(:final sphere) => transform.inSpace && inFigure(sphere),
       GeoPlane() => transform.inSpace && !object.isInternal,
       PerpendicularToPlaneLine(:final plane) =>
         transform.inSpace && inFigure(plane),
@@ -400,7 +406,9 @@ class TransformImages {
   /// it would be read without a sense, and a reflex angle's image would
   /// be drawn as the angle that completes it.
   static bool needsSheet(GeoObject source) =>
-      source is GeoCircle ||
+      // An arc of a great circle has a plane of its own making, which
+      // its image makes again from the images of its ends.
+      (source is GeoCircle && source is! GreatCircleArc) ||
       (source is VertexAngle && source.spaceAngle == null) ||
       source is PerpendicularBisectorLine ||
       source is AngleBisectorLine ||
@@ -429,6 +437,16 @@ class TransformImages {
     ParallelLine(:final reference) ||
     PerpendicularLine(:final reference) => _curveImages.containsKey(reference),
     TangentLine(:final circle) => _curveImages.containsKey(circle),
+    // And the images of its ends must be on it by construction, which
+    // is what a file asks of an arc: the image of an image is not known
+    // to be (intent 033).
+    GreatCircleArc(:final sphere, :final start, :final end) =>
+      switch (_curveImages[sphere]) {
+        final GeoSphere image =>
+          onSphere(_pointImage(start), image) &&
+              onSphere(_pointImage(end), image),
+        _ => false,
+      },
     PerpendicularToPlaneLine(:final plane) => _curveImages.containsKey(plane),
     PlaneIntersectionLine(:final plane1, :final plane2) =>
       _curveImages.containsKey(plane1) && _curveImages.containsKey(plane2),
@@ -607,6 +625,21 @@ class TransformImages {
       plane: plane,
       side: _signature.reversesOrientation ? -source.side : source.side,
     );
+  }
+
+  /// The image of an arc of a great circle: the arc between the images
+  /// of its ends on the image of its sphere, the same way round. Its
+  /// plane is scaffolding and is made beside it.
+  GreatCircleArc _rebuildGreatCircleArc(GreatCircleArc source) {
+    final plane = GreatCirclePlane(
+      id: newId(),
+      sphere: _curveImages[source.sphere]! as GeoSphere,
+      start: _pointImage(source.start),
+      end: _pointImage(source.end),
+      long: source.plane.long,
+    );
+    _beside.add(plane);
+    return GreatCircleArc(id: newId(), plane: plane);
   }
 
   /// The image of the circle a round solid stands on: made with the
@@ -864,6 +897,7 @@ class TransformImages {
         point: img(c.point),
         difference: c.difference,
       ),
+      final GreatCircleArc a => _rebuildGreatCircleArc(a),
       // Before Arc, which it is.
       final CircleSegment s => CircleSegment(
         id: newId(),

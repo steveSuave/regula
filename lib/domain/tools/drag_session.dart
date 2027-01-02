@@ -5,6 +5,7 @@ import '../commands/move_free_point_command.dart';
 import '../commands/move_text_anchor_command.dart';
 import '../commands/set_point_on_object_parameter_command.dart';
 import '../commands/translate_objects_command.dart';
+import '../construction/arc_hold.dart';
 import '../construction/construction.dart';
 import '../construction/free_point_ancestors.dart';
 import '../construction/geo_object.dart';
@@ -388,13 +389,18 @@ class _GlueTracker {
 /// A free point moving itself, or a derived non-point rigidly translating
 /// its free-point ancestors.
 class _TranslateDragSession implements DragSession {
+  /// The gesture's hold on great-circle arcs (intent 031), released
+  /// before the preview is rolled back.
+  final ArcHold _arcs;
+
   _TranslateDragSession(
     this._construction,
     this._isFreePoint,
     this._grabStart,
     List<FreePoint> points, {
     this._gridSnapStep = 0,
-  }) : _pointIds = [for (final point in points) point.id],
+  }) : _arcs = _construction.holdArcs(),
+       _pointIds = [for (final point in points) point.id],
        _startPositions = {
          for (final point in points) point.id: point.chartPosition,
        } {
@@ -668,6 +674,7 @@ class _TranslateDragSession implements DragSession {
   /// angles. Objects that vanished under the session — an undo mid-drag
   /// can remove them — are skipped rather than thrown on.
   void _rollback() {
+    _arcs.release();
     _branches.restore();
     _glue.restore();
     for (final id in _pointIds) {
@@ -748,6 +755,10 @@ class _TextAnchorDragSession implements DragSession {
 /// at the curve's ends instead of continuing along the carrier — and
 /// reverses the moment the pointer does.
 class _SlideDragSession implements DragSession {
+  /// The gesture's hold on great-circle arcs (intent 031), released
+  /// before the preview is rolled back.
+  final ArcHold _arcs;
+
   _SlideDragSession._(
     this._construction,
     this._pointId,
@@ -755,7 +766,8 @@ class _SlideDragSession implements DragSession {
     this._grabOffset,
     this._project,
     this._clamp,
-  ) : _parameter = _startParameter {
+  ) : _parameter = _startParameter,
+      _arcs = _construction.holdArcs() {
     _branches = _traceDrags
         ? _BranchSnapshot(_construction, _pointId)
         : _BranchSnapshot.empty(_construction);
@@ -1004,6 +1016,7 @@ class _SlideDragSession implements DragSession {
   /// adopted away — indices first, so the recompute re-selects the
   /// original branches. Skipped if the point vanished under the session.
   void _rollback() {
+    _arcs.release();
     _branches.restore();
     if (_construction.contains(_pointId)) {
       _construction.setPointOnObjectParameter(_pointId, _startParameter);

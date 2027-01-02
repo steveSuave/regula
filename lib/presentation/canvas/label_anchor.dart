@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import '../../domain/construction/geo_object.dart';
-import '../../domain/construction/objects/arc.dart';
 import '../../domain/construction/objects/ray.dart';
 import '../../domain/construction/objects/round_section.dart';
 import '../../domain/construction/objects/sector.dart';
@@ -33,7 +32,7 @@ Vec2 labelAnchor(GeoObject object) => switch (object) {
   Segment() => object.start!.lerp(object.end!, 0.5),
   Ray() => object.start!,
   GeoLine() => object.line!.pointOnLine,
-  Arc() => object.circle!.pointAt(object.startAngle! + object.sweep! / 2),
+  GeoArc() => object.circle!.pointAt(object.startAngle! + object.sweep! / 2),
   Sector() => object.circle!.pointAt(object.startAngle! + object.sweep! / 2),
   // A region: its middle, which moves smoothly while its shape changes.
   // A corner has a name of its own as often as not.

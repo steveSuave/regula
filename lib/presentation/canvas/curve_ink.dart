@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import '../../domain/construction/geo_object.dart';
-import '../../domain/construction/objects/arc.dart';
 import '../../domain/construction/objects/circle_segment.dart';
 import '../../domain/construction/objects/round_section.dart';
 import '../../domain/construction/objects/sector.dart';
@@ -216,7 +215,7 @@ List<InkCurve>? curveInkOf(
       flat.worldToScreenLength(circle.radius) > largeRadiusThreshold;
 
   switch (object) {
-    case Arc():
+    case GeoArc():
       final circle = object.circle!;
       if (tooLarge(circle)) {
         return null;

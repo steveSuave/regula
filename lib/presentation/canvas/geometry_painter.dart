@@ -8,7 +8,6 @@ import '../../domain/construction/document_kernel.dart';
 import '../../domain/construction/geo_object.dart';
 import '../../domain/construction/liftable.dart';
 import '../../domain/construction/line_clip.dart';
-import '../../domain/construction/objects/arc.dart';
 import '../../domain/construction/objects/circle_segment.dart';
 import '../../domain/construction/objects/face_plane.dart';
 import '../../domain/construction/objects/locus.dart';
@@ -1198,7 +1197,7 @@ class GeometryPainter extends CustomPainter {
         } else {
           _drawInfiniteLine(canvas, size, object, paint, dashPeriod);
         }
-      case Arc():
+      case GeoArc():
         _drawCarrierBranch(
           canvas,
           size,
@@ -2146,7 +2145,7 @@ class GeometryPainter extends CustomPainter {
         }
       case CircleSegment():
         _fillCircleSegment(canvas, size, object, fill);
-      case Arc():
+      case GeoArc():
         break;
       // Its edges are drawn as conics are and it does bound a region.
       case RoundSection():

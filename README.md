@@ -167,6 +167,15 @@ Document and workspace:
   Generator (`X J`), tapped on a side or on a point of one, draws the line of
   the side through that point, from the base to the cone's apex or to the
   cylinder's far rim; it goes round with the point
+- **Arcs of great circles** — Great-circle arc (`X Q`), two taps on a sphere or
+  on points of it, draws the path on the surface between them, the shorter
+  one. It is a curve like any other: a point glues to it and slides between
+  its ends, lines and planes meet it, the Distance tool reads its length, and
+  it is dashed round the back of the sphere. While an end is being dragged the
+  arc does not change sides, also through the place opposite the other end,
+  where it grows past half the circle; when the finger is lifted it is the
+  shorter arc again. "The longer way", in the inspector, asks for the other
+  one. The transforms of space take an arc together with its sphere
 - **Hidden lines** — in the 3D view, whatever passes behind a solid is drawn
   dashed there, as in a textbook: edges and lines, and circles, arcs, conics,
   loci and angle marks too, so a sphere's equator is dashed round the back; hide

@@ -47,6 +47,7 @@ import '../../domain/tools/fixed_length_segment_tool.dart';
 import '../../domain/tools/fixed_radius_circle_tool.dart';
 import '../../domain/tools/focal_conic_tool.dart';
 import '../../domain/tools/generator_tool.dart';
+import '../../domain/tools/great_circle_arc_tool.dart';
 import '../../domain/tools/harmonic_conjugate_tool.dart';
 import '../../domain/tools/intersection_tool.dart';
 import '../../domain/tools/isosceles_trapezium_macro_tool.dart';
@@ -322,6 +323,7 @@ class GeometryToolbar extends ConsumerWidget {
         tool is SolidSphereTool ||
         tool is RoundSolidTool ||
         tool is GeneratorTool ||
+        tool is GreatCircleArcTool ||
         tool is SectionTool ||
         tool is CutTool ||
         (tool is LineDistanceTool && inSpace) ||
@@ -1003,6 +1005,11 @@ class GeometryToolbar extends ConsumerWidget {
               'Tangent plane (a sphere and a point on it)',
               _pick(() => TangentPlaneTool(newId: newObjectId)),
               AppAction.tangentPlaneTool,
+            ),
+            (
+              'Great-circle arc (two points of a sphere)',
+              _pick(() => GreatCircleArcTool(newId: newObjectId)),
+              AppAction.greatCircleArcTool,
             ),
             (
               'Cone (a circle, then the apex)',

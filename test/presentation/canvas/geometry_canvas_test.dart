@@ -37,6 +37,7 @@ import 'package:regula/domain/construction/objects/five_point_conic.dart';
 import 'package:regula/domain/construction/objects/fixed_radius_circle.dart';
 import 'package:regula/domain/construction/objects/focal_conic.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
+import 'package:regula/domain/construction/objects/great_circle_arc.dart';
 import 'package:regula/domain/construction/objects/intersection_point.dart';
 import 'package:regula/domain/construction/objects/line_angle.dart';
 import 'package:regula/domain/construction/objects/line_distance_measurement.dart';
@@ -72,6 +73,7 @@ import 'package:regula/domain/tools/angle_tool.dart';
 import 'package:regula/domain/tools/area_tool.dart';
 import 'package:regula/domain/tools/delete_tool.dart';
 import 'package:regula/domain/tools/distance_tool.dart';
+import 'package:regula/domain/tools/great_circle_arc_tool.dart';
 import 'package:regula/domain/tools/intersection_tool.dart';
 import 'package:regula/domain/tools/line_distance_tool.dart';
 import 'package:regula/domain/tools/plane_tool.dart';
@@ -5071,6 +5073,71 @@ void main() {
           await tester.pump();
           expect(construction().objects.whereType<PointOnSphere>(), isEmpty);
           expect(construction().objects.whereType<Segment>(), isEmpty);
+        });
+      }
+
+      // Intent 031: the arc of a great circle between two points of it.
+      for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+        testWidgets('the Great-circle arc tool, two taps on the sphere: the '
+            'arc between two points of it, in one undo step; a tap on it '
+            'takes it, and it follows a dragged end ($kind)', (tester) async {
+          final origin = await pumpWithSphere(
+            tester,
+            GreatCircleArcTool(newId: newObjectId),
+            kind: kind,
+          );
+          final first = inTheDisc();
+          final second = inTheDisc() + const Offset(50, -10);
+          await tester.tapAt(origin + first, kind: kind);
+          await tester.pump();
+          await tester.tapAt(origin + second, kind: kind);
+          await tester.pump();
+          final ends = construction().objects
+              .whereType<PointOnSphere>()
+              .toList();
+          expect(ends, hasLength(2));
+          expect((imageOf(ends[0]) - first).distance, lessThan(1e-6));
+          expect((imageOf(ends[1]) - second).distance, lessThan(1e-6));
+          final arc = construction().objects.whereType<GreatCircleArc>().single;
+          expect(arc.isDefined, isTrue);
+          expect(arc.start, same(ends[0]));
+          expect(arc.end, same(ends[1]));
+          expect(arc.sweep, lessThan(math.pi));
+          expect(tester.takeException(), isNull);
+
+          Offset onTheArc(double t) => camera().spaceToScreen(
+            arc.plane.frame!.lift(arc.circle!.pointAt(arc.sweep! * t)),
+          );
+          // With no tool, a tap on its middle takes the arc, and not its
+          // plane or the sphere under it.
+          container.read(toolProvider.notifier).deactivate();
+          await tester.pump();
+          await tester.tapAt(origin + onTheArc(0.5), kind: kind);
+          await tester.pump();
+          expect(container.read(selectionProvider), {arc.id});
+
+          // An end dragged: the arc still ends on it.
+          final drag = await tester.startGesture(origin + second, kind: kind);
+          await drag.moveBy(const Offset(30, 0));
+          await drag.moveBy(const Offset(-10, 25));
+          await tester.pump();
+          await drag.up();
+          await tester.pump();
+          expect((onTheArc(1) - imageOf(ends[1])).distance, lessThan(1e-6));
+          expect(
+            (imageOf(ends[1]) - second - const Offset(20, 25)).distance,
+            lessThan(1e-6),
+          );
+          expect(construction().holdsArcs, isFalse);
+          expect(tester.takeException(), isNull);
+
+          // The drag, then the arc with its two points.
+          container.read(commandStackProvider.notifier).undo();
+          container.read(commandStackProvider.notifier).undo();
+          await tester.pump();
+          expect(construction().objects.whereType<PointOnSphere>(), isEmpty);
+          expect(construction().objects.whereType<GreatCircleArc>(), isEmpty);
+          expect(construction().objects.whereType<GeoPlane>(), isEmpty);
         });
       }
 

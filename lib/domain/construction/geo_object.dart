@@ -563,6 +563,54 @@ abstract class GeoCircle extends GeoObject {
   }
 }
 
+/// An arc of a circle: a [GeoCircle] whose drawn extent is its carrier
+/// from [startAngle] through the signed [sweep] (intent 031). What draws,
+/// picks, labels and measures an arc reads this, whatever fixed the
+/// extent: three points of a plane (`Arc`), or two points of a sphere
+/// (`GreatCircleArc`).
+///
+/// All four values are null while there is no arc to draw. Painter and
+/// hit tester must use them: the carrier alone is the full circle.
+abstract class GeoArc extends GeoCircle {
+  GeoArc({required super.id, super.attributes});
+
+  /// Carrier angle of the arc's first end; null while undefined.
+  double? get startAngle;
+
+  /// Signed sweep from [startAngle] to the other end's carrier angle,
+  /// positive counter-clockwise. Null while undefined.
+  double? get sweep;
+
+  /// The arc's ends in its sheet; null while undefined.
+  Vec2? get startPosition;
+  Vec2? get endPosition;
+
+  /// The drawn branch as a counter-clockwise span: a negative [sweep]
+  /// walks back from [startAngle], so the span starts at the far endpoint.
+  @override
+  (double, double)? get angularExtent {
+    final startAngle = this.startAngle;
+    final sweep = this.sweep;
+    if (startAngle == null || sweep == null) {
+      return null;
+    }
+    return sweep >= 0 ? (startAngle, sweep) : (startAngle + sweep, -sweep);
+  }
+
+  /// Whether the carrier point at [angle] lies on the arc (endpoints
+  /// included). False while undefined.
+  bool containsAngle(double angle) {
+    final startAngle = this.startAngle;
+    final sweep = this.sweep;
+    if (startAngle == null || sweep == null) {
+      return false;
+    }
+    return sweep >= 0
+        ? ccwSweep(startAngle, angle) <= sweep
+        : ccwSweep(angle, startAngle) <= -sweep;
+  }
+}
+
 /// An angle-valued object: a marker at a vertex plus a readable measure
 /// ([AngleGeometry.measure]). Angles take part in no intersection math —
 /// they are decorations over existing geometry. [angle] is null while

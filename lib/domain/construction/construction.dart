@@ -14,6 +14,7 @@ import '../projective/tracing/singularity.dart';
 import '../projective/tracing/trace_diagnostics.dart';
 import '../projective/tracing/trace_step_budget_exception.dart';
 import '../projective/tracing/traced_branch.dart';
+import 'arc_hold.dart';
 import 'document_kernel.dart';
 import 'geo_object.dart';
 import 'geometry_change.dart';
@@ -22,6 +23,8 @@ import 'liftable.dart';
 import 'object_attributes.dart';
 import 'objects/expression_text.dart';
 import 'objects/free_point.dart';
+import 'objects/great_circle_arc.dart';
+import 'objects/great_circle_plane.dart';
 import 'objects/intersection_point.dart';
 import 'objects/locus.dart';
 import 'objects/point_on_object.dart';
@@ -275,6 +278,57 @@ class Construction {
     // caches its position.
     object.recompute(kernel.absolute);
     _recomputeDependentsOf(id);
+    _notify();
+  }
+
+  /// Makes the great-circle arc [id] the longer of its two ([long]) or
+  /// the shorter, at rest, and recomputes it and its dependents (intent
+  /// 031). `SetArcWayCommand`'s one mutation. Throws [ArgumentError] when
+  /// [id] is no such arc.
+  void setArcWay(String id, {required bool long}) {
+    final object = _objects[id];
+    if (object is! GreatCircleArc) {
+      throw ArgumentError('$id is no great-circle arc in this construction');
+    }
+    final plane = object.plane;
+    plane.long = long;
+    plane.recompute(kernel.absolute);
+    _recomputeDependentsOf(plane.id);
+    _notify();
+  }
+
+  /// Holds every great-circle arc on the side it is on until the hold is
+  /// released (intent 031, DECISIONS §"A great-circle arc holds its side
+  /// under a finger"). A drag session takes one when it starts and
+  /// releases it before it rolls its preview back, so only preview frames
+  /// are solved with memory; a command, an undo and a load are functions
+  /// of the stored numbers.
+  ArcHold holdArcs() {
+    kernelFrame.arcHolds++;
+    return ArcHold(_releaseArcs);
+  }
+
+  /// Whether a gesture is holding the arcs.
+  bool get holdsArcs => kernelFrame.arcHolds > 0;
+
+  void _releaseArcs() {
+    if (--kernelFrame.arcHolds > 0) {
+      return;
+    }
+    // A session that ends where it began rolls nothing back, and an arc
+    // it carried to its longer side would stay there.
+    final affected = <String>{};
+    for (final object in _objects.values) {
+      if (object is GreatCirclePlane && object.isHeldOffRest) {
+        affected
+          ..add(object.id)
+          ..addAll(transitiveDependentsOf(object.id));
+      }
+    }
+    if (affected.isEmpty) {
+      return;
+    }
+    _recomputeAffected(affected);
     _notify();
   }
 
