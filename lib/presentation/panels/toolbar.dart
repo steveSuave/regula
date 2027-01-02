@@ -80,6 +80,7 @@ import '../../domain/tools/slope_tool.dart';
 import '../../domain/tools/solid_sphere_tool.dart';
 import '../../domain/tools/solid_tool.dart';
 import '../../domain/tools/sphere_tool.dart';
+import '../../domain/tools/spherical_triangle_tool.dart';
 import '../../domain/tools/square_macro_tool.dart';
 import '../../domain/tools/stated_radius_circle_tool.dart';
 import '../../domain/tools/surface_area_tool.dart';
@@ -324,6 +325,7 @@ class GeometryToolbar extends ConsumerWidget {
         tool is RoundSolidTool ||
         tool is GeneratorTool ||
         tool is GreatCircleArcTool ||
+        tool is SphericalTriangleTool ||
         tool is SectionTool ||
         tool is CutTool ||
         (tool is LineDistanceTool && inSpace) ||
@@ -1010,6 +1012,11 @@ class GeometryToolbar extends ConsumerWidget {
               'Great-circle arc (two points of a sphere)',
               _pick(() => GreatCircleArcTool(newId: newObjectId)),
               AppAction.greatCircleArcTool,
+            ),
+            (
+              'Spherical triangle (three points of a sphere)',
+              _pick(() => SphericalTriangleTool(newId: newObjectId)),
+              AppAction.sphericalTriangleTool,
             ),
             (
               'Cone (a circle, then the apex)',

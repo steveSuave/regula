@@ -1,11 +1,15 @@
 import '../commands/add_object_command.dart';
 import '../commands/macro_command.dart';
 import '../construction/geo_object.dart';
+import '../construction/objects/arc_angle.dart';
 import '../construction/objects/dihedral_angle.dart';
 import '../construction/objects/face_plane.dart';
+import '../construction/objects/geo_sphere.dart';
+import '../construction/objects/great_circle_arc.dart';
 import '../construction/objects/line_angle.dart';
 import '../construction/objects/line_plane_angle.dart';
 import '../construction/objects/space_line_angle.dart';
+import '../construction/objects/spherical_triangle.dart';
 import '../construction/objects/vertex_angle.dart';
 import '../math/vec2.dart';
 import '../math/vec3.dart';
@@ -62,12 +66,18 @@ class AngleTool extends TwoLineOrThreePointTool implements ScopedTool {
   PlaneTarget? _plane;
   Vec3? _planeTap;
 
+  /// The arc of a great circle held, waiting for a second that shares
+  /// an end with it (intent 031).
+  GreatCircleArc? _arc;
+
   @override
-  bool get hasPartialInput => _plane != null || super.hasPartialInput;
+  bool get hasPartialInput =>
+      _plane != null || _arc != null || super.hasPartialInput;
 
   @override
   List<String> get previewObjectIds => [
     if (_plane case (:final plane, isNew: _)) planeTargetHighlightId(plane),
+    if (_arc case final arc?) arc.id,
     ...super.previewObjectIds,
   ];
 
@@ -84,7 +94,20 @@ class AngleTool extends TwoLineOrThreePointTool implements ScopedTool {
     if (_line != null) {
       return _afterLine(input);
     }
+    if (_arc != null) {
+      return _afterArc(input);
+    }
     if (!super.hasPartialInput) {
+      // On a sphere (intent 031): a tap inside a triangle is its angle
+      // at the nearest corner, and a tap on an arc of a great circle
+      // waits for a second arc that shares an end with it.
+      if (input.hit case final SphericalTriangle inside) {
+        return _cornerAngle(input, inside);
+      }
+      if (input.hit case final GreatCircleArc arc) {
+        _arc = arc;
+        return const ToolAccepted();
+      }
       if (input.hit case final GeoLine hit) {
         _line = hit;
         return super.onInput(input);
@@ -109,6 +132,93 @@ class AngleTool extends TwoLineOrThreePointTool implements ScopedTool {
           !(hit is GeoPolygon && hit.polygonLoops.isEmpty))
         hit,
   ]);
+
+  /// Where on [sphere] the tap is, as a direction from its centre: on
+  /// the side that faces the viewer.
+  Vec3? _directionOn(ToolInput input, GeoSphere sphere) {
+    final centre = sphere.sphere3?.centre;
+    final under = input.surfacePointOn?.call(sphere);
+    return centre == null || under == null ? null : under - centre;
+  }
+
+  /// The angle of [inside] at the corner nearest the tap. A triangle
+  /// round the back of its sphere is tapped through the sphere: the
+  /// place under the tap on the far side is then the one that is in it.
+  ToolResult _cornerAngle(ToolInput input, SphericalTriangle inside) {
+    final triangle = inside.triangle;
+    var towards = _directionOn(input, inside.sphere);
+    if (triangle == null || towards == null) {
+      return const ToolIgnored();
+    }
+    final view = input.viewDirection;
+    if (!triangle.contains(towards) && view != null) {
+      towards = towards - view * (2 * towards.dot(view) / view.normSquared);
+    }
+    final corner = triangle.nearestCorner(towards);
+    final (before, after) = inside.sidesAt(corner);
+    return _arcAngle(input, before, after, inside.corners[corner]);
+  }
+
+  ToolResult _afterArc(ToolInput input) {
+    final first = _arc!;
+    final second = input.hit;
+    if (second is! GreatCircleArc || identical(second, first)) {
+      return const ToolIgnored();
+    }
+    final shared = [
+      for (final end in [first.start, first.end])
+        if (second.hasEnd(end)) end,
+    ];
+    if (shared.isEmpty) {
+      return const ToolIgnored();
+    }
+    var vertex = shared.first;
+    // Two arcs can share both ends: the one nearer the tap.
+    final towards = _directionOn(input, first.sphere);
+    final centre = first.sphere.sphere3?.centre;
+    if (shared.length > 1 && towards != null && centre != null) {
+      double nearness(GeoPoint end) {
+        final at = end.spacePosition;
+        return at == null
+            ? double.negativeInfinity
+            : (at - centre).dot(towards);
+      }
+
+      if (nearness(shared[1]) > nearness(shared[0])) {
+        vertex = shared[1];
+      }
+    }
+    return _arcAngle(input, first, second, vertex);
+  }
+
+  /// The angle between two arcs at [vertex], once: the same two arcs at
+  /// the same end are one angle, in either order.
+  ToolResult _arcAngle(
+    ToolInput input,
+    GreatCircleArc arc1,
+    GreatCircleArc arc2,
+    GeoPoint vertex,
+  ) {
+    reset();
+    if (input.objects.any(
+      (o) =>
+          o is ArcAngle &&
+          identical(o.vertex, vertex) &&
+          ((identical(o.arc1, arc1) && identical(o.arc2, arc2)) ||
+              (identical(o.arc1, arc2) && identical(o.arc2, arc1))),
+    )) {
+      return const ToolIgnored(ScopeRefusal.alreadyThere);
+    }
+    final angle = ArcAngle.at(
+      id: newId(),
+      arc1: arc1,
+      arc2: arc2,
+      vertex: vertex,
+    );
+    return angle == null
+        ? const ToolIgnored()
+        : ToolCommitted(AddObjectCommand(angle));
+  }
 
   ToolResult _afterLine(ToolInput input) {
     final line = _line!;
@@ -247,6 +357,7 @@ class AngleTool extends TwoLineOrThreePointTool implements ScopedTool {
 
   @override
   void reset() {
+    _arc = null;
     _line = null;
     _plane = null;
     _planeTap = null;

@@ -15,6 +15,7 @@ import '../../domain/construction/objects/ray.dart';
 import '../../domain/construction/objects/round_section.dart';
 import '../../domain/construction/objects/sector.dart';
 import '../../domain/construction/objects/segment.dart';
+import '../../domain/construction/objects/spherical_triangle.dart';
 import '../../domain/construction/style_traits.dart';
 import '../../domain/math/circle_eq.dart';
 import '../../domain/math/round_shape.dart';
@@ -589,6 +590,15 @@ class GeometryPainter extends CustomPainter {
           ? baseColor.withValues(alpha: baseColor.a * dim)
           : baseColor;
       final fillAlpha = object.attributes.fillAlpha;
+      // A triangle on a sphere is tinted with the patches, under every
+      // stroke, and strokes nothing: its sides are arcs beside it.
+      if (object is SphericalTriangle) {
+        final text = labelText(object);
+        if (text != null) {
+          _drawLabel(canvas, object, text, color);
+        }
+        continue;
+      }
       if (fillAlpha != null) {
         _drawFill(
           canvas,
@@ -742,6 +752,46 @@ class GeometryPainter extends CustomPainter {
           ..color = base.withValues(alpha: alpha)
           ..style = PaintingStyle.fill,
       ));
+    }
+    // The triangles on spheres (intent 031): the region in the triangle's
+    // own colour, over its sphere's tint and under every stroke. The part
+    // round the back is seen through the sphere and is fainter. Two
+    // plain polygons whose common edge is on the sphere's outline:
+    // nothing is clipped or combined by the rasterizer.
+    for (final object in construction.objects) {
+      if (object is! SphericalTriangle) {
+        continue;
+      }
+      final triangle = object.triangle;
+      final hidden = !object.attributes.visible;
+      final fillAlpha = object.attributes.fillAlpha;
+      if (triangle == null || fillAlpha == null || (hidden && !showHidden)) {
+        continue;
+      }
+      final base = Color(
+        object.attributes.colorArgb ?? defaultColor.toARGB32(),
+      );
+      final alpha = fillAlpha * (hidden ? _hiddenAlpha : 1.0);
+      final parts = sphericalTriangleParts(viewport, triangle);
+      // Just in front of its sphere's own tint in the order of painting,
+      // whatever else is about.
+      final depth = viewport.depthOf(triangle.centre);
+      final nudge = 1e-9 * (1 + depth.abs());
+      for (final (part, share, order) in [
+        (parts.far, farSideAlpha, 1),
+        (parts.near, 1.0, 2),
+      ]) {
+        if (part.isEmpty) {
+          continue;
+        }
+        patches.add((
+          depth: depth + order * nudge,
+          path: Path()..addPolygon(part, true),
+          paint: Paint()
+            ..color = base.withValues(alpha: alpha * share)
+            ..style = PaintingStyle.fill,
+        ));
+      }
     }
     patches.sort((a, b) => a.depth.compareTo(b.depth));
     for (final patch in patches) {

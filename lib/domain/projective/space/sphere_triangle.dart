@@ -130,22 +130,40 @@ class SphereTriangle {
     if (kept.length < 3) {
       return const [];
     }
-    final edge = <Vec3>[];
-    for (var i = 0; i < kept.length; i++) {
-      final from = kept[i];
-      final to = kept[(i + 1) % kept.length];
-      final normal = from.cross(to);
-      final between = math.atan2(normal.norm, from.dot(to));
-      final side = normal.cross(from).normalizedOrNull;
-      final count = side == null ? 1 : math.max(1, (between / step).ceil());
-      for (var k = 0; k < count; k++) {
-        final angle = between * k / count;
-        final direction = side == null
-            ? from
-            : from * math.cos(angle) + side * math.sin(angle);
-        edge.add(centre + direction * radius);
-      }
+    return [
+      for (var i = 0; i < kept.length; i++)
+        ..._along(kept[i], kept[(i + 1) % kept.length], step),
+    ];
+  }
+
+  /// Side [index] (0, 1 or 2), from corner [index] to the next, as
+  /// points of space along it, both ends included, one every [step]
+  /// radians at most.
+  List<Vec3> side(int index, {double step = math.pi / 90}) {
+    final to = corners[(index + 1) % 3];
+    return [..._along(corners[index], to, step), centre + to * radius];
+  }
+
+  /// The middle of the region, a point of the sphere: where its name
+  /// and its area are written.
+  Vec3 get middle => centre + ((a + b + c).normalizedOrNull ?? a) * radius;
+
+  /// The points of space along the shorter arc from the direction [from]
+  /// to the direction [to], the first included and the last left out.
+  List<Vec3> _along(Vec3 from, Vec3 to, double step) {
+    final normal = from.cross(to);
+    final between = math.atan2(normal.norm, from.dot(to));
+    final across = normal.cross(from).normalizedOrNull;
+    if (across == null) {
+      return [centre + from * radius];
     }
-    return edge;
+    final count = math.max(1, (between / step).ceil());
+    return [
+      for (var k = 0; k < count; k++)
+        centre +
+            (from * math.cos(between * k / count) +
+                    across * math.sin(between * k / count)) *
+                radius,
+    ];
   }
 }

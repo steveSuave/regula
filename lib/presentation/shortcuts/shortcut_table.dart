@@ -88,6 +88,8 @@ enum AppAction {
   sphereInsideTool,
   // The arc of a great circle between two points of a sphere (intent 031).
   greatCircleArcTool,
+  // A triangle on a sphere: its three arcs and the region (intent 031).
+  sphericalTriangleTool,
   coneTool,
   cylinderTool,
   // The line of a cone's or a cylinder's side through a point (intent 030).
@@ -1039,6 +1041,13 @@ final List<ShortcutBinding> shortcutTable = [
     'X Q',
   ),
   _x(
+    LogicalKeyboardKey.keyQ,
+    AppAction.sphericalTriangleTool,
+    'Spherical triangle (three points of a sphere)',
+    'X ⇧ Q',
+    shift: true,
+  ),
+  _x(
     LogicalKeyboardKey.keyN,
     AppAction.coneTool,
     'Cone (a circle, then the apex)',
@@ -1232,7 +1241,16 @@ const List<InfoRow> infoRows = [
   ),
   InfoRow(
     display: 'area(p)',
-    label: 'Area of a polygon, circle, sector or arc segment',
+    label:
+        'Area of a polygon, circle, sector or arc segment, or of a '
+        'triangle on a sphere',
+    section: ShortcutSection.textCalc,
+  ),
+  InfoRow(
+    display: 'excess(t)',
+    label:
+        'Angle excess of a triangle on a sphere: its three angles '
+        'less 180, in degrees',
     section: ShortcutSection.textCalc,
   ),
   InfoRow(

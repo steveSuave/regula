@@ -1227,6 +1227,27 @@ void main() {
     );
   });
 
+  // Intent 031, stage B: a triangle on a sphere. A and B face the viewer
+  // and C is round the back, so the region goes round the outline: the
+  // part in front in the triangle's tint, the part behind fainter, the
+  // sides dashed where they are hidden. The angle at A, the area, and a
+  // text with the area and the excess.
+  testWidgets('a triangle on a sphere, oblique camera — light', (tester) async {
+    final construction = buildSphericalTriangle();
+    await expectSceneGolden(
+      tester,
+      construction: construction,
+      theme: AppTheme.light(),
+      golden: 'spherical_triangle_light',
+      viewport: fittedViewport(
+        construction.objects,
+        canvasSize,
+        rotation: -math.pi / 6,
+        tilt: math.pi / 3,
+      ),
+    );
+  });
+
   // Intent 030: points glued to the side of a cone and of a cylinder. P
   // is on the part of the cone that faces the viewer, over its foot F on
   // the base circle, and B is at the apex; Q and W are on the part of

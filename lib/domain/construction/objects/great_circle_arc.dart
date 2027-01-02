@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import '../../math/circle_eq.dart';
 import '../../math/vec2.dart';
+import '../../math/vec3.dart';
 import '../../projective/absolute.dart';
 import '../../projective/conic_matrix.dart';
 import '../geo_object.dart';
@@ -57,6 +60,30 @@ class GreatCircleArc extends GeoArc {
     (final circle?, final sweep?) => circle.pointAt(sweep),
     _ => null,
   };
+
+  /// Whether [point] is one of the arc's two ends.
+  bool hasEnd(GeoPoint point) =>
+      identical(point, start) || identical(point, end);
+
+  /// The unit direction in space in which the arc leaves [at], one of
+  /// its two ends, as it runs now: what an angle between two arcs is
+  /// read between (intent 031, stage B). Null for a point that is
+  /// neither end, and while the arc is undefined.
+  Vec3? tangentAt(GeoPoint at) {
+    final frame = plane.frame;
+    final sweep = _sweep;
+    if (frame == null || sweep == null) {
+      return null;
+    }
+    // The arc runs anticlockwise in its frame from its start, at angle 0.
+    if (identical(at, start)) {
+      return frame.v;
+    }
+    if (identical(at, end)) {
+      return frame.u * math.sin(sweep) - frame.v * math.cos(sweep);
+    }
+    return null;
+  }
 
   @override
   Sheet get sheet => Sheet.of(plane);

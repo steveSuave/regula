@@ -11,6 +11,7 @@ import 'objects/circle_segment.dart';
 import 'objects/round_section.dart';
 import 'objects/sector.dart';
 import 'objects/segment.dart';
+import 'objects/spherical_triangle.dart';
 import 'text_template.dart';
 
 /// The geometry side of the text tool's expression language (Phase 58):
@@ -139,6 +140,12 @@ class GeoObjectEnv implements ExpressionEnv {
                 b.spacePosition,
                 c.spacePosition,
               ),
+      // A triangle on a sphere (intent 031): its area in square units,
+      // and its angle excess as an angle, in degrees like every angle
+      // here.
+      ('area', [SphericalTriangle(:final area)]) => euclidean ? area : null,
+      ('excess', [SphericalTriangle(:final triangle?)]) =>
+        euclidean ? triangle.excess * _degPerRad : null,
       ('area', [GeoPolygon(:final polygonVertices?)]) => polygonSignedArea(
         polygonVertices,
       ).abs(),

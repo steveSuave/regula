@@ -176,6 +176,14 @@ Document and workspace:
   where it grows past half the circle; when the finger is lifted it is the
   shorter arc again. "The longer way", in the inspector, asks for the other
   one. The transforms of space take an arc together with its sphere
+- **Triangles on a sphere** — Spherical triangle (`X ⇧ Q`), three taps on a
+  sphere or on points of it, draws the three arcs and tints the region between
+  them, fainter where it is round the back of the sphere. A tap inside takes
+  it. The Area tool reads its area, and `area(T)` and `excess(T)` in a text
+  give the area and the angle excess; the Angle tool, tapped inside, marks the
+  angle at the nearest corner, and tapped on two arcs that share an end, the
+  angle between them. While a side is going the longer way round there is no
+  inside, and it is back when the side is the shorter arc again
 - **Hidden lines** — in the 3D view, whatever passes behind a solid is drawn
   dashed there, as in a textbook: edges and lines, and circles, arcs, conics,
   loci and angle marks too, so a sphere's equator is dashed round the back; hide

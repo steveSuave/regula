@@ -9,6 +9,7 @@ import '../geo_object.dart';
 import 'arc.dart';
 import 'round_section.dart';
 import 'sector.dart';
+import 'spherical_triangle.dart';
 
 /// The live area of a polygon, circle, sector or arc, displayed as canvas
 /// text at the subject's center of mass — the vertex average, the
@@ -88,6 +89,13 @@ class AreaMeasurement extends GeoMeasurement {
     _anchor = null;
     _spaceAnchor = null;
     switch (subject) {
+      // A triangle on a sphere (intent 031): the excess times the squared
+      // radius, hung from the middle of the region, on the sphere.
+      case SphericalTriangle(:final triangle?):
+        _value = triangle.area;
+        _spaceAnchor = triangle.middle;
+      case SphericalTriangle():
+        break;
       case GeoPolygon(polygonVertices: null, :final spaceVertices?):
         _value = vectorArea(spaceVertices).norm;
         _spaceAnchor =

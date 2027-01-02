@@ -22,6 +22,8 @@ import 'package:regula/domain/construction/document_kernel.dart';
 import 'package:regula/domain/construction/geo_object.dart';
 import 'package:regula/domain/construction/object_attributes.dart';
 import 'package:regula/domain/construction/objects/arc.dart';
+import 'package:regula/domain/construction/objects/arc_angle.dart';
+import 'package:regula/domain/construction/objects/area_measurement.dart';
 import 'package:regula/domain/construction/objects/bifocal_conic.dart';
 import 'package:regula/domain/construction/objects/chart_point.dart';
 import 'package:regula/domain/construction/objects/circle_center_point.dart';
@@ -59,6 +61,7 @@ import 'package:regula/domain/construction/objects/segment_ratio_point.dart';
 import 'package:regula/domain/construction/objects/solid_end_circle.dart';
 import 'package:regula/domain/construction/objects/sphere.dart';
 import 'package:regula/domain/construction/objects/sphere_section_circle.dart';
+import 'package:regula/domain/construction/objects/spherical_triangle.dart';
 import 'package:regula/domain/construction/objects/three_point_circle.dart';
 import 'package:regula/domain/construction/objects/three_point_plane.dart';
 import 'package:regula/domain/construction/objects/vertex_angle.dart';
@@ -84,6 +87,7 @@ import 'package:regula/domain/tools/round_solid_tool.dart';
 import 'package:regula/domain/tools/section_tool.dart';
 import 'package:regula/domain/tools/solid_tool.dart';
 import 'package:regula/domain/tools/sphere_tool.dart';
+import 'package:regula/domain/tools/spherical_triangle_tool.dart';
 import 'package:regula/domain/tools/three_point_tool.dart';
 import 'package:regula/domain/tools/tool.dart';
 import 'package:regula/domain/tools/two_point_tool.dart';
@@ -5137,6 +5141,145 @@ void main() {
           await tester.pump();
           expect(construction().objects.whereType<PointOnSphere>(), isEmpty);
           expect(construction().objects.whereType<GreatCircleArc>(), isEmpty);
+          expect(construction().objects.whereType<GeoPlane>(), isEmpty);
+        });
+      }
+
+      // Intent 031, stage B: the triangle between three points of it.
+      for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+        testWidgets('the Spherical triangle tool, three taps on the sphere: '
+            'the triangle, in one undo step. A tap inside takes it, a tap '
+            'on a corner or a side takes that, the Point tool makes a point '
+            'of the sphere there, and the Angle and Area tools read it '
+            '($kind)', (tester) async {
+          final origin = await pumpWithSphere(
+            tester,
+            SphericalTriangleTool(newId: newObjectId),
+            kind: kind,
+          );
+          // Wide enough that a place inside is out of a finger's reach of
+          // its sides and of the sphere's centre, which is a point; and on
+          // the part of the sphere above the base plane, which a tap
+          // reaches before the ground.
+          final middle = camera().spaceToScreen(sphere.spaceCentre!);
+          final taps = [
+            middle + const Offset(-60, -45),
+            middle + const Offset(60, -45),
+            middle + const Offset(0, 35),
+          ];
+          for (final at in taps) {
+            await tester.tapAt(origin + at, kind: kind);
+            await tester.pump();
+          }
+          final corners = construction().objects
+              .whereType<PointOnSphere>()
+              .toList();
+          expect(corners, hasLength(3));
+          for (var i = 0; i < 3; i++) {
+            expect((imageOf(corners[i]) - taps[i]).distance, lessThan(1e-6));
+          }
+          final t = construction().objects
+              .whereType<SphericalTriangle>()
+              .single;
+          expect(t.isDefined, isTrue);
+          expect(t.corners, corners);
+          expect(
+            construction().objects.whereType<GreatCircleArc>(),
+            hasLength(3),
+          );
+          expect(tester.takeException(), isNull);
+
+          final inside = middle + const Offset(-18, -20);
+          Offset onSide(int i) {
+            final side = t.triangle!.side(i);
+            return camera().spaceToScreen(side[side.length ~/ 2]);
+          }
+
+          container.read(toolProvider.notifier).deactivate();
+          await tester.pump();
+          await tester.tapAt(origin + inside, kind: kind);
+          await tester.pump();
+          expect(container.read(selectionProvider), {t.id});
+          await tester.tapAt(origin + taps[1], kind: kind);
+          await tester.pump();
+          expect(container.read(selectionProvider), {corners[1].id});
+          await tester.tapAt(origin + onSide(0), kind: kind);
+          await tester.pump();
+          expect(container.read(selectionProvider), {t.sides[0].id});
+          // Off the sphere's picture of it, on the sphere: the sphere.
+          await tester.tapAt(
+            origin + middle + const Offset(55, 10),
+            kind: kind,
+          );
+          await tester.pump();
+          expect(container.read(selectionProvider), {sphere.id});
+
+          // A tool that makes points makes a point of the sphere inside
+          // the triangle, and does not take the triangle.
+          container
+              .read(toolProvider.notifier)
+              .activate(PointTool(newId: newObjectId));
+          await tester.pump();
+          await tester.tapAt(origin + inside, kind: kind);
+          await tester.pump();
+          final made = construction().objects.whereType<PointOnSphere>().last;
+          expect(
+            construction().objects.whereType<PointOnSphere>(),
+            hasLength(4),
+          );
+          expect(made.sphere, same(sphere));
+          expect((imageOf(made) - inside).distance, lessThan(1e-6));
+          container.read(commandStackProvider.notifier).undo();
+          await tester.pump();
+
+          // One tap inside with the Angle tool: the angle at the nearest
+          // corner. One with the Area tool: the area.
+          container
+              .read(toolProvider.notifier)
+              .activate(AngleTool(newId: newObjectId));
+          await tester.pump();
+          await tester.tapAt(origin + inside, kind: kind);
+          await tester.pump();
+          final angle = construction().objects.whereType<ArcAngle>().single;
+          // Nearest on the sphere, which the screen foreshortens.
+          final under = sphere.sphere3!.pointUnder(
+            camera().spaceUnder(inside),
+            camera().towardsViewer,
+            near: true,
+          )!;
+          double away(GeoPoint corner) =>
+              corner.spacePosition!.distanceTo(under);
+          final nearest = corners.reduce(
+            (best, corner) => away(corner) < away(best) ? corner : best,
+          );
+          final at = corners.indexOf(nearest);
+          expect(angle.vertex, same(nearest));
+          expect(angle.measure, closeTo(t.triangle!.angleAt(at), 1e-12));
+          container
+              .read(toolProvider.notifier)
+              .activate(AreaTool(newId: newObjectId));
+          await tester.pump();
+          await tester.tapAt(origin + inside, kind: kind);
+          await tester.pump();
+          final area = construction().objects
+              .whereType<AreaMeasurement>()
+              .single;
+          expect(area.subject, same(t));
+          expect(area.value, closeTo(t.triangle!.area, 1e-9));
+          expect(tester.takeException(), isNull);
+
+          // The area, the angle, then the triangle with its arcs and
+          // its points.
+          for (var i = 0; i < 3; i++) {
+            container.read(commandStackProvider.notifier).undo();
+          }
+          await tester.pump();
+          expect(construction().objects.whereType<PointOnSphere>(), isEmpty);
+          expect(construction().objects.whereType<GreatCircleArc>(), isEmpty);
+          expect(
+            construction().objects.whereType<SphericalTriangle>(),
+            isEmpty,
+          );
           expect(construction().objects.whereType<GeoPlane>(), isEmpty);
         });
       }

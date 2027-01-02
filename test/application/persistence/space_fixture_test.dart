@@ -12,8 +12,10 @@ import 'package:regula/application/providers/viewport_provider.dart';
 import 'package:regula/domain/commands/set_point_on_object_parameter_command.dart';
 import 'package:regula/domain/construction/construction.dart';
 import 'package:regula/domain/construction/geo_object.dart';
+import 'package:regula/domain/construction/objects/arc_angle.dart';
 import 'package:regula/domain/construction/objects/area_measurement.dart';
 import 'package:regula/domain/construction/objects/cone.dart';
+import 'package:regula/domain/construction/objects/expression_text.dart';
 import 'package:regula/domain/construction/objects/free_point.dart';
 import 'package:regula/domain/construction/objects/geo_sphere.dart';
 import 'package:regula/domain/construction/objects/great_circle_arc.dart';
@@ -33,6 +35,7 @@ import 'package:regula/domain/construction/objects/round_section.dart';
 import 'package:regula/domain/construction/objects/section_corner.dart';
 import 'package:regula/domain/construction/objects/section_polygon.dart';
 import 'package:regula/domain/construction/objects/segment.dart';
+import 'package:regula/domain/construction/objects/spherical_triangle.dart';
 import 'package:regula/domain/construction/objects/three_point_plane.dart';
 import 'package:regula/domain/construction/space_content.dart';
 import 'package:regula/domain/math/round_shape.dart';
@@ -57,6 +60,7 @@ void main() {
   pointOnSphereFixture();
   pointOnSideFixture();
   greatCircleArcFixture();
+  sphericalTriangleFixture();
   circleMeetsFixture();
   solidSpheresFixtures();
   roundSolidsFixture();
@@ -1174,6 +1178,168 @@ void greatCircleArcFixture() {
     });
 
     test('a drag of an end, undone, leaves the bytes it had', () {
+      final decoded = decodeDocument(read());
+      final c = decoded.construction;
+      String bytes() => jsonEncode(
+        encodeDocument(
+          c,
+          viewport: decoded.viewport,
+          settings: decoded.settings,
+        ),
+      );
+      final before = bytes();
+      final centre = (c.byId('ball')! as GeoSphere).sphere3!.centre;
+      for (final id in ['a', 'b', 'c']) {
+        final session = SphereSlideSession.start(
+          c,
+          c.byId(id)! as PointOnSphere,
+        )!;
+        session.update(centre + const Vec3(1, 2, 3));
+        final command = session.end()!;
+        expect(bytes(), before);
+        command.apply(c);
+        expect(bytes(), isNot(before));
+        command.undo(c);
+        expect(bytes(), before);
+      }
+    });
+  });
+}
+
+/// Intent 031, stage B: a triangle on a sphere.
+void sphericalTriangleFixture() {
+  final file = File('test/space_fixtures/spherical_triangle.rgl');
+  Map<String, dynamic> read() =>
+      jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+
+  SphericalTriangle triangle(Construction c) =>
+      c.byId('t')! as SphericalTriangle;
+
+  /// Everything the figure says of itself, wherever it has been dragged:
+  /// the corners are the three points, the area is the excess times the
+  /// squared radius, the angle at `a` is the kernel's, and the excess is
+  /// the three angles less a half turn.
+  void expectTheFigure(Construction c) {
+    final t = triangle(c);
+    final kernel = t.triangle!;
+    final ball = (c.byId('ball')! as GeoSphere).sphere3!;
+    final scale = 1e-9 * (ball.radius + ball.centre.norm);
+    for (final (i, id) in ['a', 'b', 'c'].indexed) {
+      final at = (c.byId(id)! as GeoPoint).spacePosition!;
+      expect(t.corners[i].id, id);
+      expect(
+        (ball.centre + kernel.corners[i] * ball.radius).distanceTo(at),
+        lessThan(scale),
+      );
+    }
+    expect(kernel.radius, closeTo(ball.radius, scale));
+    expect(
+      (c.byId('ar')! as AreaMeasurement).value,
+      closeTo(kernel.excess * ball.radius * ball.radius, scale * ball.radius),
+    );
+    expect(
+      (c.byId('ang')! as ArcAngle).measure,
+      closeTo(kernel.angleAt(0), 1e-9),
+    );
+    expect(
+      kernel.angleAt(0) + kernel.angleAt(1) + kernel.angleAt(2) - math.pi,
+      closeTo(kernel.excess, 1e-9),
+    );
+    expect((c.byId('tx')! as ExpressionText).renderedText, isNotNull);
+  }
+
+  group('spherical_triangle.rgl', () {
+    test('is a version 4 document, and the encoder says so again', () {
+      final json = read();
+      expect(json['version'], 4);
+      final decoded = decodeDocument(json);
+      final again = encodeDocument(
+        decoded.construction,
+        viewport: decoded.viewport,
+        settings: decoded.settings,
+      );
+      expect(jsonEncode(again), jsonEncode(json));
+      for (final object in decoded.construction.objects) {
+        expect(object.isDefined, isTrue, reason: object.id);
+      }
+    });
+
+    test('is what the builder builds', () {
+      final built = encodeDocument(
+        buildSphericalTriangle(),
+        viewport: decodeDocument(read()).viewport,
+      );
+      expect(jsonEncode(built), jsonEncode(read()));
+    });
+
+    test('reads as it was built, through session-level drags of the sphere '
+        'and of the corners', () {
+      final c = decodeDocument(read()).construction;
+      expectTheFigure(c);
+      for (final (id, path) in [
+        ('o', [const Vec2(40, -30), const Vec2(-500, 900)]),
+        ('r', [const Vec2(300, 10), const Vec2(-20, 35)]),
+      ]) {
+        final point = c.byId(id)! as FreePoint;
+        final session = DragSession.start(c, point, point.chartPosition)!;
+        for (final to in path) {
+          session.update(to);
+          expectTheFigure(c);
+        }
+        session.end()!.apply(c);
+        expectTheFigure(c);
+      }
+      final centre = (c.byId('ball')! as GeoSphere).sphere3!.centre;
+      for (final (id, path) in [
+        ('a', [const Vec3(1, 0, 0.2), const Vec3(0.3, -1, 1)]),
+        ('c', [const Vec3(0, 1, 0), const Vec3(-1, 1, -1)]),
+      ]) {
+        final point = c.byId(id)! as PointOnSphere;
+        final session = SphereSlideSession.start(c, point)!;
+        for (final towards in path) {
+          session.update(centre + towards);
+        }
+        session.end()!.apply(c);
+        expectTheFigure(c);
+      }
+      expect(c.holdsArcs, isFalse);
+    });
+
+    test('a corner carried past the place opposite another leaves no '
+        'inside while it is held, and the triangle is back when it is let '
+        'go', () {
+      final c = decodeDocument(read()).construction;
+      final t = triangle(c);
+      final ball = (c.byId('ball')! as GeoSphere).sphere3!;
+      final b = (c.byId('b')! as GeoPoint).spacePosition! - ball.centre;
+      final a = c.byId('a')! as PointOnSphere;
+      final from = a.spacePosition! - ball.centre;
+      // Round the great circle of a and b, away from b, through the
+      // place opposite b and a little on.
+      final side = b.cross(from).cross(b).normalizedOrNull!;
+      final unit = b / b.norm;
+      final session = SphereSlideSession.start(c, a)!;
+      var lost = false;
+      for (final degrees in [100, 140, 170, 179, 181, 190]) {
+        final angle = degrees * math.pi / 180;
+        session.update(
+          ball.centre +
+              (unit * math.cos(angle) + side * math.sin(angle)) * ball.radius,
+        );
+        if (degrees > 180) {
+          expect(t.isDefined, isFalse, reason: '$degrees');
+          expect((c.byId('ar')! as AreaMeasurement).value, isNull);
+          lost = true;
+        } else {
+          expect(t.isDefined, isTrue, reason: '$degrees');
+        }
+      }
+      expect(lost, isTrue);
+      session.end()!.apply(c);
+      expectTheFigure(c);
+    });
+
+    test('a drag of a corner, undone, leaves the bytes it had', () {
       final decoded = decodeDocument(read());
       final c = decoded.construction;
       String bytes() => jsonEncode(
