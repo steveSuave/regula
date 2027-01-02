@@ -1,0 +1,77 @@
+README.md
+  s_82c3fe213eb01d::t_cc10a72f9ce0f2 179-186
+docs/DECISIONS.md
+  s_82c3fe213eb01d::t_ed534511ac0818 20,1128-1143
+lib/application/persistence/construction_codec.dart
+  s_82c3fe213eb01d::t_c4a31691a8bcda 8,108,584-622,675-676,728-729,951-955,1221-1231
+lib/domain/construction/objects/arc_angle.dart
+  s_82c3fe213eb01d::t_ec05161dceb24a 1-81
+lib/domain/construction/objects/area_measurement.dart
+  s_82c3fe213eb01d::t_673340992df4df 12,92-98
+lib/domain/construction/objects/great_circle_arc.dart
+  s_82c3fe213eb01d::t_f43900996685dd 1-2,5,64-87
+lib/domain/construction/objects/spherical_triangle.dart
+  s_82c3fe213eb01d::t_2cd0c2ca1229ec 1-141
+lib/domain/construction/text_evaluator.dart
+  s_82c3fe213eb01d::t_e65acee16baca0 14,143-148
+lib/domain/construction/text_template.dart
+  s_82c3fe213eb01d::t_d56585caebd636 24,39
+lib/domain/projective/space/sphere_triangle.dart
+  s_82c3fe213eb01d::t_00f2b2593bc717 133-158,160-167
+lib/domain/tools/angle_tool.dart
+  s_82c3fe213eb01d::t_4a44924a189b4d 4,7-8,12,69-72,74-75,80,97-99,101-110,136-222,360
+lib/domain/tools/spherical_triangle_tool.dart
+  s_82c3fe213eb01d::t_a923dfcb301de8 1-151
+lib/main.dart
+  s_82c3fe213eb01d::t_399f79b8b83dce 101,1353-1354
+lib/presentation/canvas/geometry_painter.dart
+  s_82c3fe213eb01d::t_116956d970dab1 18,593-601,756-795
+lib/presentation/canvas/screen_figure.dart
+  s_82c3fe213eb01d::t_7fd01963ff5b7f 11,17,46-67,76,579-610
+lib/presentation/panels/object_kind_label.dart
+  s_82c3fe213eb01d::t_e0b589a82f243a 5,82,126-127
+lib/presentation/panels/toolbar.dart
+  s_82c3fe213eb01d::t_68487168da3ccf 83,328,1016-1020
+lib/presentation/shortcuts/shortcut_table.dart
+  s_82c3fe213eb01d::t_8891316044a94e 91-92,1043-1049,1244-1253
+test/application/persistence/construction_codec_test.dart
+  s_82c3fe213eb01d::t_d5a1ebe7ecd3b0 59
+test/application/persistence/space_fixture_test.dart
+  s_82c3fe213eb01d::t_f22d69b74946b9 15,18,38,63,1196-1357
+test/domain/construction/objects/spherical_triangle_test.dart
+  s_82c3fe213eb01d::t_08172572fc78cf 1-361
+test/domain/tools/spherical_triangle_tool_test.dart
+  s_82c3fe213eb01d::t_3f06c21a416427 1-296
+test/kitchen_sink.dart
+  s_82c3fe213eb01d::t_dff1f5d736065c 9,100,1045-1114
+test/presentation/canvas/geometry_canvas_test.dart
+  s_82c3fe213eb01d::t_fef2ddd65c5a4a 25-26,64,90,5145-5283
+test/presentation/canvas/spherical_triangle_fill_test.dart
+  s_82c3fe213eb01d::t_0d3e93ad344c32 1-3
+test/presentation/goldens/object_kinds_golden_test.dart
+  s_82c3fe213eb01d::t_a7c579b8424f8e 1230-1250
+test/presentation/panels/object_kind_label_test.dart
+  s_82c3fe213eb01d::t_6f6ae7e448f969 78-84
+test/space_fixtures/spherical_triangle.rgl
+  s_82c3fe213eb01d::t_ffa32489a64b51 1-470
+test/spherical_triangle_pixels.dart
+  s_82c3fe213eb01d::t_48e225c83fbe91 1-272
+test/web/spherical_triangle_web_test.dart
+  s_82c3fe213eb01d::t_c1f25ead6e5649 1-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "da838054ab5e3db9ee40dc6fc3571a1d8a7791bf",
+  "prompts": {},
+  "sessions": {
+    "s_82c3fe213eb01d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_82c3fe213eb01d",
+        "model": "unknown"
+      },
+      "human_author": "SLevantis <stefanos.levantis@agileactors.com>"
+    }
+  }
+}
